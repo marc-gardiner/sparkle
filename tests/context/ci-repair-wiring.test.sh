@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests for the prose that wires the CI repair route (ROADMAP.md Phase 93; docs/quality-programme-design.md
-# § 58): /sparkle:go offers the repair on a failing check, /sparkle:build --ci-repair runs the one
-# procedure in context/ci-repair.md, and that procedure is Step 7's fix loop with a capped count.
+# § Repairing a failing pull-request check): /sparkle:go offers the repair on a failing check, /sparkle:build --ci-repair runs the one
+# procedure in context/ci-repair.md, and that procedure is the verifier's fix loop with a capped count.
 #
-# The wiring is prose, so these cases read it. The behaviour of the gate and of the I9 ceiling is
+# The wiring is prose, so these cases read it. The behaviour of the gate and of the investigation guard's ceiling check is
 # tested where the scripts are (tests/scripts/ci-repair-gate.test.sh, investigation-guard.test.sh).
 # The last cases check the three places that say "3" agree.
 
@@ -48,12 +48,12 @@ t "build takes --ci-repair and diverts to the one procedure, running nothing els
 ' < "$BUILD")
   expect_out 'IF it contains `--ci-repair`:'
   expect_out 'Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and'
-  expect_out 'Steps 0.2 onward do not run, whether the task keeps'
+  expect_out 'no step after this one runs, whether the task keeps'
   expect_out 'pass its slug'
 
-t "the procedure is Step 7's fix loop: same worker, same guard, a CI repair Trigger and its own slug"
+t "the procedure is the verifier's fix loop: same worker, same guard, a CI repair Trigger and its own slug"
   OUTPUT=$(tr -d '\r' < "$CR")
-  expect_out '**It is Step 7'"'"'s fix loop, entered with a different failure.**'
+  expect_out '**It is the verifier'"'"'s fix loop, entered with a different failure.**'
   expect_out '`PHASE_SLUG: ci-repair-<slug>`'
   expect_out '`Trigger: CI repair <check names>`'
   expect_out 'scripts/investigation-guard.sh'
@@ -63,7 +63,7 @@ t "the procedure is Step 7's fix loop: same worker, same guard, a CI repair Trig
 
 t "the procedure asks the gate before and after, and obeys its exit codes"
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-repair-gate.sh --base origin/<pr_target>'
-  expect_out 'ci-repair-gate.sh --base origin/<pr_target> --after <tip from step 2>'
+  expect_out 'ci-repair-gate.sh --base origin/<pr_target> --after <tip from the first gate call>'
   expect_out '`PROCEED attempt <n> of 3`'
   expect_out '`BLOCKED <kind> — you: <what the human has to do>`'
   expect_out '`NOTHING-TO-REPAIR <why>`'
@@ -99,7 +99,7 @@ t "what is out of scope is written down"
 t "the TDD agent lists the CI repair trigger"
   OUTPUT=$(tr -d '\r' < "$TDD")
   expect_out '| CI repair <check names>]'
-  expect_out 'or begin `CI repair`'
+  expect_out 'begins with verifier, review finding or CI repair'
 
 t "ROADMAP: Phase 43 records that repair attempts join its ledger"
   OUTPUT=$(section "$ROADMAP" '^## Phase 43 ' '^## Phase 44 ')
@@ -110,7 +110,7 @@ t "ROADMAP: Phase 43 records that repair attempts join its ledger"
 t "the gate's cap, its trailer pattern, the guard's CI repair ceiling and the procedure agree on 3"
   gate_max=$(sed -nE 's/^MAX=([0-9]+)$/\1/p' "$GATE")
   gate_re=$(sed -nE "s/^TRAILER_RE='.* of ([0-9]+)'\$/\\1/p" "$GATE")
-  ivg_ceil=$(sed -nE 's/.*"CI repair"\*\).*I9_CEIL\[\$loop\]=([0-9]+).*/\1/p' "$IVG")
+  ivg_ceil=$(sed -nE 's/.*"CI repair"\*\).*LOOP_CEILING\[\$loop\]=([0-9]+).*/\1/p' "$IVG")
   if [ "$gate_max" = 3 ] && [ "$gate_re" = 3 ] && [ "$ivg_ceil" = 3 ]; then _ok
   else _no "gate MAX=$gate_max, trailer 'of $gate_re', guard ceiling=$ivg_ceil; expected all 3"; fi
   OUTPUT=$(tr -d '\r' < "$CR")

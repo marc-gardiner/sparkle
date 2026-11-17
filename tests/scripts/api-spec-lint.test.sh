@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Tests for ROADMAP.md Phase 91 (docs/quality-programme-design.md § 45): the API's OpenAPI
+# Tests for ROADMAP.md Phase 91 (docs/quality-programme-design.md § API design conformance): the API's OpenAPI
 # documents, checked per phase and in the generated CI.
 #
 #   scripts/api-spec-lint.sh   interoperability: Spectral's error count, project's .spectral.yaml
 #   scripts/api-breaking.sh    api-compatibility: oasdiff's ERR count against HEAD's documents
 #   scripts/quality-evidence.sh  the two evidence lines, from those scripts run again
-#   scripts/quality-ci.sh      the api-spec-lint and api-breaking steps, and QC10
+#   scripts/quality-ci.sh      the api-spec-lint and api-breaking steps, and the `api` check
 #
 # Nothing here needs Spectral, oasdiff or the network. `spectral` and `oasdiff` are stubs at the
 # front of PATH: the spectral stub prints the file SPECTRAL_OUT names and exits SPECTRAL_RC; the
@@ -541,7 +541,7 @@ t "ci: no OpenAPI document writes a not-covered comment for both"
   wf_has "      # api-spec-lint: not covered — no OpenAPI document in the repository"
   wf_has "      # api-breaking: not covered — no OpenAPI document in the repository"
 
-t "ci: QC10 — a document added after the file was written fails --check; control passes"
+t "ci: api — a document added after the file was written fails --check; control passes"
   mk_ci; mk_q enforce enforce
   run_ci
   OUTPUT=$(cd "$R" && bash "$CI" --check --quality "$Q" --out wf 2>&1); STATUS=$?
@@ -550,12 +550,12 @@ t "ci: QC10 — a document added after the file was written fails --check; contr
   printf 'openapi: 3.1.0\ninfo: {title: y, version: "1"}\npaths: {}\n' > "$R/billing.yaml"
   OUTPUT=$(cd "$R" && bash "$CI" --check --quality "$Q" --out wf 2>&1); STATUS=$?
   expect_exit 1
-  expect_out "QC10 api"
+  expect_out "api      "
 
-t "ci: QC10 — the ruleset removed after the file was written fails --check"
+t "ci: api — the ruleset removed after the file was written fails --check"
   mk_ci; mk_q enforce off
   run_ci
   rm -f "$R/.spectral.yaml"
   OUTPUT=$(cd "$R" && bash "$CI" --check --quality "$Q" --out wf 2>&1); STATUS=$?
   expect_exit 1
-  expect_out "QC10 api"
+  expect_out "api      "

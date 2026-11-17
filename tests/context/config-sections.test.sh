@@ -89,9 +89,9 @@ t "no command reads worktree_root out of the config by hand any more"
   OUTPUT=$(grep -rn "grep -oP 'worktree_root" "$REPO_ROOT/commands" "$REPO_ROOT/context")
   [ -z "$OUTPUT" ] && _ok || _no "a hand-rolled read is back: $OUTPUT"
 
-t "build Step 0.5b gets the root from worktree-root.sh"
-  OUTPUT=$(section "$BUILD" '^### Step 0.5b' '^[|] Exit')
+t "build's § Create the worktree gets the root from worktree-root.sh"
+  OUTPUT=$(section "$BUILD" '^### Create the worktree' '^[|] Exit')
   # The call itself: worktree-setup.sh's root argument is worktree-root.sh's answer, on one line.
   # A sentence elsewhere in the step also names worktree-root.sh, so matching the section is not enough.
   if printf '%s\n' "$OUTPUT" | grep -q 'worktree-setup\.sh".*"\$(bash "\${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root\.sh"'; then _ok
-  else _no "Step 0.5b does not pass worktree-root.sh's answer to worktree-setup.sh" "$OUTPUT"; fi
+  else _no "§ Create the worktree does not pass worktree-root.sh's answer to worktree-setup.sh" "$OUTPUT"; fi

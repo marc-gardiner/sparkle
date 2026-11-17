@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # tech-debt-freshness's checker: how far behind deps.dev's default version a package is
-# (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 38). Sourced by
+# (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § The dependency audit, nightly). Sourced by
 # scripts/dependency-audit.sh, which runs it over the packages OSV-Scanner lists; never run on
 # its own. The registry names this file as the dimension's checker because one checker path
-# belongs to one dimension (scripts/quality-registry-check.sh Q7), and the script is
+# belongs to one dimension (scripts/quality-registry-check.sh's `shared` check), and the script is
 # supply-chain's.
 #
 # deps.dev API v3 GetPackage (https://docs.deps.dev/api/v3/):

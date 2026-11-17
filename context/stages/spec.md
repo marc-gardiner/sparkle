@@ -34,12 +34,12 @@ Quality targets (performance, security, a11y) are in `.sparkle/quality.md`, read
 
 ## Steps
 
-### 1. Requirements Definition
+### Requirements definition
 - What exactly needs to be done?
 - What are the acceptance criteria?
 - Any constraints or limitations?
 
-### 2. Subtask Breakdown
+### Subtask breakdown
 Break the enhancement into discrete subtasks:
 
 ```markdown
@@ -49,7 +49,7 @@ Break the enhancement into discrete subtasks:
 - [ ] Subtask 3: [Description]
 ```
 
-### 3. File Identification
+### File identification
 Start from the task's `files` in the graph entry. List what changes in each, and add a file only
 with a reason — a file Scout did not measure is a sign the task is bigger than its budget:
 
@@ -59,10 +59,10 @@ with a reason — a file Scout did not measure is a sign the task is bigger than
 - `path/to/file2.ts` - [What changes]
 ```
 
-### 4. Dependencies
+### Dependency check
 Note any dependencies between subtasks or external dependencies.
 
-### 5. Observability Analysis
+### Observability analysis
 
 Identify if the task involves service code that requires observability:
 
@@ -81,7 +81,7 @@ If any checked:
 - **Metrics**: [Describe metrics needs - counters, histograms, gauges]
 ```
 
-### 6. API Analysis
+### API analysis
 
 Identify if the task involves API changes:
 

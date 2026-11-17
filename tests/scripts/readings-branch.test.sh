@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests for scheduled readings once they are recorded (ROADMAP.md Phase 87 Wave 3b item 1b;
-# docs/quality-programme-design.md § 46): scripts/quality-profile.sh reading the sparkle-readings
-# branch against --as-of, QT11 narrowed in scripts/quality-topology-check.sh, the scheduled
-# workflow scripts/quality-ci.sh writes and checks (QC1, QC8, QC9, QC11), and the registry's
-# stale_after block (scripts/quality-registry-check.sh Q10). The record step has its own file,
+# docs/quality-programme-design.md § Scheduled readings get a home): scripts/quality-profile.sh reading the sparkle-readings
+# branch against --as-of, the `scheduled` check narrowed in scripts/quality-topology-check.sh, the scheduled
+# workflow scripts/quality-ci.sh writes and checks (the `files` check, the `verdict` check, the `pin` check, the `scheduled` check), and the registry's
+# stale_after block (scripts/quality-registry-check.sh's stale check). The record step has its own file,
 # tests/scripts/readings-record.test.sh; this one uses it to put readings on a real bare origin.
 #
 # Every case runs against the REAL registry and taxonomy: supply-chain (nightly, checker
@@ -62,7 +62,7 @@ expect_row() {
   _no "expected a row starting with: $(printf '%s' "$1" | tr '\t' '>')" "$OUTPUT"
 }
 
-# rehash <file> -- recompute body-sha256 after a case edits the body, to reach the rule behind QC3.
+# rehash <file> -- recompute body-sha256 after a case edits the body, to reach the rule behind the `edited` check.
 rehash() {
   local f="$1" n body
   n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
@@ -164,7 +164,7 @@ t "bad line: a line for another dimension in a dimension's file fails the profil
   expect_exit 1
   expect_out "the line is for tech-debt-freshness"
 
-t "counts (§ 52): a line carrying a counts field is read like any other"
+t "counts (§ The tech-debt trend, nightly): a line carrying a counts field is read like any other"
   blob=$(printf '2026-11-05\tr1\t%s\tsupply-chain | advise | scripts/dependency-audit.sh | 0 | 0 | pass\tdebt=3 todo=2 large=1\n' "$head_b" | git -C "$b" hash-object -w --stdin)
   tree=$(printf '100644 blob %s\tsupply-chain.tsv\n' "$blob" | git -C "$b" mktree)
   tree=$(printf '040000 tree %s\treadings\n' "$tree" | git -C "$b" mktree)
@@ -191,46 +191,46 @@ t "release: a chosen release dimension reads hollow, and needs no --as-of"
   expect_out "no release reading"
 
 # ---------------------------------------------------------------------------
-# QT11: enforce on a scheduled dimension needs the generated workflow that records it
+# the `scheduled` check: enforce on a scheduled dimension needs the generated workflow that records it
 # ---------------------------------------------------------------------------
 
-t "QT11: enforce with no scheduled workflow is refused, with the reason"
+t "scheduled: enforce with no scheduled workflow is refused, with the reason"
   new_proj "$SC_ENF"
   in_proj bash "$TOPO"
   expect_exit 1
-  expect_out "QT11 scheduled supply-chain"
+  expect_out "scheduled supply-chain"
   expect_out "no .github/workflows/sparkle-quality-nightly.yml"
 
-t "QT11 control: advise needs no workflow"
+t "scheduled control: advise needs no workflow"
   printf '# Q\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: advise\n```\n' > "$TEST_TMP/adv.md"
   in_proj bash "$TOPO" "$TEST_TMP/adv.md"
   expect_exit 0
 
-t "QT11: a per-phase override gets no scheduled job, so it is still refused"
+t "scheduled: a per-phase override gets no scheduled job, so it is still refused"
   printf '# Q\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n    cadence: per-phase\n```\n' > "$TEST_TMP/pp.md"
   in_proj bash "$TOPO" "$TEST_TMP/pp.md"
   expect_exit 1
   expect_out "only at nightly and weekly"
 
-t "QC: the generator writes the nightly file even while QT11 refuses (it is what QT11 waits for)"
+t "QC: the generator writes the nightly file even while the scheduled check refuses (it is what that check waits for)"
   in_proj bash "$CI_SH"
   expect_exit 0
   expect_out "wrote .github/workflows/sparkle-quality-nightly.yml"
 
-t "QT11 control: with the generated workflow, enforce is allowed"
+t "scheduled control: with the generated workflow, enforce is allowed"
   in_proj bash "$TOPO"
   expect_exit 0
 
-t "QT11: a hand-edited scheduled workflow is refused, naming the --check failure"
+t "scheduled: a hand-edited scheduled workflow is refused, naming the --check failure"
   cp "$P/$NIGHTLY" "$TEST_TMP/nightly.keep"
   sed -i 's/17 3 \* \* \*/0 0 * * */' "$P/$NIGHTLY"
   in_proj bash "$TOPO"
   expect_exit 1
   expect_out "scripts/quality-ci.sh --check does not pass"
-  expect_out "QC3 edited"
+  expect_out "edited    "
   cp "$TEST_TMP/nightly.keep" "$P/$NIGHTLY"
 
-t "QT11: a weekly override is run by the weekly file"
+t "scheduled: a weekly override is run by the weekly file"
   printf '# Q\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n    cadence: weekly\n```\n' > "$TEST_TMP/wk.md"
   in_proj bash "$CI_SH" --quality "$TEST_TMP/wk.md"
   expect_out "wrote .github/workflows/sparkle-quality-weekly.yml"
@@ -273,43 +273,43 @@ t "QC control: --check passes over the generated files"
   in_proj bash "$CI_SH" --check
   expect_exit 0
 
-t "QC11: an edit with its hash recomputed is still not what this Sparkle writes"
+t "scheduled: an edit with its hash recomputed is still not what this Sparkle writes"
   sed -i 's/  issues: write/  issues: write\n  pull-requests: write/' "$P/$NIGHTLY"; rehash "$P/$NIGHTLY"
   in_proj bash "$CI_SH" --check
   expect_exit 1
-  expect_out "QC11 scheduled"
-  expect_no_out "QC3"
+  expect_out "scheduled "
+  expect_no_out "edited    "
   cp "$TEST_TMP/nightly.keep" "$P/$NIGHTLY"
 
-t "QC9: a scheduled file pinned at another Sparkle"
+t "pin: a scheduled file pinned at another Sparkle"
   sed -i "s/          ref: v$VERSION/          ref: v0.0.1/" "$P/$NIGHTLY"; rehash "$P/$NIGHTLY"
   in_proj bash "$CI_SH" --check
   expect_exit 1
-  expect_out "QC9 pin       $NIGHTLY runs Sparkle v0.0.1"
+  expect_out "pin       $NIGHTLY runs Sparkle v0.0.1"
   cp "$TEST_TMP/nightly.keep" "$P/$NIGHTLY"
 
-t "QC1: the nightly file the topology asks for is missing"
+t "files: the nightly file the topology asks for is missing"
   mv "$P/$NIGHTLY" "$TEST_TMP/nightly.moved"
   in_proj bash "$CI_SH" --check
   expect_exit 1
-  expect_out "QC1 files     $NIGHTLY not found"
+  expect_out "files     $NIGHTLY not found"
   mv "$TEST_TMP/nightly.moved" "$P/$NIGHTLY"
 
-t "QC1: a weekly file nothing asks for"
+t "files: a weekly file nothing asks for"
   cp "$P/$NIGHTLY" "$P/$WEEKLY"
   in_proj bash "$CI_SH" --check
   expect_exit 1
-  expect_out "QC1 files     $WEEKLY: no enforce or advise dimension runs weekly"
+  expect_out "files     $WEEKLY: no enforce or advise dimension runs weekly"
   rm -f "$P/$WEEKLY"
 
-t "QC1: a sparkle-quality file for a cadence Sparkle never generates"
+t "files: a sparkle-quality file for a cadence Sparkle never generates"
   cp "$P/$NIGHTLY" "$P/.github/workflows/sparkle-quality-release.yml"
   in_proj bash "$CI_SH" --check
   expect_exit 1
   expect_out "sparkle-quality-release.yml: Sparkle generates no file for that cadence"
   rm -f "$P/.github/workflows/sparkle-quality-release.yml"
 
-t "QC8: a verdict step without --as-of"
+t "verdict: a verdict step without --as-of"
   sed -i 's/ --as-of "$(date -u +%Y-%m-%d)"//' "$P/$PERPR"; rehash "$P/$PERPR"
   in_proj bash "$CI_SH" --check
   expect_exit 1
@@ -346,7 +346,7 @@ t "verdict: a reading on the branch counts as measured; before it, nothing is"
   expect_out "nothing measured yet — verdict not applied (as of 2026-11-04)"
 
 # ---------------------------------------------------------------------------
-# Q10: the registry's stale_after block
+# stale: the registry's stale_after block
 # ---------------------------------------------------------------------------
 
 # mk_root -- a plugin root with the real taxonomy and registry, and an empty file at every
@@ -362,22 +362,22 @@ mk_root() {
 }
 reg_check() { OUTPUT=$(bash "$REPO_ROOT/scripts/quality-registry-check.sh" "$R" 2>&1); STATUS=$?; }
 
-t "Q10 control: the shipped block passes"
+t "stale control: the shipped block passes"
   mk_root; reg_check
   expect_exit 0
 
-t "Q10: a cadence missing from the block"
+t "stale: a cadence missing from the block"
   mk_root; sed -i '/^  weekly: 14 days$/d' "$R/context/quality-registry.yaml"; reg_check
   expect_exit 1
-  expect_out "Q10 stale    the stale_after block has no weekly row"
+  expect_out "FAIL  stale     the stale_after block has no weekly row"
 
-t "Q10: a limit with no unit, and release in days"
+t "stale: a limit with no unit, and release in days"
   mk_root; sed -i 's/^  nightly: 2 days$/  nightly: 2/; s/^  release: 2 releases$/  release: 2 days/' "$R/context/quality-registry.yaml"; reg_check
   expect_exit 1
-  expect_out "Q10 stale    nightly: '2'"
-  expect_out "Q10 stale    release: '2 days'"
+  expect_out "FAIL  stale     nightly: '2'"
+  expect_out "FAIL  stale     release: '2 days'"
 
-t "Q10: a cadence that is not scheduled, and no block at all"
+t "stale: a cadence that is not scheduled, and no block at all"
   mk_root; sed -i 's/^  weekly: 14 days$/  weekly: 14 days\n  per-pr: 1 days/' "$R/context/quality-registry.yaml"; reg_check
   expect_exit 1
   expect_out "'per-pr' — only nightly, weekly and release"

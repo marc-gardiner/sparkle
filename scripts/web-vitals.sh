@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # latency's UI half: Core Web Vitals, read from /sparkle:verify's browser run (ROADMAP.md
-# Phase 87, Wave 4; docs/quality-programme-design.md § 69, after § 11 D2: "UI Core Web Vitals
+# Phase 87, Wave 4; docs/quality-programme-design.md § Core Web Vitals, read from the browser walk, after the decision in § The NFR record's open decisions: "UI Core Web Vitals
 # are measured during /sparkle:verify's E2E run, which already has the live page").
 #
 # The E2E runner runs context/verify/web-vitals.js, unchanged, on every page it visits, and copies
@@ -26,7 +26,7 @@
 # sample. CLS always gives one: 0 is a real reading.
 #
 # p75 is the nearest rank: sort the samples, take the ceil(0.75 x n)-th. With fewer than four
-# samples that is the largest, so a short run is judged by its worst page (§ 69, my call): there
+# samples that is the largest, so a short run is judged by its worst page (a judgment call, docs/quality-programme-design.md § Core Web Vitals, read from the browser walk): there
 # is no minimum count, and a metric read from under four page loads is marked `*`.
 #
 # Never a pass (the whole reading is `not covered — <why>`, exit 1):

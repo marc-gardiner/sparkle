@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The check on a project's quality topology, .sparkle/quality.md (ROADMAP.md Phase 87, Wave 2
-# item 3; docs/quality-programme-design.md § 4).
+# item 3; docs/quality-programme-design.md § Where the topology lives).
 #
 # quality.md says, for each quality dimension the project has a view on, whether it is
 # enforced, only reported, off, or does not apply, and may name a standard, a threshold and a
@@ -20,7 +20,7 @@
 #       argument and no file, the project has no topology of its own: it passes, and the
 #       defaults are printed. A file named on the command line must exist.
 #   quality-topology-check.sh --propose <surface>[,<surface>...]
-#       Sort what ignite can recommend (docs/quality-programme-design.md § 31). Every dimension
+#       Sort what ignite can recommend (docs/quality-programme-design.md § Licence compliance, read from the SBOM). Every dimension
 #       that is off by default and fits the project goes in one of three buckets. It fits when
 #       its applies_when is `always`, or names a surface ignite detected (ui, api, llm,
 #       data-store, dependencies); the list may be empty (`--propose ""`), and the `always`
@@ -30,7 +30,7 @@
 #                       comment saying why it fits. The output is ready to paste under
 #                       `dimensions:`. It proposes; a human says yes before anything is written.
 #                       A proposed standard that is still a blank to fill (licence-compliance's
-#                       empty allow-list) fails QT9 until the human fills it.
+#                       empty allow-list) fails the `allow-list` check until the human fills it.
 #         needs setup   has a checker and a target, but its reading needs something first: a
 #                       comment line `<id> — needs <X> first — would catch: <the registry's asks>`.
 #                       <X> is an allow-list, a coverage, eval or latency command, a Spectral
@@ -45,24 +45,24 @@
 #       given as id=path pairs. A config file is not a reading: it adds no entry, changes no mode,
 #       and moves no dimension out of its bucket above, where it is shown as a hint beside the
 #       dimension. The files are also listed, in registry order, as `covered outside Sparkle by
-#       <path>` (docs/quality-programme-design.md § 26). With no --propose, only that list is printed.
+#       <path>` (docs/quality-programme-design.md § The baseline). With no --propose, only that list is printed.
 #   quality-topology-check.sh --effective [quality.md]
 #       The same check; on a pass, instead of the summary, one tab-separated row per registry
 #       dimension, in registry order: id, effective mode (n/a with its reason), `named` when the
 #       file lists it or `default`, the effective threshold (`-` when none), the registry's
 #       checker paths, comma-separated (`-` when none), the registry's default_mode, and the
 #       effective cadence (the file's, or the registry's). scripts/quality-evidence.sh,
-#       scripts/quality-lenses.sh, scripts/taxonomy-lint.sh (T-005) and scripts/quality-ci.sh
+#       scripts/quality-lenses.sh, scripts/taxonomy-lint.sh (its `verification-method` rule) and scripts/quality-ci.sh
 #       (the generated CI, Wave 3b) read it, so the
 #       defaults and the file's overrides are merged here and nowhere else. A row whose mode is
-#       enforce and whose default_mode is not is a dimension the project raised; T-005 wants a
+#       enforce and whose default_mode is not is a dimension the project raised; taxonomy-lint's `verification-method` rule wants a
 #       criterion naming it in every spec.
 #   quality-topology-check.sh --ci-rows [quality.md]
-#       The --effective rows, for scripts/quality-ci.sh alone: every rule but QT11 applies.
-#       QT11 asks whether the generated scheduled workflow exists and passes quality-ci.sh
+#       The --effective rows, for scripts/quality-ci.sh alone: every rule but the `scheduled` check applies.
+#       The       `scheduled` check asks whether the generated scheduled workflow exists and passes quality-ci.sh
 #       --check, and quality-ci.sh is what writes that workflow from these rows, so it cannot
-#       wait for QT11 (it would never write the file QT11 needs), and its --check cannot run
-#       QT11 (QT11 runs its --check). Every other reader asks --effective, where QT11 holds.
+#       wait for the `scheduled` check (it would never write the file the `scheduled` check needs), and its --check cannot run
+#       the        `scheduled` check (which runs its --check). Every other reader asks --effective, where the `scheduled` check holds.
 #   quality-topology-check.sh --standard <id> [quality.md]
 #       The same check; on a pass, one line: <id>'s effective standard, the file's when it
 #       names one, else the registry's default_standard. scripts/licence-scan.sh reads
@@ -70,24 +70,24 @@
 #       Apdex target T.
 #
 # ERROR checks on a file (any one fails it; all are reported in one run):
-#   QT1 shape     the file has a `dimensions:` list (it may be empty), and every line in it is
+#   shape         the file has a `dimensions:` list (it may be empty), and every line in it is
 #                 `  - key: value` or `    key: value`
-#   QT2 fields    every entry has id and mode, nothing outside TOPOLOGY FIELDS, no field twice
-#   QT3 id        every id is in the closed set, and appears once
-#   QT4 mode      the mode is in MODE VALUES; n/a is written `n/a — <reason>`, and no other
+#   fields        every entry has id and mode, nothing outside TOPOLOGY FIELDS, no field twice
+#   id            every id is in the closed set, and appears once
+#   mode          the mode is in MODE VALUES; n/a is written `n/a — <reason>`, and no other
 #                 mode takes a reason
-#   QT5 standard  a standard, when given, is not empty, and `none` is written `none — <reason>`
-#   QT6 threshold a threshold, when given, is for a dimension the registry gives a unit, and
+#   standard      a standard, when given, is not empty, and `none` is written `none — <reason>`
+#   threshold     a threshold, when given, is for a dimension the registry gives a unit, and
 #                 fits it: a whole number for count and ms, a ratio from 0 to 1, or yes/no
-#   QT7 cadence   a cadence, when given, is in CADENCE VALUES
-#   QT8 enforce   an enforced dimension has a checker in the registry
-#   QT9 allow-list licence-compliance, when enforce or advise, has an effective standard that
+#   cadence       a cadence, when given, is in CADENCE VALUES
+#   enforce       an enforced dimension has a checker in the registry
+#   allow-list    licence-compliance, when enforce or advise, has an effective standard that
 #                 is an allow-list naming at least one SPDX licence id, with well-formed
-#                 exceptions (scripts/lib/licence.sh; docs/quality-programme-design.md § 31)
-#   QT10 apdex T  latency, when enforce or advise, has an effective standard that names its
+#                 exceptions (scripts/lib/licence.sh; docs/quality-programme-design.md § Licence compliance, read from the SBOM)
+#   apdex-target  latency, when enforce or advise, has an effective standard that names its
 #                 Apdex target once, as T=<whole number>ms (scripts/lib/apdex.sh;
-#                 docs/quality-programme-design.md § 35)
-#   QT11 scheduled a dimension the registry runs nightly, weekly or at release is enforced only
+#                 docs/quality-programme-design.md § Latency, read from a declared command)
+#   scheduled     a dimension the registry runs nightly, weekly or at release is enforced only
 #                 when a generated scheduled workflow runs it and records its reading: the file
 #                 for its effective cadence, .github/workflows/sparkle-quality-<cadence>.yml under
 #                 the current directory, lists it (`#   runs: <id> (`), and
@@ -98,9 +98,9 @@
 #                 applies, so a per-phase or verify override does not get round it (nothing reads
 #                 it there, and no scheduled job is generated for it). A dimension whose registry
 #                 cadence is verify is never scheduled: its reading lives in the task file, like a
-#                 per-phase one, so QT11 does not apply to it. Release has no generated job,
+#                 per-phase one, so the `scheduled` check does not apply to it. Release has no generated job,
 #                 so an enforced release dimension is always refused
-#                 (docs/quality-programme-design.md §§ 38 and 45). The workflow half is
+#                 (docs/quality-programme-design.md § The dependency audit, nightly and § API design conformance). The workflow half is
 #                 asked only of the current directory's own .sparkle/quality.md (or a file
 #                 with the same text, or any file where there is none): a file from another
 #                 commit, such as the metadata branch's copy a reader is handed as --quality,
@@ -208,7 +208,7 @@ if [ "$PROPOSING" = 1 ]; then
       die "unknown surface '$s' — expected one or more of: $(printf '%s\n' "${QUALITY_SURFACES[@]}" | grep -vx always | paste -sd, - | sed 's/,/, /g')"
     fi
   done
-  # What the probe found the project already covers: id -> its paths, comma-separated (§ 26).
+  # What the probe found the project already covers: id -> its paths, comma-separated (docs/quality-programme-design.md § The baseline).
   declare -A COV_BY=()   # assigned, so ${#COV_BY[@]} is 0 under set -u, not unbound (BUG-160)
   add_covered() {
     taxonomy_in_list "$1" QUALITY_IDS \
@@ -301,7 +301,7 @@ if [ "$PROPOSING" = 1 ]; then
       if [ -n "$need" ] && [[ "$HAVE" != *",$id,"* ]]; then NEEDS+=("$id|$need|${REG_ASKS[$id]}$hint"); continue; fi
       std="${REG_STANDARD[$id]}"
       [ "$id" != licence-compliance ] || [ -z "$ALLOW" ] || std="allow-list: $ALLOW"
-      # A scheduled dimension is advise whatever --mode says: QT11 refuses enforce for it until its
+      # A scheduled dimension is advise whatever --mode says: the `scheduled` check refuses enforce for it until its
       # workflow exists and has recorded a reading, and the workflow is written after this proposal.
       emode="$PMODE"
       case "$cad" in nightly|weekly) emode=advise ;; esac
@@ -353,40 +353,40 @@ else
       BAD)
         case "$b" in
           # BUG-340: valid YAML, but one shape only; refused rather than silently read as no list.
-          -\ *) fail "QT1 shape     line $a: '$b' is a list item in column 0 — write list items indented two spaces ('  - key: value', its other fields '    key: value')" ;;
-          *) fail "QT1 shape     line $a: cannot read '$b' (expected '  - key: value' or '    key: value')" ;;
+          -\ *) fail "shape     line $a: '$b' is a list item in column 0 — write list items indented two spaces ('  - key: value', its other fields '    key: value')" ;;
+          *) fail "shape     line $a: cannot read '$b' (expected '  - key: value' or '    key: value')" ;;
         esac ;;
       F)
         [ "$a" -gt "$N" ] && N="$a"
         if [ -n "${LINE_OF[$a:$c]+x}" ]; then
-          fail "QT2 fields    entry $a: '$c' appears twice (lines ${LINE_OF[$a:$c]} and $b)"
+          fail "fields    entry $a: '$c' appears twice (lines ${LINE_OF[$a:$c]} and $b)"
         else
           VAL[$a:$c]="$d"; LINE_OF[$a:$c]="$b"; KEYS[$a]="${KEYS[$a]:-} $c"
         fi ;;
     esac
   done < <(awk -f "$PARSE_AWK" "$FILE")
-  [ "$NOLIST" = 1 ] && fail "QT1 shape     no 'dimensions:' list in $FILE — the template's ## Topology block has one"
+  [ "$NOLIST" = 1 ] && fail "shape     no 'dimensions:' list in $FILE — the template's ## Topology block has one"
 
   for ((i = 1; i <= N; i++)); do
     id="${VAL[$i:id]:-}"
     who="${id:-entry $i}"
     known=0
 
-    # QT2: fields
+    # fields
     for f in "${QUALITY_TOPOLOGY_REQUIRED[@]}"; do
-      [ -n "${LINE_OF[$i:$f]+x}" ] || fail "QT2 fields    $who: no $f"
+      [ -n "${LINE_OF[$i:$f]+x}" ] || fail "fields    $who: no $f"
     done
     for f in ${KEYS[$i]:-}; do
       taxonomy_in_list "$f" QUALITY_TOPOLOGY_FIELDS \
-        || fail "QT2 fields    $who: unknown field '$f' (line ${LINE_OF[$i:$f]}) — expected one of: $(taxonomy_join QUALITY_TOPOLOGY_FIELDS)"
+        || fail "fields    $who: unknown field '$f' (line ${LINE_OF[$i:$f]}) — expected one of: $(taxonomy_join QUALITY_TOPOLOGY_FIELDS)"
     done
 
-    # QT3: id
+    # id
     if [ -n "$id" ]; then
       if ! taxonomy_in_list "$id" QUALITY_IDS; then
-        fail "QT3 id        unknown id '$id' (line ${LINE_OF[$i:id]}) — the ids are taxonomy://QUALITY_DIMENSIONS"
+        fail "id        unknown id '$id' (line ${LINE_OF[$i:id]}) — the ids are taxonomy://QUALITY_DIMENSIONS"
       elif [ -n "${ID_AT[$id]+x}" ]; then
-        fail "QT3 id        $id appears twice (lines ${ID_AT[$id]} and ${LINE_OF[$i:id]})"
+        fail "id        $id appears twice (lines ${ID_AT[$id]} and ${LINE_OF[$i:id]})"
       else
         known=1
         NAMED_ID[$id]=1
@@ -394,59 +394,59 @@ else
       [ -n "${ID_AT[$id]+x}" ] || ID_AT[$id]="${LINE_OF[$i:id]}"
     fi
 
-    # QT4: mode
+    # mode
     base=""
     if [ -n "${LINE_OF[$i:mode]+x}" ]; then
       mode="${VAL[$i:mode]}"
       if [[ "$mode" == n/a* ]]; then
         base="n/a"
         [[ "$mode" =~ ^n/a\ —\ .*[^[:space:]] ]] \
-          || fail "QT4 mode      $who: mode '$mode' — write it as 'n/a — <reason>'; the reason is required"
+          || fail "mode      $who: mode '$mode' — write it as 'n/a — <reason>'; the reason is required"
       elif [[ "$mode" == *" — "* ]]; then
-        fail "QT4 mode      $who: mode '$mode' — only n/a takes a reason"
+        fail "mode      $who: mode '$mode' — only n/a takes a reason"
       elif taxonomy_in_list "$mode" QUALITY_MODES; then
         base="$mode"
       else
-        fail "QT4 mode      $who: unknown mode '$mode' — expected one of: $(taxonomy_join QUALITY_MODES)"
+        fail "mode      $who: unknown mode '$mode' — expected one of: $(taxonomy_join QUALITY_MODES)"
       fi
       [ "$known" = 1 ] && [ -n "$base" ] && MODE_OF[$id]="$mode"
     fi
 
-    # QT5: standard
+    # standard
     if [ -n "${LINE_OF[$i:standard]+x}" ]; then
       std="${VAL[$i:standard]}"
       if [ -z "$std" ]; then
-        fail "QT5 standard  $who: standard is empty — name a pinned standard, write 'none — <reason>', or leave the field out to keep the registry's"
+        fail "standard  $who: standard is empty — name a pinned standard, write 'none — <reason>', or leave the field out to keep the registry's"
       elif [[ "$std" == none* ]] && ! [[ "$std" =~ ^none\ —\ .*[^[:space:]] ]]; then
-        fail "QT5 standard  $who: standard '$std' — write it as 'none — <reason>'"
+        fail "standard  $who: standard '$std' — write it as 'none — <reason>'"
       fi
       [ "$known" = 1 ] && STD_OF[$id]="$std"
     fi
 
-    # QT6: threshold
+    # threshold
     if [ -n "${LINE_OF[$i:threshold]+x}" ] && [ "$known" = 1 ]; then
       thr="${VAL[$i:threshold]}" unit="${REG_UNIT[$id]}"
       case "$unit" in
-        "") fail "QT6 threshold $who: threshold '$thr' — the registry gives $id no unit, so there is nothing to measure it in" ;;
-        count|ms) [[ "$thr" =~ ^[0-9]+$ ]] || fail "QT6 threshold $who: '$thr' is not a $unit (a whole number)" ;;
-        ratio) [[ "$thr" =~ ^(0(\.[0-9]+)?|\.[0-9]+|1(\.0+)?)$ ]] || fail "QT6 threshold $who: '$thr' is not a ratio (a number from 0 to 1; write 99.9% as 0.999)" ;;
-        yes/no) [[ "$thr" == yes || "$thr" == no ]] || fail "QT6 threshold $who: '$thr' is not yes or no" ;;
+        "") fail "threshold $who: threshold '$thr' — the registry gives $id no unit, so there is nothing to measure it in" ;;
+        count|ms) [[ "$thr" =~ ^[0-9]+$ ]] || fail "threshold $who: '$thr' is not a $unit (a whole number)" ;;
+        ratio) [[ "$thr" =~ ^(0(\.[0-9]+)?|\.[0-9]+|1(\.0+)?)$ ]] || fail "threshold $who: '$thr' is not a ratio (a number from 0 to 1; write 99.9% as 0.999)" ;;
+        yes/no) [[ "$thr" == yes || "$thr" == no ]] || fail "threshold $who: '$thr' is not yes or no" ;;
       esac
       THR_OF[$id]="$thr"
     fi
 
-    # QT7: cadence
+    # cadence
     if [ -n "${LINE_OF[$i:cadence]+x}" ]; then
       taxonomy_in_list "${VAL[$i:cadence]}" QUALITY_CADENCES \
-        || fail "QT7 cadence   $who: unknown cadence '${VAL[$i:cadence]}' — expected one of: $(taxonomy_join QUALITY_CADENCES)"
+        || fail "cadence   $who: unknown cadence '${VAL[$i:cadence]}' — expected one of: $(taxonomy_join QUALITY_CADENCES)"
       [ "$known" = 1 ] && CAD_OF[$id]="${VAL[$i:cadence]}"
     fi
 
-    # QT8: enforce needs a checker
+    # enforce needs a checker
     if [ "$known" = 1 ] && [ "$base" = enforce ] && ! has_checker "$id"; then
-      fail "QT8 enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
-    # QT11: an enforced scheduled dimension needs a generated job that records its reading
-    # (§ 46). The registry's cadence decides whether it applies; the check itself runs once,
+      fail "enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
+    # scheduled: an enforced scheduled dimension needs a generated job that records its reading
+    # (docs/quality-programme-design.md § Scheduled readings get a home). The registry's cadence decides whether it applies; the check itself runs once,
     # after the loop, when the file's cadences are all read.
     elif [ "$known" = 1 ] && [ "$base" = enforce ]; then
       case "${REG_CAD[$id]}" in
@@ -454,27 +454,27 @@ else
       esac
     fi
 
-    # QT9: licence-compliance's allow-list, the file's standard or the registry's (§ 31)
+    # allow-list: licence-compliance's allow-list, the file's standard or the registry's (docs/quality-programme-design.md § Licence compliance, read from the SBOM)
     if [ "$known" = 1 ] && [ "$id" = licence-compliance ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
        && ! licence_allow_parse "${STD_OF[$id]:-${REG_STANDARD[$id]}}"; then
-      for e in "${LA_ERRS[@]}"; do fail "QT9 allow-list $id: $e"; done
+      for e in "${LA_ERRS[@]}"; do fail "allow-list $id: $e"; done
     fi
-    # QT10: latency's Apdex target, from the file's standard or the registry's (§ 35)
+    # apdex-target: latency's Apdex target, from the file's standard or the registry's (docs/quality-programme-design.md § Latency, read from a declared command)
     if [ "$known" = 1 ] && [ "$id" = latency ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
        && ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then
-      fail "QT10 apdex T  $id: $APDEX_T_ERR"
+      fail "apdex-target  $id: $APDEX_T_ERR"
     fi
   done
 fi
 
-# --- QT11: the scheduled workflow that records an enforced scheduled dimension (§ 46) -------
+# --- scheduled: the scheduled workflow that records an enforced scheduled dimension (docs/quality-programme-design.md § Scheduled readings get a home) -------
 # Not under --ci-rows: quality-ci.sh writes and checks that workflow from those rows.
 # The workflow half (is the file there, does it run the dimension, does --check pass) asks about
 # THIS checkout's .github/workflows, which were generated from this checkout's own
 # .sparkle/quality.md. A named file whose text differs from that one is another commit's rules
-# (the metadata branch's, handed in as --quality by the CI verdict, commit-guard C7 and build
-# Step 10), and holding this checkout's workflows to it failed every change to the topology:
-# the change regenerates its workflows, as QC4 asks, and their hash is no longer the other
+# (the metadata branch's, handed in as --quality by the CI verdict, commit-guard's `lenses-delivered` check and build's
+# Sparkle-files update), and holding this checkout's workflows to it failed every change to the topology:
+# the change regenerates its workflows, as the `stale` check asks, and their hash is no longer the other
 # file's (bug hunt 2026-11-13, BUG-460). That half is skipped there. A missing or stale workflow
 # still shows: no fresh reading reaches the profile, which counts the dimension hollow. The
 # cadence half reads the file alone, and always runs.
@@ -495,17 +495,17 @@ if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then
     wf=".github/workflows/sparkle-quality-$cad.yml"
     case "$cad" in
       nightly|weekly) ;;
-      *) fail "QT11 scheduled $id: mode is enforce, the registry runs it ${REG_CAD[$id]}, and its cadence here is $cad: Sparkle generates a job that records a reading only at nightly and weekly, so no reading would ever reach the sparkle-readings branch and --verdict would fail every run — $QT11_ADV"
+      *) fail "scheduled $id: mode is enforce, the registry runs it ${REG_CAD[$id]}, and its cadence here is $cad: Sparkle generates a job that records a reading only at nightly and weekly, so no reading would ever reach the sparkle-readings branch and --verdict would fail every run — $QT11_ADV"
          continue ;;
     esac
     if [ "$QT11_HERE" = 0 ]; then
       :
     elif [ ! -f "$wf" ]; then
-      fail "QT11 scheduled $id: mode is enforce at $cad, and there is no $wf to run it and record its reading — run scripts/quality-ci.sh to generate it, or $QT11_ADV"
+      fail "scheduled $id: mode is enforce at $cad, and there is no $wf to run it and record its reading — run scripts/quality-ci.sh to generate it, or $QT11_ADV"
     elif ! tr -d '\r' < "$wf" | grep -qF "#   runs: $id ("; then
-      fail "QT11 scheduled $id: mode is enforce at $cad, and $wf does not run it: Sparkle has no script that reads $id on a schedule yet, so no reading would be recorded — $QT11_ADV"
+      fail "scheduled $id: mode is enforce at $cad, and $wf does not run it: Sparkle has no script that reads $id on a schedule yet, so no reading would be recorded — $QT11_ADV"
     elif [ "$ci_rc" != 0 ]; then
-      fail "QT11 scheduled $id: mode is enforce at $cad, and scripts/quality-ci.sh --check does not pass, so the workflow that records it is not the one this topology asks for (${ci_first:-exit $ci_rc}) — run scripts/quality-ci.sh again, or $QT11_ADV"
+      fail "scheduled $id: mode is enforce at $cad, and scripts/quality-ci.sh --check does not pass, so the workflow that records it is not the one this topology asks for (${ci_first:-exit $ci_rc}) — run scripts/quality-ci.sh again, or $QT11_ADV"
     fi
   done
 fi

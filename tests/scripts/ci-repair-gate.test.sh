@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/ci-repair-gate.sh (ROADMAP.md Phase 93; docs/quality-programme-design.md § 58):
+# Tests for scripts/ci-repair-gate.sh (ROADMAP.md Phase 93; docs/quality-programme-design.md § Repairing a failing pull-request check):
 # may a failing pull-request check be repaired, and was the repair commit one Sparkle may push.
 #
 # Nothing here reaches GitHub. `gh` is a stub first on PATH, and the first case proves it is the
@@ -95,35 +95,35 @@ r=$(mk_fx)
 open_pr "$r"
 GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
 
-t "G0 control: the stub gh is the one that runs, and the gate called it"
+t "control: the stub gh is the one that runs, and the gate called it"
   found=$(PATH="$GH_STUB:$PATH" command -v gh)
   if [ "$found" = "$GH_STUB/gh" ]; then _ok; else _no "gh on PATH is $found, not the stub $GH_STUB/gh"; fi
   run_gate "$r"
   if [ -s "$GH_LOG" ]; then _ok; else _no "the stub logged no call, so the gate did not use it" "$OUTPUT"; fi
 
-t "G1: a failing check whose log names a tracked file may be repaired, as attempt 1 of 3"
+t "a failing check whose log names a tracked file may be repaired, as attempt 1 of 3"
   run_gate "$r"
   expect_exit 0
   expect_first_line "ci-repair-gate: PROCEED attempt 1 of 3"
   expect_out "failing: tests${TAB}111${TAB}"
   if [ -s "$r/.sparkle/.local/ci-repair/ci-111.log" ]; then _ok; else _no "the failing log was not written under .sparkle/.local/ci-repair"; fi
 
-t "G1: it asked for the failing log of that run, and for the base branch's latest run of the workflow"
+t "it asked for the failing log of that run, and for the base branch's latest run of the workflow"
   if grep -q '^run view 111 --log-failed$' "$GH_LOG" && grep -q '^run list --branch main --workflow CI --limit 1 --json conclusion' "$GH_LOG"; then _ok
   else _no "gh calls" "$(cat "$GH_LOG")"; fi
 
-t "G1: --out puts the log elsewhere"
+t "--out puts the log elsewhere"
   run_gate "$r" --out "$TEST_TMP/elsewhere"
   expect_exit 0
   if [ -s "$TEST_TMP/elsewhere/ci-111.log" ]; then _ok; else _no "no log in --out"; fi
 
-t "G2: two attempts used, the third is allowed (control for the cap)"
+t "two attempts used, the third is allowed (control for the cap)"
   r2=$(mk_fx); repair_commit "$r2" 1; repair_commit "$r2" 2; open_pr "$r2"
   run_gate "$r2"
   expect_exit 0
   expect_first_line "ci-repair-gate: PROCEED attempt 3 of 3"
 
-t "G3: three attempts used, the fourth is refused, leads with what the human does, and asks GitHub nothing"
+t "three attempts used, the fourth is refused, leads with what the human does, and asks GitHub nothing"
   r3=$(mk_fx); repair_commit "$r3" 1; repair_commit "$r3" 2; repair_commit "$r3" 3; open_pr "$r3"
   run_gate "$r3"
   expect_exit 1
@@ -131,7 +131,7 @@ t "G3: three attempts used, the fourth is refused, leads with what the human doe
   expect_out "attempts used: 3 of 3"
   expect_gh_calls 0
 
-t "G3: a trailer that is not a trailer line (mentioned mid-sentence) does not count"
+t "a trailer that is not a trailer line (mentioned mid-sentence) does not count"
   r3b=$(mk_fx)
   for n in 1 2 3; do
     printf 'x%s\n' "$n" >> "$r3b/src/a.ts"; git -C "$r3b" add -A
@@ -146,22 +146,22 @@ t "G3: a trailer that is not a trailer line (mentioned mid-sentence) does not co
 open_pr "$r"
 GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
 
-t "G4: an external check (its link is not an Actions run) is outside the repo"
+t "an external check (its link is not an Actions run) is outside the repo"
   GH_CHECKS="fail${TAB}deploy-preview${TAB}https://vercel.example/d/abc${TAB}"
   run_gate "$r"
   expect_exit 1
   expect_first_line "ci-repair-gate: BLOCKED outside-repo — you: "
   expect_out "an external check"
-  t "G4: and no run log was fetched for it"
+  t "and no run log was fetched for it"
   if grep -q '^run view' "$GH_LOG"; then _no "fetched a log for an external check" "$(cat "$GH_LOG")"; else _ok; fi
 
-t "G4: an Actions run of another repository is outside this one"
+t "an Actions run of another repository is outside this one"
   GH_CHECKS="fail${TAB}tests${TAB}https://github.com/other/thing/actions/runs/111/job/9${TAB}CI"
   run_gate "$r"
   expect_exit 1
   expect_out "belongs to other/thing"
 
-t "G5: a log that names a runner or network failure is outside the repo, even when it names a file"
+t "a log that names a runner or network failure is outside the repo, even when it names a file"
   printf 'fatal: Could not resolve host: github.com\nsrc/a.ts\n' > "$GH_RUNS/113.log"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 113)${TAB}CI"
   run_gate "$r"
@@ -169,14 +169,14 @@ t "G5: a log that names a runner or network failure is outside the repo, even wh
   expect_first_line "ci-repair-gate: BLOCKED outside-repo — you: "
   expect_out "a runner, network or credentials failure"
 
-t "G5: a missing secret ('Input required and not supplied') is outside the repo"
+t "a missing secret ('Input required and not supplied') is outside the repo"
   printf 'Error: Input required and not supplied: token\n' > "$GH_RUNS/114.log"
   GH_CHECKS="fail${TAB}publish${TAB}$(link 114)${TAB}CI"
   run_gate "$r"
   expect_exit 1
   expect_out "a runner, network or credentials failure"
 
-t "G6: a log that names no file the repository tracks is not shown to be the repo's"
+t "a log that names no file the repository tracks is not shown to be the repo's"
   printf 'Error: Process completed with exit code 1.\n' > "$GH_RUNS/115.log"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 115)${TAB}CI"
   run_gate "$r"
@@ -184,12 +184,12 @@ t "G6: a log that names no file the repository tracks is not shown to be the rep
   expect_first_line "ci-repair-gate: BLOCKED outside-repo — you: "
   expect_out "names no file this repository tracks"
 
-t "G6: a runner path is matched by its repo-relative tail (control)"
+t "a runner path is matched by its repo-relative tail (control)"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 112)${TAB}CI"
   run_gate "$r"
   expect_exit 0
 
-t "G7: one repairable and one external check: proceed on the first, report the second"
+t "one repairable and one external check: proceed on the first, report the second"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI
 fail${TAB}deploy-preview${TAB}https://vercel.example/d/abc${TAB}"
   run_gate "$r"
@@ -197,7 +197,7 @@ fail${TAB}deploy-preview${TAB}https://vercel.example/d/abc${TAB}"
   expect_out "failing: tests${TAB}111"
   expect_out "outside: deploy-preview"
 
-t "G7: two jobs of one run fetch that run's log once"
+t "two jobs of one run fetch that run's log once"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI
 fail${TAB}lint${TAB}$(link 111)${TAB}CI"
   run_gate "$r"
@@ -205,7 +205,7 @@ fail${TAB}lint${TAB}$(link 111)${TAB}CI"
   n=$(grep -c '^run view 111' "$GH_LOG")
   if [ "$n" = 1 ]; then _ok; else _no "run 111's log fetched $n times"; fi
 
-t "G8: a workflow that also failed on the base branch failed before the PR: red-on-base"
+t "a workflow that also failed on the base branch failed before the PR: red-on-base"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
   GH_BASE=failure
   run_gate "$r"
@@ -213,56 +213,56 @@ t "G8: a workflow that also failed on the base branch failed before the PR: red-
   expect_first_line "ci-repair-gate: BLOCKED red-on-base — you: "
   GH_BASE=success
 
-t "G9: a failing log that cannot be fetched is no-log"
+t "a failing log that cannot be fetched is no-log"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 999)${TAB}CI"
   run_gate "$r"
   expect_exit 1
   expect_first_line "ci-repair-gate: BLOCKED no-log — you: "
   GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
 
-t "G10: no open PR for the branch"
+t "no open PR for the branch"
   GH_VIEW=""; GH_VIEW_ERR='no pull requests found for branch "feat/x"'; GH_VIEW_RC=1
   run_gate "$r"
   expect_exit 1
   expect_first_line "ci-repair-gate: BLOCKED no-pr — you: "
   open_pr "$r"
 
-t "G10: a merged PR is not repaired"
+t "a merged PR is not repaired"
   GH_VIEW="7${TAB}MERGED${TAB}$(headof "$r")"
   run_gate "$r"
   expect_exit 1
   expect_first_line "ci-repair-gate: BLOCKED no-pr — you: "
   open_pr "$r"
 
-t "G11: the local HEAD is not the PR's head: the logs would be of another commit"
+t "the local HEAD is not the PR's head: the logs would be of another commit"
   GH_VIEW="7${TAB}OPEN${TAB}0000000000000000000000000000000000000000"
   run_gate "$r"
   expect_exit 1
   expect_first_line "ci-repair-gate: BLOCKED stale — you: "
   open_pr "$r"
 
-t "G12: nothing failed: passing and pending are not repaired (exit 3)"
+t "nothing failed: passing and pending are not repaired (exit 3)"
   GH_CHECKS="pass${TAB}tests${TAB}$(link 111)${TAB}CI
 pending${TAB}lint${TAB}$(link 111)${TAB}CI"
   run_gate "$r"
   expect_exit 3
   expect_first_line "ci-repair-gate: NOTHING-TO-REPAIR"
 
-t "G12: a cancelled check needs a re-run, not a code change (exit 3)"
+t "a cancelled check needs a re-run, not a code change (exit 3)"
   GH_CHECKS="cancel${TAB}tests${TAB}$(link 111)${TAB}CI"
   run_gate "$r"
   expect_exit 3
   expect_out "re-run"
   GH_CHECKS="fail${TAB}tests${TAB}$(link 111)${TAB}CI"
 
-t "G13: gh not logged in (exit 4) is exit 2, never a pass"
+t "gh not logged in (exit 4) is exit 2, never a pass"
   GH_VIEW=""; GH_VIEW_ERR="To get started with GitHub CLI, please run: gh auth login"; GH_VIEW_RC=4
   run_gate "$r"
   expect_exit 2
   expect_out "not logged in"
   open_pr "$r"
 
-t "G14: no override flags, and a base that is not there is exit 2"
+t "no override flags, and a base that is not there is exit 2"
   run_gate "$r" --force
   expect_exit 2
   expect_out "no override flags"
@@ -272,18 +272,18 @@ t "G14: no override flags, and a base that is not there is exit 2"
 
 # --- AFTER: the repair commit, before it is pushed ------------------------------------------
 
-t "A0: a repair commit on top, numbered one more than before, is ok"
+t "pass: a repair commit on top, numbered one more than before, is ok"
   ra=$(mk_fx); before=$(headof "$ra"); repair_commit "$ra" 1
   run_gate "$ra" --after "$before"
   expect_exit 0
   expect_out "AFTER ok attempt 1 of 3"
 
-t "A1: HEAD still the old tip: there is no repair commit"
+t "grew: HEAD still the old tip: there is no repair commit"
   run_gate "$ra" --after "$(headof "$ra")"
   expect_exit 1
-  expect_out "A1 grew"
+  expect_out "  grew: "
 
-t "A1: an amended tip is a rewrite of history"
+t "grew: an amended tip is a rewrite of history"
   rb=$(mk_fx); before=$(headof "$rb"); repair_commit "$rb" 1
   old=$(headof "$rb")
   git -C "$rb" reset -q --hard "$before"
@@ -292,26 +292,26 @@ t "A1: an amended tip is a rewrite of history"
   expect_exit 1
   expect_out "history was rewritten"
 
-t "A2: a commit with no trailer is not a repair Sparkle can count"
+t "trailer: a commit with no trailer is not a repair Sparkle can count"
   rc=$(mk_fx); before=$(headof "$rc")
   printf 'z\n' >> "$rc/src/a.ts"; git -C "$rc" add -A; git -C "$rc" commit -q -m "fix: no trailer"
   run_gate "$rc" --after "$before"
   expect_exit 1
-  expect_out "A2 trailer"
+  expect_out "  trailer: "
 
-t "A2: the trailer must be one more than the count at the old tip"
+t "trailer: the trailer must be one more than the count at the old tip"
   rd=$(mk_fx); repair_commit "$rd" 1; before=$(headof "$rd"); repair_commit "$rd" 1
   run_gate "$rd" --after "$before"
   expect_exit 1
   expect_out "attempt 2 of 3"
 
-t "A2: a fourth attempt is over the cap"
+t "trailer: a fourth attempt is over the cap"
   re=$(mk_fx); repair_commit "$re" 1; repair_commit "$re" 2; repair_commit "$re" 3; before=$(headof "$re"); repair_commit "$re" 4
   run_gate "$re" --after "$before"
   expect_exit 1
   expect_out "over the cap of 3"
 
-t "A3: origin/<branch> not an ancestor of HEAD: a push would need --force"
+t "pushable: origin/<branch> not an ancestor of HEAD: a push would need --force"
   rf=$(mk_fx); before=$(headof "$rf")
   git -C "$rf" commit -q --allow-empty -m "remote-only"
   git -C "$rf" update-ref refs/remotes/origin/feat/x HEAD
@@ -319,10 +319,10 @@ t "A3: origin/<branch> not an ancestor of HEAD: a push would need --force"
   repair_commit "$rf" 1
   run_gate "$rf" --after "$before"
   expect_exit 1
-  expect_out "A3 pushable"
+  expect_out "  pushable: "
   expect_out "--force"
 
-t "A3 control: origin/<branch> at the old tip is an ancestor, so the push is plain"
+t "pushable control: origin/<branch> at the old tip is an ancestor, so the push is plain"
   rg=$(mk_fx); before=$(headof "$rg")
   git -C "$rg" update-ref refs/remotes/origin/feat/x "$before"
   repair_commit "$rg" 1

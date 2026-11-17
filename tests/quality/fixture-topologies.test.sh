@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The Hello World fixture under two quality topologies (ROADMAP.md Phase 87, Wave 2 item 7,
-# its first part; docs/quality-programme-design.md § 16).
+# its first part; docs/quality-programme-design.md § The standards agent's lenses).
 #
 # benchmark/topologies/ holds two .sparkle/quality.md files for the fixture: a small CLI and a
 # UI plus an API. benchmark/harness.py stages one into the fixture when a run's config sets
@@ -10,8 +10,8 @@
 #   - it passes scripts/quality-topology-check.sh as shipped, and Scout's gate accepts the
 #     fixture's one-task graph with it in place;
 #   - the same topology with one dimension set to `enforce` that nothing checks is refused at
-#     plan time: by scripts/scout-graph-check.sh G16 for the fixture's task, which drops spec,
-#     and by scripts/taxonomy-lint.sh T-005 for a task that keeps it;
+#     plan time: by scripts/scout-graph-check.sh's `quality` check for the fixture's task, which drops spec,
+#     and by scripts/taxonomy-lint.sh's `verification-method` rule for a task that keeps it;
 #   - a dimension it sets to `off` shows as "not covered" in the evidence lines and in the
 #     trust package's Not covered list (scripts/quality-evidence.sh --render).
 #
@@ -76,7 +76,7 @@ mk_graph() {
   printf '%s' "$f"
 }
 
-# A spec task, for T-005 at /sparkle:spec.
+# A spec task, for taxonomy-lint's `verification-method` rule at /sparkle:spec.
 mk_spec() {
   S="$TEST_TMP/spec-$RANDOM$RANDOM.md"
   printf -- '---\nslug: hello-world-greeting-arg\n---\n## Specification\n\n**Work Item Type**: NFR Infrastructure\n' > "$S"
@@ -119,7 +119,7 @@ t "default: Scout's gate passes the fixture's graph, and stays silent"
   run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
   expect_exit 0
   expect_out "approval  silent"
-  expect_no_out "G16"
+  expect_no_out "FAIL  quality "
 
 t "default: an off dimension is only counted, never listed as off in quality.md"
   evidence ""
@@ -146,7 +146,7 @@ for name in small-cli ui-api; do
     expect_exit 0
     expect_out "VERDICT: PASS"
 
-  t "$name: a spec task's T-005 reads the topology without calling it broken"
+  t "$name: a spec task's verification-method rule reads the topology without calling it broken"
     mk_spec
     run_cmd bash "$LINT" --quality "$topo" "$S"
     expect_no_out "fails scripts/quality-topology-check.sh"
@@ -157,27 +157,27 @@ done
 # ---------------------------------------------------------------------------
 
 # plan_refuses <name> <topology> <id> -- <id> flipped to enforce is refused by the topology
-# check (QT8), by Scout's gate on the fixture (G16), and by T-005 on a spec task.
+# check (the `enforce` check), by Scout's gate on the fixture (its `quality` check), and by taxonomy-lint's `verification-method` rule on a spec task.
 plan_refuses() {
   local name="$1" topo="$2" id="$3"
 
-  t "$name: $id set to enforce, with no checker, fails the topology check (QT8)"
+  t "$name: $id set to enforce, with no checker, fails the topology check (enforce)"
     flip "$topo" "$id" enforce || { STATUS=9; OUTPUT="no '$id' entry to flip in $topo"; }
     run_cmd bash "$TOPO_CHECK" "$Q"
     expect_exit 1
-    expect_out "QT8 enforce   $id: mode is enforce, and nothing checks it yet"
+    expect_out "enforce   $id: mode is enforce, and nothing checks it yet"
 
-  t "$name: the same topology staged in the fixture fails Scout's gate (G16), before any code"
+  t "$name: the same topology staged in the fixture fails Scout's gate (its quality check), before any code"
     r=$(mk_sut "$Q")
     f=$(mk_graph "$r")
     run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
     expect_exit 1
-    expect_out "G16 quality   $r/.sparkle/quality.md: QT8 enforce   $id"
+    expect_out "FAIL  quality         $r/.sparkle/quality.md: enforce   $id"
     expect_no_out "approval"
 
   t "$name: with an origin, the metadata branch's topology is checked, even when the branch has none"
     r=$(mk_sut "$Q")
-    # The fixture's config names main as the metadata branch: G16 reads that branch's copy.
+    # The fixture's config names main as the metadata branch: the quality check reads that branch's copy.
     git -C "$r" branch -qM main
     set_origin_head "$r" main
     git -C "$r" checkout -qb feat/hello
@@ -185,21 +185,21 @@ plan_refuses() {
     f=$(mk_graph "$r")
     run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
     expect_exit 1
-    expect_out "G16 quality   the metadata branch main ("
-    expect_out "'s .sparkle/quality.md: QT8 enforce   $id"
+    expect_out "FAIL  quality         the metadata branch main ("
+    expect_out "'s .sparkle/quality.md: enforce   $id"
 
-  t "$name: a spec task against it fails T-005 at /sparkle:spec"
+  t "$name: a spec task against it fails verification-method at /sparkle:spec"
     mk_spec
     run_cmd bash "$LINT" --quality "$Q" "$S"
     expect_exit 1
-    expect_out "T-005"
+    expect_out "| verification-method"
     expect_out "fails scripts/quality-topology-check.sh"
 }
 
 plan_refuses small-cli "$TOPOS/small-cli.quality.md" platform-support
 plan_refuses ui-api "$TOPOS/ui-api.quality.md" ux-consistency
 
-t "G16: --quality is gone (exit 2), so a caller cannot name a topology of its own"
+t "quality: --quality is gone (exit 2), so a caller cannot name a topology of its own"
   r=$(mk_sut)
   f=$(mk_graph "$r")
   run_cmd bash "$GRAPH_CHECK" --root "$r" --quality "$TEST_TMP/nope.md" "$f"

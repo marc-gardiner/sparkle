@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of benchmark-metrics: each one undoes one fix or rule, and the named test must go red.
+BUG-251-not-strict	benchmark/metrics.py	        summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root, strict=True)	        summary = summarize_run(args.run_dir, args.label, args.cwd, args.transcript_root, strict=False)	py:tests/python/test_benchmark_metrics.py metrics_refuses
+BUG-251-no-transcript	benchmark/metrics.py	    if strict and not transcripts_read:	    if False:	py:tests/python/test_benchmark_metrics.py no_session_transcript
+BUG-262	benchmark/metrics.py	            if isinstance(ev, dict):	            if True:	py:tests/python/test_benchmark_metrics.py non_object_transcript_line

@@ -2,20 +2,20 @@
 # Deterministic terms_input_hash for c4-glossary.md (ROADMAP.md Phase 16 item 4).
 #
 # The single canonical definition of the hash, so the two things that need
-# it — agents/c4-glossary-aggregator-agent.md (Step 7, when it writes the
-# hash) and commands/doctor.md (C14, when it checks staleness) — cannot
+# it — agents/c4-glossary-aggregator-agent.md § Compute Summary Metrics (when it writes the
+# hash) and commands/doctor.md (its glossary-staleness check, when it checks staleness) — cannot
 # silently drift into two different algorithms. One script, two callers.
 #
 # Usage: glossary-hash.sh <repo-root>
 #   Prints the sha-256 hex digest of every c4-code-*.md "## Terms" section
 #   and every c4-component-*.md "## Glossary (Bounded Context)" section,
 #   sorted by path, code docs first (the same order the aggregator's own
-#   Step 1 reads them in). Reads via `git ls-files` (tracked files only, so
+#   "Read All Term Sources" reads them in). Reads via `git ls-files` (tracked files only, so
 #   an untracked scratch doc never perturbs the hash) at <repo-root>.
 #
 # Prints an empty line (empty-string hash input -> the sha-256 of nothing)
 # when no c4-code-*.md docs are tracked yet at all. That is c4 having never
-# run — a different problem doctor's C8 already covers, not a staleness
+# run — a different problem doctor's naming-drift check already covers, not a staleness
 # question this script answers.
 
 set -uo pipefail
@@ -30,7 +30,7 @@ fi
 # sha256 <stdin> — the hex digest, from whichever tool this host has.
 # `sha256sum` is GNU coreutils; macOS ships `shasum` (perl) and `openssl`
 # instead. With `sha256sum` hard-coded, a macOS run printed NOTHING and exited
-# 127 — so the aggregator wrote an empty terms_input_hash, doctor's C14 computed
+# 127 — so the aggregator wrote an empty terms_input_hash, doctor's glossary-staleness check computed
 # the same empty string, and a stale glossary read as fresh forever (bug hunt
 # 2026-09-27, BUG-74). No hasher at all is an error, never an empty digest.
 if command -v sha256sum >/dev/null 2>&1; then
@@ -61,7 +61,7 @@ extract_section() {  # extract_section <file> <exact-heading-line>
 # git C-QUOTES any path carrying a non-ASCII byte — c4-code-café.md comes back as the
 # literal string "c4-code-caf\303\251.md", the surrounding double quotes included. That
 # string was handed straight to awk as a filename; awk cannot open it, the error was
-# discarded, and the document contributed NOTHING to the digest. doctor's C14 reads this
+# discarded, and the document contributed NOTHING to the digest. doctor's glossary-staleness check reads this
 # hash as its staleness signal, so a genuinely stale glossary reported fresh — the check
 # disappearing rather than failing. `-z` emits raw NUL-terminated names, which also
 # survives a path containing a newline (legal on POSIX); `core.quotepath=false` alone

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/readings-record.sh, the record step of a scheduled run (ROADMAP.md Phase 87
-# Wave 3b item 1b; docs/quality-programme-design.md § 46).
+# Wave 3b item 1b; docs/quality-programme-design.md § Scheduled readings get a home).
 #
 # Every case runs in a real project repo with a real bare `origin`, so the push, the orphan
 # branch, a refused push and the retry are git's own. The race case puts a pre-push hook in the
@@ -167,7 +167,7 @@ t "refuse: a line not in the evidence shape (five fields)"
   expect_exit 2
   expect_out "six"
 
-t "counts (§ 52): a '<id> counts:' line goes on the end of that id's stored line, after a tab"
+t "counts: a '<id> counts:' line goes on the end of that id's stored line, after a tab"
   new_proj; out "$TEST_TMP/oc1" "$SC_PASS" "$TD_FAIL_ADV" "tech-debt-freshness counts: debt=3 todo=2 large=1"
   rec --date 2026-11-06 --run 1 --from "$TEST_TMP/oc1" supply-chain tech-debt-freshness
   expect_exit 0

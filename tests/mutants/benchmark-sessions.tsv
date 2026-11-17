@@ -1,0 +1,23 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. The harness measures what a person would run (a session and a model per command, a kept harness log, a Fable 5.2 rate and a warning for a model with no rate).
+hwc-h-session-shared	benchmark/harness.py	        session_id = str(uuid.uuid4())	        session_id = "one-for-all"	py:tests/python/test_benchmark_sessions.py TestSessions
+hwc-h-command-resumes	benchmark/harness.py	phase=command, prompt=prompt, resume=False,	phase=command, prompt=prompt, resume=True,	py:tests/python/test_benchmark_sessions.py TestSessions
+hwc-h-resolution-new-session	benchmark/harness.py	resume=True, session_id=session_id, model=model, **turn,	resume=True, session_id=str(uuid.uuid4()), model=model, **turn,	py:tests/python/test_benchmark_sessions.py TestSessions
+hwc-h-model-not-passed	benchmark/harness.py	session_id=session_id, resume=resume, model=model)	session_id=session_id, resume=resume)	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-spec-model	benchmark/harness.py	SPEC_MODEL = "opus"	SPEC_MODEL = "sonnet"	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-task-model-ignored	benchmark/harness.py	model = task_model(config, sut_dir)	model = None	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-no-fallback	benchmark/harness.py	return model or FALLBACK_MODEL	return model	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-fallback-silent	benchmark/harness.py	        if not model:	        if False:	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-config-model-ignored	benchmark/harness.py	        return config.model	        return FALLBACK_MODEL	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-start-no-model	benchmark/harness.py	"timestamp": started_at, "model": model,	"timestamp": started_at,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-end-no-model	benchmark/harness.py	"session_id": session_id, "model": model, "status_marker": marker,	"session_id": session_id, "status_marker": marker,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-task-model-no-validation	benchmark/harness.py	return value if value in _TASK_MODELS else None	return value	py:tests/python/test_benchmark_sessions.py TestReadTaskModel
+hwc-h-task-model-exit-ignored	benchmark/harness.py	    if proc.returncode != 0:	    if False:	py:tests/python/test_benchmark_sessions.py TestReadTaskModel
+hwc-h-window-no-model	benchmark/metrics.py	"model": rec.get("model"),	"model": None,	py:tests/python/test_benchmark_sessions.py TestModelPerCommand
+hwc-h-fable-output-rate	benchmark/metrics.py	"output": 40.00	"output": 4.00	py:tests/python/test_benchmark_sessions.py TestRates
+hwc-h-fable-row-id	benchmark/metrics.py	"claude-fable-5-2": {	"claude-fable-5-1": {	py:tests/python/test_benchmark_sessions.py TestRates
+hwc-h-no-unpriced-warning	benchmark/metrics.py	    for model in unpriced_models(by_model):	    for model in []:	py:tests/python/test_benchmark_sessions.py TestUnpricedModelWarning
+hwc-h-zero-token-warned	benchmark/metrics.py	if m not in RATES and sum(b[k] for k in USAGE_KEYS) > 0	if m not in RATES	py:tests/python/test_benchmark_sessions.py TestUnpricedModelWarning
+hwc-h-log-not-copied	benchmark/harness.py	    shutil.copyfile(log, dest)	    pass	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
+hwc-h-smoke-log-not-kept	benchmark/smoke.py	kept = keep_log(config)	kept = None	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
+hwc-h-smoke-folder-removed-without-log	benchmark/smoke.py	teardown(config, keep=keep_dir)	teardown(config, keep=not ok)	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog
+hwc-h-smoke-copy-failure-ignored	benchmark/smoke.py	                keep_dir = True	                keep_dir = False	py:tests/python/test_benchmark_sessions.py TestSmokeKeepsItsLog

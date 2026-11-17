@@ -1,5 +1,0 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the format floor and the go-chain context line in context/preflight.md (output cleanup, builder V).
-floor-above-plugin-major	context/preflight.md	The format floor is 22:	The format floor is 99:	tests/context/version-floor
-floor-not-a-number	context/preflight.md	The format floor is 22:	The format floor is latest:	tests/context/version-floor
-stop-bullet-back-to-plugin-major	context/preflight.md	major version is below the format floor	major version is older than the plugin's	tests/context/version-floor
-go-chain-sentence-dropped	context/preflight.md	; a command started by `/sparkle:go` counts as the same invocation |	 |	tests/context/version-floor

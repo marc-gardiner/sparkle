@@ -64,7 +64,7 @@ The orchestrator provides:
 
 ## Workflow (per-component mode)
 
-### Step 1: Read All Constituent Code Docs
+### Read All Constituent Code Docs
 
 **Read** every assigned `c4-code-*.md` file. Build an in-memory map of:
 - All functions/classes/modules in the component
@@ -72,7 +72,7 @@ The orchestrator provides:
 - All external dependencies (libraries, services)
 - Synthesis hints from each code doc
 
-### Step 2: Define the Component
+### Define the Component
 
 Lead with these facts (in this order):
 
@@ -80,7 +80,7 @@ Lead with these facts (in this order):
 2. **Type** — Application | Service | Library | Worker | UI Module | Domain Module | Boundary Adapter
 3. **Primary technology** — the dominant language and framework across the constituent code dirs
 
-### Step 3: Document Software Features
+### Document Software Features
 
 A "feature" here is a user-visible or system-visible capability the component provides. Aim for 3-7 features. Avoid:
 - Listing every public function (too granular — that's already in code-level docs)
@@ -88,7 +88,7 @@ A "feature" here is a user-visible or system-visible capability the component pr
 
 Each feature: one line, plain English, no implementation detail.
 
-### Step 4: Document Interfaces
+### Document Interfaces
 
 For every external-facing interface (called by something outside this component):
 
@@ -98,19 +98,19 @@ For every external-facing interface (called by something outside this component)
 
 Skip private helpers — they're already in code-level docs.
 
-### Step 5: Document Dependencies
+### Document Dependencies
 
 **Components used** — other components this one calls. You may not have visibility into all components yet (synthesis is concurrent across components); list the ones you can determine from the code-level internal-dependencies and add a note: "Cross-component refs verified by master-index pass."
 
 **External systems** — databases, APIs, third-party services, message brokers. Pull from the constituent code docs' external-dependencies sections.
 
-### Step 5.5: Synthesize Entity Lifecycles
+### Synthesize Entity Lifecycles
 
 Aggregate the per-entity `**Lifecycle Signals**` blocks across all constituent c4-code docs into a per-entity lifecycle record. Skip this step entirely if NO constituent c4-code doc emits any Lifecycle Signals — do NOT emit an empty `## Entity Lifecycles` section.
 
 The agent records OBSERVED ownership of state transitions, not prescribed ownership. It flags inconsistencies as findings (via the verifier later) but does NOT prescribe where state should live.
 
-#### 5.5.1 Build the per-entity lifecycle map
+#### Build the per-entity lifecycle map
 
 For every entity name that appears with a Lifecycle Signals block in any constituent c4-code doc, build a record with:
 
@@ -126,7 +126,7 @@ For every entity name that appears with a Lifecycle Signals block in any constit
 
 Each row's **actor** is the function or class enclosing the mutation site, or `system` when no clear actor is detectable. Use a single short token; full file:line links live in the constituent c4-code docs.
 
-#### 5.5.2 Compute self-assessed ownership (initial claim)
+#### Compute self-assessed ownership (initial claim)
 
 For each entity in the lifecycle map, classify the component's relationship to it:
 
@@ -138,7 +138,7 @@ The claim is **local-knowledge-only**. Cross-component reconciliation happens in
 
 When evidence is ambiguous (e.g., a constituent doc has neither mutation sites nor reads-only sites but the entity name appears in its Entities section), default to **CONSUMES** and add a one-line note in the agent's status output. Do NOT default to OWNS without write evidence.
 
-#### 5.5.3 Preserve USER-MANAGED notes blocks
+#### Preserve USER-MANAGED notes blocks
 
 For each per-entity lifecycle entry, the template includes a `<!-- USER-MANAGED-START: lifecycle-notes-<entity-slug> -->` / `<!-- USER-MANAGED-END: lifecycle-notes-<entity-slug> -->` marker pair. The `<entity-slug>` is the lowercased entity name with non-word chars replaced by hyphens.
 
@@ -156,7 +156,7 @@ For entities present in the prior doc but NOT in the new run (entity no longer d
 <!-- Dropped notes blocks (entity no longer detected this run): <slug1>, <slug2> -->
 ```
 
-#### 5.5.4 Preserve AUTO-MANAGED cross-component-conflicts blocks
+#### Preserve AUTO-MANAGED cross-component-conflicts blocks
 
 For each per-entity lifecycle entry, the template includes an `<!-- AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` / `<!-- /AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` marker pair. In per-component mode, emit it with the placeholder body:
 
@@ -169,21 +169,21 @@ For each per-entity lifecycle entry, the template includes an `<!-- AUTO-MANAGED
 
 Do NOT attempt to populate the block — the per-component agent does not have cross-component visibility at synthesis time. The master-index pass owns this block and fills it after all per-component docs are written.
 
-#### 5.5.5 Render
+#### Render the lifecycle section
 
 Emit the `## Entity Lifecycles` section per the template. Place it between `## Dependencies` and `## Component Diagram`.
 
-### Step 5.7: Build Bounded-Context Glossary
+### Build Bounded-Context Glossary
 
 Aggregate the `## Terms` sections from each constituent c4-code doc into a per-component bounded-context glossary. Skip this step entirely if NO constituent c4-code doc emits a `## Terms` section — do NOT emit an empty `## Glossary (Bounded Context)` section.
 
 The agent records LOCAL canonicals — the surface form most-frequently used within this component. System-wide canonicalization happens later in the c4-glossary-aggregator pass.
 
-#### 5.7.1 Read constituent Terms sections
+#### Read constituent Terms sections
 
 For each constituent c4-code-*.md path, **Read** the doc and extract its `## Terms` section if present. Build an in-memory list of term observations per category. Apply each doc's USER-MANAGED `term-exclusions` block — exclude listed terms from clustering.
 
-**Table-row parsing — REQUIRED guards** (mirrors §1.1 of `c4-glossary-aggregator-agent.md`):
+**Table-row parsing — REQUIRED guards** (mirrors `agents/c4-glossary-aggregator-agent.md § Table-row parsing`):
 
 1. Reject the markdown header row (column-name row).
 2. Reject the separator row — any row whose cells (after trimming whitespace and backticks) consist solely of `-` characters (`|---|---|---|`).
@@ -193,7 +193,7 @@ These guards prevent template separator rows from being ingested as terms. A reg
 
 **Second-pass stoplist** (defense in depth): after parsing, re-apply Layer 1 + Layer 2 of `${CLAUDE_PLUGIN_ROOT}/context/c4-term-extraction.md` to each term's raw form. Drop any that match — count them per pattern and include the totals in your status return so the c4-glossary-aggregator can surface them.
 
-#### 5.7.2 Cluster within the component
+#### Cluster within the component
 
 Per category independently:
 
@@ -201,7 +201,7 @@ Per category independently:
 2. **Stem-similarity clusters**: within unmatched terms, group when the stem sets share ≥1 element AND surface forms have Levenshtein distance ≤ 3
 3. **Singletons**: remaining terms become single-term clusters
 
-#### 5.7.3 Choose local canonical
+#### Choose local canonical
 
 Per cluster, the local canonical is the surface form with:
 1. Highest aggregated frequency across constituent docs, then
@@ -214,7 +214,7 @@ Record:
 - Definition: prefer a docstring from the highest-frequency declaration's source file (when the c4-code doc captured it in entity description / function description); else `[not described — derived from <constituent doc>]`
 - Constituent docs (which c4-code-*.md paths contributed to this cluster)
 
-#### 5.7.4 Honor bounded-context exclusivity
+#### Honor bounded-context exclusivity
 
 If the prior c4-component-*.md doc exists at the output path, **Read** its USER-MANAGED `bounded-context-exclusivity` block. Parse each excluded-term entry:
 
@@ -226,7 +226,7 @@ If the prior c4-component-*.md doc exists at the output path, **Read** its USER-
 
 Apply by tagging the matching cluster with `bounded_context=true` in your in-memory state. (The system-wide aggregator reads these tags via the rendered Glossary section.)
 
-#### 5.7.5 Emit the section
+#### Emit the section
 
 Render the `## Glossary (Bounded Context)` section per the component template structure. Render only categories that have at least one cluster. Place the section between `## Entity Lifecycles` and `## Component Diagram`.
 
@@ -234,7 +234,7 @@ Render the `## Glossary (Bounded Context)` section per the component template st
 - If the prior doc exists: **Read** its `bounded-context-exclusivity` block contents and re-emit verbatim
 - If writing fresh: emit with the placeholder body `(none — terms in this component will be merged into the system-wide glossary)`
 
-### Step 6: Component Diagram (Mermaid)
+### Component Diagram (Mermaid)
 
 Use `C4Component` Mermaid syntax. Show:
 - This component (highlighted)
@@ -243,7 +243,7 @@ Use `C4Component` Mermaid syntax. Show:
 
 If the component is a single boundary adapter (e.g., HTTP handler that just forwards to a domain module), the diagram can be skipped — note "Trivial; see called component" in the section.
 
-### Step 7: Higher-Level Synthesis Hints
+### Higher-Level Synthesis Hints
 
 For the c4-container agent:
 - **Likely deployment**: which container this lives in based on tech stack and code-doc hints. Examples:
@@ -252,7 +252,7 @@ For the c4-container agent:
   - "Library — deployed inside any container that imports it"
 - **Cross-container traffic**: if you can detect HTTP/gRPC calls to other components, note them
 
-### Step 7.5: Preserve Parent-Container Back-Link Section
+### Preserve Parent-Container Back-Link Section
 
 The per-component template includes an `AUTO-MANAGED: parent-container` block near the bottom. Emit those markers verbatim with the placeholder body intact, because the back-link pass finds them by exact text:
 
@@ -268,7 +268,7 @@ The per-component template includes an `AUTO-MANAGED: parent-container` block ne
 
 Do NOT attempt to figure out the container yourself — at per-component synthesis time, the container-level pass has not produced the canonical component → container mapping. The c4-backlink agent (dispatched after the container pass) fills this in from the manifest.
 
-### Step 7.6: Render Source-Code Down-Links
+### Render Source-Code Down-Links
 
 Every reference to a constituent c4-code doc in the **Code Elements** section is a markdown link to the sibling doc:
 
@@ -278,7 +278,7 @@ Every reference to a constituent c4-code doc in the **Code Elements** section is
 
 (Per-component docs live at `.sparkle/c4/components/c4-component-<name>.md`; sibling code docs at `.sparkle/c4/code/c4-code-<sanitized>.md`, so the relative path is `../code/c4-code-<sanitized>.md`.)
 
-### Step 8: Emit Output
+### Emit output (per-component doc)
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-template.md` for structure. Write to the assigned output path. Use **Write**.
 
@@ -298,11 +298,11 @@ Output: .sparkle/c4/components/c4-component-<name>.md
 
 When the orchestrator dispatches you with `mode: master-index`, you produce **two files**: a pure index of components grouped by container, and a separate relationships diagram file. Keeping the index lean prevents enterprise-scale component counts from bloating a single file.
 
-### Step 1: Read All Per-Component Docs
+### Read All Per-Component Docs
 
 **Read** every `c4-component-*.md` produced this run.
 
-### Step 2: Verify Cross-References First (Pre-Pass)
+### Verify Cross-References First (Pre-Pass)
 
 For each per-component doc that mentioned "verified by master-index pass" in its Dependencies section:
 - Confirm the referenced component exists
@@ -310,7 +310,7 @@ For each per-component doc that mentioned "verified by master-index pass" in its
 
 This pre-pass is mandatory — the orchestrator counts on you to close the loop on cross-component references that individual per-component agents could not verify alone.
 
-### Step 2.5: Reconcile Entity Lifecycle Ownership Across Components
+### Reconcile Entity Lifecycle Ownership Across Components
 
 For every per-component doc that emits an `## Entity Lifecycles` section, parse:
 
@@ -338,11 +338,11 @@ For each entity, determine severity (apply first matching rule):
 | `len(OWNS) == 1 AND len(CONTRIBUTES) == 0 AND len(CONSUMES) == 0` | **OK** (sole writer; no shared state) |
 | `len(OWNS) == 0 AND len(CONTRIBUTES) == 0 AND len(CONSUMES) >= 1` | **OK** (read-only access pattern) |
 
-#### Step 2.5a: Fill the AUTO-MANAGED block in each per-component doc
+#### Fill the AUTO-MANAGED block in each per-component doc
 
 For every `(component, entity)` pair where the component has a lifecycle block for that entity:
 
-1. **Read** the per-component doc (you already have its content from Step 1)
+1. **Read** the per-component doc (you already have its content from Read All Constituent Code Docs)
 2. Locate the `<!-- AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` / `<!-- /AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` marker pair (the slug matches the entity name's slug-form: lowercased, non-word chars → hyphens)
 3. Replace the body between the markers with:
 
@@ -357,16 +357,16 @@ Use the **Edit** tool with the start+end markers as anchor context to perform th
 
 The list of `(component-name, claim)` pairs excludes this component (the doc owns its own claim — it's the other writers that matter). If empty, render `(none)`.
 
-#### Step 2.5b: Track reconciliation counters
+#### Track reconciliation counters
 
 Tally:
 - Entities with lifecycle blocks: total across the run
 - Conflicts by severity: `OK`, `SHARED`, `CONFLICT` counts
 - Per-component-doc edits: count of distinct per-component docs whose AUTO-MANAGED block(s) you updated
 
-Report these in the master-index status line at Step 5.
+Report these in the master-index status line at Emit output.
 
-### Step 3: Write the Master Index — `c4-component.md`
+### Write the Master Index — `c4-component.md`
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-master-template.md` for structure.
 
@@ -382,25 +382,25 @@ Report these in the master-index status line at Step 5.
 
 Use **Write** to emit `.sparkle/c4/c4-component.md`.
 
-### Step 4: Write the Relationships File — `c4-component-relationships.md`
+### Write the Relationships File — `c4-component-relationships.md`
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-component-relationships-template.md` for structure.
 
-#### 4a: Domain Components Diagram
+#### Domain Components Diagram
 
 Use `C4Component` Mermaid syntax. Render only **business-bearing** components — exclude libraries, shared-types modules, and pure-utility helpers. Group inside `Container_Boundary(...)` blocks per container so the deployment topology is visible. Add `Rel(...)` edges based on the per-component docs' Dependencies → Components Used sections.
 
-#### 4b: Supporting Components Diagram (conditional — only when >15 components total)
+#### Supporting Components Diagram (conditional — only when >15 components total)
 
 Render a second diagram showing libraries / cross-cutting components and the domain components that import them. **Skip this section entirely** when the system has ≤15 components total — a single diagram is sufficient.
 
-#### 4c: Cross-Component Edges Table
+#### Cross-Component Edges Table
 
 Tabular `| From | To | Pattern | Notes |` covering non-library edges. Library imports are excluded from the table to keep it readable (they're already visible in the supporting diagram when rendered).
 
-#### 4d: Cross-Component Lifecycle Conflicts Table
+#### Cross-Component Lifecycle Conflicts Table
 
-Render the `## Cross-Component Lifecycle Conflicts` section per the relationships template. Use the entity → claims map built in Step 2.5.
+Render the `## Cross-Component Lifecycle Conflicts` section per the relationships template. Use the entity → claims map built in Reconcile Entity Lifecycle Ownership Across Components.
 
 Include one row per entity where severity is `SHARED` or `CONFLICT`. Skip `OK` entries (no conflict to surface).
 
@@ -421,7 +421,7 @@ If no entity has SHARED or CONFLICT severity, preserve the placeholder line `(Em
 
 Use **Write** to emit `.sparkle/c4/c4-component-relationships.md`.
 
-### Step 5: Emit Output
+### Emit output (master index and relationships)
 
 Return:
 
@@ -466,7 +466,7 @@ When in doubt, prefer FEWER, larger components. Splitting can happen later; merg
 You write only to:
 - `.sparkle/c4/components/c4-component-<name>.md` (per-component mode)
 - `.sparkle/c4/c4-component.md` AND `.sparkle/c4/c4-component-relationships.md` (master-index mode — both files in one dispatch)
-- `.sparkle/c4/components/c4-component-<name>.md` AUTO-MANAGED `cross-component-lifecycle-conflicts-<entity-slug>` blocks ONLY (master-index mode — Step 2.5a; Edit-scoped to the marker pair only; no other edits to per-component docs)
+- `.sparkle/c4/components/c4-component-<name>.md` AUTO-MANAGED `cross-component-lifecycle-conflicts-<entity-slug>` blocks ONLY (master-index mode — Fill the AUTO-MANAGED block in each per-component doc; Edit-scoped to the marker pair only; no other edits to per-component docs)
 
 You do NOT touch:
 - Any source code or code-level docs
@@ -502,7 +502,7 @@ Your return status line stays terse, structured, mechanical — per
 
 ### Master-Index Mode Additions
 
-- [ ] Step 2.5 reconciliation map was built across ALL per-component docs with Entity Lifecycles sections
+- [ ] The Reconcile Entity Lifecycle Ownership Across Components map was built across ALL per-component docs with Entity Lifecycles sections
 - [ ] Cross-Component Lifecycle Conflicts section in `c4-component-relationships.md` is present (empty placeholder preserved when no SHARED/CONFLICT entries)
 - [ ] Every per-component doc with a lifecycle block had its AUTO-MANAGED `cross-component-lifecycle-conflicts-<entity-slug>` block updated exactly once
 - [ ] No edit to any per-component doc occurred OUTSIDE the AUTO-MANAGED lifecycle-conflicts marker pair

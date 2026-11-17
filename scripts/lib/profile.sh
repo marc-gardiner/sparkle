@@ -7,13 +7,13 @@
 # scripts/eval-run.sh and scripts/eval-nightly.sh (Evals) and scripts/latency-apdex.sh (Latency)
 # all read their command with profile_command, so a block is read the same way everywhere. The
 # per-pr workflow's install step and the scheduled run's install are the same block, read the same
-# way (docs/quality-programme-design.md §§ 51 and 53).
+# way (docs/quality-programme-design.md § Flake detection, nightly and § One recorded install).
 #
 # Docs: scripts/profile-check.sh --provenance and templates/sparkle-probe.sh's DOCS section both
 # use profile_docs, so what the probe lists and what the provenance scan compares are one list.
 
 # A placeholder line is only `[...]`, as in `[your test command]` (BUG-330). The bracket pairs avoid
-# backslashes, so awk's -v reads the pattern as written. profile_command and profile-check.sh's P7
+# backslashes, so awk's -v reads the pattern as written. profile_command and profile-check.sh's `commands` check
 # both use this one pattern.
 PROFILE_PLACEHOLDER_RE='^[[:space:]]*[[][^]]*[]][[:space:]]*$'
 
@@ -46,7 +46,7 @@ profile_command() {
 #   empty    a fenced block with no command line (comments or placeholders only), or a heading
 #            with neither a block nor a `None:` line
 #   absent   no `### <Name>` heading under `## Commands`, or no file
-# scripts/profile-check.sh's P7 and the readers that tell "not recorded" from "none" use it.
+# scripts/profile-check.sh's `commands` check and the readers that tell "not recorded" from "none" use it.
 profile_command_state() {
   [ -f "$1" ] || { echo absent; return 0; }
   if [ -n "$(profile_command "$1" "$2")" ]; then echo command; return 0; fi

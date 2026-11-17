@@ -1,7 +1,0 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Fold 2 (v16.3.4, ROADMAP.md Phase 96): investigation-guard I9 without the batch loop, and model-tier-lint L3 on the TDD agent only.
-step7-ceiling-raised	scripts/investigation-guard.sh	*"Step 7"*) loop="$key (Step 7)"; I9_CEIL[$loop]=2 ;;	*"Step 7"*) loop="$key (Step 7)"; I9_CEIL[$loop]=3 ;;	tests/scripts/investigation-guard
-batch-ceiling-back	scripts/investigation-guard.sh	        tdd-*)	        batch-*) loop="$key"; I9_CEIL[$loop]=3 ;; tdd-*)	tests/scripts/investigation-guard
-l3a-batch-back	scripts/model-tier-lint.sh	    build-tdd-agent)	    build-tdd-agent|build-batch-test-agent)	tests/scripts/model-tier-lint
-l3b-batch-back	scripts/model-tier-lint.sh	for agent in build-tdd-agent; do	for agent in build-tdd-agent build-batch-test-agent; do	tests/scripts/model-tier-lint
-l3a-tdd-dropped	scripts/model-tier-lint.sh	    build-tdd-agent)	    build-tdd-agent-gone)	tests/scripts/model-tier-lint
-l3b-tdd-dropped	scripts/model-tier-lint.sh	for agent in build-tdd-agent; do	for agent in; do	tests/scripts/model-tier-lint

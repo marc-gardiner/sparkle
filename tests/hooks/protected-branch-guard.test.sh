@@ -360,7 +360,7 @@ t "BUG-66 control: 'cd <feature worktree> && git commit' from a protected cwd is
 # `-C <path>` argument — for the words "merge"/"rebase"/"push", so a worktree
 # path containing one of those words mis-typed the verb. For "push" and
 # "rebase" the guard then took the section-3 branch and `exit 0`d, leaving
-# invariant 1 ("never commit into a protected branch") unenforced entirely.
+# the rule "never commit into a protected branch" unenforced entirely.
 #
 # Sparkle reached this on its own happy path: a build (then run by its orchestrator agent) commits
 # with `git -C "$WT"`, and $WT is named after the task slug — so a task called
@@ -415,7 +415,7 @@ t "BUG-10 control: force-pushing the real 'sparkle/admin' IS blocked"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# BUG-31  hooks/protected-branch-guard.sh:72 — FIXED, kept as a regression test
+# BUG-31  hooks/protected-branch-guard.sh — FIXED, kept as a regression test
 #
 # The same narrow VERB_MATCH as secrets-scan-guard.sh had: any global git flag
 # other than `-C <path>` hid the commit from the hook. The full write-up is
@@ -435,14 +435,14 @@ t "BUG-31 control: the same commit with no global flag IS blocked"
   expect_out "protected_branches"
 
 # ---------------------------------------------------------------------------
-# BUG-32  hooks/protected-branch-guard.sh:111 — FIXED, kept as a regression test
+# BUG-32  hooks/protected-branch-guard.sh — FIXED, kept as a regression test
 #
 # Force-push detection used to be:
 #   grep -qE -- '(^|[[:space:]])(-f|--force|--force-with-lease)([[:space:]=]|$)'
 # `-f` was only matched as a standalone token. The combined short-flag form
 # `-uf` (set-upstream + force in one token, an entirely ordinary git idiom)
 # did not match `-f` bounded by whitespace on both sides, so IS_FORCE_PUSH
-# stayed 0 and the whole rolling-branch force-push block (section 3) was
+# stayed 0 and the whole rolling-branch force-push block (the rebase and force-push rule) was
 # skipped — the command fell through to the bare `[ "$VERB" = "push" ] &&
 # exit 0` and the force-push on a shared rolling branch was allowed.
 # ---------------------------------------------------------------------------
@@ -468,12 +468,12 @@ t "BUG-32 control: '--force' (unambiguous long flag) to the same branch IS block
 # wrong; each keeps a control beside it asserting the neighbouring correct
 # behaviour, so a fix that turns a control red is too broad.
 
-# The words of invariant 2, assembled so this file's own text never trips the
+# The words of the never-merge-a-PR rule, assembled so this file's own text never trips the
 # installed hook when a command line quotes it (which is BUG-117 itself).
 GPM="gh pr ""merge"
 
 # ---------------------------------------------------------------------------
-# BUG-100  hooks/lib/hook-common.sh:70-82 (HOOK_GIT_TOKENS, hook_git_verb)
+# BUG-100  hooks/lib/hook-common.sh (HOOK_GIT_TOKENS, hook_git_verb)
 #
 # The verb is "the LAST word of the match", and the match is
 # `git (<any token>)* <verb>` run through `grep -oE`, which returns the
@@ -511,15 +511,15 @@ t "BUG-100: 'git log --grep merge' on a protected branch is not blocked (it is a
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-101  hooks/lib/hook-common.sh:137-152 (hook_each_git_segment) and
-#          hooks/protected-branch-guard.sh:114,140 (HEAD read at hook time)
+# BUG-101  hooks/lib/hook-common.sh (hook_each_git_segment) and
+#          hooks/protected-branch-guard.sh (HEAD read at hook time)
 #
 # A PreToolUse hook runs BEFORE the command, so `git symbolic-ref HEAD` gives
 # the branch the command STARTS on. hook_each_git_segment tracks a `cd` from
 # segment to segment (the BUG-66 fix) but not a `git checkout`/`git switch`.
 # `git checkout main && git merge feat/x` from a feature branch is judged on
 # the feature branch and allowed: a local merge into a protected branch, the
-# exact thing invariant 1 names. The mirror image is a false block:
+# exact thing the never-commit rule names. The mirror image is a false block:
 # `git checkout -b feat/x && git commit -m x` from main is judged on main and
 # refused, though the commit lands on the new branch -- the branch-off shape
 # the guard's own message tells the agent to use.
@@ -558,7 +558,7 @@ t "BUG-101 control: a commit on a feature branch is allowed"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-102  hooks/lib/hook-common.sh:116-122 (hook_dash_c)
+# BUG-102  hooks/lib/hook-common.sh (hook_dash_c)
 #
 # hook_dash_c takes the first `-C <word>` ANYWHERE in the segment, not only a
 # global option between `git` and the subcommand. `git commit -C HEAD`
@@ -585,8 +585,8 @@ t "BUG-102 control: a real 'git -C <repo> commit' from elsewhere is judged in <r
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# BUG-103  hooks/protected-branch-guard.sh:74, hooks/secrets-scan-guard.sh:59
-#          (fast path) and hooks/lib/hook-common.sh:79,112 (word boundary)
+# BUG-103  hooks/protected-branch-guard.sh, hooks/secrets-scan-guard.sh
+#          (fast path) and hooks/lib/hook-common.sh (word boundary)
 #
 # Every git match requires `git` to follow start-of-string, whitespace or
 # [;&|]. A subshell `(git commit -m x)` puts `(` before it, and
@@ -619,7 +619,7 @@ t "BUG-103 control: 'cd <protected> && git commit -m x' from another directory i
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# BUG-105  hooks/protected-branch-guard.sh:98-119 (check_rolling)
+# BUG-105  hooks/protected-branch-guard.sh (check_rolling)
 #
 # A rebase is judged only against the branch checked out NOW. `git rebase
 # <upstream> <branch>` checks <branch> out first and rewrites it
@@ -655,7 +655,7 @@ t "BUG-105 control: 'git rebase main feat/x' from another branch is allowed"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-108  hooks/protected-branch-guard.sh:73,168-177 (VERBS_RE, judge)
+# BUG-108  hooks/protected-branch-guard.sh (VERBS_RE, judge)
 #
 # Invariant 1 is "never commit OR merge locally into a protected branch", and
 # the header explains why `merge` was added beside `commit`: "a merge commit
@@ -681,7 +681,7 @@ t "BUG-108 control: 'git cherry-pick <commit>' on a feature branch is allowed"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-113  hooks/protected-branch-guard.sh:142-143
+# BUG-113  hooks/protected-branch-guard.sh
 #
 # protected_branches is read with one grep for the flow form `[a, b]`. The same
 # YAML list in block form
@@ -715,7 +715,7 @@ t "BUG-113 control: the flow-style list protects its branch"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# BUG-116  hooks/protected-branch-guard.sh:61-69 (invariant 2)
+# BUG-116  hooks/protected-branch-guard.sh (the never-merge-a-PR rule)
 #
 # "Never `gh pr merge` -- unconditional": the check is one regex for those
 # three words. The same merge through the REST endpoint the gh CLI wraps,
@@ -741,7 +741,7 @@ t "BUG-116 control: reading a PR through 'gh api' is allowed"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-117  hooks/protected-branch-guard.sh:62
+# BUG-117  hooks/protected-branch-guard.sh
 #
 # The PR-merge regex runs over the whole command text, quoted spans and heredoc
 # bodies included, so a command that only MENTIONS the three words is refused
@@ -996,9 +996,9 @@ t "BUG-277: 'git pull --rebase origin feat/x' on protected main is blocked"
 
 t "BUG-277 control: Sparkle's own pulls of the current branch by name are allowed"
   mk_pull_main
-  # context/close/merge-and-pr.md:313 (`git pull origin ${TARGET_BRANCH}`), and the
-  # `git pull --rebase origin <branch>` of context/branch-routing.md:66 and
-  # context/close/merge-and-pr.md:71, each run on the branch they name.
+  # context/close/merge-and-pr.md (`git pull origin ${TARGET_BRANCH}`), and the
+  # `git pull --rebase origin <branch>` of context/branch-routing.md and
+  # context/close/merge-and-pr.md, each run on the branch they name.
   run_hook "git pull origin main" "$PLC"
   expect_exit 0
   run_hook "git pull --rebase origin main" "$PLC"

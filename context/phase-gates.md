@@ -13,7 +13,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 ## How to Use This File
 
-Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
+Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/...` (never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
 `<branch>` below means the task's routed branch from discovery: `<type>/<slug>`, the one branch every task uses. `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
@@ -23,12 +23,12 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
-**Note**: `/sparkle:spec` runs at two levels, and this gate covers the task spec. A feature spec (an idea, no task slug) and a question (`context/spec/research.md`) have no task file yet and skip these checks. The options stage (`context/spec/design-options.md`) is part of the task spec: it runs inside this gate's pass, ahead of the acceptance criteria, so it needs no gate of its own. `/sparkle:spec` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
+**Note**: `/sparkle:spec` runs at two levels, and this gate covers the task spec. A feature spec (an idea, no task slug) and a question (`context/spec/research.md`) have no task file yet and skip these checks. The options stage (`context/spec/design-options.md`) is part of the task spec: it runs inside this gate's pass, ahead of the acceptance criteria, so it needs no gate of its own. `/sparkle:spec` auto-provisions tasks in its routing step when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
 
 **Checks:**
 
 1. **Task file exists on the task branch tip**
-   - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
+   - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md` (the branch created or used by `/sparkle:spec`'s routing step)
    - If the file does NOT exist on the branch tip:
      ```
      The task file .sparkle/tasks/<slug>.md is not on <branch>, and /sparkle:spec
@@ -56,7 +56,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 0. **Taxonomy is clean** *(HARD — a script)*
    - The task file is read from the branch tip, so materialize it before linting —
      `scripts/taxonomy-lint.sh` takes a path, not a git ref. The quality topology comes from
-     `<metadata_branch>`, the copy `/sparkle:spec` linted against (T-005: a criterion for
+     `<metadata_branch>`, the copy `/sparkle:spec` linted against (`verification-method`: a criterion for
      every dimension it raises to `enforce`; none there means the registry's defaults):
      ```bash
      TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-lint.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
@@ -120,8 +120,8 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
        --config "$CFG" <worktree path>
      ```
    - `--presence` confirms the universe directory exists, holds at least one node file,
-     and that `nsm-validate` is installed. It does not validate the spec — Step 7.4 does
-     that once the phase's work exists (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-spec-check.md`).
+     and that `nsm-validate` is installed. It does not validate the spec — build's spec check does
+     that once the phase's work exists (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-check.md`).
    - Obey the exit code. On exit 2:
      ```
      This project set universe_path, but its Story Complete universe cannot be validated. [PHASE GATE FAILED]
@@ -132,14 +132,14 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 4. **Every phase already built has its evidence and a human's approval** *(HARD — a script)*
-   - Use the task file materialized for check 0:
+   - Use the task file materialized for the taxonomy check:
      ```bash
-     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$LINT"   # the path check 0's mktemp printed
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$LINT"   # the path the taxonomy check's mktemp printed
      ```
    - It fails when a ticked phase has no `## Trust Ledger` block (no record that its
      verifier, standards and adversarial steps ran), or when a block's `phase_gate` is
      not `approved`. Obey the exit code; there is no override flag.
-   - `commands/build.md` Step 0.4 runs the same script just before this gate and asks
+   - `commands/build.md` § Earlier phases are approved runs the same script just before this gate and asks
      the human for a `pending` or `changes-requested` verdict first, so reaching this
      check with one means that step was skipped. A phase with no Trust Ledger block was
      built without its evidence: tell the human, and do not write one. On exit 1:
@@ -156,7 +156,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
-> Note: `/sparkle:reflect` Step 1 also reads the Implementation Roadmap. This gate is the deterministic version of that check, plus each phase's evidence and approval.
+> Note: `/sparkle:reflect` § Verify Prerequisites also reads the Implementation Roadmap. This gate is the deterministic version of that check, plus each phase's evidence and approval.
 
 **Checks:**
 
@@ -171,7 +171,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - A task that dropped `spec` has no Implementation Roadmap, so the script passes it and says so.
      For such a task, the evidence that its change was made is a commit on the branch
      that touches something outside `.sparkle/` (the same test as the benchmark's
-     smoke check E3):
+     smoke check):
      ```bash
      git log --format= --name-only origin/<pr_target>..<branch> -- . ':(exclude).sparkle'
      ```
@@ -234,7 +234,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      To drop it, add `verify: <one-line reason>` to the task's `dropped` list in
      .sparkle/roadmap/<feat-slug>.md (and take `verify` out of its `steps`), and get the graph
-     approved (context/scout.md S5).
+     approved (Scout's approval, `context/scout.md` § Approval).
      **STOP** — do not proceed.
 
 ---

@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of futures-ledger: each one undoes one fix or rule, and the named test must go red.
+bug209-hotspot-not-encoded	scripts/structure-scan.sh	    hotspots="$hotspots $(enc "$f")"	    hotspots="$hotspots $f"	tests/scripts/futures-ledger
+bug209-ledger-name-not-decoded	scripts/futures-ledger.sh	name=${name//%20/ }; 	<EMPTY>	tests/scripts/futures-ledger

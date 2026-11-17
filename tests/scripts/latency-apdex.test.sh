@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for latency's reading (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 35): scripts/latency-apdex.sh runs the command a project declares in .sparkle/profile.md
-# and scores what it prints by the Apdex Technical Specification 1.1; QT10 in
+# § Latency, read from a declared command): scripts/latency-apdex.sh runs the command a project declares in .sparkle/profile.md
+# and scores what it prints by the Apdex Technical Specification 1.1; the `apdex-target` check in
 # scripts/quality-topology-check.sh refuses a standard with no readable T; and
 # scripts/quality-evidence.sh turns the run's record into latency's evidence line.
 #
@@ -26,7 +26,7 @@ mk_q() {
   printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1" > "$Q"
 }
 # latency's cadence is verify (Phase 111): the per-phase cases below pin per-phase, the cadence the
-# Step 10 read still serves, so they say the same before and after the registry moves it.
+# Sparkle-files update read still serves, so they say the same before and after the registry moves it.
 Q_ON='  - id: latency
     mode: enforce
     standard: "Apdex T=100ms"
@@ -175,7 +175,7 @@ t "latency off (the default) is skipped, and the command is not run"
   expect_out "latency: skipped — latency is off in quality.md"
   [ ! -e "$L/ran.flag" ] && _ok || _no "the command ran"
 
-t "a UI-only phase is pending: its Core Web Vitals are read from /sparkle:verify's run (§ 69)"
+t "a UI-only phase is pending: its Core Web Vitals are read from /sparkle:verify's run (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf 'export const A = 1\n' > "$L/page.tsx"
   run_la
@@ -197,7 +197,7 @@ t "an API schema change is API work, without the task flag"
   expect_out "latency: 1.00 [0.1]* Apdex"
 
 # ---------------------------------------------------------------------------
-# T, from the standard (scripts/lib/apdex.sh) and QT10
+# T, from the standard (scripts/lib/apdex.sh) and the `apdex-target` check
 # ---------------------------------------------------------------------------
 
 t "T comes from the standard: T=200ms makes 150 satisfied"
@@ -215,29 +215,29 @@ t "with no standard in quality.md, the registry's default gives T=300ms"
   run_la
   expect_out "latency: 0.75 [0.3]* Apdex, T=300ms"
 
-t "QT8: latency now has a checker, so enforce passes"
+t "enforce: latency now has a checker, so enforce passes"
   mk_q "$Q_ON"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
-  expect_no_out "QT8"
+  expect_no_out "enforce   "
 
-t "QT10: a standard with no T fails"
+t "apdex-target: a standard with no T fails"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex Technical Specification 1.1"'
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT10 apdex T  latency: the standard 'Apdex Technical Specification 1.1' names no Apdex target"
+  expect_out "apdex-target  latency: the standard 'Apdex Technical Specification 1.1' names no Apdex target"
 
-t "QT10: T in seconds is not read"
+t "apdex-target: T in seconds is not read"
   mk_q '  - id: latency
     mode: advise
     standard: "Apdex T=0.3s"'
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT10 apdex T"
+  expect_out "apdex-target  "
 
-t "QT10: T named twice fails"
+t "apdex-target: T named twice fails"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex T=100ms, T=200ms"'
@@ -245,7 +245,7 @@ t "QT10: T named twice fails"
   expect_exit 1
   expect_out "names T 2 times"
 
-t "QT10: T=0ms fails"
+t "apdex-target: T=0ms fails"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex T=0ms"'
@@ -253,7 +253,7 @@ t "QT10: T=0ms fails"
   expect_exit 1
   expect_out "sets T=0ms"
 
-t "QT10: a T glued to a word is not read (XT=100ms)"
+t "apdex-target: a T glued to a word is not read (XT=100ms)"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex XT=100ms"'
@@ -261,7 +261,7 @@ t "QT10: a T glued to a word is not read (XT=100ms)"
   expect_exit 1
   expect_out "names no Apdex target"
 
-t "QT10: control, latency off with a standard that has no T passes"
+t "apdex-target: control, latency off with a standard that has no T passes"
   mk_q '  - id: latency
     mode: off
     standard: "Apdex Technical Specification 1.1"'
@@ -276,7 +276,7 @@ t "--standard prints the file's standard, else the registry's"
   run_cmd bash "$TOPO" --standard latency
   expect_out "Apdex Technical Specification 1.1 (service, T=300ms)"
 
-t "propose: latency needs its command (API) or a browser run (UI alone, § 69) first; with that, it is proposed"
+t "propose: latency needs its command (API) or a browser run (UI alone, docs/quality-programme-design.md § Core Web Vitals, read from the browser walk) first; with that, it is proposed"
   run_cmd bash "$TOPO" --propose api
   expect_no_out "  - id: latency"
   expect_out "  #   latency — needs the latency command"
@@ -290,7 +290,7 @@ t "propose: latency needs its command (API) or a browser run (UI alone, § 69) f
   expect_no_out "latency"
 
 # ---------------------------------------------------------------------------
-# --read: the record the Step 7 run kept
+# --read: the record the verifier's run kept
 # ---------------------------------------------------------------------------
 
 t "--read recomputes the score from the samples the run kept for HEAD"
@@ -321,7 +321,7 @@ t "--read of a run kept before code changed (HEAD has not moved) is not covered"
   printf '# changed after the run\n' >> "$L/stub.sh"
   run_read
   expect_exit 1
-  expect_out "latency: not covered — the code changed after the latency run Step 7 kept"
+  expect_out "latency: not covered — the code changed after the latency run the verifier kept"
 
 t "--read of a run kept before a change under .sparkle/ still reads it"
   mk_q "$Q_ON"; mk_l "$(times 50 100 101 400 401)"
@@ -364,12 +364,12 @@ t "evidence: 1.00 passes 0.85"
   run_qe
   expect_lat "    - latency | enforce | scripts/latency-apdex.sh | 1.00 | 0.85 | pass"
 
-t "evidence: no Step 7 run is not covered, never a pass"
+t "evidence: no verifier run is not covered, never a pass"
   mk_q "$Q_ON"; mk_l "$(times 10)"
   run_qe
-  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+  expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh in the verifier"
 
-t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (§ 69)"
+t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf '<p>hi</p>\n' > "$L/index.html"
   run_qe
@@ -377,7 +377,7 @@ t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (�
 
 t "evidence: a dropped verifier step reads skipped"
   VLINE='  verifier: skipped — docs only' mk_l "10"
-  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  # The drop is approved where commit-guard's workers-dispatched check reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: lat$/slug: lat\ndropped: [verifier: docs only]/' "$TK"
   mk_q "$Q_ON"
   run_qe

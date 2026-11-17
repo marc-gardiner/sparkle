@@ -30,7 +30,7 @@ tests/scripts/show-at.test.sh
 tests/scripts/standards-report-check.test.sh
 tests/scripts/doc-drift-check.test.sh
 tests/context/close-fixes.test.sh
-tests/context/ignite-b6-h.test.sh
+tests/context/ignite-and-build-notes.test.sh
 # Files that failed on Windows before. status-helper: jq's CRLF output.
 # closeout-usage: BUG-204, the python3 alias.
 # Not here: commit-guard (its 476 cases take about 40 minutes under Git Bash while the
@@ -40,6 +40,7 @@ tests/context/ignite-b6-h.test.sh
 tests/tools/context-status-line/status-helper.test.sh
 tests/scripts/closeout-usage.test.sh
 tests/hooks/dispatch-fill.test.sh
-tests/context/hwc-p-small-fixes.test.sh
+tests/context/claude-logs-ignored.test.sh
+tests/context/verify-once-and-hook-notes.test.sh
 # pytest: Phase 54's python3 failure and the cp1252 decoding crash.
 python

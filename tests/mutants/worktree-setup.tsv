@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of worktree-setup: each one undoes one fix or rule, and the named test must go red.
+BUG-109-relative	scripts/worktree-setup.sh	  *) WORKTREE_ROOT="$PWD/$WORKTREE_ROOT" ;;	  *) ;;	tests/scripts/worktree-setup
+BUG-109-tilde	scripts/worktree-setup.sh	  "~/"*) WORKTREE_ROOT="$HOME/${WORKTREE_ROOT#\~/}" ;;	  "~/"*) ;;	tests/scripts/worktree-setup
+bug420-tracks-base	scripts/worktree-setup.sh	worktree add --no-track -b	worktree add -b	tests/scripts/worktree-setup
+bug420-remote-only-untracked	scripts/worktree-setup.sh	worktree add -b "$BRANCH" "$WORKTREE_PATH" "origin/$BRANCH"	worktree add --no-track -b "$BRANCH" "$WORKTREE_PATH" "origin/$BRANCH"	tests/scripts/worktree-setup

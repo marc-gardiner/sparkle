@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for readability-complexity's evidence line, which scripts/quality-evidence.sh reads by
 # running scripts/structure-scan.sh --per-file itself (ROADMAP.md Phase 87 Wave 3a;
-# docs/quality-programme-design.md § 33). It used to copy the standards agent's own
+# docs/quality-programme-design.md § Structure readings per phase). It used to copy the standards agent's own
 # `readability_complexity` count, a number a model wrote.
 #
 # The reading is the number of the phase's changed source files that the phase took over the

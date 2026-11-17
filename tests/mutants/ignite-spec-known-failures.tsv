@@ -4,4 +4,4 @@ headless-writes-key	context/ignite/ignite-flow.md	write nothing and add one line
 target-compare-gone	context/ignite/ignite-flow.md	run that test alone on the target branch (`pr_target`)	run that test again	tests/context/ignite-spec-known-failures
 verifier-ignores-list	agents/build-verifier-agent.md	A listed id that ran and passed goes under `known_now_passing:`.	<EMPTY>	tests/context/ignite-spec-known-failures
 unlisted-failure-passes	agents/build-verifier-agent.md	any failing test not listed is a failure as before	any failing test passes	tests/context/ignite-spec-known-failures
-gate-listed-blocks	context/build-steps/step7-integration-verification.md	does not count against `verdict`	counts against `verdict`	tests/context/ignite-spec-known-failures
+gate-listed-blocks	context/build-steps/integration-verification.md	does not count against `verdict`	counts against `verdict`	tests/context/ignite-spec-known-failures

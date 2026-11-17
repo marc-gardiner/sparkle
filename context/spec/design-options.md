@@ -40,18 +40,18 @@ Which task a design file belongs to when one slug prefixes another (`login`, `lo
 ## Branch routing
 
 Design work rides the active `<type>/<slug>` branch, with no PR yet (see
-`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (design documents,
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). All writes (design documents,
 task-file updates) happen in the task-branch checkout and are committed to `<type>/<slug>`; the PR
 to `pr_target` opens later at `/sparkle:close`.
 
 ## Workflow
 
-### Step 1: Read the task context
+### Read the task context
 
 From the task file at the branch tip, take the task description, the design decisions it lists
 (its "Design Decisions" section), and the components that need design.
 
-### Step 2: Make the design directory
+### Make the design directory
 
 In the task-branch checkout:
 
@@ -68,7 +68,7 @@ Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` before the first design. 
 - **New terms**: each design document (`.sparkle/design/<slug>-<feature>-<type>.md`), gathered
   across all of them and shown at the end of the stage.
 
-### Step 3: Read what every kind needs
+### Read what every kind needs
 
 Once, before the first design:
 
@@ -81,7 +81,7 @@ A question with no section prints nothing: that is a gap in the profile, not an 
 Each lens names the sections it leans on. Issue the independent reads in one parallel turn
 (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md`).
 
-### Step 4: Design each pending decision
+### Design each pending decision
 
 Take the decisions in dependency order. A User Journey for a user-facing flow goes first, because
 the other decisions have to support it; an Architecture decision goes before an Algorithm that
@@ -97,7 +97,7 @@ depends on it. For each one:
 5. Where a design touches code the project already has, read that code, and follow its patterns.
    A design that deviates from a profile Principle names the principle and the trade-off.
 
-### Step 5: Check the outputs
+### Check the outputs
 
 For each document you wrote:
 
@@ -110,7 +110,7 @@ decision, which can be checked, unlike a status line somebody had to remember to
 on the branch is the timeline. A crash in the middle costs nothing: run `/sparkle:spec <slug>`
 again and it designs the decisions that have no document yet.
 
-### Step 6: Update the task and commit to the task branch
+### Update the task and commit to the task branch
 
 Update `.sparkle/tasks/<slug>.md` (in the task-branch checkout): mark the completed design
 decisions in its Design Decisions section. That is what moves the item on: once no design decision

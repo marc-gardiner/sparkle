@@ -1,0 +1,17 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of git-upstream: each one undoes one fix or rule, and the named test must go red.
+cr420-routing-tracks	context/branch-routing.md	with `git switch --no-track -c <branch> <base ref>`	with `git switch -c <branch> <base ref>`	tests/context/git-upstream
+cr420-routing-push	context/branch-routing.md	Push to origin with `git push -u origin <branch>`	Push to origin with `git push origin <branch>`	tests/context/git-upstream
+cr420-spec-branch	commands/spec.md	with `git switch --no-track -c <type>/<slug> origin/<pr_target>`, so it does not	with `git switch -c <type>/<slug> origin/<pr_target>`, so it does not	tests/context/git-upstream
+cr420-spec-push	commands/spec.md	Push with `git push -u origin <type>/<slug>`	Push to origin	tests/context/git-upstream
+cr420-learning-branch	context/learning.md	with `git checkout --no-track -b	with `git checkout -b	tests/context/git-upstream
+cr420-learning-push	context/learning.md	Push with `git push -u origin sparkle/learning`.	Push.	tests/context/git-upstream
+bug420-close-push	context/close/merge-and-pr.md	git push -u origin "${BRANCH}"	git push origin "${BRANCH}"	tests/context/git-upstream
+bug521-verify-bare-branch	commands/verify.md	step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"	step-dropped.sh . <slug> verify <branch>	tests/context/git-upstream
+bug521-gate-bare-branch	context/phase-gates.md	step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"	step-dropped.sh . <slug> verify <branch>	tests/context/git-upstream
+cr541-offline-case-gone	context/discovery.md	check the local tip with `git rev-parse` only	check the live tip with `git ls-remote`	tests/context/git-upstream
+cr541-push-waits-gone	context/discovery.md	Push and PR need the network	Push and PR need nothing	tests/context/git-upstream
+cr542-lsremote-not-covered	context/discovery.md	If `git fetch` or `git ls-remote` fails	If `git fetch` fails	tests/context/git-upstream
+cr543-no-limit	context/discovery.md	1. GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 git fetch origin --prune	1. git fetch origin --prune	tests/context/git-upstream
+cr543-no-citation	context/discovery.md	([`http.lowSpeedLimit`](https://git-scm.com/docs/git-config)	(`http.lowSpeedLimit`	tests/context/git-upstream
+bug420-roadmap-admin-push-no-upstream	commands/roadmap.md	git push -u origin sparkle/admin	git push origin sparkle/admin	tests/context/git-upstream
+bug420-design-options-push-no-upstream	context/spec/design-options.md	git push -u origin <type>/<slug>	git push origin <type>/<slug>	tests/context/git-upstream

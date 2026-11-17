@@ -80,10 +80,10 @@ t "usage: an agents/ directory with no agent files exits 2"
   expect_out "no agent files"
 
 # ---------------------------------------------------------------------------
-# A1 — the agent file is a complete registration
+# agent-frontmatter — the agent file is a complete registration
 # ---------------------------------------------------------------------------
 
-t "A1: a well-formed agent passes"
+t "agent-frontmatter: a well-formed agent passes"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   run_registry "$tree"
@@ -92,7 +92,7 @@ t "A1: a well-formed agent passes"
 
 # The exact state all 13 c4-*/e2e-* agents were in before ROADMAP Phase 3: a
 # methodology file with no frontmatter, dispatched as general-purpose.
-t "A1: an agent with no frontmatter at all fails"
+t "agent-frontmatter: an agent with no frontmatter at all fails"
   tree=$(mk_tree)
   printf '# Alpha Agent\n\nYou are a fixture.\n' > "$tree/agents/alpha-agent.md"
   run_registry "$tree"
@@ -102,7 +102,7 @@ t "A1: an agent with no frontmatter at all fails"
 # The failure the guard was originally written for during the agent rename: the
 # file is named one thing and declares another, so sparkle:<file> resolves to
 # nothing and the dispatch silently falls back.
-t "A1: a name that does not match the filename fails"
+t "agent-frontmatter: a name that does not match the filename fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent "name: beta-agent
 description: A fixture agent.
@@ -114,7 +114,7 @@ tools: Read"
 
 # Omitting tools: is not a small lapse — Claude Code then inherits EVERY tool
 # available to subagents, which is exactly the unbounded surface Phase 3 closed.
-t "A1: a missing tools: line fails"
+t "agent-frontmatter: a missing tools: line fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent "name: alpha-agent
 description: A fixture agent.
@@ -123,7 +123,7 @@ model: haiku"
   expect_exit 1
   expect_out "no 'tools:' in frontmatter"
 
-t "A1: a missing description: line fails"
+t "agent-frontmatter: a missing description: line fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent "name: alpha-agent
 model: haiku
@@ -132,7 +132,7 @@ tools: Read"
   expect_exit 1
   expect_out "no 'description:' in frontmatter"
 
-t "A1: a missing model: line fails"
+t "agent-frontmatter: a missing model: line fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent "name: alpha-agent
 description: A fixture agent.
@@ -143,7 +143,7 @@ tools: Read"
 
 # A present-but-empty key is the copy-paste failure a `grep -q "^tools:"` would
 # wave through, so the check requires a non-blank value.
-t "A1: a tools: key with an empty value fails"
+t "agent-frontmatter: a tools: key with an empty value fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent "name: alpha-agent
 description: A fixture agent.
@@ -155,14 +155,14 @@ tools:"
 
 # The frontmatter ends at the second ---. A `tools:` written in the body is not
 # a registration, and must not satisfy the check.
-t "A1: a tools: line in the body does not satisfy the frontmatter check"
+t "agent-frontmatter: a tools: line in the body does not satisfy the frontmatter check"
   tree=$(mk_tree)
   printf -- '---\nname: alpha-agent\ndescription: A fixture agent.\nmodel: haiku\n---\n\n# Alpha\n\ntools: Read, Write\n' > "$tree/agents/alpha-agent.md"
   run_registry "$tree"
   expect_exit 1
   expect_out "no 'tools:' in frontmatter"
 
-t "A1: every offending agent is reported, not just the first"
+t "agent-frontmatter: every offending agent is reported, not just the first"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent "name: alpha-agent
 description: A fixture agent.
@@ -177,17 +177,17 @@ tools: Read"
   expect_out "beta-agent"
 
 # ---------------------------------------------------------------------------
-# A2 — dispatches resolve, and no command re-reads a system prompt
+# dispatch-resolves — dispatches resolve, and no command re-reads a system prompt
 # ---------------------------------------------------------------------------
 
-t "A2: a dispatch naming a real agent passes"
+t "dispatch-resolves: a dispatch naming a real agent passes"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '- `subagent_type: "sparkle:alpha-agent"`'
   run_registry "$tree"
   expect_exit 0
 
-t "A2: a dispatch naming no agent fails"
+t "dispatch-resolves: a dispatch naming no agent fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '- `subagent_type: "sparkle:ghost-agent"`'
@@ -197,7 +197,7 @@ t "A2: a dispatch naming no agent fails"
 
 # The per-dispatch read turn Phase 3 removed: the agent already HAS this file as
 # its system prompt, so the instruction buys a round-trip for nothing.
-t "A2: a prompt telling an agent to read its own methodology file fails"
+t "dispatch-resolves: a prompt telling an agent to read its own methodology file fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '  1. Methodology: read `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md`'
@@ -205,7 +205,7 @@ t "A2: a prompt telling an agent to read its own methodology file fails"
   expect_exit 1
   expect_out "already that agent's system prompt"
 
-t "A2: the 'read from' phrasing is caught too, not just 'read'"
+t "dispatch-resolves: the 'read from' phrasing is caught too, not just 'read'"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '  1. The full methodology — read from `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md`'
@@ -215,17 +215,17 @@ t "A2: the 'read from' phrasing is caught too, not just 'read'"
 
 # Several commands legitimately tell an agent NOT to read its file. Flagging
 # those would make the guard fire on the very fix it is enforcing.
-t "A2: a 'do NOT read' note is not flagged"
+t "dispatch-resolves: a 'do NOT read' note is not flagged"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '**Your methodology is your system prompt** — do NOT read `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md` from disk.'
   run_registry "$tree"
   expect_exit 0
 
-# An agent's dispatch (build-documentation-agent's, before v16.4.0) sat unmigrated through
+# An agent's dispatch (build-documentation-agent's, since removed) sat unmigrated through
 # the whole Phase 3 prose pass precisely because it was not in commands/. A guard that only
 # reads commands/ would have blessed it.
-t "A2: a dangling dispatch inside an AGENT file is caught, not just in commands/"
+t "dispatch-resolves: a dangling dispatch inside an AGENT file is caught, not just in commands/"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   printf -- '---\nname: caller-agent\ndescription: A fixture agent.\nmodel: haiku\ntools: Task\n---\n\n# Caller\n\n- `subagent_type: "sparkle:ghost-agent"`\n' > "$tree/agents/caller-agent.md"
@@ -233,19 +233,19 @@ t "A2: a dangling dispatch inside an AGENT file is caught, not just in commands/
   expect_exit 1
   expect_out "dispatches sparkle:ghost-agent"
 
-# The build's step files hold most of /sparkle:build's dispatches (the four C6 workers, the
-# documentation agent, the C4 verifier). Until v16.4.1 A2 read only commands/ and agents/,
-# so a misspelled name in a step file passed.
-t "A2: a dangling dispatch inside a context/ step file is caught (v16.4.1)"
+# The build's step files hold most of /sparkle:build's dispatches (the four workers commit-guard's workers-dispatched check wants, the
+# documentation agent, the C4 verifier). dispatch-resolves reads commands/, agents/ and context/, so a
+# misspelled name in a step file is caught.
+t "dispatch-resolves: a dangling dispatch inside a context/ step file is caught"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   mkdir -p "$tree/context/build-steps"
-  printf -- '### Step 9\n\n- subagent_type: "sparkle:ghost-agent"\n' > "$tree/context/build-steps/step9-x.md"
+  printf -- '### Ghost dispatch\n\n- subagent_type: "sparkle:ghost-agent"\n' > "$tree/context/build-steps/ghost-dispatch.md"
   run_registry "$tree"
   expect_exit 1
   expect_out "dispatches sparkle:ghost-agent"
 
-t "A2: a methodology-read line inside an AGENT file is caught too"
+t "dispatch-resolves: a methodology-read line inside an AGENT file is caught too"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   printf -- '---\nname: caller-agent\ndescription: A fixture agent.\nmodel: haiku\ntools: Task\n---\n\n# Caller\n\n  1. Methodology: read `${CLAUDE_PLUGIN_ROOT}/agents/alpha-agent.md`\n' > "$tree/agents/caller-agent.md"
@@ -255,13 +255,13 @@ t "A2: a methodology-read line inside an AGENT file is caught too"
 
 # Every registered agent carries this line, so a false positive here would fail the
 # shipped repo on all 40 files at once.
-t "A2: an agent's own 'Do NOT read this file from disk' callout is not flagged"
+t "dispatch-resolves: an agent's own 'Do NOT read this file from disk' callout is not flagged"
   tree=$(mk_tree)
   printf -- '---\nname: alpha-agent\ndescription: A fixture agent.\nmodel: haiku\ntools: Read\n---\n\n# Alpha\n\n> This file IS your system prompt (dispatched as `sparkle:alpha-agent`).\n> Do NOT read this file from disk — begin work directly.\n' > "$tree/agents/alpha-agent.md"
   run_registry "$tree"
   expect_exit 0
 
-t "A2: a tree with no commands/ directory is fine (agents can ship alone)"
+t "dispatch-resolves: a tree with no commands/ directory is fine (agents can ship alone)"
   tree=$(mk_tree)
   rmdir "$tree/commands"
   add_agent "$tree" alpha-agent
@@ -269,13 +269,13 @@ t "A2: a tree with no commands/ directory is fine (agents can ship alone)"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# A3 — no agent file in a subfolder of agents/ (ROADMAP.md Phase 52)
+# no-subfolder — no agent file in a subfolder of agents/ (ROADMAP.md Phase 52)
 #
-# A1 and A2 glob agents/*.md, so a well-formed agent moved one level down used to
+# agent-frontmatter and dispatch-resolves glob agents/*.md, so a well-formed agent moved one level down used to
 # pass with nothing said: it simply dropped out of the check.
 # ---------------------------------------------------------------------------
 
-t "A3: a well-formed agent in a subfolder fails and names its path"
+t "no-subfolder: a well-formed agent in a subfolder fails and names its path"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   mkdir -p "$tree/agents/build"
@@ -283,10 +283,10 @@ t "A3: a well-formed agent in a subfolder fails and names its path"
   mv "$tree/agents/beta-agent.md" "$tree/agents/build/beta-agent.md"
   run_registry "$tree"
   expect_exit 1
-  expect_out "A3 agents/build/beta-agent.md"
+  expect_out "no-subfolder agents/build/beta-agent.md"
   expect_out "VERDICT: FAIL"
 
-t "A3: any depth counts, and every nested file is reported"
+t "no-subfolder: any depth counts, and every nested file is reported"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   mkdir -p "$tree/agents/one/two"
@@ -294,12 +294,12 @@ t "A3: any depth counts, and every nested file is reported"
   printf 'x\n' > "$tree/agents/one/two/second.md"
   run_registry "$tree"
   expect_exit 1
-  expect_out "A3 agents/one/first.md"
-  expect_out "A3 agents/one/two/second.md"
+  expect_out "no-subfolder agents/one/first.md"
+  expect_out "no-subfolder agents/one/two/second.md"
 
 # Claude Code registers agents from Markdown files only, so an asset beside them
 # (an image, a JSON fixture) registers nothing and has nothing to check.
-t "A3: a non-.md file in a subfolder is not a finding"
+t "no-subfolder: a non-.md file in a subfolder is not a finding"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   mkdir -p "$tree/agents/assets"
@@ -311,16 +311,16 @@ t "A3: a non-.md file in a subfolder is not a finding"
 
 # Every agent moved down a level is the same defect, louder — a FAIL that names
 # the files, not the "no agent files" usage error that names none.
-t "A3: a tree whose only agents are in subfolders fails, not a usage error"
+t "no-subfolder: a tree whose only agents are in subfolders fails, not a usage error"
   tree=$(mk_tree)
   mkdir -p "$tree/agents/build"
   add_agent "$tree" alpha-agent
   mv "$tree/agents/alpha-agent.md" "$tree/agents/build/alpha-agent.md"
   run_registry "$tree"
   expect_exit 1
-  expect_out "A3 agents/build/alpha-agent.md"
+  expect_out "no-subfolder agents/build/alpha-agent.md"
 
-t "A3: --map prints no map while an agent sits in a subfolder"
+t "no-subfolder: --map prints no map while an agent sits in a subfolder"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_shapes "$tree" "alpha-agent  walk"
@@ -328,7 +328,7 @@ t "A3: --map prints no map while an agent sits in a subfolder"
   printf 'x\n' > "$tree/agents/build/beta-agent.md"
   run_registry --map "$tree"
   expect_exit 1
-  expect_out "A3 agents/build/beta-agent.md"
+  expect_out "no-subfolder agents/build/beta-agent.md"
   expect_no_out "CAPABILITY MAP"
 
 # ---------------------------------------------------------------------------
@@ -348,9 +348,9 @@ t "shipped: every agent in this repo is registered and every dispatch resolves"
 # ---------------------------------------------------------------------------
 # --map — the capability map
 #
-# The map is a different OUTPUT, not a different gate: A1 and A2 still run, and
+# The map is a different OUTPUT, not a different gate: agent-frontmatter and dispatch-resolves still run, and
 # the default path must be untouched by its existence. The cases below hold both
-# halves — that --map's own M1..M3 fail closed, and that adding them changed
+# halves — that --map's own the three map checks fail closed, and that adding them changed
 # nothing about the run the rest of the plugin depends on.
 # ---------------------------------------------------------------------------
 
@@ -378,31 +378,31 @@ t "--map: a classified roster prints the map and passes"
 # The map claims to be a whole view of the roster. An agent nobody classified
 # makes it a partial one that still says PASS, which is the drift a hand-written
 # table has and this mode exists to avoid.
-t "--map: M1 — a registered agent with no shape row fails"
+t "--map: no-shape-row — a registered agent with no shape row fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_agent "$tree" beta-agent
   add_shapes "$tree" "alpha-agent  extract"
   run_registry --map "$tree"
   expect_exit 1
-  expect_out "M1 beta-agent"
+  expect_out "no-shape-row beta-agent"
 
-t "--map: M2 — a shape row naming no agent fails"
+t "--map: stale-shape-row — a shape row naming no agent fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_shapes "$tree" "alpha-agent  extract
 ghost-agent  verify"
   run_registry --map "$tree"
   expect_exit 1
-  expect_out "M2 capability-shapes.md: row for 'ghost-agent'"
+  expect_out "stale-shape-row capability-shapes.md: row for 'ghost-agent'"
 
-t "--map: M3 — a shape outside the closed set fails"
+t "--map: unknown-shape — a shape outside the closed set fails"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_shapes "$tree" "alpha-agent  transmogrify"
   run_registry --map "$tree"
   expect_exit 1
-  expect_out "M3 alpha-agent: shape 'transmogrify'"
+  expect_out "unknown-shape alpha-agent: shape 'transmogrify'"
 
 t "--map: no capability-shapes.md is a tooling error, not a verdict"
   tree=$(mk_tree)
@@ -411,7 +411,7 @@ t "--map: no capability-shapes.md is a tooling error, not a verdict"
   expect_exit 2
   expect_out "no context/capability-shapes.md"
 
-# An empty parse would classify nothing and report M1 against every agent — a
+# An empty parse would classify nothing and report no-shape-row against every agent — a
 # format change reading as 37 unclassified agents. It must look like a broken
 # tool instead.
 t "--map: a shapes file whose blocks do not parse is a tooling error"
@@ -423,9 +423,9 @@ t "--map: a shapes file whose blocks do not parse is a tooling error"
   expect_exit 2
   expect_out "parsed zero shapes"
 
-# A1/A2 are not skipped for a map run: a map of a broken registry is a map of
+# agent-frontmatter/dispatch-resolves are not skipped for a map run: a map of a broken registry is a map of
 # something that does not dispatch.
-t "--map: a registry that fails A1 prints no map"
+t "--map: a registry that fails agent-frontmatter prints no map"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent "name: alpha-agent
 description: A fixture agent.
@@ -485,7 +485,7 @@ t "shipped: every agent in this repo carries a capability shape"
   run_registry --map "$REPO_ROOT"
   expect_exit 0
   expect_out "VERDICT: PASS"
-  # v16.4.0 dropped the `orchestrate` shape with its last member, the build
+  # The `orchestrate` shape went with its last member, the build
   # orchestrator. The map prints one "<shape> (<count>)" heading per shape in the
   # closed set, so a shape that comes back shows up here.
   expect_no_out "orchestrate ("
@@ -520,11 +520,11 @@ t "BUG-77: single quotes and trailing whitespace are accepted too"
   run_registry "$T77"
   expect_exit 0
 
-t "BUG-77 control: a quoted name that does NOT match the filename still fails A1"
+t "BUG-77 control: a quoted name that does NOT match the filename still fails agent-frontmatter"
   add_agent "$T77" wrong-agent $'name: "other-agent"\ndescription: x\nmodel: haiku\ntools: Read'
   run_registry "$T77"
   expect_exit 1
-  expect_out "A1 wrong-agent: frontmatter name is 'other-agent'"
+  expect_out "agent-frontmatter wrong-agent: frontmatter name is 'other-agent'"
 
 t "ENH-07: --map counts and pairs grants from the cached normalization"
   T07=$(mk_tree)
@@ -546,7 +546,7 @@ t "ENH-07: --map counts and pairs grants from the cached normalization"
 # ---------------------------------------------------------------------------
 # BUG-19  agent-registry-guard.sh:69
 #
-# A2 greps for `subagent_type: "sparkle:<name>"` -- the double-quoted form
+# dispatch-resolves greps for `subagent_type: "sparkle:<name>"` -- the double-quoted form
 # only. A single-quoted or unquoted dispatch is equally valid and is not
 # scanned at all, so a dispatch naming an agent that does not exist passes
 # clean. That is precisely the silent failure the guard exists to catch.
@@ -587,7 +587,7 @@ t "BUG-19 control: the double-quoted form IS caught"
   expect_exit 1
 
 # ---------------------------------------------------------------------------
-# BUG-36  scripts/agent-registry-guard.sh key_list (A1) — FIXED, kept as a
+# BUG-36  scripts/agent-registry-guard.sh key_list (agent-frontmatter) — FIXED, kept as a
 #         regression test
 #
 # The per-key frontmatter check used to be
@@ -608,7 +608,7 @@ mk_registry_fixture() { # mk_registry_fixture <agent-file-body> -> prints root
   printf '%s' "$root"
 }
 
-t "BUG-36: block-style YAML 'tools:' list passes A1"
+t "BUG-36: block-style YAML 'tools:' list passes agent-frontmatter"
   root=$(mk_registry_fixture '---
 name: demo-agent
 description: does a thing for /sparkle:build
@@ -622,7 +622,7 @@ body
   run_cmd bash "$GUARD_SH" "$root"
   expect_exit 0
 
-t "BUG-36 control: the inline form passes A1"
+t "BUG-36 control: the inline form passes agent-frontmatter"
   root=$(mk_registry_fixture '---
 name: demo-agent
 description: does a thing for /sparkle:build
@@ -635,7 +635,7 @@ body
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-37  scripts/agent-registry-guard.sh A1 frontmatter read (and scripts/rules-index.sh,
+# BUG-37  scripts/agent-registry-guard.sh agent-frontmatter frontmatter read (and scripts/rules-index.sh,
 #         same defect, same fix) — FIXED, kept as a regression test
 #
 # Frontmatter detection used to be `[ "$(head -n 1 "$f")" != "---" ]`. `head`
@@ -650,7 +650,7 @@ body
 # opening one.
 # ---------------------------------------------------------------------------
 
-t "BUG-37: a CRLF-terminated agent file with valid frontmatter passes A1"
+t "BUG-37: a CRLF-terminated agent file with valid frontmatter passes agent-frontmatter"
   root=$(mktemp -d "$TEST_TMP/crlf.XXXXXX")
   mkdir -p "$root/agents" "$root/commands"
   printf -- '---\r\nname: crlf-agent\r\ndescription: does a thing for /sparkle:build\r\nmodel: sonnet\r\ntools: Read\r\n---\r\nbody\r\n' \
@@ -658,7 +658,7 @@ t "BUG-37: a CRLF-terminated agent file with valid frontmatter passes A1"
   run_cmd bash "$GUARD_SH" "$root"
   expect_exit 0
 
-t "BUG-37 control: the identical LF-terminated file passes A1"
+t "BUG-37 control: the identical LF-terminated file passes agent-frontmatter"
   root=$(mktemp -d "$TEST_TMP/lf.XXXXXX")
   mkdir -p "$root/agents" "$root/commands"
   printf -- '---\nname: crlf-agent\ndescription: does a thing for /sparkle:build\nmodel: sonnet\ntools: Read\n---\nbody\n' \
@@ -667,7 +667,7 @@ t "BUG-37 control: the identical LF-terminated file passes A1"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# A4 — a dispatch's description starts with what it runs at (model letter, effort letter, " · ")
+# dispatch-letters — a dispatch's description starts with what it runs at (model letter, effort letter, " · ")
 # ---------------------------------------------------------------------------
 
 # a4_tree <dispatch lines> -- a fixture with alpha-agent (sonnet, medium) and one command holding them.
@@ -683,41 +683,41 @@ tools: Read"
   printf '%s' "$tree"
 }
 
-t "A4: a description that starts with the agent's letters passes"
+t "dispatch-letters: a description that starts with the agent's letters passes"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 - description: "SM · Do the thing"')
   run_registry "$tree"
   expect_exit 0
 
-t "A4: wrong letters fail and name the file and line"
+t "dispatch-letters: wrong letters fail and name the file and line"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 - description: "OH · Do the thing"')
   run_registry "$tree"
   expect_exit 1
-  expect_out "A4 go.md:1: dispatch of alpha-agent has description \"OH · Do the thing\""
+  expect_out "dispatch-letters go.md:1: dispatch of alpha-agent has description \"OH · Do the thing\""
   expect_out "must start \"SM · \""
 
-t "A4: a description with no letters fails"
+t "dispatch-letters: a description with no letters fails"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 - description: "Do the thing"')
   run_registry "$tree"
   expect_exit 1
-  expect_out "A4"
+  expect_out "dispatch-letters "
 
-t "A4: a dispatch with no description fails"
+t "dispatch-letters: a dispatch with no description fails"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"')
   run_registry "$tree"
   expect_exit 1
   expect_out "has no description"
 
-t "A4: the dispatch's own model overrides the frontmatter's letter"
+t "dispatch-letters: the dispatch's own model overrides the frontmatter's letter"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 - model: "opus"
 - description: "OM · Do the thing"')
   run_registry "$tree"
   expect_exit 0
 
-t "A4: the frontmatter's letter is wrong once the dispatch overrides the model"
+t "dispatch-letters: the frontmatter's letter is wrong once the dispatch overrides the model"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 - model: "opus"
 - description: "SM · Do the thing"')
@@ -725,27 +725,27 @@ t "A4: the frontmatter's letter is wrong once the dispatch overrides the model"
   expect_exit 1
   expect_out "must start \"OM · \""
 
-t "A4: the dispatch's own effort overrides the frontmatter's letter"
+t "dispatch-letters: the dispatch's own effort overrides the frontmatter's letter"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 - effort: "high"
 - description: "SH · Do the thing"')
   run_registry "$tree"
   expect_exit 0
 
-t "A4: a dispatch written on one line is read"
+t "dispatch-letters: a dispatch written on one line is read"
   tree=$(a4_tree 'Use the Task tool with `subagent_type: "sparkle:alpha-agent"`, `model: "haiku"`, `description: "HM · Do the thing"`.')
   run_registry "$tree"
   expect_exit 0
 
-t "A4: the next dispatch's description is not read as this one's"
+t "dispatch-letters: the next dispatch's description is not read as this one's"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 - subagent_type: "sparkle:alpha-agent"
 - description: "SM · Do the thing"')
   run_registry "$tree"
   expect_exit 1
-  expect_out "A4 go.md:1"
+  expect_out "dispatch-letters go.md:1"
 
-t "A4: a description after a blank line belongs to no dispatch"
+t "dispatch-letters: a description after a blank line belongs to no dispatch"
   tree=$(a4_tree '- subagent_type: "sparkle:alpha-agent"
 
 - description: "SM · Do the thing"')
@@ -753,7 +753,7 @@ t "A4: a description after a blank line belongs to no dispatch"
   expect_exit 1
   expect_out "has no description"
 
-t "A4: the TDD agent's description starts with the placeholder <me>"
+t "dispatch-letters: the TDD agent's description starts with the placeholder <me>"
   tree=$(a4_tree '- subagent_type: "sparkle:build-tdd-agent"
 - description: "<me> · TDD for the phase"')
   add_agent "$tree" build-tdd-agent "name: build-tdd-agent
@@ -764,7 +764,7 @@ tools: Read"
   run_registry "$tree"
   expect_exit 0
 
-t "A4: the TDD agent with literal letters fails, since its value is the task's"
+t "dispatch-letters: the TDD agent with literal letters fails, since its value is the task's"
   tree=$(a4_tree '- subagent_type: "sparkle:build-tdd-agent"
 - description: "SM · TDD for the phase"')
   add_agent "$tree" build-tdd-agent "name: build-tdd-agent
@@ -776,7 +776,7 @@ tools: Read"
   expect_exit 1
   expect_out "must start \"<me> · \""
 
-t "A4: a built-in type takes its letters from the dispatch's own lines"
+t "dispatch-letters: a built-in type takes its letters from the dispatch's own lines"
   tree=$(a4_tree '- subagent_type: "Explore"
 - model: "sonnet"
 - effort: "medium"
@@ -784,7 +784,7 @@ t "A4: a built-in type takes its letters from the dispatch's own lines"
   run_registry "$tree"
   expect_exit 0
 
-t "A4: a built-in type with the wrong letters fails"
+t "dispatch-letters: a built-in type with the wrong letters fails"
   tree=$(a4_tree '- subagent_type: "Explore"
 - model: "sonnet"
 - effort: "medium"
@@ -793,19 +793,19 @@ t "A4: a built-in type with the wrong letters fails"
   expect_exit 1
   expect_out "dispatch of Explore has description"
 
-t "A4: a built-in type that names no model or effort is model-tier-lint's to fail, not this guard's"
+t "dispatch-letters: a built-in type that names no model or effort is model-tier-lint's to fail, not this guard's"
   tree=$(a4_tree '- subagent_type: "Explore"
 - description: "Explore the repo"')
   run_registry "$tree"
   expect_exit 0
 
-t "A4: a placeholder type is not a dispatch"
+t "dispatch-letters: a placeholder type is not a dispatch"
   tree=$(a4_tree '- subagent_type: "sparkle:<agent-name>"
 - description: "[Agent type] for [component]"')
   run_registry "$tree"
   expect_exit 0
 
-t "A4: an agent with no effort in its frontmatter is left to model-tier-lint L4"
+t "dispatch-letters: an agent with no effort in its frontmatter is left to model-tier-lint's agent-effort check"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   add_command "$tree" go '- subagent_type: "sparkle:alpha-agent"

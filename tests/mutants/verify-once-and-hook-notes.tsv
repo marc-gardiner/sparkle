@@ -1,0 +1,6 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Verify runs each case once, and the build steps say what the test-run hook records instead of sending the session to read it.
+verify-runs-case-twice	context/verify/entry-point.md	run it once, with stdout, stderr and the exit code written apart in that one call	run it, capture both streams	tests/context/verify-once-and-hook-notes
+verify-bad-input-twice	context/verify/entry-point.md	Do this once per bad-input case too.	Run each bad-input case plain and again with 2>/dev/null.	tests/context/verify-once-and-hook-notes
+tests-first-sends-to-hook-source	context/build-steps/tdd.md	there is nothing for you to read or call.	read hooks/test-run-record.sh for it.	tests/context/verify-once-and-hook-notes
+phase-commit-tests-proven-sends-to-hook-source	context/build-steps/git-completion.md	you need not read it.	see hooks/test-run-record.sh.	tests/context/verify-once-and-hook-notes
+affected-selection-names-hook-file	context/affected-test-selection.md	a hook only records the runs that happen	`hooks/test-run-record.sh` only records the runs that happen	tests/context/verify-once-and-hook-notes

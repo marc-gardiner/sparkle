@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 91 (docs/quality-programme-design.md § 45): each break switches off one rule of the API checks: the Spectral lint (interoperability), the oasdiff comparison (api-compatibility), their evidence lines, the CI steps and QC10, and the probe no longer calling an OpenAPI document coverage.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 91 (docs/quality-programme-design.md § API design conformance): each break switches off one rule of the API checks: the Spectral lint (interoperability), the oasdiff comparison (api-compatibility), their evidence lines, the CI steps and quality-ci's `api` check, and the probe no longer calling an OpenAPI document coverage.
 lint-off-runs	scripts/api-spec-lint.sh	*) answer 0 "skipped — interoperability is $mode in quality.md" ;;	*) ;;	tests/scripts/api-spec-lint
 lint-no-surface-runs	scripts/api-spec-lint.sh	1) answer 0 "skipped — the phase touches no API surface (${surf#api-surface: no — })" ;;	1) ;;	tests/scripts/api-spec-lint
 lint-no-docs-passes	scripts/api-spec-lint.sh	[ "${#DOCS[@]}" -gt 0 ] \	true \	tests/scripts/api-spec-lint
@@ -23,8 +23,14 @@ qe-api-compatibility-row	scripts/quality-evidence.sh	    api-compatibility) C=sc
 qe-not-covered-uncopied	scripts/quality-evidence.sh	"3:api-lint: not covered — "?*|"3:api-break: not covered — "?*) R="not covered — ${last#*: not covered — }"; return 0 ;;	"3:nothing") ;;	tests/scripts/api-spec-lint
 ci-advise-blocks	scripts/quality-ci.sh	[ "$lm" = enforce ] || printf '        continue-on-error: true\n'	:	tests/scripts/api-spec-lint
 ci-no-ruleset-step	scripts/quality-ci.sh	elif ! rs=$(api_spec_ruleset .); then	elif ! rs=.spectral.yaml; then	tests/scripts/api-spec-lint
-ci-qc10-off	scripts/quality-ci.sh	if [ -n "$exp" ] && [[ "$text" != *"$exp"* ]]; then	if false; then	tests/scripts/api-spec-lint
+ci-api-off	scripts/quality-ci.sh	if [ -n "$exp" ] && [[ "$text" != *"$exp"* ]]; then	if false; then	tests/scripts/api-spec-lint
 ci-no-fail-on	scripts/quality-ci.sh	"$f" --fail-on ERR || rc=1' \	"$f" || rc=1' \	tests/scripts/api-spec-lint
 registry-lint-unchecked	context/quality-registry.yaml	    checker: [scripts/api-spec-lint.sh]	    checker: []	tests/scripts/api-spec-lint
 template-no-oas	templates/spectral-template.yaml	extends: ["spectral:oas"]	extends: []	tests/scripts/api-spec-lint
 probe-covers-again	templates/sparkle-probe.sh	    echo "surface: api $f"	    echo "surface: api $f"; covered api-compatibility "$f"	tests/templates/sparkle-probe
+bug480-breaking-no-root	scripts/api-breaking.sh	--task "$TASK" --root "$ROOT" "${FILES	--task "$TASK" "${FILES	tests/scripts/api-spec-lint
+bug480-lint-no-root	scripts/api-spec-lint.sh	--task "$TASK" --root "$ROOT" "${FILES	--task "$TASK" "${FILES	tests/scripts/api-spec-lint
+bug481-ref-change-skipped	scripts/api-breaking.sh	    if grep -F '$ref' "$ROOT/$d" 2>/dev/null | grep -qF -- "${f##*/}"; then	    if false; then	tests/scripts/api-spec-lint
+cr480-bom-in-is-doc	scripts/lib/api-spec.sh	2>/dev/null | LC_ALL=C sed $'1s/^\xEF\xBB\xBF//' | grep -qE "$API_SPEC_OAS_ERE"	2>/dev/null | grep -qE "$API_SPEC_OAS_ERE"	tests/scripts/api-spec-lint
+cr480-bom-in-head-docs	scripts/lib/api-spec.sh	head -c 4096 | LC_ALL=C sed $'1s/^\xEF\xBB\xBF//' | grep -qE "$API_SPEC_OAS_ERE"	head -c 4096 | grep -qE "$API_SPEC_OAS_ERE"	tests/scripts/api-spec-lint
+cr480-bom-in-probe	templates/sparkle-probe.sh	2>/dev/null | LC_ALL=C sed $'1s/^\xEF\xBB\xBF//' | grep -qE "$oas_re"	2>/dev/null | grep -qE "$oas_re"	tests/scripts/api-spec-lint

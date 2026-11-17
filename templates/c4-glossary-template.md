@@ -158,7 +158,7 @@ Rationale:
 
 <!--
   Domain acronyms treated as MEANINGFUL terms (NOT noise) by the Layer 2
-  ALL-CAPS stoplist patterns (P6/P7) in c4-term-extraction.md.
+  ALL-CAPS stoplist patterns (`legacy-table-name` and `short-abbreviation`) in c4-term-extraction.md.
 
   Default seed list reflects common emergency-response, financial,
   healthcare, logistics, and platform acronyms. Add project-specific
@@ -217,8 +217,8 @@ OLTP
 
 <!--
   Audit log of terms the aggregator rejected this run. Populated from:
-  - Parser guards (Step 1.1) — separator rows, `---`, placeholders.
-  - Second-pass stoplist (Step 1.2) — Layer 1 + Layer 2 patterns from
+  - Parser guards (the aggregator's table-row parsing) — separator rows, `---`, placeholders.
+  - Second-pass stoplist — Layer 1 + Layer 2 patterns from
     c4-term-extraction.md re-applied at the aggregator (defense in
     depth in case a c4-code agent let something through).
   - c4-code agent status returns — per-pattern hit counts surfaced from
@@ -232,10 +232,10 @@ OLTP
 | Rejected term / pattern | Reason | Hit count | Representative components |
 |---|---|---:|---|
 | `---` | parser guard — markdown table separator row | 42 | redalert-API-Archive, redalert-Common-30EMS, … |
-| `TVoteSignForm` (and 11 siblings) | Layer 2 P1 — UI shell (T-prefix Delphi `*Form` descendant) | 12 | redalert-Modules-Vote |
-| `ClearButtonClick` (and 13 siblings) | Layer 2 P4 — IDE-generated event handler | 14 | redalert-Common-30EMS-mobileems |
-| `CUSTSPELL`, `SYSNARR`, `DLDESCR` … | Layer 2 P6 — ALL-CAPS legacy table identifiers | 8 | redalert-Modules-System, redalert-Modules-Daily-Log |
-| `ImageBlob`, `ImagePath`, `ImageList`, `ImageSet` | Layer 2 P5 — generic technical compound | 4 | redalert-Modules-Image |
+| `TVoteSignForm` (and 11 siblings) | Layer 2 `ui-shell` — UI shell (T-prefix Delphi `*Form` descendant) | 12 | redalert-Modules-Vote |
+| `ClearButtonClick` (and 13 siblings) | Layer 2 `event-handler` — IDE-generated event handler | 14 | redalert-Common-30EMS-mobileems |
+| `CUSTSPELL`, `SYSNARR`, `DLDESCR` … | Layer 2 `legacy-table-name` — ALL-CAPS legacy table identifiers | 8 | redalert-Modules-System, redalert-Modules-Daily-Log |
+| `ImageBlob`, `ImagePath`, `ImageList`, `ImageSet` | Layer 2 `utility-compound` — generic technical compound | 4 | redalert-Modules-Image |
 | `Manager` (standalone) | Layer 1 — generic role word | 12 | (compounds like `OrderManager` retained) |
 
 ## Source Coverage

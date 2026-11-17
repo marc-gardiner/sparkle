@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-ci.sh, the generator and Tier 0 validator for the CI workflow a
 # project's quality topology asks for (ROADMAP.md Phase 87, Wave 3b item 1a;
-# docs/quality-programme-design.md § 8).
+# docs/quality-programme-design.md § The CI generator).
 #
 # The generator writes .github/workflows/sparkle-quality-per-pr.yml. Its one job,
-# project-checks, runs what /sparkle:build Step 7 runs: the project's own test, build and lint
+# project-checks, runs what /sparkle:build's verifier runs: the project's own test, build and lint
 # commands. A dimension set to enforce or advise at a CI cadence is listed in the file as
 # "not covered", with every checker the registry names for it, unless a scheduled file runs it
 # (item 1b; those files are tests/scripts/readings-branch.test.sh's, apart from flake-detection's
-# runner, scripts/flake-scan.sh, at the end of this file, § 51). The header names the source and a hash of the effective topology, and a hash of the rest
+# runner, scripts/flake-scan.sh, at the end of this file, docs/quality-programme-design.md § Flake detection, nightly). The header names the source and a hash of the effective topology, and a hash of the rest
 # of the file, so the validator (--check) can tell a stale file from a hand-edited one.
 #
 # Every case runs against the REAL registry and taxonomy: accessibility (per-pr, two checkers),
@@ -16,10 +16,10 @@
 # the shipped registry.
 
 # The file's second job, sparkle-verdict, runs scripts/quality-profile.sh --verdict on the pull
-# request (docs/quality-programme-design.md § 34): the project checked out with full history, a
+# request (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step): the project checked out with full history, a
 # step that fails by name when the SPARKLE_TOKEN secret is missing, Sparkle checked out at the
 # tag of the version that generated the file, and scripts/quality-ci-verdict.sh run from it with
-# the metadata branch read from .sparkle/sparkle-config.md. --check's QC8 and QC9 hold the job
+# the metadata branch read from .sparkle/sparkle-config.md. --check's `verdict` and `pin` checks hold the job
 # and its pin.
 
 # shellcheck source=../lib/assert.sh
@@ -103,7 +103,7 @@ mk_quality() {
 }
 
 # rehash -- recompute the file's body-sha256 after a test edits its body, so a case can get
-# past QC3 and reach the rule it is aimed at.
+# past the `edited` check and reach the rule it is aimed at.
 rehash() {
   local f="$P/$WF" n body
   n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
@@ -114,7 +114,7 @@ rehash() {
 file_text() { cat "$P/$WF" 2>/dev/null; }
 
 # mk_install <command> -- $P/.sparkle/profile.md with an Install block holding <command>, and a
-# Full Suite block, as the template lays them out (§ 53). Later in_proj calls keep the install.
+# Full Suite block, as the template lays them out (docs/quality-programme-design.md § One recorded install). Later in_proj calls keep the install.
 mk_install() {
   PI="$1"
   mk_profile "npm test" "" ""
@@ -253,7 +253,7 @@ t "generate: body-sha256 is the sha256 of everything after its own line"
   [ -n "$want" ] && [ "$want" = "$got" ] && _ok || _no "body hash $got, expected $want"
 
 # ---------------------------------------------------------------------------
-# The install, from profile.md's Install block (§ 53)
+# The install, from profile.md's Install block (docs/quality-programme-design.md § One recorded install)
 # ---------------------------------------------------------------------------
 
 t "install: the per-pr step is profile.md's Install block, every line, comments and placeholders left out"
@@ -277,29 +277,29 @@ t "install: none recorded (no profile.md install, or its placeholder) writes a c
   OUTPUT=$(file_text)
   expect_no_out "name: install"
 
-t "install: QC12 fails once the Install block changes after the file was written, with no QC3"
+t "install: the check fails once the Install block changes after the file was written, with no edited failure"
   new_proj; mk_install "npm ci"; in_proj --test "npm test"
   in_proj --check
   expect_exit 0
   mk_install "npm ci --ignore-scripts"
   in_proj --check
   expect_exit 1
-  expect_out "QC12 install"
-  expect_no_out "QC3"
+  expect_out "install  "
+  expect_no_out "edited    "
 
-t "install: QC12 fails when a block is recorded after a file written with none, and when it is removed"
+t "install: the check fails when a block is recorded after a file written with none, and when it is removed"
   new_proj; in_proj --test "npm test"
   mk_install "npm ci"
   in_proj --check
   expect_exit 1
-  expect_out "QC12 install"
+  expect_out "install  "
   in_proj --test "npm test"
   rm "$P/.sparkle/profile.md"
   in_proj --check
   expect_exit 1
-  expect_out "QC12 install"
+  expect_out "install  "
 
-t "install control: regenerated after the change, QC12 passes"
+t "install control: regenerated after the change, install passes"
   in_proj --test "npm test"
   in_proj --check
   expect_exit 0
@@ -310,7 +310,7 @@ t "generate: --out writes somewhere else"
   [ -f "$P/ci/sparkle-quality-per-pr.yml" ] && _ok || _no "expected ci/sparkle-quality-per-pr.yml"
 
 # ---------------------------------------------------------------------------
-# Generating the verdict job (§ 34)
+# Generating the verdict job (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step)
 # ---------------------------------------------------------------------------
 
 t "verdict job: the project is checked out with full history, so the metadata branch is there"
@@ -367,7 +367,7 @@ t "verdict job: the generator's last line names the pin and the secret it needs"
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# --summary: what the per-pr file checks, in plain lines, before ignite asks (Chronium, C1)
+# --summary: what the per-pr file checks, in plain lines, before ignite asks (Chronium)
 # ---------------------------------------------------------------------------
 
 t "summary: names each command, every enforced dimension with what it asks, and writes nothing"
@@ -452,7 +452,7 @@ t "generate: a quality.md that fails its check writes nothing"
     mode: enforce'
   in_proj --test "npm test"
   expect_exit 1
-  expect_out "QT3"
+  expect_out "id        "
   [ ! -e "$P/$WF" ] && _ok || _no "no file may be written"
 
 # ---------------------------------------------------------------------------
@@ -481,51 +481,51 @@ t "check: a CRLF checkout of the file still passes"
   in_proj --check
   expect_exit 0
 
-t "check QC1: no generated file fails"
+t "check files: no generated file fails"
   new_proj; in_proj --check
   expect_exit 1
-  expect_out "QC1"
+  expect_out "files     "
 
-t "check QC1: a sparkle-quality file for a cadence nothing uses fails"
+t "check files: a sparkle-quality file for a cadence nothing uses fails"
   new_proj; in_proj --test "npm test"
   cp "$P/$WF" "$P/.github/workflows/sparkle-quality-nightly.yml"
   in_proj --check
   expect_exit 1
-  expect_out "QC1"
+  expect_out "files     "
   expect_out "sparkle-quality-nightly.yml"
 
-t "check QC2: a file without the generated header fails"
+t "check header: a file without the generated header fails"
   new_proj; in_proj --test "npm test"
   sed -i '1d' "$P/$WF"
   in_proj --check
   expect_exit 1
-  expect_out "QC2"
+  expect_out "header    "
 
-t "check QC2: a file with no topology hash fails"
+t "check header: a file with no topology hash fails"
   new_proj; in_proj --test "npm test"
   sed -i '/^# topology-sha256: /d' "$P/$WF"
   in_proj --check
   expect_exit 1
-  expect_out "QC2"
+  expect_out "header    "
 
-t "check QC3: a hand edit below the header fails"
+t "check edited: a hand edit below the header fails"
   new_proj; in_proj --test "npm test"
   sed -i 's/          npm test/          npm test || true/' "$P/$WF"
   in_proj --check
   expect_exit 1
-  expect_out "QC3"
+  expect_out "edited    "
   expect_out "edited by hand"
 
-t "check QC4: a topology changed since the file was written fails"
+t "check stale: a topology changed since the file was written fails"
   new_proj; in_proj --test "npm test"
   mk_quality '  - id: code-smells
     mode: off'
   in_proj --check
   expect_exit 1
-  expect_out "QC4"
-  expect_no_out "QC3"
+  expect_out "stale     "
+  expect_no_out "edited    "
 
-t "check QC5: a checker the registry does not have fails"
+t "check unknown: a checker the registry does not have fails"
   new_proj
   mk_quality '  - id: accessibility
     mode: enforce'
@@ -534,10 +534,10 @@ t "check QC5: a checker the registry does not have fails"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC5"
+  expect_out "unknown   "
   expect_out "scripts/no-such-check.sh"
 
-t "check QC6: a CI dimension whose checker is missing from the file fails"
+t "check missing: a CI dimension whose checker is missing from the file fails"
   new_proj
   mk_quality '  - id: accessibility
     mode: enforce'
@@ -546,10 +546,10 @@ t "check QC6: a CI dimension whose checker is missing from the file fails"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC6"
+  expect_out "missing   "
   expect_out "context/wcag-criteria.md"
 
-t "check QC6: a CI dimension missing from the file altogether fails"
+t "check missing: a CI dimension missing from the file altogether fails"
   new_proj
   mk_quality '  - id: usability
     mode: advise'
@@ -558,24 +558,24 @@ t "check QC6: a CI dimension missing from the file altogether fails"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC6"
+  expect_out "missing   "
   expect_out "usability"
 
-t "check QC7: a file without the project-checks job fails"
+t "check job: a file without the project-checks job fails"
   new_proj; in_proj --test "npm test"
   sed -i 's/^  project-checks:$/  other:/' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC7"
+  expect_out "job       "
 
-t "check QC7: a project-checks job that runs no command fails"
+t "check job: a project-checks job that runs no command fails"
   new_proj; in_proj --test "npm test"
   sed -i '/      - name: tests/,/          npm test/d' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC7"
+  expect_out "job       "
 
 t "check: a failing quality.md fails the check too"
   new_proj; in_proj --test "npm test"
@@ -583,92 +583,92 @@ t "check: a failing quality.md fails the check too"
     mode: enforce'
   in_proj --check
   expect_exit 1
-  expect_out "QT3"
+  expect_out "id        "
 
-t "check QC8: a file with no sparkle-verdict job fails (one written before § 34)"
+t "check verdict: a file with no sparkle-verdict job fails (one written before docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step)"
   new_proj; in_proj --test "npm test"
   sed -i '/^  sparkle-verdict:$/,$d' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC8"
+  expect_out "verdict   "
   expect_out "no sparkle-verdict job"
 
-t "check QC8: a verdict job whose checkout is not full history fails"
+t "check verdict: a verdict job whose checkout is not full history fails"
   new_proj; in_proj --test "npm test"
   sed -i '/^          fetch-depth: 0$/d' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC8"
+  expect_out "verdict   "
   expect_out "fetch-depth: 0"
 
-t "check QC8: a verdict job that does not check the secret is set fails"
+t "check verdict: a verdict job that does not check the secret is set fails"
   new_proj; in_proj --test "npm test"
   sed -i '/^          SPARKLE_TOKEN: \${{ secrets.SPARKLE_TOKEN }}$/d' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC8"
+  expect_out "verdict   "
   expect_out "does not check that the SPARKLE_TOKEN secret is set"
 
-t "check QC8: a verdict job that does not check Sparkle out with the secret fails"
+t "check verdict: a verdict job that does not check Sparkle out with the secret fails"
   new_proj; in_proj --test "npm test"
   sed -i '/^          token: \${{ secrets.SPARKLE_TOKEN }}$/d' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC8"
+  expect_out "verdict   "
   expect_out "token: \${{ secrets.SPARKLE_TOKEN }}"
 
-t "check QC8: a verdict job that checks out some other repository fails"
+t "check verdict: a verdict job that checks out some other repository fails"
   new_proj; in_proj --test "npm test"
   sed -i 's|repository: marc-gardiner/sparkle|repository: someone/sparkle|' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC8"
+  expect_out "verdict   "
   expect_out "repository: marc-gardiner/sparkle"
 
-t "check QC8: a verdict job that does not run the verdict fails"
+t "check verdict: a verdict job that does not run the verdict fails"
   new_proj; in_proj --test "npm test"
   sed -i 's|quality-ci-verdict.sh --ref main|true --ref main|' "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC8"
+  expect_out "verdict   "
   expect_out "quality-ci-verdict.sh --ref main"
 
-t "check QC8: a metadata branch changed since the file was written fails"
+t "check verdict: a metadata branch changed since the file was written fails"
   new_proj; in_proj --test "npm test"
   mk_config dev
   in_proj --check
   expect_exit 1
-  expect_out "QC8"
+  expect_out "verdict   "
   expect_out "--ref dev"
-  expect_no_out "QC3"
+  expect_no_out "edited    "
 
-t "check QC9: a pin that is not this Sparkle's version fails, naming both"
+t "check pin: a pin that is not this Sparkle's version fails, naming both"
   new_proj; in_proj --test "npm test"
   sed -i "s|ref: v$VERSION|ref: v0.0.1|" "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC9"
+  expect_out "pin       "
   expect_out "v0.0.1"
   expect_out "v$VERSION"
-  expect_no_out "QC8"
+  expect_no_out "verdict   "
 
-t "check QC9: a verdict job with no pin at all fails"
+t "check pin: a verdict job with no pin at all fails"
   new_proj; in_proj --test "npm test"
   sed -i "/^          ref: v$VERSION\$/d" "$P/$WF"
   rehash
   in_proj --check
   expect_exit 1
-  expect_out "QC9"
+  expect_out "pin       "
 
 # ---------------------------------------------------------------------------
-# The scheduled runner for flake-detection (docs/quality-programme-design.md § 51)
+# The scheduled runner for flake-detection (docs/quality-programme-design.md § Flake detection, nightly)
 # ---------------------------------------------------------------------------
 
 NIGHTLY=".github/workflows/sparkle-quality-nightly.yml"
@@ -697,8 +697,8 @@ t "scheduled: the nightly file carries no install command either, so a changed I
   expect_no_out "npm ci"
   mk_install "pnpm install"
   in_proj --check
-  expect_out "QC12 install"
-  expect_no_out "QC11"
+  expect_out "install  "
+  expect_no_out "FAIL  scheduled"
 
 t "scheduled: the per-pr file no longer lists flake-detection as not covered"
   OUTPUT=$(file_text)
@@ -711,14 +711,14 @@ t "scheduled control: with flake-detection off, no nightly file, and nothing abo
   OUTPUT=$(file_text)
   expect_no_out "flake-detection"
 
-t "scheduled: --check passes over the generated nightly file that runs flake-scan.sh (QC1, QC11)"
+t "scheduled: --check passes over the generated nightly file that runs flake-scan.sh (files, scheduled)"
   new_proj; mk_quality "$FLAKE_ADV"
   in_proj --test "npm test"
   in_proj --check
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "scheduled: QC11 still holds with flake-scan.sh in the file: its step edited, hash recomputed, fails"
+t "scheduled: the check still holds with flake-scan.sh in the file: its step edited, hash recomputed, fails"
   f="$P/$NIGHTLY"
   sed -i 's|flake-scan.sh --install ../recorded-install.out . >|flake-scan.sh --timeout 60 --install ../recorded-install.out . >|' "$f"
   n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
@@ -726,8 +726,8 @@ t "scheduled: QC11 still holds with flake-scan.sh in the file: its step edited, 
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
   in_proj --check
   expect_exit 1
-  expect_out "QC11 scheduled"
-  expect_no_out "QC3"
+  expect_out "scheduled "
+  expect_no_out "edited    "
 
 t "scheduled: with supply-chain too, one file runs both scripts and records both, in registry order"
   new_proj; mk_quality '  - id: supply-chain
@@ -756,17 +756,17 @@ t "scheduled: supply-chain alone runs no install step: dependency-audit.sh reads
   expect_out "scripts/dependency-audit.sh"
   expect_no_out "recorded-install"
 
-t "scheduled: QT11 allows enforce on flake-detection once the generated nightly file runs it"
+t "scheduled: scheduled allows enforce on flake-detection once the generated nightly file runs it"
   new_proj; mk_quality '  - id: flake-detection
     mode: enforce'
   OUTPUT=$(cd "$P" && bash "$TOPO_SH" 2>&1); STATUS=$?
   expect_exit 1
-  expect_out "QT11 scheduled flake-detection"
+  expect_out "scheduled flake-detection"
   in_proj --test "npm test"
   OUTPUT=$(cd "$P" && bash "$TOPO_SH" 2>&1); STATUS=$?
   expect_exit 0
 
-# --- the issue step (ROADMAP.md Phase 87 Wave 3b item 1d, docs/quality-programme-design.md § 54)
+# --- the issue step (ROADMAP.md Phase 87 Wave 3b item 1d, docs/quality-programme-design.md § A failed scheduled run opens an issue)
 
 t "issues: only the record job asks for write rights (contents and issues), and nothing else"
   new_proj; mk_quality '  - id: supply-chain
@@ -806,7 +806,7 @@ t "pins: every action in every generated file is a full commit SHA, and OSV-Scan
   expect_out "go install $OSV_SCANNER_MOD"
   expect_no_out '@latest'
 
-t "pins: QC13 fails a per-pr file with an action pinned by tag, hash recomputed so only the pin is wrong"
+t "pins: the check fails a per-pr file with an action pinned by tag, hash recomputed so only the pin is wrong"
   f="$P/$WF"
   cp "$f" "$TEST_TMP/perpr.pins.keep"
   sed -i 's#^      - uses: actions/checkout@[0-9a-f]\{40\} \# v4.4.0$#      - uses: actions/checkout@v4#' "$f"
@@ -815,11 +815,11 @@ t "pins: QC13 fails a per-pr file with an action pinned by tag, hash recomputed 
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
   in_proj --check
   expect_exit 1
-  expect_out "QC13 pins"
-  expect_no_out "QC3"
+  expect_out "pins      "
+  expect_no_out "edited    "
   cp "$TEST_TMP/perpr.pins.keep" "$f"
 
-t "pins: QC13 fails a scheduled file with an action pinned by tag"
+t "pins: the check fails a scheduled file with an action pinned by tag"
   f="$P/$NIGHTLY"
   cp "$f" "$TEST_TMP/nightly.pins.keep"
   sed -i 's#^        uses: actions/upload-artifact@[0-9a-f]\{40\} \# v[0-9.]*$#        uses: actions/upload-artifact@v7#' "$f"
@@ -828,7 +828,7 @@ t "pins: QC13 fails a scheduled file with an action pinned by tag"
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
   in_proj --check
   expect_exit 1
-  expect_out "QC13 pins"
+  expect_out "pins      "
   cp "$TEST_TMP/nightly.pins.keep" "$f"
 
 t "issues: the last step runs scheduled-issues.sh after the record step, unless the run was cancelled"
@@ -841,12 +841,12 @@ t "issues: the last step runs scheduled-issues.sh after the record step, unless 
   [ -n "$rec" ] && [ -n "$iss" ] && [ "$iss" -gt "$rec" ] && _ok || _no "the issue step is not after the record step (record $rec, issues $iss)"
   [ "$(tail -n 1 "$P/$NIGHTLY")" = "$(grep -- 'scripts/scheduled-issues.sh --cadence' "$P/$NIGHTLY")" ] && _ok || _no "the issue step is not the file's last step"
 
-t "issues: --check passes over the file with the issue step (QC1, QC11)"
+t "issues: --check passes over the file with the issue step (files, scheduled)"
   in_proj --check
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "issues: QC11 fails a file whose issue step was taken out, hash recomputed (a 19.24.0-shaped body)"
+t "issues: the check fails a file whose issue step was taken out, hash recomputed (a 19.24.0-shaped body)"
   f="$P/$NIGHTLY"
   cp "$f" "$TEST_TMP/nightly.issues.keep"
   n=$(grep -n -- '      - name: issues' "$f" | cut -d: -f1)
@@ -856,10 +856,10 @@ t "issues: QC11 fails a file whose issue step was taken out, hash recomputed (a 
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
   in_proj --check
   expect_exit 1
-  expect_out "QC11 scheduled"
-  expect_no_out "QC3"
+  expect_out "scheduled "
+  expect_no_out "edited    "
 
-t "issues: QC11 fails a file with issues: write taken out, hash recomputed"
+t "issues: the check fails a file with issues: write taken out, hash recomputed"
   cp "$TEST_TMP/nightly.issues.keep" "$f"
   sed -i '/^      issues: write$/d' "$f"
   n=$(grep -n '^# body-sha256: ' "$f" | head -1 | cut -d: -f1)
@@ -867,7 +867,7 @@ t "issues: QC11 fails a file with issues: write taken out, hash recomputed"
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
   in_proj --check
   expect_exit 1
-  expect_out "QC11 scheduled"
+  expect_out "scheduled "
 
 t "issues control: the weekly file's issue step names its own cadence"
   new_proj; mk_quality '  - id: supply-chain
@@ -878,7 +878,7 @@ t "issues control: the weekly file's issue step names its own cadence"
   expect_out 'scheduled-issues.sh --cadence weekly --date'
   expect_no_out '--cadence nightly'
 
-# --- the weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, docs/quality-programme-design.md § 59)
+# --- the weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, docs/quality-programme-design.md § The weekly mutation sweep)
 # test-effectiveness stays per-phase; the project's .sparkle/mutation.md, the sweep's config, is
 # what adds scripts/mutation-sweep.sh to the weekly file while the dimension is enforce or advise.
 
@@ -913,7 +913,7 @@ t "sweep: --check passes over the weekly file"
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "sweep: QC11 fails a weekly file whose upload step was taken out, hash recomputed"
+t "sweep: the check fails a weekly file whose upload step was taken out, hash recomputed"
   f="$P/$WEEKLY"; cp "$f" "$TEST_TMP/weekly.keep"
   n=$(grep -n -- '      - name: mutation report' "$f" | cut -d: -f1)
   sed -i "${n},$((n + 6))d" "$f"
@@ -922,11 +922,11 @@ t "sweep: QC11 fails a weekly file whose upload step was taken out, hash recompu
   sed -i "${n}s/.*/# body-sha256: $body/" "$f"
   in_proj --check
   expect_exit 1
-  expect_out "QC11 scheduled"
-  expect_no_out "QC3"
+  expect_out "scheduled "
+  expect_no_out "edited    "
   cp "$TEST_TMP/weekly.keep" "$f"
 
-t "sweep: the config removed, the weekly file fails QC1, and the generator removes it"
+t "sweep: the config removed, the weekly file fails the files check, and the generator removes it"
   rm -f "$P/.sparkle/mutation.md"
   in_proj --check
   expect_exit 1
@@ -934,7 +934,7 @@ t "sweep: the config removed, the weekly file fails QC1, and the generator remov
   in_proj --test "npm test"
   [ ! -f "$P/$WEEKLY" ] && _ok || _no "the weekly file is still there"
 
-t "sweep: the config added and the file not regenerated fails QC1 (missing)"
+t "sweep: the config added and the file not regenerated fails the files check (missing)"
   mk_sweep_config
   in_proj --check
   expect_exit 1

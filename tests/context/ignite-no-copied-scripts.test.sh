@@ -51,7 +51,7 @@ t "the manifest names no .gitkeep and treats an absent canonical folder as not m
   OUTPUT=$(tr -d '\r' < "$MANIFEST")
   expect_out 'A canonical directory is never MISSING'
 
-t "doctor C8 does not report an absent canonical folder as MISSING"
+t "doctor's naming-drift check does not report an absent canonical folder as MISSING"
   OUTPUT=$(tr -d '\r' < "$DOCTOR")
   expect_out '**MISSING** required canonical file'
   expect_out 'A canonical folder that is absent (or empty) is **not** MISSING'

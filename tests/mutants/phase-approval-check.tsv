@@ -1,0 +1,12 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of phase-approval-check: each one undoes one fix or rule, and the named test must go red.
+dev-flag-not-recognised	scripts/phase-approval-check.sh	--deviations) DEVIATIONS=1 ;;	--deviations) ;;	tests/scripts/phase-approval-check
+dev-never-prints	scripts/phase-approval-check.sh	if [ "$DEVIATIONS" -eq 1 ]; then	if false; then	tests/scripts/phase-approval-check
+dev-planned-miscounted	scripts/phase-approval-check.sh	planned=$((planned + 1));	planned=$((planned + 2));	tests/scripts/phase-approval-check
+dev-built-counts-unticked	scripts/phase-approval-check.sh	[ "$b" = 1 ] && built=$((built + 1))	built=$((built + 1))	tests/scripts/phase-approval-check
+dev-earlier-answers-dropped	scripts/phase-approval-check.sh	if (match(line, /earlier:[[:space:]]*"[^"]*"/)) {	if (0) {	tests/scripts/phase-approval-check
+dev-current-answer-dropped	scripts/phase-approval-check.sh	if (match(line, /verdict:[[:space:]]*"?changes-requested/)) {	if (0) {	tests/scripts/phase-approval-check
+dev-note-dropped	scripts/phase-approval-check.sh	if (note != "") out = out ": " note	<EMPTY>	tests/scripts/phase-approval-check
+dev-time-dropped	scripts/phase-approval-check.sh	if (at != "") out = out " at " at	<EMPTY>	tests/scripts/phase-approval-check
+dev-earlier-not-split	scripts/phase-approval-check.sh	n = split(e, parts, /; /)	n = split(e, parts, /@@@/)	tests/scripts/phase-approval-check
+dev-template-block-counted	scripts/phase-approval-check.sh	cur = (v ~ /^[0-9]+$/) ? v : ""; next	cur = v; next	tests/scripts/phase-approval-check
+dev-takes-other-flag	scripts/phase-approval-check.sh	[ "$DEVIATIONS" -eq 0 ] || [ "$ALL_BUILT" -eq 0 ] || die "--deviations prints facts and takes no other flag"	:	tests/scripts/phase-approval-check

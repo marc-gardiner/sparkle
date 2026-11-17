@@ -4,7 +4,7 @@ claudemd-rule-gone	context/ignite/brownfield-exploration.md	**`CLAUDE.md` first,
 claudemd-probe-blob	context/ignite/brownfield-exploration.md	not from the probe's `DOCS ===` line, which	from the probe's `DOCS ===` line, which	tests/context/ignite-rerun-fixes
 claudemd-refresh-order	context/ignite/refresh.md	the Sparkle block is applied first, then the blob is `git hash-object CLAUDE.md`.	the blob is taken as the probe lists it.	tests/context/ignite-rerun-fixes
 needs-question-gone	context/ignite/quality-topology.md	**First, ask for what each one needs.**	**Then write each one.**	tests/context/ignite-rerun-fixes
-needs-skip-dropped	context/ignite/quality-topology.md	- `Skip`: the dimension stays off, and step 4 tracks it	- `Skip`: the entry is dropped	tests/context/ignite-rerun-fixes
+needs-skip-dropped	context/ignite/quality-topology.md	- `Skip`: the dimension stays off, and the tracked-gaps step tracks it	- `Skip`: the entry is dropped	tests/context/ignite-rerun-fixes
 label-without-mode	context/ignite/quality-topology.md	**Each answer's label says the mode it writes**	**Each answer has a label**	tests/context/ignite-rerun-fixes
 off-offered-as-advise	context/ignite/quality-topology.md	do not offer `advise` or `enforce`	offer `advise` or `enforce`	tests/context/ignite-rerun-fixes
 drift-written-always	context/ignite/brownfield-exploration.md	It is written only when there is at least one mismatch	It is written on every run	tests/context/ignite-rerun-fixes

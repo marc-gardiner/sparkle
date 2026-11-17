@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # documentation-accuracy's reading: how many references in the project's docs do not resolve,
-# after this change (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md § 44). The
+# after this change (ROADMAP.md Phase 87 Wave 4; docs/quality-programme-design.md § Documentation accuracy, read from the docs). The
 # project-side twin of scripts/reference-guard.sh, which checks Sparkle's own prose.
 #
 # THE DOCS. Markdown (.md, .markdown) the repo tracks or would track (untracked, not ignored):

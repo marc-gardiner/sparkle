@@ -24,17 +24,17 @@ mk_project() {
 
 line_for() { printf '%s\n' "$OUTPUT" | awk -F '\t' -v f="$1" '$1 == f'; }
 
-t "M1: counts callers and covering tests by name, excluding the file itself"
+t "counts callers and covering tests by name, excluding the file itself"
 r=$(mk_project)
 run_guard --root "$r" src/invoice.ts
 expect_exit 0
-t "M1: the row reads dependents 2, tests 1, exists"
+t "the row reads dependents 2, tests 1, exists"
 case "$(line_for src/invoice.ts)" in
   "src/invoice.ts"$'\t'*$'\t2\t1\texists') _ok ;;
   *) _no "got: $(line_for src/invoice.ts)" ;;
 esac
 
-t "M2: tokens are ceil(bytes * 2 / 5)"
+t "tokens are ceil(bytes * 2 / 5)"
 bytes=$(wc -c < "$r/src/invoice.ts" | tr -d '[:space:]')
 want=$(( (bytes * 2 + 4) / 5 ))
 run_guard --root "$r" src/invoice.ts
@@ -43,14 +43,14 @@ case "$(line_for src/invoice.ts)" in
   *) _no "expected $want tokens for $bytes bytes, got: $(line_for src/invoice.ts)" ;;
 esac
 
-t "M3: a file the task will create is 0 tokens and state new"
+t "a file the task will create is 0 tokens and state new"
 run_guard --root "$r" src/refund.ts
 case "$(line_for src/refund.ts)" in
   "src/refund.ts"$'\t0\t'*$'\tnew') _ok ;;
   *) _no "got: $(line_for src/refund.ts)" ;;
 esac
 
-t "M4: a generic stem (index) is measured by its directory's name"
+t "a generic stem (index) is measured by its directory's name"
 run_guard --root "$r" src/billing/index.ts
 # 'billing' appears in src/app.ts; src/billing/report.ts mentions only invoice.
 case "$(line_for src/billing/index.ts)" in
@@ -58,7 +58,7 @@ case "$(line_for src/billing/index.ts)" in
   *) _no "got: $(line_for src/billing/index.ts)" ;;
 esac
 
-t "M5: the total counts a shared dependent once"
+t "the total counts a shared dependent once"
 printf '%s\n' "import { invoice } from './invoice'; import { refund } from './refund'" > "$r/src/both.ts"
 printf '%s\n' "export function refund() {}" > "$r/src/refund.ts"
 git -C "$r" add -A && git -C "$r" commit -qm "refund"
@@ -69,7 +69,7 @@ case "$(line_for total)" in
   *) _no "got: $(line_for total)" ;;
 esac
 
-t "M6: a path with a space measures as one file"
+t "a path with a space measures as one file"
 mkdir -p "$r/my docs"
 printf '%s\n' "hello" > "$r/my docs/guide.md"
 git -C "$r" add -A && git -C "$r" commit -qm "spacey"
@@ -79,22 +79,22 @@ case "$(line_for "my docs/guide.md")" in
   *) _no "got: $OUTPUT" ;;
 esac
 
-t "M7: no files is a usage error"
+t "no files is a usage error"
 run_guard --root "$r"
 expect_exit 2
 
-t "M8: a root that is not a git repository is a usage error"
+t "a root that is not a git repository is a usage error"
 d=$(mktemp -d "$TEST_TMP/plain.XXXXXX")
 run_guard --root "$d" a.txt
 expect_exit 2
 
-t "M9: an unknown flag is a usage error"
+t "an unknown flag is a usage error"
 run_guard --root "$r" --estimate src/invoice.ts
 expect_exit 2
 
 # --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
 # BUG-200: each path was tested with `[ -f ]`, so an existing directory measured as state
-# "new" with 0 tokens, the gate copied the 0 into measured_tokens, and G9's floor was 0. A
+# "new" with 0 tokens, the gate copied the 0 into measured_tokens, and the `floor` check's floor was 0. A
 # directory is now refused (exit 2): `files:` lists the files a task touches.
 
 r200=$(mk_repo scout200)
@@ -121,7 +121,7 @@ t "BUG-200 control: a path that does not exist yet is new and 0"
   expect_out "	new"
 
 # BUG-442: a glob or an absolute path names real files, so measuring it as a new, 0-token file hid
-# the task's real size from G10 and G9. It is refused (exit 2) instead; a leading ./ stays one file.
+# the task's real size from the `measured` and `floor` checks. It is refused (exit 2) instead; a leading ./ stays one file.
 t "BUG-442: a glob in files is refused, not measured as a new, empty file"
   run_guard --root "$r200" 'src/auth/*.ts'
   expect_exit 2
@@ -162,7 +162,7 @@ printf '%s
 ' "// golden over src/renderer only" > "$rF/tests/golden/other.test.ts"
 git -C "$rF" add -A && git -C "$rF" commit -qm "fixture"
 
-t "F1: a new file under a folder a golden test names gets a non-zero test count"
+t "a new file under a folder a golden test names gets a non-zero test count"
 run_guard --root "$rF" src/render/beta.ts
 expect_exit 0
 case "$(line_for src/render/beta.ts)" in
@@ -170,7 +170,7 @@ case "$(line_for src/render/beta.ts)" in
   *) _no "got: $(line_for src/render/beta.ts)" ;;
 esac
 
-t "F1 twin: a test that names only a longer folder (src/renderer) does not count"
+t "twin: a test that names only a longer folder (src/renderer) does not count"
 run_guard --root "$rF" src/render/beta.ts
 expect_out "total	0	"
 case "$(line_for total)" in
@@ -178,20 +178,20 @@ case "$(line_for total)" in
   *) _no "got: $(line_for total)" ;;
 esac
 
-t "F2: a markdown file that names the file is not a dependent; a source file is"
+t "a markdown file that names the file is not a dependent; a source file is"
 case "$(line_for src/render/beta.ts)" in
   "src/render/beta.ts"$'	0	1	'*) _ok ;;
   *) _no "got: $(line_for src/render/beta.ts)" ;;
 esac
 
-t "F3: a top-level file uses no folder rule"
+t "a top-level file uses no folder rule"
 run_guard --root "$rF" top.ts
 case "$(line_for top.ts)" in
   "top.ts"$'	'*$'	0	0	exists') _ok ;;
   *) _no "got: $(line_for top.ts)" ;;
 esac
 
-# A very large file is flagged, not capped (context/scout.md S5). After the total, a `large` line
+# A very large file is flagged, not capped (context/scout.md § Approval). After the total, a `large` line
 # names the file that is more than half the task's tokens, when the task lists two or more files.
 rL=$(mk_repo scoutL)
 mkdir -p "$rL/openapi" "$rL/src"
@@ -200,7 +200,7 @@ printf '%s\n' "export const route = 1" > "$rL/src/route.ts"
 printf '%s\n' "export const other = 2" > "$rL/src/other.ts"
 git -C "$rL" add -A && git -C "$rL" commit -qm "fixture"
 
-t "L1: one file over half the task's tokens gets a large line naming it, its tokens and its share (listed first, so the largest is kept, not the last)"
+t "one file over half the task's tokens gets a large line naming it, its tokens and its share (listed first, so the largest is kept, not the last)"
 run_guard --root "$rL" openapi/api.yaml src/route.ts
 expect_exit 0
 big=$(printf '%s\n' "$OUTPUT" | awk -F '\t' '$1 == "openapi/api.yaml" { print $2 }')
@@ -210,12 +210,12 @@ case "$(line_for large)" in
   *) _no "got: $(line_for large)" "$OUTPUT" ;;
 esac
 
-t "L1 twin: two files of the same size get no large line -- neither is over half"
+t "twin: two files of the same size get no large line -- neither is over half"
 run_guard --root "$rL" src/route.ts src/other.ts
 expect_exit 0
 expect_no_out "large"
 
-t "L2: a one-file task gets no large line -- its measured tokens already are that file's size"
+t "a one-file task gets no large line -- its measured tokens already are that file's size"
 run_guard --root "$rL" openapi/api.yaml
 expect_exit 0
 expect_no_out "large"

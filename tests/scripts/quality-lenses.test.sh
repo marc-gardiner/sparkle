@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-lenses.sh, the stopgap loader that tells the standards agent which
-# lenses to read (ROADMAP.md Phase 87, Wave 2 item 6; docs/quality-programme-design.md § 16).
+# lenses to read (ROADMAP.md Phase 87, Wave 2 item 6; docs/quality-programme-design.md § The standards agent's lenses).
 #
 # The promise: a project with no quality.md gets exactly the lenses the agent applied before
 # they were cut out of it, a project's quality.md can turn one off or down to advise, and the
 # agent never decides for itself. Most cases run against the REAL registry and topology check.
 # A lens whose dimension applies to some surfaces (api, llm) loads only when that surface's
-# fact script says yes; the § 7 cases (a surface with no fact script yet) use a throwaway
-# plugin root, because no shipped lens has one. Two lenses add a condition of their own (§ 21):
+# fact script says yes; the docs/quality-programme-design.md § When applies_when misfires cases (a surface with no fact script yet) use a throwaway
+# plugin root, because no shipped lens has one. Two lenses add a condition of their own (docs/quality-programme-design.md § Lenses decide their own n/a):
 # functional-completeness needs the task's journey design, documentation-accuracy an API surface.
 
 # shellcheck source=../lib/assert.sh
@@ -21,11 +21,11 @@ TAB=$(printf '\t')
 # every surface and the task has a journey design.
 ALL_LENSES="context/lenses/functional-completeness.md context/lenses/resource-use.md context/lenses/fault-tolerance.md context/lenses/observability.md context/lenses/operability.md context/lenses/code-security.md context/lenses/api-security.md context/lenses/llm-security.md context/lenses/readability-complexity.md context/lenses/structure-drift.md context/lenses/code-smells.md context/lenses/documentation-accuracy.md context/lenses/naming-glossary.md context/lenses/process-integrity.md"
 # What it loads with no task and no files: the two security lenses fail closed and load, the two
-# lenses with a condition of their own fail open and are skipped (§ 7, § 21), and so are the
+# lenses with a condition of their own fail open and are skipped (docs/quality-programme-design.md § When applies_when misfires and § Lenses decide their own n/a), and so are the
 # two lenses for service code, whose surface cannot be told without a changed file.
 DEFAULT_LENSES=$(printf '%s' "$ALL_LENSES" | sed 's|context/lenses/functional-completeness.md ||; s| context/lenses/documentation-accuracy.md||; s| context/lenses/observability.md||; s| context/lenses/operability.md||')
-# Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, § 16),
-# and naming-glossary, advised by default since § 37.
+# Of them, the two whose section only ever raised Major load as advise (Wave 2 item 6c, docs/quality-programme-design.md § The standards agent's lenses),
+# and naming-glossary, advised by default since docs/quality-programme-design.md § One setting for naming.
 ADVISE_LENSES="context/lenses/readability-complexity.md context/lenses/code-smells.md context/lenses/naming-glossary.md"
 
 # in_empty_project <loader> [args] -- run a loader from a directory with no .sparkle/quality.md.
@@ -121,7 +121,7 @@ t "topology: advise still loads, and the line says advise so the agent never blo
   expect_exit 0
   expect_out "load${TAB}context/lenses/structure-drift.md${TAB}structure-drift${TAB}advise${TAB}"
 
-t "topology: enforce on naming-glossary loads its lens as enforce, its one setting (§ 37)"
+t "topology: enforce on naming-glossary loads its lens as enforce, its one setting (docs/quality-programme-design.md § One setting for naming)"
   mk_quality '  - id: naming-glossary
     mode: enforce'
   run_cmd bash "$LOADER" --quality "$QF"
@@ -196,7 +196,7 @@ t "surface: a dimension the topology turns off is skipped without asking its sur
   run_cmd bash "$LOADER" --quality "$QF" --task "$TF" src/app.py
   expect_out "skip${TAB}context/lenses/llm-security.md${TAB}llm-security${TAB}off${TAB}the topology sets it off"
 
-# --- a lens's own condition (docs/quality-programme-design.md § 21) ----------------------
+# --- a lens's own condition (docs/quality-programme-design.md § Lenses decide their own n/a) ----------------------
 #
 # The agent used to decide these two itself, and on the Item 7b runs it got both wrong: a `pass`
 # for a journey that did not exist, and for API docs on a change with no API. Now a fact decides.
@@ -260,7 +260,7 @@ t "condition: --inject carries no block for a lens its condition skipped"
   expect_no_out "=== LENS documentation-accuracy "
   expect_out "=== LENS code-security sha256:"
 
-# --- the service surface: observability and operability (docs/quality-programme-design.md § 21) ---
+# --- the service surface: observability and operability (docs/quality-programme-design.md § Lenses decide their own n/a) ---
 #
 # Both lenses apply to service code only. The loader reads a request handler, a background job or
 # a call to another service from the changed files; a CLI change skips both with a reason line.
@@ -356,7 +356,7 @@ t "service: fault-tolerance and resource-use are not narrowed, they load on a CL
   expect_out "load${TAB}context/lenses/fault-tolerance.md${TAB}fault-tolerance${TAB}enforce${TAB}applies always"
   expect_out "load${TAB}context/lenses/resource-use.md${TAB}resource-use${TAB}enforce${TAB}applies always"
 
-# --- surfaces with no fact script yet (Wave 0 § 7), on a throwaway plugin root -------------
+# --- surfaces with no fact script yet (Wave 0 docs/quality-programme-design.md § When applies_when misfires), on a throwaway plugin root -------------
 
 mk_root() {
   local d
@@ -404,7 +404,7 @@ t "surface: a fact that says yes loads a non-security lens too, whatever its oth
   in_empty_project "$R/scripts/quality-lenses.sh" --quality "$QF" --task "$TF" src/app.py
   expect_out "load${TAB}context/lenses/latency.md${TAB}latency${TAB}advise${TAB}api: api-surface: yes"
 
-# --- --inject: the lens text, for the dispatch prompt (docs/quality-programme-design.md § 20) ---
+# --- --inject: the lens text, for the dispatch prompt (docs/quality-programme-design.md § The lenses are pasted) ---
 #
 # The standards agent used to be told to read its lens files, and on the stock prompt none of six
 # dispatches read every one (.untracked investigation, 2026-11-05). Now the session pastes this
@@ -457,7 +457,7 @@ t "inject: a quality.md that fails its own check still exits 1 and prints no blo
 
 # --- bash version ---------------------------------------------------------------------------
 # The loader's associative arrays need bash 4; macOS ships bash 3.2. There `declare -A` failed,
-# the loader printed nothing and exited 0, so scripts/commit-guard.sh C7 owed no lens and passed
+# the loader printed nothing and exited 0, so scripts/commit-guard.sh's `lenses-delivered` check owed no lens and passed
 # a standards dispatch that carried none (and --inject handed the agent no lens). It now refuses
 # with exit 2 before its first associative array. No bash 3.2 here, so the first two cases run
 # the loader's own check line under a stand-in version array; the third runs the real thing
@@ -509,7 +509,7 @@ t "bash version: under a real bash older than 4 (SPARKLE_OLD_BASH) it exits 2, l
 # The functional-completeness lens loads when the task has a journey design, looked up by the
 # glob `<slug>-*-user-journey.md`. Slugs share prefixes (Scout splits `auth` and `auth-api`),
 # so for task `auth` the glob also matched `auth-api-checkout-user-journey.md`, task auth-api's
-# journey: the lens loaded for `auth`, and commit-guard C7 then demanded it. A journey design
+# journey: the lens loaded for `auth`, and commit-guard's `lenses-delivered` check then demanded it. A journey design
 # now belongs to the longest task slug that prefixes its name (context/slug-rules.md
 # § Journey and design files).
 

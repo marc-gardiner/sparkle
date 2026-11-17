@@ -48,7 +48,7 @@ Use the **Given/When/Then** format for each criterion:
 > The Spec Writer Agent emits only AC prefixes from this set, because the linter rejects any other.
 > New categories require amending `canonical-taxonomy.md` § Project Extension Block first —
 > they must never be invented directly in a task file. Enforcement is
-> `scripts/taxonomy-lint.sh` rule T-001, which reads that block at run time.
+> `scripts/taxonomy-lint.sh` rule `ac-prefix`, which reads that block at run time.
 >
 > See `taxonomy://AC_PREFIX` for the complete allow-list, forbidden patterns, and
 > canonical mapping table.

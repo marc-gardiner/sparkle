@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Which attack techniques the adversarial verifier runs on a phase
-# (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md § 10).
+# (ROADMAP.md Phase 87 Wave 1a; docs/quality-programme-design.md
+# § The adversarial record's open decisions).
 #
 # A fact about the diff and the task file, not the agent's call: the session that dispatches
 # build-adversarial-verifier-agent runs this first and pastes the result into the
-# prompt as TECHNIQUES (context/build-steps/step8b-adversarial-verification.md).
+# prompt as TECHNIQUES (context/build-steps/adversarial-verification.md).
 # The agent reads the list; it never decides it.
 #
 #   mutation, edge-case   always
@@ -28,7 +29,7 @@
 #                         this never fires
 #
 # "Changed" is everything between <base-ref> and the working tree: committed,
-# uncommitted and untracked, added lines and removed ones. Build Step 8b runs
+# uncommitted and untracked, added lines and removed ones. Build's adversarial check runs
 # before the phase commit, and a task that drops `spec` commits nothing before its quality
 # steps, so a diff of commits alone would see neither.
 # "Production" leaves out test files and prose (.md .txt .rst ...): a test that
@@ -36,7 +37,7 @@
 # The task file is read down to its `## Trust Ledger` (or `## Guard & Recovery Log`): below that is the record of earlier runs, including
 # this script's own why: lines, which must not decide the next run.
 #
-# It is a keyword heuristic, deliberately (Phase 87 Wave 0 D1). So every decision is
+# It is a keyword heuristic, deliberately (Phase 87 Wave 0). So every decision is
 # printed with its reason, fired or not, and the session copies those lines into the
 # phase's Trust Ledger, where a wrong call is visible and can be corrected.
 #
@@ -143,7 +144,7 @@ FIRED=$(printf '%s\n' "$PROD" | awk -F '\t' '
 
 # Contract, from the task file: its first line that names a service boundary.
 # `REST API: Yes` / `GraphQL API: Yes` is the flag the spec stage writes
-# (context/stages/spec.md § 6), API_FLAG_ERE in scripts/lib/api-patterns.sh.
+# (context/stages/spec.md § API analysis), API_FLAG_ERE in scripts/lib/api-patterns.sh.
 TASK_HIT=$(awk -v flag="$API_FLAG_ERE" '
   BEGIN {
     B = "(^|[^a-z0-9_])"; E = "([^a-z0-9_]|$)"
@@ -191,7 +192,7 @@ CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
   END { if (n > 3) out = out "; and " (n - 3) " more"; print out }')
 
 # Characterization, from the task file's first `Work Item Type:` field (bold or not,
-# as scripts/taxonomy-lint.sh reads it), matched exactly, as T-002 does.
+# as scripts/taxonomy-lint.sh reads it), matched exactly, as taxonomy-lint's work-item-type check does.
 CHAR_HIT=$(awk '
   { line = $0; sub(/\r$/, "", line) }
   tolower(line) ~ /^## (trust ledger|guard & recovery log)/ { exit }

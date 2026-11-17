@@ -119,7 +119,7 @@ t "phase 1 with changes requested: blocked, and says so"
   expect_exit 1
   expect_out "changes-requested"
 
-# commands/build.md Step 12.3: a gate asked again keeps the earlier answer after the
+# commands/build.md § The phase gate, its ledger fill: a gate asked again keeps the earlier answer after the
 # new verdict. The check reads the first verdict on the line, not the earlier one.
 t "approved on a second asking, earlier changes-requested kept: passes"
   task t4b $'- [x] Phase 1: greet\n- [ ] Phase 2: farewell' \
@@ -196,7 +196,7 @@ t "no Implementation Roadmap: FAILS when Scout's graph keeps spec for the task"
   roadmapless nr2
   run_in "$GR" "$TASK"
   expect_exit 1
-  expect_out "A0 spec"
+  expect_out "  spec: "
   expect_out "keeps spec"
 
 t "no Implementation Roadmap: a graph that drops other steps but not spec still fails"
@@ -204,21 +204,21 @@ t "no Implementation Roadmap: a graph that drops other steps but not spec still 
   roadmapless nr3
   run_in "$GR" "$TASK"
   expect_exit 1
-  expect_out "A0 spec"
+  expect_out "  spec: "
 
 t "no Implementation Roadmap: spec dropped with no reason is not dropped"
   mk_graph_repo "[spec:]"
   roadmapless nr4
   run_in "$GR" "$TASK"
   expect_exit 1
-  expect_out "A0 spec"
+  expect_out "  spec: "
 
 t "no Implementation Roadmap: no graph at all fails closed"
   mk_graph_repo ""
   roadmapless nr5
   run_in "$GR" "$TASK"
   expect_exit 1
-  expect_out "A0 spec"
+  expect_out "  spec: "
 
 t "no Implementation Roadmap: the task file's own dropped: line is not proof"
   mk_graph_repo "[]"
@@ -226,7 +226,7 @@ t "no Implementation Roadmap: the task file's own dropped: line is not proof"
   sed -i 's/^feature: feat-x$/feature: feat-x\ndropped: [spec: claimed in the file]/' "$TASK"
   run_in "$GR" "$TASK"
   expect_exit 1
-  expect_out "A0 spec"
+  expect_out "  spec: "
 
 t "no Implementation Roadmap: a graph with no entry for the task is no proof, even when the file claims spec dropped"
   mk_graph_repo "[spec: a one-file fix]" some-other-task
@@ -234,7 +234,7 @@ t "no Implementation Roadmap: a graph with no entry for the task is no proof, ev
   sed -i 's/^feature: feat-x$/feature: feat-x\ndropped: [spec: claimed in the file]/' "$TASK"
   run_in "$GR" "$TASK"
   expect_exit 1
-  expect_out "A0 spec"
+  expect_out "  spec: "
   expect_out "no entry for demo"
 
 t "no Implementation Roadmap: a task file naming no feature fails closed"
@@ -243,7 +243,7 @@ t "no Implementation Roadmap: a task file naming no feature fails closed"
   sed -i '/^feature: /d' "$TASK"
   run_in "$GR" "$TASK"
   expect_exit 1
-  expect_out "A0 spec"
+  expect_out "  spec: "
 
 t "no Implementation Roadmap: a repo with no origin/HEAD cannot read the graph, so it fails"
   mk_graph_repo "[spec: a one-file fix]"
@@ -298,8 +298,8 @@ t "--all-built: no Implementation Roadmap on a task that drops spec is left to t
 #
 # The flag prints facts from the task file alone and checks nothing: phases planned, phases built,
 # and each gate answer that was changes-requested with its note. /sparkle:close pastes the lines
-# into the PR body and pr-body-guard.sh --task (B7) checks they are still there. Pinned hardest:
-# the A0-A3 checks are not touched by it, and the lines are the file's facts, not a verdict.
+# into the PR body and pr-body-guard.sh --task (its deviations check) checks they are still there. Pinned hardest:
+# the gate's checks are not touched by it, and the lines are the file's facts, not a verdict.
 
 t "deviations: counts planned and built phases, from the file alone"
   task d1 $'- [x] Phase 1: greet\n- [x] Phase 2: farewell\n- [ ] Phase 3: wave' \
@@ -326,7 +326,7 @@ t "deviations: a gate approved first time prints no gate line, pending included"
   expect_exit 0
   expect_no_out "gate:"
 
-t "deviations: it prints for a task the A1-A3 checks would fail, and does not judge it"
+t "deviations: it prints for a task the evidence, approved and all-built checks would fail, and does not judge it"
   task d4 $'- [x] Phase 1: greet\n- [x] Phase 2: farewell' "$(block 1 '{verdict: pending}')"
   run_check "$TASK"
   expect_exit 1
@@ -364,8 +364,8 @@ t "deviations usage: it takes no other flag"
   run_check --deviations --all-built "$TASK"
   expect_exit 2
 
-t "deviations twin: the A2 check still blocks changes-requested, with the flag added to the script"
+t "deviations twin: the approved check still blocks changes-requested, with the flag added to the script"
   task d8 $'- [x] Phase 1: greet' "$(block 1 '{verdict: changes-requested, by: human, at: 2026-10-29T10:00:00Z, note: "rename it"}')"
   run_check "$TASK"
   expect_exit 1
-  expect_out "A2 approved"
+  expect_out "  approved: "

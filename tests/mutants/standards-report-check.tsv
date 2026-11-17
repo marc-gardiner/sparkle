@@ -1,42 +1,56 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0 (docs/quality-programme-design.md § 32): scripts/standards-report-check.sh holds § 28's rules over the standards report the hook kept (SR1-SR9), commit-guard C8 runs it on the phase's last standards report, and build Step 8a runs it when the agent returns. Each break switches off one rule or one piece of that wiring.
-sr1-no-dispatch-passes	scripts/standards-report-check.sh	  add_fail "SR1 readable: no build-standards-agent dispatch is logged	  : "SR1 readable: no build-standards-agent dispatch is logged	tests/scripts/standards-report-check
-sr1-no-report-passes	scripts/standards-report-check.sh	  add_fail "SR1 readable: the last standards dispatch for $SLUG kept no report	  : "SR1 readable: the last standards dispatch for $SLUG kept no report	tests/scripts/standards-report-check
-sr1-empty-report-read	scripts/standards-report-check.sh	if [ ! -s "$REPORT" ]; then	if [ ! -e "$REPORT" ]; then	tests/scripts/standards-report-check
-sr1-loader-failure-passes	scripts/standards-report-check.sh	  add_fail "SR1 readable: scripts/quality-lenses.sh could not give	  : "SR1 readable: scripts/quality-lenses.sh could not give	tests/scripts/commit-guard
-sr1-no-mode-judged	scripts/standards-report-check.sh	  if (m != "enforce" && m != "advise") {	  if (0) {	tests/scripts/standards-report-check
-sr1-since-is-the-commit	scripts/standards-report-check.sh	  SINCE=$(git -C "$WT" log -1 --format=%ct "$REF^1" 2>/dev/null) || SINCE=0	  SINCE=$(git -C "$WT" log -1 --format=%ct "$REF" 2>/dev/null) || SINCE=0	tests/scripts/standards-report-check
-sr1-first-report-judged	scripts/lib/lens-block.sh	{ seen = 1; r = ""; for	{ if (seen) next; seen = 1; r = ""; for	tests/scripts/standards-report-check
-sr2-two-lines-accepted	scripts/standards-report-check.sh	  if (nlr != 1) {	  if (nlr == 0) {	tests/scripts/standards-report-check
-sr2-key-twice-accepted	scripts/standards-report-check.sh	if (k in val) { fail(	if (0) { fail(	tests/scripts/standards-report-check
-sr2-any-value-accepted	scripts/standards-report-check.sh	if (v !~ /^(pass|blocking-[1-9][0-9]*|0|[1-9][0-9]*|n\/a)$/)	if (0)	tests/scripts/standards-report-check
-sr2-blocking-0-accepted	scripts/standards-report-check.sh	blocking-[1-9][0-9]*|0|	blocking-[0-9]+|0|	tests/scripts/standards-report-check
-sr2-no-braces-accepted	scripts/standards-report-check.sh	if (body !~ /^\{.*\}[[:space:]]*$/)	if (0)	tests/scripts/standards-report-check
-sr3-loose-heading	scripts/standards-report-check.sh	  if (line !~ /^### (Blocker|Major|Minor) · [a-z0-9-]+ · [^ ]+ — .+$/) {	  if (0) {	tests/scripts/standards-report-check
-sr3-bold-severity-missed	scripts/standards-report-check.sh	sub(/^[^A-Za-z]+/, "", w); 	<EMPTY>	tests/scripts/standards-report-check
-sr4-any-tag	scripts/standards-report-check.sh	if (tag != "agent-rules" && tag != "other" && !(tag in mode))	if (0)	tests/scripts/standards-report-check
-sr5-missing-key-accepted	scripts/standards-report-check.sh	if (!(k in val)) { fail(	if (0) { fail(	tests/scripts/standards-report-check
-sr5-extra-key-accepted	scripts/standards-report-check.sh	if (!(k in idof)) fail(	if (0) fail(	tests/scripts/standards-report-check
-sr6-pass-over-blocker	scripts/standards-report-check.sh	if (v == "pass") { if (b > 0)	if (v == "pass") { if (0)	tests/scripts/standards-report-check
-sr6-blocking-count-unchecked	scripts/standards-report-check.sh	if (nn != b) fail(	if (0) fail(	tests/scripts/standards-report-check
-sr6-count-accepted	scripts/standards-report-check.sh	else fail("SR6 enforce: "	else if (0) fail("SR6 enforce: "	tests/scripts/standards-report-check
-sr7-advise-blocker-allowed	scripts/standards-report-check.sh	if (m == "advise" && b > 0) fail(	if (0) fail(	tests/scripts/standards-report-check
-sr7-advise-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("SR7 advise:	if (0) fail("SR7 advise:	tests/scripts/standards-report-check
-sr7-advise-count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("SR7 advise:	else if (0) fail("SR7 advise:	tests/scripts/standards-report-check
-sr7-advise-judged-as-enforce	scripts/standards-report-check.sh	  if (m == "advise") {	  if (0) {	tests/scripts/standards-report-check
-sr8-count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("SR8 count:	else if (0) fail("SR8 count:	tests/scripts/standards-report-check
-sr8-count-lens-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("SR8 count:	if (0) fail("SR8 count:	tests/scripts/standards-report-check
-sr8-process-integrity-by-mode	scripts/standards-report-check.sh	cl["process-integrity"]; 	<EMPTY>	tests/scripts/standards-report-check
-sr8-na-over-finding	scripts/standards-report-check.sh	if (f > 0) fail(	if (0) fail(	tests/scripts/standards-report-check
-sr8-na-for-any-lens	scripts/standards-report-check.sh	if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	if (v == "n/a") {	tests/scripts/standards-report-check
-sr9-renames-uncounted	scripts/standards-report-check.sh	if (renames >= 0 && 	if (0 && 	tests/scripts/standards-report-check
-sr9-na-allowed	scripts/standards-report-check.sh	if (id == "naming-glossary" && naming_why != "") fail(	if (0) fail(	tests/scripts/standards-report-check
-sr9-lint-ignored	scripts/standards-report-check.sh	RENAMES="$n"	RENAMES=0	tests/scripts/standards-report-check
-sr9-sparkle-files-linted	scripts/standards-report-check.sh	case "$f" in .sparkle/*|"") continue ;; esac	case "$f" in "") continue ;; esac	tests/scripts/standards-report-check
-c8-spec-not-run	scripts/commit-guard.sh	      c8_check_report "$c6_slug" "$c6_common"	<EMPTY>	tests/scripts/commit-guard
-c8-nospec-not-run	scripts/commit-guard.sh	; c8_check_report "$c6_slug" "$c6_common" ;;	 ;;	tests/scripts/commit-guard
-c8-failure-dropped	scripts/commit-guard.sh	      case "$line" in "  - "*) add_fail "C8 report-agrees:	      case "$line" in "  - "*) : "C8 report-agrees:	tests/scripts/commit-guard
-c8-error-dropped	scripts/commit-guard.sh	    add_fail "C8 report-agrees: scripts/standards-report-check.sh could not run	    : "C8 report-agrees: scripts/standards-report-check.sh could not run	tests/scripts/commit-guard
-c8-without-dispatch	scripts/commit-guard.sh	  lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE" >/dev/null || return 0	<EMPTY>	tests/scripts/commit-guard
-c8-ref-not-passed	scripts/commit-guard.sh	"$WT" "$slug" "$REF" 2>&1	"$WT" "$slug" 2>&1	tests/scripts/commit-guard
-step8a-check-not-run	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh	scripts/standards-report-check.sh	tests/quality/default-gates
-sr9-old-key-read	scripts/standards-report-check.sh	    if git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then	    if [ "$(git -C "$WT" show "$mbid:.sparkle/sparkle-config.md" 2>/dev/null | mb_config_key glossary_enforcement)" != off ] && git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then	tests/scripts/standards-report-check
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § The standards report check: scripts/standards-report-check.sh holds the rules of docs/quality-programme-design.md § The standards report is kept over the standards report the hook kept (its checks, readable to naming), commit-guard's `report-agrees` check runs it on the phase's last standards report, and build's standards check runs it when the agent returns. Each break switches off one rule or one piece of that wiring.
+readable-no-dispatch-passes	scripts/standards-report-check.sh	  add_fail "readable: no build-standards-agent dispatch is logged	  : "readable: no build-standards-agent dispatch is logged	tests/scripts/standards-report-check
+readable-no-report-passes	scripts/standards-report-check.sh	  add_fail "readable: the last standards dispatch for $SLUG kept no report	  : "readable: the last standards dispatch for $SLUG kept no report	tests/scripts/standards-report-check
+readable-empty-report-read	scripts/standards-report-check.sh	if [ ! -s "$REPORT" ]; then	if [ ! -e "$REPORT" ]; then	tests/scripts/standards-report-check
+readable-loader-failure-passes	scripts/standards-report-check.sh	  add_fail "readable: scripts/quality-lenses.sh could not give	  : "readable: scripts/quality-lenses.sh could not give	tests/scripts/commit-guard
+readable-no-mode-judged	scripts/standards-report-check.sh	  if (m != "enforce" && m != "advise") {	  if (0) {	tests/scripts/standards-report-check
+readable-since-is-the-commit	scripts/standards-report-check.sh	  SINCE=$(git -C "$WT" log -1 --format=%ct "$REF^1" 2>/dev/null) || SINCE=0	  SINCE=$(git -C "$WT" log -1 --format=%ct "$REF" 2>/dev/null) || SINCE=0	tests/scripts/standards-report-check
+readable-first-report-judged	scripts/lib/lens-block.sh	{ seen = 1; r = ""; for	{ if (seen) next; seen = 1; r = ""; for	tests/scripts/standards-report-check
+parse-two-lines-accepted	scripts/standards-report-check.sh	  if (nlr != 1) {	  if (nlr == 0) {	tests/scripts/standards-report-check
+parse-key-twice-accepted	scripts/standards-report-check.sh	if (k in val) { fail(	if (0) { fail(	tests/scripts/standards-report-check
+parse-any-value-accepted	scripts/standards-report-check.sh	if (v !~ /^(pass|blocking-[1-9][0-9]*|0|[1-9][0-9]*|n\/a)$/)	if (0)	tests/scripts/standards-report-check
+parse-blocking-0-accepted	scripts/standards-report-check.sh	blocking-[1-9][0-9]*|0|	blocking-[0-9]+|0|	tests/scripts/standards-report-check
+parse-no-braces-accepted	scripts/standards-report-check.sh	if (body !~ /^\{.*\}[[:space:]]*$/)	if (0)	tests/scripts/standards-report-check
+heading-loose-heading	scripts/standards-report-check.sh	  if (line !~ /^### (Blocker|Major|Minor) · [a-z0-9-]+ · [^ ]+ — .+$/) {	  if (0) {	tests/scripts/standards-report-check
+heading-bold-severity-missed	scripts/standards-report-check.sh	sub(/^[^A-Za-z]+/, "", w); 	<EMPTY>	tests/scripts/standards-report-check
+tag-any-tag	scripts/standards-report-check.sh	if (tag != "agent-rules" && tag != "other" && !(tag in mode))	if (0)	tests/scripts/standards-report-check
+keys-missing-key-accepted	scripts/standards-report-check.sh	if (!(k in val)) { fail(	if (0) { fail(	tests/scripts/standards-report-check
+keys-extra-key-accepted	scripts/standards-report-check.sh	if (!(k in idof)) fail(	if (0) fail(	tests/scripts/standards-report-check
+enforce-pass-over-blocker	scripts/standards-report-check.sh	if (v == "pass") { if (b > 0)	if (v == "pass") { if (0)	tests/scripts/standards-report-check
+enforce-blocking-count-unchecked	scripts/standards-report-check.sh	if (nn != b) fail(	if (0) fail(	tests/scripts/standards-report-check
+enforce-count-accepted	scripts/standards-report-check.sh	else fail("enforce: "	else if (0) fail("enforce: "	tests/scripts/standards-report-check
+advise-blocker-allowed	scripts/standards-report-check.sh	if (m == "advise" && b > 0) fail(	if (0) fail(	tests/scripts/standards-report-check
+advise-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("advise:	if (0) fail("advise:	tests/scripts/standards-report-check
+advise-count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("advise:	else if (0) fail("advise:	tests/scripts/standards-report-check
+advise-judged-as-enforce	scripts/standards-report-check.sh	  if (m == "advise") {	  if (0) {	tests/scripts/standards-report-check
+count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("count:	else if (0) fail("count:	tests/scripts/standards-report-check
+count-lens-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("count:	if (0) fail("count:	tests/scripts/standards-report-check
+count-process-integrity-by-mode	scripts/standards-report-check.sh	cl["process-integrity"]; 	<EMPTY>	tests/scripts/standards-report-check
+count-na-over-finding	scripts/standards-report-check.sh	if (f > 0) fail(	if (0) fail(	tests/scripts/standards-report-check
+count-na-for-any-lens	scripts/standards-report-check.sh	if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	if (v == "n/a") {	tests/scripts/standards-report-check
+naming-renames-uncounted	scripts/standards-report-check.sh	if (renames >= 0 && 	if (0 && 	tests/scripts/standards-report-check
+naming-na-allowed	scripts/standards-report-check.sh	if (id == "naming-glossary" && naming_why != "") fail(	if (0) fail(	tests/scripts/standards-report-check
+naming-lint-ignored	scripts/standards-report-check.sh	RENAMES="$n"	RENAMES=0	tests/scripts/standards-report-check
+naming-sparkle-files-linted	scripts/standards-report-check.sh	case "$f" in .sparkle/*|"") continue ;; esac	case "$f" in "") continue ;; esac	tests/scripts/standards-report-check
+report-agrees-spec-not-run	scripts/commit-guard.sh	      check_report_agrees "$task_slug" "$common_dir"	<EMPTY>	tests/scripts/commit-guard
+report-agrees-nospec-not-run	scripts/commit-guard.sh	; check_report_agrees "$task_slug" "$common_dir" ;;	 ;;	tests/scripts/commit-guard
+report-agrees-failure-dropped	scripts/commit-guard.sh	      case "$line" in "  - "*) add_fail "report-agrees:	      case "$line" in "  - "*) : "report-agrees:	tests/scripts/commit-guard
+report-agrees-error-dropped	scripts/commit-guard.sh	    add_fail "report-agrees: scripts/standards-report-check.sh could not run	    : "report-agrees: scripts/standards-report-check.sh could not run	tests/scripts/commit-guard
+report-agrees-without-dispatch	scripts/commit-guard.sh	  lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE" >/dev/null || return 0	<EMPTY>	tests/scripts/commit-guard
+report-agrees-ref-not-passed	scripts/commit-guard.sh	"$WT" "$slug" "$REF" 2>&1	"$WT" "$slug" 2>&1	tests/scripts/commit-guard
+standards-check-not-run	context/build-steps/standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh	scripts/standards-report-check.sh	tests/quality/default-gates
+naming-old-key-read	scripts/standards-report-check.sh	    if git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then	    if [ "$(git -C "$WT" show "$mbid:.sparkle/sparkle-config.md" 2>/dev/null | mb_config_key glossary_enforcement)" != off ] && git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then	tests/scripts/standards-report-check
+# The `reads` check in scripts/standards-report-check.sh
+reads-never-fails	scripts/standards-report-check.sh	  [ "$nu" -eq 0 ] ||	  [ "$nu" -ge 0 ] ||	tests/scripts/standards-report-check
+reads-missing-list-not-named	scripts/standards-report-check.sh	  if [ ! -f "$READS" ]; then	  if false; then	tests/scripts/standards-report-check
+reads-no-file-to-judge-needs-list	scripts/standards-report-check.sh	  [ -s "$TMPD/judged" ] || return 0	  [ -s "$TMPD/judged" ] || true	tests/scripts/standards-report-check
+reads-deleted-file-judged	scripts/standards-report-check.sh	    [ -f "$WT/$f" ] || continue	    true || continue	tests/scripts/standards-report-check
+reads-binary-file-judged	scripts/standards-report-check.sh	    sr_is_binary "$WT/$f" && continue	    false && continue	tests/scripts/standards-report-check
+reads-sparkle-file-judged	scripts/standards-report-check.sh	    case "$f" in .sparkle/*) continue ;; esac	    case "$f" in .sparkle-x/*) continue ;; esac	tests/scripts/standards-report-check
+path-gitbash-drive-not-joined	scripts/lib/lens-block.sh	; s#^/([A-Za-z])/#\1:/#	<EMPTY>	tests/scripts/standards-report-check
+path-backslash-kept	scripts/lib/lens-block.sh	tr '\\' '/' |	cat |	tests/scripts/standards-report-check
+path-drive-case-kept	scripts/lib/lens-block.sh	tolower(substr($0, 1, 1))	substr($0, 1, 1)	tests/scripts/standards-report-check
+BUG-274-depth3-only	scripts/standards-report-check.sh	line ~ /^#(#|##|###|####|#####) / {	substr(line, 1, 4) == "### " {	tests/scripts/standards-report-check
+BUG-274-three-words-only	scripts/standards-report-check.sh	    if (!index(line, " · ")) next	    next	tests/scripts/standards-report-check
+CR-1-sr-working-tree	scripts/standards-report-check.sh	  0) QOPT=(--quality "$TMPD/base-quality.md") ;;	  0) ;;	tests/scripts/standards-report-check
+BUG-344-leading-bytes	scripts/standards-report-check.sh	sub(/^[^A-Za-z]+/, "", w)	sub(/^[*_[:space:]]+/, "", w)	tests/scripts/standards-report-check

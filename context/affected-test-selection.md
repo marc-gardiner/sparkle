@@ -30,9 +30,9 @@ Affected-test selection is a fast-path optimizer, NOT a correctness guarantee
 (known false-negative edge cases). Therefore:
 
 - **Inner loop (per fix iteration):** affected tests only.
-- **Phase boundary (before Step 7 passes / before `/sparkle:close`):** run the
+- **Phase boundary (before the verifier passes / before `/sparkle:close`):** run the
   FULL suite once to catch what selection missed.
 
-Report which mode ran; in the build that is the `suite:` the verifier reports (Step 7.1). It is per-step state inside one phase's build, so it is held in working context, not written to the task file.
+Report which mode ran; in the build that is the `suite:` the verifier reports (its test run). It is per-step state inside one phase's build, so it is held in working context, not written to the task file.
 
-**No hook runs tests.** A test run after each edit would show the TDD agent failing tests while it is meant to see them fail (RED), and would fire in every subagent; a hook only records the runs that happen, for `scripts/commit-guard.sh` C10; you need not read it.
+**No hook runs tests.** A test run after each edit would show the TDD agent failing tests while it is meant to see them fail (RED), and would fire in every subagent; a hook only records the runs that happen, for `scripts/commit-guard.sh`'s `tests-proven` check; you need not read it.

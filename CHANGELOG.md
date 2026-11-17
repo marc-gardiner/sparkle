@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.7.0] - 2026-11-17
+
+Names, not numbers. Everything a reader met as a bare number or letter-number code now goes by
+its name: "Step 7.4" is "the verifier's spec check", "§ 46" is "§ Scheduled readings get a home",
+`C6` is `workers-dispatched`. Nothing runs differently: no step or check was added, dropped,
+merged or reordered, and every ceiling and refusal is the same. A named reference can be checked
+and a numbered one could not, so the two lints now hold the names in place.
+
+**Upgrading mid-task.** A task in the middle of a fix loop when you upgrade has fix logs (in the
+gitignored `.sparkle/.test-logs/`) whose `Trigger:` line starts with `Step 7` or `Step 8`.
+investigation-guard now refuses those as an unknown trigger. Finish the loop before upgrading, or
+re-run the phase. No tracked `.sparkle/` file changes format.
+
+### Added
+
+- **`history-ref-guard.sh` refuses numbered labels in prompt files**: a capitalised `Step` plus a
+  digit, `§` plus a digit, and a numbered `Phase` in c4 and research files. Journey templates keep
+  their own numbered steps, and a task's own build phases stay.
+- **`reference-guard.sh` checks every `§ Heading` citation** in commands, agents, context,
+  templates, `README.md` and `CLAUDE.md`, not only ignite's. Widening it found five citations that
+  pointed at nothing; they are fixed.
+
+### Changed
+
+- **Steps are named, and their files lose their numbers.** Build's step files drop the `stepN-`
+  prefix (`step3-tdd.md` → `tdd.md`, `step8a-standards-check.md` → `standards-check.md`,
+  `step10-memory.md` → `update-sparkle-files.md`), and c4's become `container.md` and
+  `context-level.md`. `build.md`, `spec.md` and `c4.md` open with the ordered list of their steps.
+  Every heading in spec, research, c4, verify, close, ignite, roadmap, go and doctor is the step's
+  name.
+- **Checks print their names.** commit-guard prints `tests-proven:` where it printed
+  `C10 tests-proven:`, and so do investigation-guard, adversarial-guard, standards-report-check,
+  Scout's graph gate, the quality scripts, pr-body-guard, profile-check, taxonomy-lint and the
+  repo lints. Checks that had no name got one (Scout's G13 is `quality-reason`, QT10 is
+  `apdex-target`, agent-registry-guard's A4 is `dispatch-letters`). Doctor's report lists
+  `jq-installed` and the rest, not C1 to C20; c4's stoplist prints `ui-shell` and the rest, not
+  P1 to P10; the benchmark smoke run's end-state checks are named, not E0 to E7.
+- **Machine-read text changed with its readers**: the fix log's `Trigger:` line starts with
+  `verifier`, `review finding` or `CI repair` (ceilings still 2, 2 and 3); ci-parity's last line
+  ends "not run by the verifier"; sparkle-findings reads the new guard and trigger text; the
+  standards and Scout stop tags read `[REPORT DISAGREES]` and `[QUALITY CHECK FAILS]`.
+- **Sections are cited by their words.** The design record, `context/pr-conventions.md` and the
+  other numbered documents lost their section numbers, and every `§ 46` is now
+  `§ <the heading's words>`. The guiding principles' lenses are named (§ Context Economy, …).
+  Research's stages and gates are named, and its write-up heading is
+  `## Overrides at the write-up gate`.
+- **Tests are named after what they test.** 39 mutant tables named after the batch or bug hunt
+  that wrote them were renamed, or had their rows moved to the table of the script they break
+  (none dropped). Eight test files were renamed, and mutant row ids lost their old check ids. The
+  `<REVERT>` rows that need a `--base` live in `reverted-fixes.tsv` and
+  `orchestrate-shape-removed.tsv`.
+
+### Removed
+
+- Sparkle's own old spec ids (`AC-RISK-1`, `AC-ASYNC-3`, `invariant 5`) from the prompts: each
+  rule is said in plain words. A project's own `AC-<AREA>-<n>` ids are unchanged.
+- Version notes in comments that no longer explain anything.
+
 ## [24.6.0] - 2026-11-16
 
 What one real run showed. Sparkle 24.4.0 ran on Chronium, a .NET booking API, on 2026-11-15, to

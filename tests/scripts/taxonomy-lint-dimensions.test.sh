@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for scripts/taxonomy-lint.sh T-005's dimension half (ROADMAP.md Phase 87, Wave 2 item 5;
-# docs/quality-programme-design.md § 15): a dimension the project's quality.md raises to enforce
+# Tests for scripts/taxonomy-lint.sh verification-method's dimension half (ROADMAP.md Phase 87, Wave 2 item 5;
+# docs/quality-programme-design.md § A declaration that bites): a dimension the project's quality.md raises to enforce
 # needs a criterion in every spec. Kept apart from taxonomy-lint.test.sh so a mutant run over
 # this check (tests/mutants/declaration-bites.tsv) runs these cases, not the whole lint suite.
 #
@@ -23,7 +23,7 @@ mk_task() {
   TASK_PATH="$TEST_TMP/$1"
 }
 
-# The same clean specs taxonomy-lint.test.sh starts from, trimmed to what T-005 reads.
+# The same clean specs taxonomy-lint.test.sh starts from, trimmed to what verification-method reads.
 clean_nfr() {
   cat <<'SPEC'
 ---
@@ -68,9 +68,9 @@ slug: sample-feature
 **Then** they see the toggle
 SPEC
 }
-# --- T-005, generalized: a raised dimension needs a criterion (ERROR) -----------
+# --- verification-method, generalized: a raised dimension needs a criterion (ERROR) -----------
 #
-# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md § 15. A project's
+# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md § A declaration that bites. A project's
 # quality.md may raise a dimension to enforce above its registry default; then every spec must
 # carry an AC block naming it (**Dimension**) and what checks it (**Verified by**). Every case
 # names its quality.md with --quality, or runs in an empty directory, so the result never
@@ -94,26 +94,26 @@ crit() {
   printf '**Given** the page\n**When** it is checked\n**Then** it meets the threshold in the quality topology\n'
 }
 
-t "T-005 dims: --quality with no path exits 2"
+t "verification-method dims: --quality with no path exits 2"
   mk_task "q-nopath.md" "$(clean_enduser)"
   run_lint --quality
   expect_exit 2
   expect_out "--quality takes"
 
-t "T-005 dims: a --quality file that does not exist exits 2, never a pass with no topology"
+t "verification-method dims: a --quality file that does not exist exits 2, never a pass with no topology"
   mk_task "q-missing.md" "$(clean_enduser)"
   run_lint --quality "$TEST_TMP/no-such-quality.md" "$TASK_PATH"
   expect_exit 2
   expect_out "not found"
 
-t "T-005 dims: with no quality.md the defaults raise nothing, and a spec is CLEAN"
+t "verification-method dims: with no quality.md the defaults raise nothing, and a spec is CLEAN"
   mk_task "q-none.md" "$(clean_enduser)"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   OUTPUT=$(cd "$d" && bash "$LINT" "$TASK_PATH" 2>&1); STATUS=$?
   expect_exit 0
   expect_out "TAXONOMY LINT CLEAN"
 
-t "T-005 dims: the default topology's .sparkle/quality.md in the current directory is read"
+t "verification-method dims: the default topology's .sparkle/quality.md in the current directory is read"
   mk_quality "$RAISE_A11Y"
   mk_task "q-cwd.md" "$(clean_enduser)"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX"); mkdir -p "$d/.sparkle"; cp "$QF" "$d/.sparkle/quality.md"
@@ -121,36 +121,36 @@ t "T-005 dims: the default topology's .sparkle/quality.md in the current directo
   expect_exit 1
   expect_out "no criterion for accessibility"
 
-t "T-005 dims: a raised dimension with no criterion is an ERROR naming it"
+t "verification-method dims: a raised dimension with no criterion is an ERROR naming it"
   mk_quality "$RAISE_A11Y"
   mk_task "q-raised.md" "$(clean_enduser)"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 1
-  expect_out "T-005"
+  expect_out "| verification-method"
   expect_out "no criterion for accessibility, which quality.md raises to enforce"
   expect_out "AC-PERF for a performs-and-scales dimension, otherwise AC-VERIFY"
 
-t "T-005 dims: a criterion naming it, with what checks it, makes it CLEAN"
+t "verification-method dims: a criterion naming it, with what checks it, makes it CLEAN"
   mk_quality "$RAISE_A11Y"
   mk_task "q-ok.md" "$(clean_enduser; crit AC-VERIFY-1 accessibility '**Verified by**: agents/e2e-runner-agent.md')"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 0
   expect_out "TAXONOMY LINT CLEAN"
 
-t "T-005 dims: n/a with a reason satisfies a raised dimension the task does not touch"
+t "verification-method dims: n/a with a reason satisfies a raised dimension the task does not touch"
   mk_quality "$RAISE_A11Y"
   mk_task "q-na.md" "$(clean_enduser; crit AC-VERIFY-1 accessibility '**Verified by**: n/a — this change has no UI')"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 0
 
-t "T-005 dims: an NFR spec needs the criterion too"
+t "verification-method dims: an NFR spec needs the criterion too"
   mk_quality "$RAISE_A11Y"
   mk_task "q-nfr.md" "$(clean_nfr)"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 1
   expect_out "no criterion for accessibility"
 
-t "T-005 dims: a bare n/a is an ERROR, and so is n/a — with no reason"
+t "verification-method dims: a bare n/a is an ERROR, and so is n/a — with no reason"
   mk_quality "$RAISE_A11Y"
   mk_task "q-bare.md" "$(clean_enduser; crit AC-VERIFY-1 accessibility '**Verified by**: n/a')"
   run_lint --quality "$QF" "$TASK_PATH"
@@ -162,7 +162,7 @@ t "T-005 dims: a bare n/a is an ERROR, and so is n/a — with no reason"
   expect_exit 1
   expect_out "a bare n/a hides the reason"
 
-t "T-005 dims: a criterion with no Verified by line, or an empty one, is an ERROR"
+t "verification-method dims: a criterion with no Verified by line, or an empty one, is an ERROR"
   mk_quality "$RAISE_A11Y"
   mk_task "q-novb.md" "$(clean_enduser; crit AC-VERIFY-1 accessibility '')"
   run_lint --quality "$QF" "$TASK_PATH"
@@ -173,21 +173,21 @@ t "T-005 dims: a criterion with no Verified by line, or an empty one, is an ERRO
   expect_exit 1
   expect_out "no **Verified by** for accessibility"
 
-t "T-005 dims: a criterion naming an unknown dimension is an ERROR"
+t "verification-method dims: a criterion naming an unknown dimension is an ERROR"
   mk_quality "$RAISE_A11Y"
   mk_task "q-unknown.md" "$(clean_enduser; crit AC-VERIFY-1 accessibility '**Verified by**: x'; crit AC-VERIFY-2 speed '**Verified by**: x')"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 1
   expect_out "**Dimension**: speed (not a dimension id)"
 
-t "T-005 dims: an empty Dimension line is an ERROR"
+t "verification-method dims: an empty Dimension line is an ERROR"
   mk_task "q-emptydim.md" "$(clean_enduser; crit AC-VERIFY-1 '' '**Verified by**: x')"
   mk_quality "$RAISE_A11Y"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 1
   expect_out "**Dimension**: (empty)"
 
-t "T-005 dims: a criterion naming an off dimension, or an n/a one, is an ERROR"
+t "verification-method dims: a criterion naming an off dimension, or an n/a one, is an ERROR"
   mk_quality '  - id: llm-security
     mode: "n/a — no model calls"'
   mk_task "q-off.md" "$(clean_enduser; crit AC-VERIFY-1 privacy '**Verified by**: x'; crit AC-VERIFY-2 llm-security '**Verified by**: x')"
@@ -196,7 +196,7 @@ t "T-005 dims: a criterion naming an off dimension, or an n/a one, is an ERROR"
   expect_out "**Dimension**: privacy (it is off in the topology)"
   expect_out "**Dimension**: llm-security (it is n/a — no model calls in the topology)"
 
-t "T-005 dims: an advise dimension may have a criterion, and is never required"
+t "verification-method dims: an advise dimension may have a criterion, and is never required"
   mk_quality '  - id: latency
     mode: advise'
   mk_task "q-advise.md" "$(clean_enduser)"
@@ -205,17 +205,17 @@ t "T-005 dims: an advise dimension may have a criterion, and is never required"
   mk_task "q-advise2.md" "$(clean_enduser; crit AC-PERF-1 latency '**Verified by**: not measured until /sparkle:verify reads Core Web Vitals')"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 0
-  expect_no_out "T-005"
+  expect_no_out "| verification-method"
 
-t "T-005 dims: a dimension enforced by default is not raised, even when quality.md names it"
+t "verification-method dims: a dimension enforced by default is not raised, even when quality.md names it"
   mk_quality '  - id: code-security
     mode: enforce'
   mk_task "q-default.md" "$(clean_enduser)"
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 0
-  expect_no_out "T-005"
+  expect_no_out "| verification-method"
 
-t "T-005 dims: a Dimension line outside an AC block does not count as a criterion"
+t "verification-method dims: a Dimension line outside an AC block does not count as a criterion"
   mk_quality "$RAISE_A11Y"
   mk_task "q-outside.md" "$(clean_enduser)
 ### Scope Boundaries
@@ -225,14 +225,14 @@ t "T-005 dims: a Dimension line outside an AC block does not count as a criterio
   expect_exit 1
   expect_out "no criterion for accessibility"
 
-t "T-005 dims: a file with no ## Specification (a task that drops spec) is not asked for criteria"
+t "verification-method dims: a file with no ## Specification (a task that drops spec) is not asked for criteria"
   mk_quality "$RAISE_A11Y"
   mk_task "q-nospec.md" $'---\nslug: quick-fix\n---\n## Task Description\n\nA small fix.\n'
   run_lint --quality "$QF" "$TASK_PATH"
   expect_exit 0
-  expect_no_out "T-005"
+  expect_no_out "| verification-method"
 
-t "T-005 dims: ... but a criterion it does carry is still checked"
+t "verification-method dims: ... but a criterion it does carry is still checked"
   mk_quality "$RAISE_A11Y"
   mk_task "q-nospec2.md" "$(printf -- '---\nslug: quick-fix\n---\n## Task Description\n'; crit AC-VERIFY-1 privacy '**Verified by**: x')"
   run_lint --quality "$QF" "$TASK_PATH"
@@ -240,7 +240,7 @@ t "T-005 dims: ... but a criterion it does carry is still checked"
   expect_out "privacy (it is off in the topology)"
   expect_no_out "no criterion for accessibility"
 
-t "T-005 dims: a quality.md that fails its own check fails the lint, never passes it"
+t "verification-method dims: a quality.md that fails its own check fails the lint, never passes it"
   mk_quality '  - id: speed
     mode: enforce'
   mk_task "q-badtopo.md" "$(clean_enduser)"
@@ -253,7 +253,7 @@ t "T-005 dims: a quality.md that fails its own check fails the lint, never passe
 # each case keeps the control beside it.
 
 # --- BUG-155 ---------------------------------------------------------------------------
-# T-005: a dimension quality.md raises to enforce needs a criterion whose **Verified by** names
+# verification-method: a dimension quality.md raises to enforce needs a criterion whose **Verified by** names
 # its checker, or says `n/a — <reason>`. The bare-n/a check was a case-sensitive regex, so `N/A`
 # passed as if it were a checker's name, and so did `TBD`. It now lowercases the value, takes
 # off surrounding bold, backticks, quotes and a trailing full stop, and refuses a placeholder.
@@ -270,21 +270,21 @@ a11y_task() {
 }
 
 for vb in 'N/A' 'TBD' 'todo' '`n/a`' '**N/A**' 'none.' '?'; do
-  t "BUG-155: '**Verified by**: $vb' fails T-005 like a bare n/a"
+  t "BUG-155: '**Verified by**: $vb' fails verification-method like a bare n/a"
     run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "$vb")"
     expect_exit 1
-    expect_out "T-005"
+    expect_out "| verification-method"
 done
 
-t "BUG-155 control: a bare lowercase n/a fails T-005"
+t "BUG-155 control: a bare lowercase n/a fails verification-method"
   run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "n/a")"
   expect_exit 1
-  expect_out "T-005"
+  expect_out "| verification-method"
 
-t "BUG-155 control: a named checker passes T-005"
+t "BUG-155 control: a named checker passes verification-method"
   run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "agents/e2e-runner-agent.md, its axe pass during /sparkle:verify")"
   expect_exit 0
 
-t "BUG-155 control: 'N/A — <reason>' passes T-005, in capitals"
+t "BUG-155 control: 'N/A — <reason>' passes verification-method, in capitals"
   run_cmd bash "$LINT" --quality "$A11Y_Q" "$(a11y_task "N/A — no page changes in this task")"
   expect_exit 0

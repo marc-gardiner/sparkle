@@ -1,13 +1,13 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v20.0.0, ROADMAP.md Phase 109: Scout's G17 (every success criterion in a feature file is covered by some task's covers, and no covers names a criterion the file lacks), the closed step set without design, and the Done when heading the taxonomy lint requires of an End-User task.
-g17-coverage-loop-removed	scripts/scout-graph-check.sh	[ -n "${COVERED_BY[$id]+x}" ]	true	tests/scripts/scout-graph-check
-g17-unknown-criterion-passes	scripts/scout-graph-check.sh	fail "G17 criteria   $s: covers names '$c', which is not in success_criteria"	:	tests/scripts/scout-graph-check
-g17-duplicate-id-passes	scripts/scout-graph-check.sh	SC_PROBLEMS+=("$b is listed twice in success_criteria (lines ${SC_LINE[$b]} and $a)")	:	tests/scripts/scout-graph-check
-g17-covers-with-no-list-passes	scripts/scout-graph-check.sh	if [ "${#SC_IDS[@]}" -eq 0 ] && [ "${#SC_PROBLEMS[@]}" -eq 0 ]; then	if false; then	tests/scripts/scout-graph-check
-g17-unreadable-line-passes	scripts/scout-graph-check.sh	SC_PROBLEMS+=("success_criteria line $a: cannot read '$b' (expected '  - SC-<n>: text')$hint") ;;	: ;;	tests/scripts/scout-graph-check
-g17-empty-text-passes	scripts/scout-graph-check.sh	[ -n "${SC_TEXT[$id]}" ] || fail "G17 criteria   $id (line ${SC_LINE[$id]}) has no text"	:	tests/scripts/scout-graph-check
-g4-covers-not-checked-as-list	scripts/scout-graph-check.sh	for f in blocked_by files covers repro; do	for f in blocked_by files repro; do	tests/scripts/scout-graph-check
-g17-list-before-tasks-unread	scripts/lib/scout-graph-parse.awk	/^success_criteria:[[:space:]]*$/ { sect = "sc"; next }	/^success_criteria:[[:space:]]*$/ { sect = ""; next }	tests/scripts/scout-graph-check
-g3-covers-not-required	context/canonical-taxonomy.md	  covers               inline list of the success criteria (SC-<n>) this task delivers, from the file's `success_criteria:`; [] only when the file has none	<EMPTY>	tests/scripts/scout-graph-check
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 109: Scout's `criteria` check (every success criterion in a feature file is covered by some task's covers, and no covers names a criterion the file lacks), the closed step set without design, and the Done when heading the taxonomy lint requires of an End-User task.
+criteria-coverage-loop-removed	scripts/scout-graph-check.sh	[ -n "${COVERED_BY[$id]+x}" ]	true	tests/scripts/scout-graph-check
+criteria-unknown-criterion-passes	scripts/scout-graph-check.sh	fail "criteria        $s: covers names '$c', which is not in success_criteria"	:	tests/scripts/scout-graph-check
+criteria-duplicate-id-passes	scripts/scout-graph-check.sh	SC_PROBLEMS+=("$b is listed twice in success_criteria (lines ${SC_LINE[$b]} and $a)")	:	tests/scripts/scout-graph-check
+criteria-covers-with-no-list-passes	scripts/scout-graph-check.sh	if [ "${#SC_IDS[@]}" -eq 0 ] && [ "${#SC_PROBLEMS[@]}" -eq 0 ]; then	if false; then	tests/scripts/scout-graph-check
+criteria-unreadable-line-passes	scripts/scout-graph-check.sh	SC_PROBLEMS+=("success_criteria line $a: cannot read '$b' (expected '  - SC-<n>: text')$hint") ;;	: ;;	tests/scripts/scout-graph-check
+criteria-empty-text-passes	scripts/scout-graph-check.sh	[ -n "${SC_TEXT[$id]}" ] || fail "criteria        $id (line ${SC_LINE[$id]}) has no text"	:	tests/scripts/scout-graph-check
+values-covers-not-checked-as-list	scripts/scout-graph-check.sh	for f in blocked_by files covers repro; do	for f in blocked_by files repro; do	tests/scripts/scout-graph-check
+criteria-list-before-tasks-unread	scripts/lib/scout-graph-parse.awk	/^success_criteria:[[:space:]]*$/ { sect = "sc"; next }	/^success_criteria:[[:space:]]*$/ { sect = ""; next }	tests/scripts/scout-graph-check
+fields-covers-not-required	context/canonical-taxonomy.md	  covers               inline list of the success criteria (SC-<n>) this task delivers, from the file's `success_criteria:`; [] only when the file has none	<EMPTY>	tests/scripts/scout-graph-check
 design-back-in-step-values	context/canonical-taxonomy.md	  close    /sparkle:close: the close-out document and the pull request	  design   /sparkle:design: record which option was chosen, and why	tests/scripts/scout-graph-check
 done-when-requirement-removed	context/canonical-taxonomy.md	  Done when              End-User Feature	<EMPTY>	tests/scripts/taxonomy-lint
 done-when-template-heading-renamed-back	templates/task-template.md	### Done when	### Success Criteria	tests/scripts/taxonomy-lint

@@ -1,4 +1,4 @@
-### Step 7: Worktree Cleanup (TASK CLOSE-OUT ONLY - If Git Repository)
+### Worktree Cleanup (TASK CLOSE-OUT ONLY - If Git Repository)
 
 **ONLY for Mode B (Task Close-Out)** - Skip for Phase Close-Outs.
 
@@ -6,9 +6,9 @@ Read the **Worktree** field from the `tasks/<slug>.md` header (branch tip). If n
 
 Worktrees live under the root `scripts/worktree-root.sh` gives (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Location; default `~/sparkle-wt/<repo-slug>/`), one directory per branch with slashes flattened to hyphens — e.g., `~/sparkle-wt/myrepo/fix-fix-auth-null-pointer/` for `fix/fix-auth-null-pointer`.
 
-Read the **close strategy** determined in Step 5.1.
+Read the **close strategy** determined in `context/close/merge-and-pr.md § Determine Close Strategy`.
 
-#### 7.A: `push-and-pr` — Preserve Worktree and Branch (DEFAULT)
+#### `push-and-pr` — Preserve Worktree and Branch (DEFAULT)
 
 The PR is open and review may require follow-up commits, so **nothing is removed now**:
 
@@ -36,7 +36,7 @@ Skip the rest of this step.
 
 ---
 
-#### 7.0: Final safety check (`local-merge` only)
+#### Final safety check (`local-merge` only)
 
 **Before removing the worktree, perform one final check to ensure nothing is lost.**
 
@@ -58,11 +58,11 @@ Cannot remove worktree - uncommitted work detected:
 
 [Show output from git status]
 
-This should have been handled in Step 5.0. Something may have changed
+This should have been handled by the orphaned-files check. Something may have changed
 since then, or the earlier step was skipped.
 
 OPTIONS:
-  1. Go back and handle changes (returns to Step 5.0 logic)
+  1. Go back and handle changes (returns to the orphaned-files check)
   2. Abort close-out
 
 How would you like to proceed? [1/2]:
@@ -77,7 +77,7 @@ Do not use `--force` to bypass uncommitted changes.
 Proceeding with cleanup...
 ```
 
-#### 7.1: Remove Worktree (`local-merge` only)
+#### Remove Worktree (`local-merge` only)
 
 ```bash
 WORKTREE=[from tasks/<slug>.md header]
@@ -94,7 +94,7 @@ Fix: run `git status` in ${WORKTREE}, clear what it shows, then run /sparkle:clo
 ```
 **STOP** - Do not proceed. Never use `--force` as it could destroy uncommitted work.
 
-#### 7.2: Delete Task Branch (`local-merge` only)
+#### Delete Task Branch (`local-merge` only)
 
 The task branch has been merged locally (into a non-protected target) and is no longer needed.
 
@@ -112,7 +112,7 @@ git branch -d "${BRANCH}"
 Branch ${BRANCH} contains commits not in the target branch.
 
 This could mean:
-- The merge in Step 5B didn't complete successfully
+- The local merge didn't complete successfully
 - There are commits that weren't included in the merge
 
 Unmerged commits:
@@ -150,13 +150,13 @@ You can delete it later with: git branch -D ${BRANCH}
 **If user selects 3 (Abort):**
 Print "The task branch was left as it is. [CLOSE-OUT ABORTED]" and "Fix: run `git log ${TARGET_BRANCH}..${BRANCH} --oneline` to see the unmerged commits, then run /sparkle:close again." **STOP** - Do not proceed.
 
-#### 7.3: Prune Worktrees (`local-merge` only)
+#### Prune Worktrees (`local-merge` only)
 
 ```bash
 git worktree prune
 ```
 
-#### 7.4: Record Cleanup in the Task File (`local-merge` only)
+#### Record Cleanup in the Task File (`local-merge` only)
 
 Update the `tasks/<slug>.md` header fields:
 

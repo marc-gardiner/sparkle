@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-evidence.sh, the evidence lines a phase records per quality
-# dimension (ROADMAP.md Phase 87, Wave 2 item 4; docs/quality-programme-design.md § 14).
+# dimension (ROADMAP.md Phase 87, Wave 2 item 4; docs/quality-programme-design.md § Evidence lines).
 #
 # The script writes one line per dimension into a phase's Trust Ledger block (or, for a task that
 # drops spec, the one block whose phase is `-`): dimension | mode | checker | measured | threshold | result.
 # Every measured value is read through a fixed table, from a field the block already holds or,
-# for a lens, from the standards report the hook kept (§ 41; every dispatch these cases log
+# for a lens, from the standards report the hook kept (docs/quality-programme-design.md § Lens values are read from the kept report; every dispatch these cases log
 # keeps one, and tests/scripts/quality-evidence-report.test.sh tests that reading on its own);
-# the model writes none of them. --guard-exit fills process-integrity at Step 12, and
+# the model writes none of them. --guard-exit fills process-integrity at the phase gate, and
 # --render prints the trust package's Quality bullet and its Not covered lines.
 #
 # Every case runs against the REAL registry and taxonomy, through the real
@@ -25,10 +25,10 @@ TEMPLATE="$REPO_ROOT/templates/task-template.md"
 run_qe() { OUTPUT=$(cd "$TEST_TMP" && bash "$QE" "$@" 2>&1); STATUS=$?; }
 
 # The block fields. Each case changes the one it is about. The ledger's standards line carries
-# no lens value (§ 41); LR is the `Lens results:` line of the report each dispatch keeps.
+# no lens value (docs/quality-programme-design.md § Lens values are read from the kept report); LR is the `Lens results:` line of the report each dispatch keeps.
 # LR_ALL gives a key for every lens file, as `deliver` carries every lens by default; an
 # enforce lens the loader skips still gives pass, since the check wants a value for each lens
-# the dispatch carried (SR5) and an enforce lens never gives n/a (SR6).
+# the dispatch carried (the `keys` check) and an enforce lens never gives n/a (the `enforce` check).
 LR_ALL='{code_security: pass, observability: n/a, api_security: pass, llm_security: pass, functional_completeness: pass, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: pass, naming_glossary: 0, process_integrity: 0}'
 VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
 LSTD='{rule_violations_fixed: 1, deferred_upgrades: 0, llm_surface: no}'
@@ -73,7 +73,7 @@ blk() {
 #   FLAGS=<lines>  put <lines> in the task file above its Trust Ledger (a `REST API: Yes` flag,
 #                  say), where scripts/api-surface.sh and llm-surface.sh read it
 #   JOURNEY=1      write the task to .sparkle/tasks/ with a journey design beside it in
-#                  .sparkle/design/, so the functional-completeness lens applies (§ 21)
+#                  .sparkle/design/, so the functional-completeness lens applies (docs/quality-programme-design.md § Lenses decide their own n/a)
 mk_task() {
   local dir="$TEST_TMP"
   if [ "${JOURNEY:-0}" = 1 ]; then dir="$TEST_TMP/.sparkle/tasks"; mkdir -p "$dir" "$TEST_TMP/.sparkle/design"; fi
@@ -107,7 +107,7 @@ mk_nospec() {
   [ "${NODELIVER:-0}" = 1 ] || deliver "$T" "$(lens_field_except)"
 }
 
-# The phase's base commit and the hook's log (docs/quality-programme-design.md § 20). TEST_TMP
+# The phase's base commit and the hook's log (docs/quality-programme-design.md § The lenses are pasted). TEST_TMP
 # is a repo whose HEAD was made at 1700000000, and mk_task and mk_nospec log a standards
 # dispatch for their task that carried every lens unedited, as a normal run's hook does.
 # NODELIVER=1 leaves that record out.
@@ -131,7 +131,7 @@ lens_field_except() {
   printf 'lenses=%s' "$out"
 }
 # deliver <task-file> <fifth field> [epoch] -- a standards dispatch line for the task's slug,
-# with the report the hook kept for it (report=<id>, § 28): LR's entries for the lenses the
+# with the report the hook kept for it (report=<id>, docs/quality-programme-design.md § The standards report is kept): LR's entries for the lenses the
 # fifth field carried, and one finding heading per Blocker (blocking-<N>) or counted finding
 # (a whole number) its values claim, tagged with that lens, so the report agrees with itself
 # and scripts/standards-report-check.sh passes it unless a case means it not to.
@@ -139,7 +139,7 @@ deliver() {
   local slug id; slug=$(basename "$1" .md); id="r$RANDOM$RANDOM"
   mkdir -p "$TEST_TMP/.git/sparkle-reports/$slug"
   mk_report "$2" > "$TEST_TMP/.git/sparkle-reports/$slug/$id.md"
-  # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  # ...and the list of files the agent opened, every file the repo holds (standards-report-check's `reads` check).
   git -C "$TEST_TMP" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$TEST_TMP" rev-parse --show-toplevel)/#" \
     > "$TEST_TMP/.git/sparkle-reports/$slug/$id.reads"
   printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=%s\n' "${3:-$(date +%s)}" "$slug" "$2" "$id" \
@@ -176,17 +176,17 @@ L_OP='    - operability | enforce | context/lenses/operability.md | 0 | 0 | pass
 L_CS='    - code-security | enforce | context/lenses/code-security.md | 0 | 0 | pass'
 L_AS='    - api-security | enforce | context/lenses/api-security.md | - | 0 | skipped — api: api-surface: no — N changed file(s) checked; none is an interface schema; the task file flags no REST or GraphQL API'
 L_LS='    - llm-security | enforce | context/lenses/llm-security.md | - | 0 | skipped — llm: llm-surface: no — N files checked, N skipped as docs, N not found; no LLM or agent SDK import, LLM endpoint or tool-calling loop; the task file does not declare LLM Integration: Yes'
-# readability-complexity is scripts/structure-scan.sh's own run (§ 33; tests/scripts/quality-evidence-structure.test.sh).
+# readability-complexity is scripts/structure-scan.sh's own run (docs/quality-programme-design.md § Structure readings per phase; tests/scripts/quality-evidence-structure.test.sh).
 # TEST_TMP holds no source file, only task files and quality.md files, so there is nothing to measure.
 L_RC='    - readability-complexity | advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
 L_SD='    - structure-drift | enforce | context/lenses/structure-drift.md | 0 | 0 | pass'
 L_SM='    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass'
 L_TB='    - testability | advise | scripts/testability-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
-# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 44; its cases are at the end of this file).
+# documentation-accuracy is scripts/doc-accuracy.sh's own count (docs/quality-programme-design.md § Documentation accuracy, read from the docs; its cases are at the end of this file).
 # TEST_TMP holds no README, CONTRIBUTING or docs/ Markdown, so there is no doc to check.
 L_DA='    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | - | 0 | skipped — no README, CONTRIBUTING or docs/ Markdown in the repo'
-# naming-glossary is scripts/glossary-lint.sh's own run (§ 27; tests/scripts/quality-evidence-naming.test.sh).
-# TEST_TMP has no origin/HEAD, so the metadata branch cannot be named and no glossary is read (§ 29 D2).
+# naming-glossary is scripts/glossary-lint.sh's own run (docs/quality-programme-design.md § Naming-glossary is read from the script; tests/scripts/quality-evidence-naming.test.sh).
+# TEST_TMP has no origin/HEAD, so the metadata branch cannot be named and no glossary is read (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD D2).
 L_NG='    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
 L_TE='    - test-effectiveness | enforce | scripts/adversarial-guard.sh | yes | yes | pass'
 L_PI='    - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending'
@@ -259,13 +259,13 @@ $L_PI
   quality_off_by_default: 35
   phase_gate: {verdict: pending}"
 
-t "write: process-integrity starts pending — its guard runs at Step 11, after the block"
+t "write: process-integrity starts pending — its guard runs at the phase commit, after the block"
   expect_out "$L_PI"
 
 t "write: every line's checker is one the registry names for that dimension"
   # observability and code-security once named the old checklist and the agent file; both are
   # read from the agent's result on the lens it was handed. naming-glossary names
-  # glossary-lint.sh, which this script now runs itself (§ 27).
+  # glossary-lint.sh, which this script now runs itself (docs/quality-programme-design.md § Naming-glossary is read from the script).
   bad=""
   while IFS= read -r l; do
     id=$(printf '%s' "$l" | sed 's/^ *- //; s/ |.*//'); chk=$(printf '%s' "$l" | awk -F' [|] ' '{ print $3 }')
@@ -306,13 +306,13 @@ t "write: code_security blocking-1 is measured 1, and fails"
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_out "    - code-security | enforce | context/lenses/code-security.md | 1 | 0 | fail"
 
-t "write: a naming count in the ledger is not read -- the line is the script's (§ 27)"
+t "write: a naming count in the ledger is not read -- the line is the script's (docs/quality-programme-design.md § Naming-glossary is read from the script)"
   reset_fields; LSTD='{rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no, naming: 2}'
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_exit 0
   expect_out "$L_NG"
 
-t "write: a lens value copied into the ledger is not read -- the report's is (§ 41)"
+t "write: a lens value copied into the ledger is not read -- the report's is (docs/quality-programme-design.md § Lens values are read from the kept report)"
   reset_fields; LSTD='{rule_violations_fixed: 0, security: blocking-4, deferred_upgrades: 0, llm_surface: no, fault_tolerance: blocking-2}'
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_exit 0
@@ -329,7 +329,7 @@ t "write: a field the block does not record reads not covered, naming the field"
   mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_out "    - test-effectiveness | enforce | scripts/adversarial-guard.sh | - | yes | not covered — no adversarial.guard recorded for this phase"
 
-# A report the check fails is not read (§ 41): every lens that applies reads not covered, naming
+# A report the check fails is not read (docs/quality-programme-design.md § Lens values are read from the kept report): every lens that applies reads not covered, naming
 # the rule, a lens the loader skips still reads skipped, and nothing is refused.
 NC_CHECK='| - | 0 | not covered — the standards report fails scripts/standards-report-check.sh'
 
@@ -339,8 +339,8 @@ t "write: a report value that is not a reading fails the check: not covered, and
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - observability | enforce | context/lenses/observability.md $NC_CHECK (SR2 parse)"
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR2 parse)"
+  expect_out "    - observability | enforce | context/lenses/observability.md $NC_CHECK (parse)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (parse)"
   expect_out "$L_AS"
 
 t "write: api_security and llm_security pass, block and skip like observability"
@@ -359,7 +359,7 @@ t "write: an api_security n/a fails the check, and a lens the loader skips still
   run_qe "$T" 1
   OUTPUT=$(norm < "$T")
   expect_out "$L_AS"
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (enforce)"
 
 t "write: a lens that applies and that the dispatch did not carry is not delivered, never a pass"
   reset_fields; lr api_security=- llm_security=-
@@ -378,9 +378,9 @@ t "write: an llm_security n/a where the lens applies fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - llm-security | enforce | context/lenses/llm-security.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - llm-security | enforce | context/lenses/llm-security.md $NC_CHECK (enforce)"
 
-t "write: the code-quality lenses' results pass, block and count; readability's count is not read (§ 33)"
+t "write: the code-quality lenses' results pass, block and count; readability's count is not read (docs/quality-programme-design.md § Structure readings per phase)"
   reset_fields
   lr functional_completeness=blocking-1 fault_tolerance=blocking-3 readability_complexity=2 structure_drift=blocking-2
   JOURNEY=1 FLAGS='**REST API**: Yes' mk_task "$(blk 1)"
@@ -396,10 +396,10 @@ t "write: the code-quality lenses' results pass, block and count; readability's 
   expect_out "    - code-smells | advise | context/lenses/code-smells.md | 0 | 0 | pass"
   expect_out "$L_DA"
 
-# An advise lens reports a count (docs/quality-programme-design.md § 28). Under advise a lens
+# An advise lens reports a count (docs/quality-programme-design.md § The standards report is kept). Under advise a lens
 # raises no Blocker, so `pass` said nothing about what it found: on the Item 7b small-cli run
 # the agent filed a Major under advise documentation-accuracy and wrote `pass`. The check reads
-# the modes from the worktree's .sparkle/quality.md (§ 32), so these cases put the topology
+# the modes from the worktree's .sparkle/quality.md (docs/quality-programme-design.md § The standards report check), so these cases put the topology
 # there and pass the same file as --quality, as a project's own run does.
 ADV_TOPO='  - id: fault-tolerance
     mode: advise
@@ -445,7 +445,7 @@ t "advise: pass under an advise lens fails the check, since it would hide what t
   rm_wt_topology
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - fault-tolerance | advise | context/lenses/fault-tolerance.md $NC_CHECK (SR7 advise)"
+  expect_out "    - fault-tolerance | advise | context/lenses/fault-tolerance.md $NC_CHECK (advise)"
 
 t "advise: blocking-<N> under an advise lens fails it too"
   reset_fields; lr code_security=blocking-1 observability=0 fault_tolerance=0
@@ -455,7 +455,7 @@ t "advise: blocking-<N> under an advise lens fails it too"
   rm_wt_topology
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - code-security | advise | context/lenses/code-security.md $NC_CHECK (SR7 advise)"
+  expect_out "    - code-security | advise | context/lenses/code-security.md $NC_CHECK (advise)"
 
 t "advise: a pass the check judged under enforce is not covered here, where it is advise"
   # TEST_TMP has no .sparkle/quality.md, so the check read the defaults; --quality says advise.
@@ -473,10 +473,10 @@ t "enforce: a bare count under an enforce lens fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (enforce)"
 
 # Whether functional-completeness and documentation-accuracy apply is scripts/quality-lenses.sh's
-# answer (docs/quality-programme-design.md § 21). The Item 7b branch-default run recorded `pass`
+# answer (docs/quality-programme-design.md § Lenses decide their own n/a). The Item 7b branch-default run recorded `pass`
 # for both, on a task with no journey design and no API.
 
 t "applies: documentation_accuracy and functional_completeness n/a fail the check; the loader's skip reason stands"
@@ -517,13 +517,13 @@ t "applies: an n/a for functional-completeness when the loader loads it fails th
   reset_fields; lr functional_completeness=n/a
   JOURNEY=1 FLAGS='**REST API**: Yes' mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_exit 0
-  expect_out "    - functional-completeness | enforce | context/lenses/functional-completeness.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - functional-completeness | enforce | context/lenses/functional-completeness.md $NC_CHECK (enforce)"
 
 t "applies: an n/a for documentation-accuracy when the loader loads it fails the check; its own line is the script's"
   reset_fields; lr documentation_accuracy=n/a
   JOURNEY=1 FLAGS='**REST API**: Yes' mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_exit 0
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (enforce)"
   expect_out "$L_DA"
 
 t "applies: the files changed since HEAD reach the loader -- an untracked OpenAPI file makes the API lenses apply"
@@ -542,7 +542,7 @@ t "write: n/a on a lens that applies to every change fails the check, and nothin
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (enforce)"
 
 t "write: a word where a lens's result belongs fails the check"
   reset_fields; lr resource_use=fine
@@ -550,7 +550,7 @@ t "write: a word where a lens's result belongs fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR2 parse)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (parse)"
 
 t "write: a count lens's result must be a number"
   reset_fields; lr code_smells=pass
@@ -558,7 +558,7 @@ t "write: a count lens's result must be a number"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (SR8 count)"
+  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (count)"
   expect_out "$L_RC"
 
 t "write: code_security n/a fails the check"
@@ -567,7 +567,7 @@ t "write: code_security n/a fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - code-security | enforce | context/lenses/code-security.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - code-security | enforce | context/lenses/code-security.md $NC_CHECK (enforce)"
 
 t "write: a report from before 6c, with none of the code-quality keys, fails the check, never a pass"
   reset_fields; lr functional_completeness=- resource_use=- fault_tolerance=- operability=- readability_complexity=- structure_drift=- code_smells=- documentation_accuracy=-
@@ -575,8 +575,8 @@ t "write: a report from before 6c, with none of the code-quality keys, fails the
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - structure-drift | enforce | context/lenses/structure-drift.md $NC_CHECK (SR5 keys)"
-  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (SR5 keys)"
+  expect_out "    - structure-drift | enforce | context/lenses/structure-drift.md $NC_CHECK (keys)"
+  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (keys)"
   expect_out "$L_FCO"
 
 t "write: an unreadable verifier tests value fails"
@@ -657,7 +657,7 @@ t "write: a quality.md the topology check fails stops it, and nothing is written
   mk_task "$(blk 1)"; before=$(norm < "$T")
   run_qe --quality "$Q" "$T" 1
   expect_exit 1
-  expect_out "QT3"
+  expect_out "id        "
   OUTPUT=$(norm < "$T")
   [ "$OUTPUT" = "$before" ] && _ok || _no "the task file changed"
 
@@ -728,7 +728,7 @@ t "spec dropped: a step Scout dropped skips the dimensions it would have measure
 - verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
 - standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: skipped — a rename, nothing to mutate'
-  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  # The drop is approved where commit-guard's workers-dispatched check reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: t$/slug: t\ndropped: [adversarial: a rename, nothing to mutate]/' "$T"
   run_qe "$T" -
   expect_exit 0
@@ -774,7 +774,7 @@ t "usage: --verify takes no phase, '-' included"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# --guard-exit: process-integrity, filled at Step 12
+# --guard-exit: process-integrity, filled at the phase gate
 # ---------------------------------------------------------------------------
 
 t "guard: exit 0 fills process-integrity yes / pass, and changes nothing else"
@@ -973,38 +973,38 @@ $1
   phase_gate: {verdict: approved, by: human, at: 2026-11-04T00:00:00Z}"
 }
 
-t "QE1 shape: a line without six fields fails"
+t "shape: a line without six fields fails"
   mk_lines '    - code-security | enforce | context/lenses/code-security.md | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE1 shape"
+  expect_out "shape     "
 
-t "QE2 id: an unknown dimension fails"
+t "id: an unknown dimension fails"
   mk_lines '    - speed | enforce | x | 0 | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE2 id"
+  expect_out "id        "
 
-t "QE3 mode: an unknown mode fails"
+t "mode: an unknown mode fails"
   mk_lines '    - code-security | maybe | x | 0 | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE3 mode"
+  expect_out "mode      "
 
-t "QE4 result: an unknown result, or skipped with no reason, fails"
+t "result: an unknown result, or skipped with no reason, fails"
   mk_lines '    - code-security | enforce | x | 0 | 0 | fine
     - observability | enforce | x | - | 0 | skipped'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE4 result    phase 1: code-security"
-  expect_out "QE4 result    phase 1: observability"
+  expect_out "result    phase 1: code-security"
+  expect_out "result    phase 1: observability"
 
-t "QE5 once: a dimension twice in one phase fails"
+t "once: a dimension twice in one phase fails"
   mk_lines '    - code-security | enforce | x | 0 | 0 | pass
     - code-security | enforce | x | 0 | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE5 once"
+  expect_out "once      "
 
 t "control: a hand-checked set of lines renders"
   mk_lines '    - code-security | enforce | x | 0 | 0 | pass
@@ -1033,12 +1033,12 @@ t "readers: phase-approval-check still passes"
   expect_out "PASS"
 
 # ---------------------------------------------------------------------------
-# A lens not delivered to the agent (docs/quality-programme-design.md § 20)
+# A lens not delivered to the agent (docs/quality-programme-design.md § The lenses are pasted)
 # ---------------------------------------------------------------------------
 # A lens's `pass` is the standards agent's verdict on a lens it was GIVEN. When the hook's
 # record of the last standards dispatch since the phase's base commit does not carry the lens
 # at its file's hash, the agent's `pass` is not evidence, and the line says not covered. With no
-# dispatch at all there is no report either, and the line says that (§ 41).
+# dispatch at all there is no report either, and the line says that (docs/quality-programme-design.md § Lens values are read from the kept report).
 
 t "delivery: with no dispatch, a lens reads not covered, never pass"
   reset_fields
@@ -1101,7 +1101,7 @@ t "delivery: a task that drops spec judges its lenses the same way, and --render
 # Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
 # each case keeps the control beside it.
 
-# The phase block exactly as context/build-steps/step10-memory.md § The Trust Ledger block
+# The phase block exactly as context/build-steps/update-sparkle-files.md § The Trust Ledger block
 # draws it, comments included. $1 is the adversarial guard line's tail after `guard: `, $2 the
 # standards line's llm_security value.
 bh_ledger_block() {
@@ -1113,7 +1113,7 @@ bh_ledger_block() {
   printf '    mutation: "3/3 killed on phase diff"   # or "n/a — <reason>"\n'
   printf '    guard: %s\n' "$1"
   printf '  deliberately_not_tested: []\n'
-  printf '  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers\n'
+  printf '  phase_gate: {verdict: pending}   # filled by commands/build.md § The phase gate once the human answers\n'
   printf '```\n'
 }
 
@@ -1127,7 +1127,7 @@ bh_task_repo() {
   printf '%s' "$d"
 }
 
-# bh_run_qe <repo> <args>... -- runs the script from the repo root, as build Step 10 does.
+# bh_run_qe <repo> <args>... -- runs the script from the repo root, as build's Sparkle-files update does.
 bh_run_qe() {
   local d="$1"; shift
   OUTPUT=$(cd "$d" && bash "$QE" "$@" 2>&1)
@@ -1135,13 +1135,13 @@ bh_run_qe() {
 }
 
 # --- BUG-150 ---------------------------------------------------------------------------
-# step10-memory.md's block shows `guard: pass   # scripts/adversarial-guard.sh's result ...`.
+# update-sparkle-files.md's block shows `guard: pass   # scripts/adversarial-guard.sh's result ...`.
 # The awk kv() read a value up to the next `,` or `}`, so the YAML comment became part of the
 # value; test-effectiveness then refused 'pass   # scripts/...' as "not a reading" and the
 # whole script exited 1, writing nothing. kv() now drops a trailing comment.
 
 t "BUG-150: a guard line carrying the documented trailing comment is read as its value"
-  repo=$(bh_task_repo "pass                   # scripts/adversarial-guard.sh's result at Step 8b (n/a — <reason> if 8b did not run)" "n/a")
+  repo=$(bh_task_repo "pass                   # scripts/adversarial-guard.sh's result at the adversarial check (n/a — <reason> if it did not run)" "n/a")
   bh_run_qe "$repo" .sparkle/tasks/demo.md 1
   expect_exit 0
   OUTPUT=$(cat "$repo/.sparkle/tasks/demo.md")
@@ -1159,7 +1159,7 @@ t "BUG-150 control: a guard line with no comment is read as its value"
 # --others`, under git's default core.quotePath=true. A non-ASCII name came back quoted and
 # octal-escaped ("src/caf\303\251.py"), so scripts/llm-surface.sh was handed a path that does
 # not exist and said no: the llm-security line read `skipped` although the change imports an
-# LLM SDK. Both listings are now NUL-separated (-z), as commit-guard C7 reads them.
+# LLM SDK. Both listings are now NUL-separated (-z), as commit-guard's `lenses-delivered` check reads them.
 
 t "BUG-153: an untracked non-ASCII file importing an LLM SDK makes llm-security apply"
   repo=$(bh_task_repo "pass" "n/a")
@@ -1232,11 +1232,11 @@ t "BUG-159 control: a dimension in every phase is still grouped as every phase"
 # quality-evidence.sh read "which step was dropped" from a line the build session (a
 # model) writes into the task file: `- standards: skipped — <any words>`. It never
 # asked Scout's approved graph, which is the only place a drop is approved (commit-guard
-# C6 reads the graph for exactly this reason, BUG-104). So a task whose graph keeps the
+# workers-dispatched reads the graph for exactly this reason, BUG-104). So a task whose graph keeps the
 # standards step, or a task with no graph and no `dropped:` line at all, could write that
 # one line and every standards dimension -- code-security and the rest, all enforced --
 # read `skipped — standards dropped`, which scripts/quality-profile.sh passes over. The
-# drop now counts only where ag_excused (C6's own lookup) finds it; otherwise the
+# drop now counts only where ag_excused (commit-guard's `workers-dispatched` lookup) finds it; otherwise the
 # dimension reads `not covered`, and the model's reason is not copied.
 # Red against the script as it stood (a gated repro in tests/bug-hunt/).
 # ---------------------------------------------------------------------------
@@ -1328,7 +1328,7 @@ t "BUG-270: a graph that keeps standards wins over the task file's own dropped: 
   expect_out "not covered — standards was not run and Scout did not drop it"
 
 # ---------------------------------------------------------------------------
-# documentation-accuracy is scripts/doc-accuracy.sh's own count (§ 44)
+# documentation-accuracy is scripts/doc-accuracy.sh's own count (docs/quality-programme-design.md § Documentation accuracy, read from the docs)
 # ---------------------------------------------------------------------------
 # The lens's value on the standards report is not the reading. Each case is a fresh repo E,
 # outside TEST_TMP's own repo, whose base commit holds src/a.py and a README that links to it;
@@ -1387,7 +1387,7 @@ t "docs: a file the change renamed, which the untouched README names, fails"
   expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
 
 t "docs: Scout dropping the standards step does not skip it -- nothing in it is the agent's"
-  # The drop is approved (the task file's dropped: line, with no graph, as C6 reads it), so the
+  # The drop is approved (the task file's dropped: line, with no graph, as commit-guard's `workers-dispatched` check reads it), so the
   # standards dimensions do skip; documentation-accuracy must not (BUG-270 made an unapproved
   # drop count for nothing, so a case without the approval proves nothing here).
   STEPS='- standards: skipped — a one-line typo fix' FM='dropped: [standards: a one-line typo fix]' mk_erepo

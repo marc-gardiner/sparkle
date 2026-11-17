@@ -218,7 +218,7 @@ def test_a_doc_written_for_the_missing_directory_fails_read_only(ev, scratch):
 def test_expected_recommendation_is_the_agents_rule_for_missing_coverage(ev):
     text = AGENT_PATH.read_text(encoding="utf-8")
     m = re.search(r'^- `MISSING > 0` OR `BROKEN_LINK > 0` → "(.+)"$', text, re.MULTILINE)
-    assert m, "the agent's Step 5 rule for MISSING / BROKEN_LINK was not found"
+    assert m, "the agent's Aggregate and Decide Recommendation rule for MISSING / BROKEN_LINK was not found"
     assert ev.EXPECTED_RECOMMENDATION == m.group(1)
 
 

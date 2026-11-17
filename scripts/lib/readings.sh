@@ -1,8 +1,8 @@
 # shellcheck shell=bash
 # Scheduled readings: where they live, what one line holds, and how old one may be (ROADMAP.md
-# Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § 46). Sourced, not run.
+# Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § Scheduled readings get a home). Sourced, not run.
 # scripts/readings-record.sh writes the lines, scripts/quality-profile.sh reads them, and
-# scripts/quality-registry-check.sh (Q10) checks the stale_after block, so all three agree on
+# scripts/quality-registry-check.sh (its `stale` check) checks the stale_after block, so all three agree on
 # one format and one set of limits.
 #
 # The branch. Readings live on READINGS_BRANCH, an orphan branch that is never protected and
@@ -15,8 +15,8 @@
 #     run     the run id (the GitHub Actions run id, or any name a person recording by hand
 #             gives: letters, digits, dot, dash, underscore)
 #     commit  the full commit id of the project the run measured
-#     the evidence line  the one the checker printed, in § 14's shape, word for word
-#     counts  optional (docs/quality-programme-design.md § 52): the raw numbers behind the
+#     the evidence line  the one the checker printed, in the shape docs/quality-programme-design.md § Evidence lines gives, word for word
+#     counts  optional (docs/quality-programme-design.md § The tech-debt trend, nightly): the raw numbers behind the
 #             reading, for a later run to compare against, as the checker printed them on its
 #             `<id> counts: ...` line. `<key>=<n>` pairs one space apart, each key once; a key is
 #             lowercase letters, digits and dashes, starting with a letter; n is a whole number
@@ -105,7 +105,7 @@ readings_count() {
 }
 
 # readings_evidence_split <evidence line> -- sets RL_ID RL_MODE RL_CHK RL_MEAS RL_THR RL_RES from
-# `<id> | <mode> | <checker> | <measured> | <threshold> | <result>` (§ 14) and returns 0; or sets
+# `<id> | <mode> | <checker> | <measured> | <threshold> | <result>` (docs/quality-programme-design.md § Evidence lines) and returns 0; or sets
 # RL_WHY and returns 1. The mode is enforce, advise, off or n/a; the result pass, fail,
 # `not covered — <why>` or `skipped — <why>` (pending is a per-phase or verify state, never a run's).
 readings_evidence_split() {
@@ -149,7 +149,7 @@ readings_stale_rows() {
 
 # readings_stale_after <registry> <cadence> -- prints how old a <cadence> reading may be, as
 # `<n> TAB <unit>` (days or releases), from the block above; exits 1 when the block has no
-# well-formed row for it. Q10 holds the block's shape, so a reader can rely on it.
+# well-formed row for it. The registry check's `stale` rule holds the block's shape, so a reader can rely on it.
 readings_stale_after() {
   local kind _l k v
   while IFS=$'\t' read -r kind _l k v; do

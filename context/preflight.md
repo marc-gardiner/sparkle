@@ -2,9 +2,8 @@
 
 **Canonical source for what every `/sparkle:*` command does before it does
 anything.** Commands reference this file; they do not restate it. A copy in
-each command drifts, and each once carried its own under its own numbering — `Step 0.01`,
-`0.02`, `0.03`, `0.05`, `0.1`, `0.5` in `design.md` alone — and the same
-operation had a different number in every file.
+each command drifts, and each once carried its own, and the same operation was numbered
+differently in every file.
 
 ---
 
@@ -18,7 +17,7 @@ detail is repeated here.
 | The context line | Print the one-line context header. | `context-line.md` |
 | Discovery | Fetch refs, index in-flight branches. | `discovery.md` § Discovery Sequence |
 | The version check | Stop if the project's Sparkle files are older than the format floor. | § The version check, below |
-| The clean-tree check | Refuse to run over uncommitted Sparkle edits. | `discovery.md` § Invariants Enforced (7) |
+| The clean-tree check | Refuse to run over uncommitted Sparkle edits. | `discovery.md` § Invariants Enforced |
 | Slug resolution | Resolve which work item this is about. | `slug-rules.md` |
 | The branch sync | Rebase the work item branch onto its base ref. | `discovery.md` § Sync-Before-Resume |
 | The checkout | Read task state from the branch tip; move into the checkout. | `branch-routing.md` § Routing Table + § Auto-Branching Sequence |
@@ -32,7 +31,7 @@ A failed phase gate stops the command. The work item has not moved, and the next
 attempt starts the steps again from the top.
 
 **Every stop reads in two parts.** First what happened, in plain words, with the internal id (a
-gate or check name such as `C10`) in brackets at the end of that line. Then one line that starts
+gate or check name such as `tests-proven`) in brackets at the end of that line. Then one line that starts
 `Fix:` with the one thing to run or say. Fact lines the person needs (a version, a path, a PR link)
 may sit between the two. A stop is still a stop: the `Fix:` line does not turn it into a warning.
 
@@ -75,10 +74,9 @@ Read the `**Sparkle Version**` line from `.sparkle/sparkle-config.md` and the `v
   a second one. With no such PR, or `gh` missing or offline, print the stop as written. The check
   reads the PR list and nothing from the `sparkle/ignite` branch: the version stamp and every other
   setting still come from the default branch (`origin/HEAD`), so unmerged setup files never steer
-  the checks (`docs/quality-programme-design.md` § 29).
+  the checks (`docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD`).
 - **At or above the format floor** — carry on. Minor and patch differences never stop a command,
-  and neither does a newer plugin major. Until 17.0.0 three commands stopped on a minor difference
-  too, and Sparkle ships a minor release most days.
+  and neither does a newer plugin major: Sparkle ships a minor release most days.
 
 The format floor is 22: the last major that changed `.sparkle/` files. Stop only when the project's
 major is below the floor. The floor covers `.sparkle/` files, not branch names. A release that

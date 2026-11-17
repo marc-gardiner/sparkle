@@ -1,4 +1,4 @@
-# The health score's removal (19.16.0, docs/quality-programme-design.md § 33 D4).
+# The health score's removal (docs/quality-programme-design.md § Structure readings per phase).
 # The scanner prints no composite, and the futures ledger neither needs nor records one.
 # Scanner: a HEALTH= or PENALTIES= line put back is caught.
 scan-prints-health	scripts/structure-scan.sh	echo "TODO_MARKERS=$todo_count"	echo "TODO_MARKERS=$todo_count"; echo "HEALTH=100"	tests/scripts/structure-scan
@@ -16,8 +16,8 @@ ledger-health-column-back	scripts/futures-ledger.sh	HEADER_1='| Date | Task | La
 ledger-health-cell-back	scripts/futures-ledger.sh	"$(date -u +%Y-%m-%d)" "$SLUG" "${SCAN_LARGE_FILES:-0}" \	"$(date -u +%Y-%m-%d)" "$SLUG" "90" "${SCAN_LARGE_FILES:-0}" \	tests/scripts/futures-ledger
 ledger-health-reported	scripts/futures-ledger.sh	echo "futures-ledger: appended reading for $SLUG"	echo "futures-ledger: appended reading for $SLUG (health=90)"	tests/scripts/futures-ledger
 # Ledger: each threshold reads its component's new column.
-ledger-t1-reads-old-column	scripts/futures-ledger.sh	l_large=$(field "$last" 3)	l_large=$(field "$last" 4)	tests/scripts/futures-ledger
-ledger-t1-prev-reads-old-column	scripts/futures-ledger.sh	p_large=$(field "$prev" 3)	p_large=$(field "$prev" 4)	tests/scripts/futures-ledger
-ledger-t3-reads-old-column	scripts/futures-ledger.sh	l_imports=$(field "$last" 5)	l_imports=$(field "$last" 6)	tests/scripts/futures-ledger
-ledger-t5-reads-old-column	scripts/futures-ledger.sh	l_hotspots=$(field "$last" 8)	l_hotspots=$(field "$last" 9)	tests/scripts/futures-ledger
-ledger-t5-streak-reads-old-column	scripts/futures-ledger.sh	case " $(field "$r" 8) " in	case " $(field "$r" 9) " in	tests/scripts/futures-ledger
+ledger-large-file-count-reads-old-column	scripts/futures-ledger.sh	l_large=$(field "$last" 3)	l_large=$(field "$last" 4)	tests/scripts/futures-ledger
+ledger-large-file-count-prev-reads-old-column	scripts/futures-ledger.sh	p_large=$(field "$prev" 3)	p_large=$(field "$prev" 4)	tests/scripts/futures-ledger
+ledger-import-count-reads-old-column	scripts/futures-ledger.sh	l_imports=$(field "$last" 5)	l_imports=$(field "$last" 6)	tests/scripts/futures-ledger
+ledger-recurring-hotspot-reads-old-column	scripts/futures-ledger.sh	l_hotspots=$(field "$last" 8)	l_hotspots=$(field "$last" 9)	tests/scripts/futures-ledger
+ledger-recurring-hotspot-streak-reads-old-column	scripts/futures-ledger.sh	case " $(field "$r" 8) " in	case " $(field "$r" 9) " in	tests/scripts/futures-ledger

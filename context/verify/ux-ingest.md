@@ -1,8 +1,8 @@
 # Verify — drafting `ux-patterns.md` on the first run
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` (Step 4.5) when the browser run
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md § Draft ux-patterns.md` when the browser run
 ran with `ux_first_run` set: the phase gate found no `.sparkle/ux-patterns.md`
-(`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`, check 3). Verify sends
+(`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`, the ux-patterns check). Verify sends
 `e2e-runner-agent` through the live app in its draft mode and drafts the file, so the next run's UX-conformance
 pass has something to check against. There is no separate command for it.
 
@@ -28,7 +28,7 @@ All of these hold:
 - `ux_first_run` is set (no `ux-patterns.md` found by the gate's lookup).
 - `--skip-ux-check` was not passed and `default_skip_ux_check` is not true. Either means the user
   wants no UX work, so there is no draft either.
-- The run reached Step 4: the base URL was reachable and the runners ran.
+- The run reached the synthesizer step (`e2e.md § Spawn Synthesizer Agent`): the base URL was reachable and the runners ran.
 
 It runs after the synthesizer, whatever the result was: how the screens look and behave does not
 depend on whether the journey passed. The UX-conformance pass did not run in this run (there was
@@ -88,7 +88,7 @@ is what is committed; the scratch file stays where it is.
 
 ### Show the hand-review note
 
-Add this to the run's closing report (Step 8 of `e2e.md`):
+Add this to the run's closing report (`e2e.md § Report Completion`):
 
 ```
 ✓ ux-patterns.md drafted from this run and put on the sparkle/admin PR.
@@ -138,7 +138,7 @@ None of it is scheduled:
 |------------------------------------------------|-----------------------------------------------------------------------------------|
 | `ux-patterns.md` already exists                | Nothing runs: the gate never set `ux_first_run`                                  |
 | `--skip-ux-check` passed                       | Nothing runs, no draft                                                            |
-| The run stopped before Step 4                 | Nothing runs                                                                      |
+| The run stopped before the synthesizer step   | Nothing runs                                                                      |
 | Live-run auth fails                           | The agent returns `INCOMPLETE` and writes no file; the next run tries again      |
 | The admin PR cannot be opened                  | Leave the branch pushed, print its URL, carry on                                  |
 | Nobody can be asked                            | Take the first persona in the map; the draft is written and committed all the same |

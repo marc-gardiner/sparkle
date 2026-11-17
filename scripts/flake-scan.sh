@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Flake detection: the project's whole test suite run 5 times, and its exit codes compared
-# (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 51). flake-detection is
+# (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § Flake detection, nightly). flake-detection is
 # `nightly` in context/quality-registry.yaml, so nothing runs this per phase: the nightly workflow
 # scripts/quality-ci.sh generates runs it, and scripts/readings-record.sh stores its evidence line
-# on the sparkle-readings branch (§ 46). It prints; it writes nothing.
+# on the sparkle-readings branch (docs/quality-programme-design.md § Scheduled readings get a home). It prints; it writes nothing.
 #
-# The command is the Full Suite command /sparkle:verify runs (build Step 7 runs it only in the last
+# The command is the Full Suite command /sparkle:verify runs (build's verifier runs it only in the last
 # phase of a task that drops verify): the first fenced block under
 # the `### Full Suite` heading of .sparkle/profile.md § Commands, in the repo
 # being read, by lib/profile.sh's profile_command. Its lines that are blank, a # comment or
@@ -13,10 +13,10 @@
 # rest run as one script, `bash -e -c`, from the repo root with no input, so a failing line fails the run
 # as it does in the generated per-pr job's run step (GitHub's default shell on Linux is
 # `bash -e {0}`, https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
-# There is no fallback: Step 7's discovery from package.json and the like is a session's
+# There is no fallback: the verifier's discovery from package.json and the like is a session's
 # judgement, and a script does not guess a command.
 #
-# The install (§ 53). A scheduled run starts on a fresh runner, so a suite that needs its
+# The install (docs/quality-programme-design.md § One recorded install). A scheduled run starts on a fresh runner, so a suite that needs its
 # dependencies installed (npm test, bun test, pytest; dotnet test restores its own) fails every
 # run there unless something installs them first. The nightly workflow runs
 # scripts/recorded-install.sh before this script, and passes its output as --install. Its last
@@ -31,7 +31,7 @@
 # threshold 0 (the effective one), lower is better.
 #   - It does not name which test flaked: it compares the suite's exit codes, not its tests.
 #   - Five failures are not a flake: they read 0, with a line saying the suite is red. A red
-#     suite is the per-pr job's to report (and Step 7's), not this dimension's.
+#     suite is the per-pr job's to report (and the verifier's), not this dimension's.
 #
 # Not covered, never a pass or a flake (exit 2):
 #   - a run that does not finish within the timeout, which is then stopped with whatever it
@@ -60,7 +60,7 @@
 #                <install> says the recorded Install command ran first, that none is recorded
 #                so nothing was installed, or that the run had no --install
 #         flake: not covered — <why>                  instead of the two lines above
-#       then the evidence line (docs/quality-programme-design.md § 14), the last line:
+#       then the evidence line (docs/quality-programme-design.md § Evidence lines), the last line:
 #         flake-detection | <mode> | scripts/flake-scan.sh | <measured> | <threshold> | <result>
 #       The suite's own output is never printed whole, so no line it prints can pass for the
 #       evidence line readings-record.sh looks for.
@@ -126,7 +126,7 @@ STD="$ROOT/.sparkle/profile.md"
 cmds=$(profile_command "$STD" "Full Suite")
 [ -n "$cmds" ] || uncovered "no Full Suite command in .sparkle/profile.md § Commands (absent, None, or still its placeholder)"
 
-# --- the install (§ 53) ---------------------------------------------------------------------
+# --- the install (docs/quality-programme-design.md § One recorded install) ---------------------------------------------------------------------
 # INST: ok (the recorded Install command ran first), none (none is recorded), or unrun (no
 # --install: a hand run). Only the red-suite line reads it.
 if [ -n "$INSTALL" ]; then

@@ -2,7 +2,7 @@
 # Deterministic worktree-creation gate — the same class of operation
 # scripts/commit-guard.sh exists for, just never extended past commits (see
 # ROADMAP.md Phase 2). Before this script, a Haiku build-git-setup-agent
-# (removed in v16.3.3; commands/build.md Step 0.5b now calls
+# (since removed; commands/build.md § Create the worktree now calls
 # this script directly) had the model construct `mkdir -p "${WORKTREE_ROOT}"` / `git worktree add
 # "${WORKTREE_PATH}" "${BRANCH}"` freehand, every time, with
 # string-interpolated paths and no check that a genuinely new branch is cut
@@ -27,7 +27,7 @@
 #                      argument when <branch> already exists (local or remote).
 #
 # Resolution order (the caller's side is commands/build.md
-# Step 0.5b):
+# § Create the worktree):
 #   1. <branch> exists locally       -> `git worktree add <path> <branch>`
 #   2. <branch> exists on origin only -> `git worktree add -b <branch> <path> origin/<branch>`
 #   3. <branch> exists nowhere        -> requires <base-ref> (origin/*); creates it there, with
@@ -61,7 +61,7 @@ esac
 
 # Worktrees are for task branches only (context/branch-routing.md § Sparkle's Own Branches and Worktrees):
 # `<type>/<slug>`, the types scripts/lib/task-branch.sh reads. A branch outside the set would be
-# built on with commit-guard C6-C9 never firing, since they run on task branches only, so a
+# built on with commit-guard's workers-dispatched to rules-delivered checks never firing, since they run on task branches only, so a
 # mistyped `feature/<slug>` (not a type) is refused here, before any work starts.
 # shellcheck source=lib/task-branch.sh
 . "$(dirname "$0")/lib/task-branch.sh"

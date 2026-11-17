@@ -1,0 +1,12 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of investigation-guard: each one undoes one fix or rule, and the named test must go red.
+BUG-115-raw-value	scripts/investigation-guard.sh	  [[ $v =~ $EVASIVE_RE ]] && rc=0	  [[ $1 =~ $EVASIVE_RE ]] && rc=0	tests/scripts/investigation-guard
+verifier-ceiling-raised	scripts/investigation-guard.sh	verifier|"verifier "*) loop="$key (verifier)"; LOOP_CEILING[$loop]=2 ;;	verifier|"verifier "*) loop="$key (verifier)"; LOOP_CEILING[$loop]=3 ;;	tests/scripts/investigation-guard
+review-ceiling-raised	scripts/investigation-guard.sh	"review finding"*) loop="$key (review finding)"; LOOP_CEILING[$loop]=2 ;;	"review finding"*) loop="$key (review finding)"; LOOP_CEILING[$loop]=3 ;;	tests/scripts/investigation-guard
+verifier-ceiling-lowered	scripts/investigation-guard.sh	verifier|"verifier "*) loop="$key (verifier)"; LOOP_CEILING[$loop]=2 ;;	verifier|"verifier "*) loop="$key (verifier)"; LOOP_CEILING[$loop]=1 ;;	tests/scripts/investigation-guard
+review-ceiling-lowered	scripts/investigation-guard.sh	"review finding"*) loop="$key (review finding)"; LOOP_CEILING[$loop]=2 ;;	"review finding"*) loop="$key (review finding)"; LOOP_CEILING[$loop]=1 ;;	tests/scripts/investigation-guard
+old-step-trigger-accepted	scripts/investigation-guard.sh	verifier|"verifier "*) loop=	verifier|"verifier "*|*"Step 7"*) loop=	tests/scripts/investigation-guard
+verifier-matched-anywhere	scripts/investigation-guard.sh	verifier|"verifier "*) loop=	*verifier*) loop=	tests/scripts/investigation-guard
+review-matched-anywhere	scripts/investigation-guard.sh	"review finding"*) loop=	*"review finding"*) loop=	tests/scripts/investigation-guard
+batch-ceiling-back	scripts/investigation-guard.sh	        tdd-*)	        batch-*) loop="$key"; LOOP_CEILING[$loop]=3 ;; tdd-*)	tests/scripts/investigation-guard
+BUG-72-colonstars	scripts/investigation-guard.sh	"[*]*:[*]*[[:space:]]*"	"[*]*:[[:space:]]*"	tests/scripts/investigation-guard
+ENH-09-lastvalue	scripts/investigation-guard.sh	        if (i in val) continue	        if (0) continue	tests/scripts/investigation-guard

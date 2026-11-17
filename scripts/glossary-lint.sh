@@ -15,7 +15,7 @@
 # missing" is still correct here (ROADMAP.md Phase 16 item 4) — a project
 # that hasn't run /sparkle:c4 yet has nothing to check against. Glossary
 # STALENESS (a glossary that exists but no longer reflects the source) is a
-# separate concern, checked by /sparkle:doctor's C14 against the aggregator's
+# separate concern, checked by /sparkle:doctor's glossary-staleness check against the aggregator's
 # own terms_input_hash — not this script's job, so it does not re-derive it.
 #
 # Two finding classes, because they need opposite fixes (Phase 16 item 3):
@@ -178,7 +178,7 @@ section_range() {  # prints "<start> <end>" (0-indexed, end exclusive)
 
 # is_table_data_row <line> — false for header rows, separator rows (every
 # cell, trimmed, is only "-" characters), and non-table lines. Same guard
-# shape as agents/c4-glossary-aggregator-agent.md §1.1 uses on the way in.
+# shape as agents/c4-glossary-aggregator-agent.md § Table-row parsing uses on the way in.
 is_table_data_row() {
   local line="$1"
   [[ "$line" == '|'*'|'* ]] || return 1

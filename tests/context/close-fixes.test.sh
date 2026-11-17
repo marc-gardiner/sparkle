@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Close's own text (RUN-LOG items 29, 32 and the B6-7 question): the task header has no
+# Close's own text (a run log's findings): the task header has no
 # Latest Commit field, the stash gate reads only this branch's stashes, and the one question
 # close asks is word for word.
 

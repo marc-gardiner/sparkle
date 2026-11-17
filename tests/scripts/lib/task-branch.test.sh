@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/lib/task-branch.sh, the one reader of the task-branch prefixes (the TYPE
-# VALUES in taxonomy://SCOUT_TASK_FIELDS). commit-guard C6-C9, scout-ready's in-progress lookup,
-# scout-graph-check G4, worktree-setup.sh and hooks/dispatch-record.sh all ask it; their own
+# VALUES in taxonomy://SCOUT_TASK_FIELDS). commit-guard's workers-dispatched to rules-delivered checks, scout-ready's in-progress lookup,
+# scout-graph-check's `values` check, worktree-setup.sh and hooks/dispatch-record.sh all ask it; their own
 # tests cover what each does with the answer. This file pins the reader.
 
 # shellcheck source=../../lib/assert.sh

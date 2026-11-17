@@ -47,17 +47,17 @@ t "usage: a root with no markdown at all exits 2"
   expect_out "no markdown files"
 
 # ---------------------------------------------------------------------------
-# R1 — ${CLAUDE_PLUGIN_ROOT} references
+# plugin-path — ${CLAUDE_PLUGIN_ROOT} references
 # ---------------------------------------------------------------------------
 
-t "R1: a reference to a file that exists passes"
+t "plugin-path: a reference to a file that exists passes"
   root=$(mk_root)
   md "$root" commands/go.md 'Read `${CLAUDE_PLUGIN_ROOT}/context/real.md` first.'
   run_ref "$root"
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "R1: a reference to a file that does not exist fails"
+t "plugin-path: a reference to a file that does not exist fails"
   root=$(mk_root)
   md "$root" commands/go.md 'Read `${CLAUDE_PLUGIN_ROOT}/context/ghost.md` first.'
   run_ref "$root"
@@ -66,21 +66,21 @@ t "R1: a reference to a file that does not exist fails"
 
 # The exact shape of both bugs Phase 4 named: agents live at agents/, and prose
 # pointed at context/agents/ — a directory that has never existed.
-t "R1: a reference to a directory that does not exist fails"
+t "plugin-path: a reference to a directory that does not exist fails"
   root=$(mk_root)
   md "$root" context/eco.md '### Subagents (`${CLAUDE_PLUGIN_ROOT}/context/agents/`)'
   run_ref "$root"
   expect_exit 1
   expect_out "context/agents/ does not exist"
 
-t "R1: a glob reference passes when at least one file matches"
+t "plugin-path: a glob reference passes when at least one file matches"
   root=$(mk_root)
   printf '# a\n' > "$root/agents/build-tdd-agent.md"
   md "$root" templates/CLAUDE-template.md 'See (`${CLAUDE_PLUGIN_ROOT}/agents/build-*.md`).'
   run_ref "$root"
   expect_exit 0
 
-t "R1: a glob reference matching nothing fails"
+t "plugin-path: a glob reference matching nothing fails"
   root=$(mk_root)
   md "$root" templates/CLAUDE-template.md 'See (`${CLAUDE_PLUGIN_ROOT}/context/agents/build-*.md`).'
   run_ref "$root"
@@ -90,14 +90,14 @@ t "R1: a glob reference matching nothing fails"
 # Prose puts references mid-sentence, so the trailing punctuation must not become
 # part of the path — otherwise every reference at the end of a sentence false-fails,
 # which is the failure mode that gets a check deleted.
-t "R1: trailing sentence punctuation is not treated as part of the path"
+t "plugin-path: trailing sentence punctuation is not treated as part of the path"
   root=$(mk_root)
   md "$root" commands/go.md 'Load ${CLAUDE_PLUGIN_ROOT}/context/real.md, then continue. Also ${CLAUDE_PLUGIN_ROOT}/context/real.md.'
   run_ref "$root"
   expect_exit 0
   expect_no_out "does not exist"
 
-t "R1: every offending reference is reported, not just the first"
+t "plugin-path: every offending reference is reported, not just the first"
   root=$(mk_root)
   md "$root" commands/go.md 'Read `${CLAUDE_PLUGIN_ROOT}/context/ghost-one.md` and `${CLAUDE_PLUGIN_ROOT}/context/ghost-two.md`.'
   run_ref "$root"
@@ -106,17 +106,17 @@ t "R1: every offending reference is reported, not just the first"
   expect_out "ghost-two.md"
 
 # ---------------------------------------------------------------------------
-# R2 — repo-relative backticked paths
+# repo-path — repo-relative backticked paths
 # ---------------------------------------------------------------------------
 
-t "R2: a backticked script path that exists passes"
+t "repo-path: a backticked script path that exists passes"
   root=$(mk_root)
   printf '#!/bin/sh\n' > "$root/scripts/real-guard.sh"
   md "$root" commands/go.md 'Run `scripts/real-guard.sh` and obey the exit code.'
   run_ref "$root"
   expect_exit 0
 
-t "R2: a backticked script path that does not exist fails"
+t "repo-path: a backticked script path that does not exist fails"
   root=$(mk_root)
   md "$root" commands/go.md 'Run `scripts/ghost-guard.sh` and obey the exit code.'
   run_ref "$root"
@@ -124,16 +124,16 @@ t "R2: a backticked script path that does not exist fails"
   expect_out "scripts/ghost-guard.sh\` does not exist"
 
 # ---------------------------------------------------------------------------
-# R3 — named-section citations, scoped to R3_SCOPE
+# section-cite — named-section citations, scoped to SECTION_CITE_SCOPE
 #
 # The `/sparkle:ignite` command family replaced numbered "Step N.M" headings with
 # named sections (2026-09-11) precisely because a stale numeric citation is
 # invisible — renumbering broke a live cross-reference during that cleanup and
-# nothing caught it. R3 is the backstop: every `§ Heading` / `path § Heading`
+# nothing caught it. section-cite is the backstop: every `§ Heading` / `path § Heading`
 # citation in a scoped file must resolve to a real heading in the file it names.
 # ---------------------------------------------------------------------------
 
-t "R3: a same-file section citation that resolves passes"
+t "section-cite: a same-file section citation that resolves passes"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md '## Verify Memory Exists
 
@@ -145,14 +145,14 @@ Body.'
   run_ref "$root"
   expect_exit 0
 
-t "R3: a same-file section citation to a heading that does not exist fails"
+t "section-cite: a same-file section citation to a heading that does not exist fails"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md 'Proceed to `§ Ghost Section`.'
   run_ref "$root"
   expect_exit 1
   expect_out "no heading in context/ignite/ignite-flow.md contains \"Ghost Section\""
 
-t "R3: a cross-file section citation that resolves passes"
+t "section-cite: a cross-file section citation that resolves passes"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/refresh.md 'Skip to `context/ignite/ignite-flow.md § Final Summary`.'
   md "$root" context/ignite/ignite-flow.md '### Final Summary
@@ -161,14 +161,14 @@ Body.'
   run_ref "$root"
   expect_exit 0
 
-t "R3: a cross-file citation whose target file does not exist fails"
+t "section-cite: a cross-file citation whose target file does not exist fails"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/refresh.md 'Skip to `context/ignite/ghost-flow.md § Anything`.'
   run_ref "$root"
   expect_exit 1
   expect_out "target file context/ignite/ghost-flow.md does not exist"
 
-t "R3: a citation may quote a shortened prefix of a long heading"
+t "section-cite: a citation may quote a shortened prefix of a long heading"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md 'Proceed to `§ Optional C4 Architecture`.
 
@@ -178,7 +178,7 @@ Body.'
   run_ref "$root"
   expect_exit 0
 
-t "R3: the checker strips backticks from the heading before comparing"
+t "section-cite: the checker strips backticks from the heading before comparing"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md 'Proceed to `§ Configure .claude/settings.local.json`.
 
@@ -195,39 +195,106 @@ Body.'
 # doctor.md had two lines reworded on 2026-11-05 to get round exactly this. The same
 # misreading used up the second span's opening backtick, so a real citation later on
 # that line was never checked at all — the second case below.
-t "R3: a § in prose between two backtick spans is not a citation"
+t "section-cite: a § in prose between two backtick spans is not a citation"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md 'Run `--dry-run` per the design doc § 16, then `git status`.'
   run_ref "$root"
   expect_exit 0
-  expect_no_out "R3"
+  expect_no_out "  - section-cite "
 
-t "R3: a real citation after a § in prose between spans is still checked"
+t "section-cite: a real citation after a § in prose between spans is still checked"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md 'Run `--dry-run` per the design doc § 16, then `§ Ghost Section`.'
   run_ref "$root"
   expect_exit 1
   expect_out "no heading in context/ignite/ignite-flow.md contains \"Ghost Section\""
 
-t "R3: text after a backtick that nothing closes is not a span"
+t "section-cite: text after a backtick that nothing closes is not a span"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md 'One stray `tick, then the design doc § 16 in plain prose.'
   run_ref "$root"
   expect_exit 0
-  expect_no_out "R3"
+  expect_no_out "  - section-cite "
 
-t "R3 control: a real citation beside other backtick spans on one line is still caught"
+t "section-cite control: a real citation beside other backtick spans on one line is still caught"
   root=$(mk_root); mkdir -p "$root/context/ignite"
   md "$root" context/ignite/ignite-flow.md 'Run `--dry-run`, then see `context/ignite/ignite-flow.md § Ghost Section` and `git status`.'
   run_ref "$root"
   expect_exit 1
   expect_out "no heading in context/ignite/ignite-flow.md contains \"Ghost Section\""
 
-t "R3: a section citation outside R3_SCOPE is not checked"
-  root=$(mk_root)
-  md "$root" agents/build-tdd-agent.md 'See `product.md § Key Personas` for context.'
+t "section-cite: a section citation outside SECTION_CITE_SCOPE is not checked"
+  root=$(mk_root); mkdir -p "$root/tools/status"
+  md "$root" tools/status/README.md 'See `context/real.md § Ghost Section` for context.'
   run_ref "$root"
   expect_exit 0
+  expect_no_out "  - section-cite "
+
+# The scope is the plugin's own prose: every folder below, and README.md and CLAUDE.md. Each case
+# cites a heading that does not exist, and is caught in that place (the case above is its twin).
+t "section-cite: a stale citation is caught in commands/, agents/, context/ and templates/"
+  root=$(mk_root)
+  md "$root" commands/a.md 'See `context/real.md § Ghost Section`.'
+  md "$root" agents/a.md 'See `context/real.md § Ghost Section`.'
+  md "$root" context/a.md 'See `context/real.md § Ghost Section`.'
+  md "$root" templates/a.md 'See `context/real.md § Ghost Section`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "section-cite commands/a.md:"
+  expect_out "section-cite agents/a.md:"
+  expect_out "section-cite context/a.md:"
+  expect_out "section-cite templates/a.md:"
+
+t "section-cite: a stale citation is caught in README.md, CLAUDE.md, .claude/ and .github/"
+  root=$(mk_root); mkdir -p "$root/.claude/skills/x" "$root/.github"
+  md "$root" README.md 'See `context/real.md § Ghost Section`.'
+  md "$root" CLAUDE.md 'See `context/real.md § Ghost Section`.'
+  md "$root" .claude/skills/x/SKILL.md 'See `context/real.md § Ghost Section`.'
+  md "$root" .github/pull_request_template.md 'See `context/real.md § Ghost Section`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "section-cite README.md:"
+  expect_out "section-cite CLAUDE.md:"
+  expect_out "section-cite .claude/skills/x/SKILL.md:"
+  expect_out "section-cite .github/pull_request_template.md:"
+
+# A citation of a file only a project that ran /sparkle:ignite holds has no path here.
+t "section-cite: a citation of a target project's profile.md or a .sparkle/ file is not checked"
+  root=$(mk_root)
+  md "$root" agents/a.md 'Read `profile.md § Personas`, then `.sparkle/profile.md § Architecture` and `Source: profile.md § External systems`.
+Also `.sparkle/quality.md § Dimensions`.'
+  run_ref "$root"
+  expect_exit 0
+  expect_no_out "  - section-cite "
+
+t "section-cite control: a citation of any other file that is not there is still caught"
+  root=$(mk_root)
+  md "$root" agents/a.md 'Read `product.md § Key Personas`, and `my-profile.md § Personas`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "target file product.md does not exist"
+  expect_out "target file my-profile.md does not exist"
+
+# A cross-file citation names the file from the repo root, with the plugin-root prefix, or from
+# the citing file's own folder.
+t "section-cite: the plugin-root prefix and a path from the citing file's folder resolve"
+  root=$(mk_root); mkdir -p "$root/context/verify"
+  md "$root" context/verify/a.md 'See `${CLAUDE_PLUGIN_ROOT}/context/real.md § Real Part` and `b.md § Part B`.'
+  md "$root" context/c.md 'See `verify/b.md § Part B`.'
+  md "$root" context/verify/b.md '## Part B'
+  md "$root" context/real.md '## Real Part'
+  run_ref "$root"
+  expect_exit 0
+  expect_no_out "  - section-cite "
+
+t "section-cite control: a folder-relative or prefixed citation still needs its heading"
+  root=$(mk_root); mkdir -p "$root/context/verify"
+  md "$root" context/verify/a.md 'See `b.md § Ghost Section` and `${CLAUDE_PLUGIN_ROOT}/context/real.md § Ghost Section`.'
+  md "$root" context/verify/b.md '## Part B'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "no heading in b.md contains \"Ghost Section\""
+  expect_out "no heading in context/real.md contains \"Ghost Section\""
 
 # ---------------------------------------------------------------------------
 # Scope — which files are read
@@ -298,7 +365,7 @@ t "scope control: a dangling reference in the outer repo still fails beside a ne
   md "$root" commands/broken.md 'Run `scripts/really-missing.sh`.'
   run_ref "$root"
   expect_exit 1
-  expect_out "R2 commands/broken.md: \`scripts/really-missing.sh\` does not exist"
+  expect_out "repo-path commands/broken.md: \`scripts/really-missing.sh\` does not exist"
   expect_no_out "gone-from-this-branch"
 
 t "scope control: a directory whose name merely contains .git is still scanned"
@@ -333,7 +400,7 @@ t "declared-missing: an entry whose path now exists fails as stale"
   sed 's#^DECLARED_MISSING="$#DECLARED_MISSING="\nsentinel-dir/|test fixture entry#' "$GUARD_SH" > "$guard_copy"
   run_cmd bash "$guard_copy" "$root"
   expect_exit 1
-  expect_out "declared-missing entry is stale"
+  expect_out "declared-missing: entry is stale"
 
 # ---------------------------------------------------------------------------
 # The shipped plugin
@@ -347,7 +414,7 @@ t "shipped: every path Sparkle's live prose points at resolves"
 
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86) --------------------------------
 
-t "BUG-76: D1 fires once a file matching a declared-missing PREFIX exists"
+t "BUG-76: the declared-missing check fires once a file matching a declared-missing PREFIX exists"
   R76=$(mk_root)
   md "$R76" README.md "# x"
   mkdir -p "$R76/benchmark/baselines"
@@ -358,19 +425,19 @@ t "BUG-76: D1 fires once a file matching a declared-missing PREFIX exists"
   sed 's#^DECLARED_MISSING="$#DECLARED_MISSING="\nbenchmark/baselines/hello-world-|test fixture entry#' "$GUARD_SH" > "$guard_copy"
   run_cmd bash "$guard_copy" "$R76"
   expect_exit 1
-  expect_out "D1 declared-missing entry is stale: benchmark/baselines/hello-world-"
+  expect_out "declared-missing: entry is stale: benchmark/baselines/hello-world-"
 
-# Through the same injected copy: with the real, empty list the D1 loop never
+# Through the same injected copy: with the real, empty list the declared-missing loop never
 # runs, so this control passed even with the glob's `*` removed (every entry
-# then reads as stale). Found by tests/mutants/phase86.tsv, BUG-76-noglob.
-t "BUG-76 control: an unrelated file in the same directory does not trip D1"
+# then reads as stale). Found by tests/mutants/reference-guard.tsv, BUG-76-noglob.
+t "BUG-76 control: an unrelated file in the same directory does not trip the declared-missing check"
   R76b=$(mk_root)
   md "$R76b" README.md "# x"
   mkdir -p "$R76b/benchmark/baselines"
   printf 'x\n' > "$R76b/benchmark/baselines/README.md"
   run_cmd bash "$guard_copy" "$R76b"
   expect_exit 0
-  expect_no_out "D1 declared-missing entry is stale"
+  expect_no_out "declared-missing: entry is stale"
 
 # --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-10, one extraction pass ---
 
@@ -379,12 +446,12 @@ t "ENH-10: several references on ONE line are each checked, duplicates once"
   md "$R10" commands/go.md 'See `context/gone-b.md` and `context/gone-a.md`, then `context/gone-a.md` again.'
   run_ref "$R10"
   expect_exit 1
-  expect_out "R2 commands/go.md: \`context/gone-a.md\` does not exist"
-  expect_out "R2 commands/go.md: \`context/gone-b.md\` does not exist"
+  expect_out "repo-path commands/go.md: \`context/gone-a.md\` does not exist"
+  expect_out "repo-path commands/go.md: \`context/gone-b.md\` does not exist"
   n10=$(printf '%s\n' "$OUTPUT" | grep -c 'gone-a.md')
   [ "$n10" -eq 1 ] && _ok || _no "expected gone-a.md reported once, got $n10"
 
-t "ENH-10: reports keep their order — per file, R1 before R2, refs sorted"
+t "ENH-10: reports keep their order — per file, plugin-path before repo-path, refs sorted"
   first=$(printf '%s\n' "$OUTPUT" | grep -n 'gone-a' | cut -d: -f1)
   second=$(printf '%s\n' "$OUTPUT" | grep -n 'gone-b' | cut -d: -f1)
   [ "$first" -lt "$second" ] && _ok || _no "expected gone-a before gone-b"
@@ -440,16 +507,16 @@ t "BUG-20 control: the identical tree under a space-free root passes"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# BUG-43  scripts/reference-guard.sh:159-165 (R1) vs :171-177 (R2) — FIXED,
+# BUG-43  scripts/reference-guard.sh:159-165 (plugin-path) vs :171-177 (repo-path) — FIXED,
 #         kept as a regression test
 #
-# R2's loop calls `declared_missing "$ref"` before reporting a miss; R1's
+# repo-path's loop calls `declared_missing "$ref"` before reporting a miss; plugin-path's
 # loop used to have no such call — it reported immediately whenever
 # `resolves "$path"` failed. The identical DECLARED_MISSING target
-# (`benchmark/baselines/hello-world-`) was exempted when cited in R2's
-# backtick form but NOT when cited in R1's `${CLAUDE_PLUGIN_ROOT}/...` form —
+# (`benchmark/baselines/hello-world-`) was exempted when cited in repo-path's
+# backtick form but NOT when cited in plugin-path's `${CLAUDE_PLUGIN_ROOT}/...` form —
 # same path, same declared-missing status, opposite verdict purely from
-# which of the two documented reference syntaxes was used. R1 now calls
+# which of the two documented reference syntaxes was used. plugin-path now calls
 # `declared_missing` too.
 # ---------------------------------------------------------------------------
 
@@ -480,7 +547,7 @@ t "BUG-43: a declared-missing path cited in \${CLAUDE_PLUGIN_ROOT} form is exemp
   run_cmd bash "$(guard_with_entry)" "$root"
   expect_exit 0
 
-t "BUG-43 control: the same declared-missing path in backtick (R2) form IS exempt"
+t "BUG-43 control: the same declared-missing path in backtick (repo-path) form IS exempt"
   root=$(mk_refguard_fixture 'See `benchmark/baselines/hello-world-run1.json` for the baseline.
 ')
   run_cmd bash "$(guard_with_entry)" "$root"
@@ -490,7 +557,7 @@ t "BUG-43 control: the same declared-missing path in backtick (R2) form IS exemp
 # BUG-44  scripts/reference-guard.sh:162 — FIXED, kept as a regression test
 #
 # `path=${path%%[.,:;\`\)]}` is a bracket-expression suffix removal, which
-# strips exactly ONE trailing character. The R1 grep charset
+# strips exactly ONE trailing character. The plugin-path grep charset
 # (`[A-Za-z0-9._*/-]*`) includes '.', so a real reference immediately
 # followed by an ellipsis in prose ("...see ${CLAUDE_PLUGIN_ROOT}/context/foo.md...")
 # had all three dots captured as part of the match, and only one was

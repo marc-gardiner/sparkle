@@ -1,0 +1,2 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of eval-nightly: each one undoes one fix or rule, and the named test must go red.
+bug322-nightly-accepts-tokens-twice	scripts/lib/eval-cases.sh	            if (tk != "-") bad("tokens= appears twice")	<EMPTY>	tests/scripts/eval-nightly

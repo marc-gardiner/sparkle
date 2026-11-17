@@ -14,7 +14,7 @@ What it does:
    handling rather than reinventing subprocess plumbing.
 3. Grades the result with **plain string comparison against a hand-computed
    expected output** — no LLM judge. Per model-selection-strategy.md's
-   Rule 0 ("a script that exits 0/1, not a Haiku agent"), the claim under
+   "does this step need a model at all" rule (a script that exits 0/1, not a Haiku agent), the claim under
    test — "this is pure lookup + template, zero synthesis" — is exactly the
    kind of claim a deterministic script can check.
 
@@ -69,7 +69,8 @@ Input Context (as the /sparkle:c4 orchestrator would provide it):
 Begin work now. End your turn with the C4-BACKLINK STATUS summary your methodology specifies.
 """
 
-# Hand-computed from agents/c4-backlink-agent.md Steps 3-5, single-container
+# Hand-computed from the Update Code-Level Docs, Update Component Docs and
+# Update Container Docs sections of agents/c4-backlink-agent.md, single-container
 # branch, against the fixture's manifest rows. If the agent's template
 # wording ever changes, this literal must change with it — that coupling is
 # the point: this eval breaks the moment the two drift, deliberately.

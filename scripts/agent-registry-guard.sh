@@ -3,32 +3,31 @@
 #
 # Two failures this catches, both of which are silent at runtime rather than loud:
 #
-#   A1  An agent file's frontmatter is incomplete or its `name` does not match its
+#   agent-frontmatter  An agent file's frontmatter is incomplete or its `name` does not match its
 #       filename. A `name` mismatch means `subagent_type: "sparkle:<file>"` resolves to
 #       nothing; a missing `tools:` means the agent dispatches with the FULL tool surface
 #       (Claude Code inherits every available tool when the field is absent —
 #       https://code.claude.com/docs/en/sub-agents.md), which is the gap ROADMAP Phase 3
 #       closed and the one most likely to reopen by copy-paste.
-#   A2  A command dispatches `sparkle:<name>` with no agent file declaring that name, or
+#   dispatch-resolves  A command dispatches `sparkle:<name>` with no agent file declaring that name, or
 #       tells an agent to read a methodology file that is already its own system prompt
 #       (the extra read turn per dispatch Phase 3 removed).
-#   A3  An agent file sits in a subfolder of agents/, at any depth. A1 and A2 read
-#       agents/*.md only, so such a file is never checked, and Claude Code makes the
+#   no-subfolder  An agent file sits in a subfolder of agents/, at any depth. The agent-frontmatter and
+#       dispatch-resolves checks read agents/*.md only, so such a file is never checked, and Claude Code makes the
 #       subfolder part of the agent's name ("Subfolders are part of the agent name" —
 #       https://code.claude.com/docs/en/plugins-reference#standard-layout), so
-#       `sparkle:<file>` would not reach it either. A loud failure, not recursion
-#       (CHANGELOG.md 17.0.3): no subfolder layout
+#       `sparkle:<file>` would not reach it either. A loud failure, not recursion: no subfolder layout
 #       is planned, and recursing would guess at how such a name should be spelled.
 #       Only .md files count: Claude Code reads agents from Markdown files, so a
 #       non-.md file in a subfolder (an image, a JSON fixture) registers nothing.
-#   A4  A dispatch site's `description:` does not start with the two letters of what the
+#   dispatch-letters  A dispatch site's `description:` does not start with the two letters of what the
 #       dispatch runs at, then " · " (middle dot): model O opus, S sonnet, H haiku, then
 #       effort L low, M medium, H high, as in "SM · Integration verify <slug> phase 1". The
 #       letters are read from the dispatch's own `model:` / `effort:` lines, else the agent's
 #       frontmatter; the TDD agent's value is the task's, known only at run time, so its
 #       description starts with the placeholder `<me>`. A dispatch of a built-in type
 #       (Explore, ...) has no frontmatter of ours and takes both from its own lines (the
-#       lint, model-tier-lint.sh L5, fails one that names neither). The letters let the person
+#       lint, model-tier-lint.sh's built-in-dispatch check, fails one that names neither). The letters let the person
 #       watching a run see, in the dispatch line, what each subagent costs.
 #
 # This was written ad hoc during the agent rename and caught nothing that time. It is kept
@@ -46,10 +45,10 @@
 #          Shapes are declared in context/capability-shapes.md — the single
 #          judgment in the map. Everything else here is derived from the live
 #          roster, so the table cannot drift from it the way a hand-maintained
-#          one does (M1..M3 below fail closed when it tries).
+#          one does (the three map checks below fail closed when it tries).
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh. --map is a
-# different OUTPUT, not a way to skip a check: A1 and A2 still run first, and a
+# different OUTPUT, not a way to skip a check: the agent-frontmatter and dispatch-resolves checks still run first, and a
 # registry that fails them prints no map.
 # Exit 0 = PASS, 1 = FAIL (prints every offending file), 2 = usage/error.
 
@@ -78,7 +77,7 @@ DOT=$'\xc2\xb7'
 fail=0
 report() { fail=1; printf '  - %s\n' "$1"; }
 
-# --map reads these back out. They are populated by the A1 loop rather than by a
+# --map reads these back out. They are populated by the agent-frontmatter loop rather than by a
 # second pass over agents/ precisely so the map is built from the SAME resolution
 # the gate runs on: a map derived independently is a second source of truth, which
 # is the drift this whole mode exists to avoid.
@@ -106,15 +105,15 @@ key_list() {
   '
 }
 
-# --- A3: no agent file hides in a subfolder of agents/ ----------------------------
-# Runs before A1 so that a tree whose agents were ALL moved into subfolders is a
+# --- no-subfolder: no agent file hides in a subfolder of agents/ ----------------------------
+# Runs before agent-frontmatter so that a tree whose agents were ALL moved into subfolders is a
 # FAIL naming each file, not the "no agent files" usage error below.
 while IFS= read -r p; do
   [ -n "$p" ] || continue
-  report "A3 ${p#"$ROOT"/}: agent file in a subfolder of agents/ — this guard checks agents/*.md only, and the subfolder changes the agent's name; move it up to agents/"
+  report "no-subfolder ${p#"$ROOT"/}: agent file in a subfolder of agents/ — this guard checks agents/*.md only, and the subfolder changes the agent's name; move it up to agents/"
 done < <(find "$ROOT/agents" -mindepth 2 -type f -name '*.md' | sort)
 
-# --- A1: every agent file is a complete, self-consistent registration -------------
+# --- agent-frontmatter: every agent file is a complete, self-consistent registration -------------
 names=""
 for f in "$ROOT"/agents/*.md; do
   if [ ! -e "$f" ]; then
@@ -135,7 +134,7 @@ for f in "$ROOT"/agents/*.md; do
   content=$(tr -d '\r' < "$f")
 
   if [ "$(printf '%s\n' "$content" | head -n 1)" != "---" ]; then
-    report "A1 $base: no YAML frontmatter — dispatches as general-purpose, not as sparkle:$base"
+    report "agent-frontmatter $base: no YAML frontmatter — dispatches as general-purpose, not as sparkle:$base"
     continue
   fi
   # The frontmatter is everything up to the second '---' line.
@@ -144,15 +143,15 @@ for f in "$ROOT"/agents/*.md; do
   # Unquoted and right-trimmed: `name: "foo-agent"` and `name: 'foo-agent'` are
   # the same YAML scalar as `name: foo-agent`, and trailing whitespace is not
   # part of it either. Comparing the raw text reported a correctly-registered
-  # agent as resolving to nothing — a hard A1 failure on legal frontmatter,
+  # agent as resolving to nothing — a hard agent-frontmatter failure on legal frontmatter,
   # with no override (bug hunt 2026-09-27, BUG-77).
   declared=$(printf '%s\n' "$fm" | sed -n 's/^name:[[:space:]]*//p' | head -n 1 \
     | sed -E 's/[[:space:]]+$//; s/^"(.*)"$/\1/; s/^'"'"'(.*)'"'"'$/\1/')
-  [ "$declared" = "$base" ] || report "A1 $base: frontmatter name is '$declared' — sparkle:$base would resolve to nothing"
+  [ "$declared" = "$base" ] || report "agent-frontmatter $base: frontmatter name is '$declared' — sparkle:$base would resolve to nothing"
 
   for key in description model tools; do
     [ -n "$(key_list "$fm" "$key")" ] \
-      || report "A1 $base: no '$key:' in frontmatter"
+      || report "agent-frontmatter $base: no '$key:' in frontmatter"
   done
   names="$names $base"
 
@@ -168,11 +167,11 @@ for f in "$ROOT"/agents/*.md; do
     | grep -oE '/sparkle:[a-z0-9-]+' | sort -u | tr '\n' ',' | sed 's/,$//')
 done
 
-# --- A2: every dispatch resolves, and no command re-reads a system prompt ----------
+# --- dispatch-resolves: every dispatch resolves, and no command re-reads a system prompt ----------
 # Dispatch sites live outside commands/ too. An agent's dispatch was once missed by every
-# prose pass because it sat in agents/ (since v16.4.0 no agent can dispatch, but the scan
+# prose pass because it sat in agents/ (no agent can dispatch now, but the scan
 # stays); the build's step files in context/build-steps/ hold most of /sparkle:build's
-# dispatches, and until v16.4.1 a misspelled name there passed.
+# dispatches, so a misspelled name there has to be caught.
 for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/context/*/*.md; do
   [ -e "$f" ] || continue
   cmd=$(basename "$f")
@@ -195,7 +194,7 @@ for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/
                  | sed "s/.*sparkle://; s/[\"']//g; s/[[:space:]]*\$//" | sort -u); do
     case " $names " in
       *" $ref "*) ;;
-      *) report "A2 $cmd: dispatches sparkle:$ref, but agents/$ref.md declares no such name" ;;
+      *) report "dispatch-resolves $cmd: dispatches sparkle:$ref, but agents/$ref.md declares no such name" ;;
     esac
   done
 
@@ -206,13 +205,13 @@ for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/
     case "$line" in
       *"do NOT read"*|*"Do NOT read"*|*"never a pointer"*) continue ;;  # the notes telling agents not to
     esac
-    report "A2 $cmd: dispatch prompt points at an agent file (the methodology is already that agent's system prompt): ${line#*:}"
+    report "dispatch-resolves $cmd: dispatch prompt points at an agent file (the methodology is already that agent's system prompt): ${line#*:}"
   done < <(grep -nE 'read (from )?`\$\{CLAUDE_PLUGIN_ROOT\}/agents/' "$f")
 
-  # A4: every dispatch's description starts with what it runs at. A dispatch is a
+  # dispatch-letters: every dispatch's description starts with what it runs at. A dispatch is a
   # `subagent_type:` line plus the lines under it up to a blank line, a code fence, the next
   # dispatch or six lines; the first model:, effort: and description: in that window are its.
-  # A placeholder type (`sparkle:<agent-name>`) or a name no agent declares is skipped (A2
+  # A placeholder type (`sparkle:<agent-name>`) or a name no agent declares is skipped (dispatch-resolves
   # reports the latter).
   while IFS=$'\t' read -r at agent mo ef desc; do
     [ -n "$at" ] || continue
@@ -223,15 +222,15 @@ for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/
         [ "$mo" != "-" ] || mo="${AGENT_MODEL[$agent]}"
         [ "$ef" != "-" ] || ef="${AGENT_EFFORT[$agent]}"
       fi
-      # Without both values there is nothing to compare (L4 or L5 reports it).
+      # Without both values there is nothing to compare (model-tier-lint.sh's agent-effort or built-in-dispatch check reports it).
       case "$mo" in opus) ml=O ;; sonnet) ml=S ;; haiku) ml=H ;; *) continue ;; esac
       case "$ef" in low) el=L ;; medium) el=M ;; high) el=H ;; *) continue ;; esac
       want="$ml$el"
     fi
     if [ "$desc" = "-" ]; then
-      report "A4 $cmd:$at: dispatch of $agent has no description: it must start \"$want $DOT \""
+      report "dispatch-letters $cmd:$at: dispatch of $agent has no description: it must start \"$want $DOT \""
     elif [[ "$desc" != "$want $DOT "* ]]; then
-      report "A4 $cmd:$at: dispatch of $agent has description \"$desc\": it must start \"$want $DOT \" (what the dispatch runs at)"
+      report "dispatch-letters $cmd:$at: dispatch of $agent has description \"$desc\": it must start \"$want $DOT \" (what the dispatch runs at)"
     fi
   done < <(tr -d '\r' < "$f" | awk '
     function flush() { if (cur != "") printf "%d\t%s\t%s\t%s\t%s\n", at, cur, (mo == "" ? "-" : mo), (ef == "" ? "-" : ef), (de == "" ? "-" : de); cur = "" }
@@ -259,11 +258,11 @@ fi
 # --- --map: the capability map ----------------------------------------------------
 #
 # Three checks of its own, all fail-closed, all about the shape table agreeing with
-# the roster A1 just walked:
+# the roster the agent-frontmatter check just walked:
 #
-#   M1  a registered agent with no shape row   — an agent nobody classified
-#   M2  a shape row naming no registered agent — a row that outlived its agent
-#   M3  a shape outside the closed set         — a typo, or a sixth shape smuggled in
+#   no-shape-row     a registered agent with no shape row   — an agent nobody classified
+#   stale-shape-row  a shape row naming no registered agent — a row that outlived its agent
+#   unknown-shape    a shape outside the closed set         — a typo, or a sixth shape smuggled in
 #
 # The map itself judges nothing beyond that. The tool-grant column is a normalized
 # fingerprint, and two agents in ONE shape sharing ONE fingerprint is the duplication
@@ -299,11 +298,11 @@ if [ "$MODE" = map ]; then
     [ -n "$agent" ] || continue
     case " $names " in
       *" $agent "*) ;;
-      *) mapreport "M2 capability-shapes.md: row for '$agent', but agents/$agent.md declares no such name"; continue ;;
+      *) mapreport "stale-shape-row capability-shapes.md: row for '$agent', but agents/$agent.md declares no such name"; continue ;;
     esac
     case " $(printf '%s\n' $shapes | tr '\n' ' ') " in
       *" $shape "*) ;;
-      *) mapreport "M3 $agent: shape '$shape' is not in the closed set" ;;
+      *) mapreport "unknown-shape $agent: shape '$shape' is not in the closed set" ;;
     esac
     SHAPE_OF[$agent]="$shape"
   done <<EOF
@@ -311,7 +310,7 @@ $rows
 EOF
 
   for a in $names; do
-    [ -n "${SHAPE_OF[$a]}" ] || mapreport "M1 $a: no row in capability-shapes.md — every agent is classified, or the map is a partial view claiming to be whole"
+    [ -n "${SHAPE_OF[$a]}" ] || mapreport "no-shape-row $a: no row in capability-shapes.md — every agent is classified, or the map is a partial view claiming to be whole"
   done
 
   if [ "$mapfail" -eq 1 ]; then

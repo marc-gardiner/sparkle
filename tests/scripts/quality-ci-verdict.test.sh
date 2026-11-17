@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-ci-verdict.sh, the step the generated CI's sparkle-verdict job runs
-# (ROADMAP.md Phase 87, Wave 3c; docs/quality-programme-design.md § 34).
+# (ROADMAP.md Phase 87, Wave 3c; docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step).
 #
 # Each case builds what a pull request's runner holds: an upstream repo with the metadata
 # branch, and a clone of it checked out detached at the pull request's head, with no local
@@ -56,7 +56,7 @@ runner() {
 }
 
 # run_v <args>... -- run the script from the PR clone's root, with the run's date as the
-# generated step passes it (§ 46). run_v_bare passes only what it is given.
+# generated step passes it (docs/quality-programme-design.md § Scheduled readings get a home). run_v_bare passes only what it is given.
 run_v() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 run_v_bare() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" 2>&1); STATUS=$?; }
 
@@ -143,7 +143,7 @@ t "task file: only the pull request's own changes count, not what moved on the b
   expect_out "--task .sparkle/tasks/mine.md"
 
 # ---------------------------------------------------------------------------
-# --as-of: the run's date, required and passed on (docs/quality-programme-design.md § 46)
+# --as-of: the run's date, required and passed on (docs/quality-programme-design.md § Scheduled readings get a home)
 # ---------------------------------------------------------------------------
 
 t "as-of: without --as-of the step cannot run, rather than read a clock"
@@ -209,7 +209,7 @@ t "real profile: the commit id it is given as --ref is one quality-profile.sh ac
 # judged by that edit: the verdict counts only enforce, so a code-security reading of 2
 # Blockers on the metadata branch stopped failing it. The step now reads the base branch's
 # quality.md (the registry defaults when it has none) and passes it as --quality.
-# docs/quality-programme-design.md § 29 and § 39 refuse to read the metadata-branch name and
+# docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD and § Scout's context budget comes from origin/HEAD refuse to read the metadata-branch name and
 # the context budget from the commit under check for the same reason.
 # Red against the script as it stood (a gated repro in tests/bug-hunt/).
 # ---------------------------------------------------------------------------
@@ -275,8 +275,8 @@ t "BUG-271: the step hands the profile a --quality file, never leaving it to the
 
 # --- bug hunt 2026-11-13 ----------------------------------------------------------
 #
-# BUG-520: the rules are the metadata branch's quality.md, the copy commit-guard C7, the standards
-# report check, G16 and the prose steps read, not the base branch's. In a dev/main layout a
+# BUG-520: the rules are the metadata branch's quality.md, the copy commit-guard's `lenses-delivered` check, the standards
+# report check, Scout's `quality` check and the prose steps read, not the base branch's. In a dev/main layout a
 # release pull request into main was judged by main's older quality.md.
 
 t "BUG-520: the verdict reads the metadata branch's quality.md, not the base branch's"
@@ -293,9 +293,9 @@ t "BUG-520: the verdict reads the metadata branch's quality.md, not the base bra
   expect_exit 0
   expect_out "quality rules from dev's .sparkle/quality.md, not this pull request's"
 
-# BUG-460: QT11 held the pull request's own (regenerated) workflows to the rules file the verdict
+# BUG-460: the `scheduled` check held the pull request's own (regenerated) workflows to the rules file the verdict
 # hands the profile. A pull request that changed the topology, in a project that enforces a
-# scheduled dimension, was failed by "QT11 … QC4 stale" whatever its evidence said.
+# scheduled dimension, was failed by "the `scheduled` check … stale" whatever its evidence said.
 
 # q460 <extra entries> -- a quality.md that enforces supply-chain (nightly), plus <extra entries>.
 q460() { printf '# Quality\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n%s```\n' "$1"; }
@@ -324,19 +324,19 @@ pr460() {
   git -C "$R460" add -A && git -C "$R460" commit -qm "pr"
 }
 
-t "BUG-460: a PR that changes the topology gets the profile's own verdict, not a QT11 failure"
+t "BUG-460: a PR that changes the topology gets the profile's own verdict, not a scheduled-check failure"
   pr460 topology
   OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" --ref dev --base main --as-of 2026-11-13 2>&1); STATUS=$?
   expect_exit 0
-  expect_no_out "QT11"
+  expect_no_out "scheduled "
   expect_out "nothing measured yet"
 
-t "BUG-460: quality-lenses (commit-guard C7's lens list) runs with another commit's quality.md in a checkout whose workflows the PR regenerated"
+t "BUG-460: quality-lenses (the lens list commit-guard's lenses-delivered check reads) runs with another commit's quality.md in a checkout whose workflows the PR regenerated"
   pr460 topology
   git -C "$R460" show main:.sparkle/quality.md > "$TEST_TMP/base-quality-460.md"
   OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-lenses.sh" --quality "$TEST_TMP/base-quality-460.md" 2>&1); STATUS=$?
   expect_exit 0
-  expect_no_out "QT11"
+  expect_no_out "scheduled "
 
 t "BUG-460 control: a PR that changes no topology gets 'nothing measured yet', exit 0"
   pr460 readme
@@ -344,9 +344,9 @@ t "BUG-460 control: a PR that changes no topology gets 'nothing measured yet', e
   expect_exit 0
   expect_out "nothing measured yet"
 
-t "BUG-460 control: the checkout's own quality.md is still held to its workflows (QT11 runs)"
+t "BUG-460 control: the checkout's own quality.md is still held to its workflows (the scheduled check runs)"
   pr460 topology
   git -C "$R460" show main:.github/workflows/sparkle-quality-nightly.yml > "$R460/.github/workflows/sparkle-quality-nightly.yml"
   OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-topology-check.sh" .sparkle/quality.md 2>&1); STATUS=$?
   expect_exit 1
-  expect_out "QT11 scheduled supply-chain"
+  expect_out "scheduled supply-chain"

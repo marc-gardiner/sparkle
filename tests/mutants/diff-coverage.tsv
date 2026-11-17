@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 36): diff-coverage is read by scripts/diff-coverage.sh from an LCOV or Cobertura report against the phase's changed lines, and scripts/quality-evidence.sh reads what its --run kept.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § Diff coverage per phase): diff-coverage is read by scripts/diff-coverage.sh from an LCOV or Cobertura report against the phase's changed lines, and scripts/quality-evidence.sh reads what its --run kept.
 lcov-zero-count-covered	scripts/diff-coverage.sh	"\t" ((p[2] + 0 > 0) ? 1 : 0); next	"\t" 1; next	tests/scripts/diff-coverage
 cob-zero-hits-covered	scripts/diff-coverage.sh	((hits + 0 > 0) ? 1 : 0)	1	tests/scripts/diff-coverage
 non-executable-counted	scripts/diff-coverage.sh	for (k = 1; k <= n; k++) if ((hit SUBSEP ls[k]) in exe) { tot++;	for (k = 1; k <= n; k++) { tot++;	tests/scripts/diff-coverage
@@ -28,3 +28,6 @@ qe-note-dropped	scripts/quality-evidence.sh	[ -z "$DC_NOTE" ] || NOTE=	[ -n "$DC
 qe-not-covered-reworded	scripts/quality-evidence.sh	"coverage: skipped — "?*|"coverage: not covered — "?*)	"coverage: skipped — "?*)	tests/scripts/diff-coverage
 registry-no-checker	context/quality-registry.yaml	    checker: [scripts/diff-coverage.sh]	    checker: []	tests/scripts/diff-coverage
 registry-threshold	context/quality-registry.yaml	    threshold: "0.8"	    threshold: "0.5"	tests/scripts/diff-coverage
+BUG-270-verifier-coverage	scripts/quality-evidence.sh	      if [ -n "${NODROP[verifier]+x}" ]; then R="not covered — verifier was not run and Scout did not drop it"; return 0; fi	<EMPTY>	tests/scripts/diff-coverage
+bug341-kept-ignores-code	scripts/diff-coverage.sh	  if ! kept_record_ok "$KEEP" "$ROOT"; then	  if false; then	tests/scripts/diff-coverage
+bug341-helper-any-hash-matches	scripts/lib/kept-record.sh	  [ -n "$now" ] && [ "$rec" = "$now" ]	  [ -n "$now" ]	tests/scripts/diff-coverage

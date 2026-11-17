@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/profile-check.sh, the one check of .sparkle/profile.md (ROADMAP.md Phase 69):
-# the ten rules P1..P10, --print, --provenance, and the line between a stale source (a warning) and
+# its ten checks, --print, --provenance, and the line between a stale source (a warning) and
 # a failing one. scripts/lib/profile.sh's reader and doc list have their own file,
 # profile-lib.test.sh.
 #
@@ -118,104 +118,104 @@ t "the Hello World fixture's profile passes"
   expect_exit 0
   expect_out "profile-check: PASS"
 
-# --- P1 shape -----------------------------------------------------------------------------
-t "P1: a first line that is not the H1 fails"
+# --- shape shape -----------------------------------------------------------------------------
+t "shape: a first line that is not the H1 fails"
   mk_prof; swap "# Project profile" "# Profile"; chk
-  expect_exit 1; expect_out "FAIL P1 shape: the first line must be '# Project profile'"
+  expect_exit 1; expect_out "FAIL shape: the first line must be '# Project profile'"
 
-t "P1: no format comment fails"
+t "shape: no format comment fails"
   mk_prof; drop "sparkle:profile 1"; chk
-  expect_exit 1; expect_out "FAIL P1 shape: no '<!-- sparkle:profile N"
+  expect_exit 1; expect_out "FAIL shape: no '<!-- sparkle:profile N"
 
-t "P1: no Sources section, and two of them, fail"
+t "shape: no Sources section, and two of them, fail"
   mk_prof; swap "## Sources" "## Origins"; chk
-  expect_exit 1; expect_out "FAIL P1 shape: expected one '## Sources' section, found 0"
+  expect_exit 1; expect_out "FAIL shape: expected one '## Sources' section, found 0"
   mk_prof; printf '\n## Sources\n| Question | State | Source | Checked |\n' >> "$R/$PF"; chk
   expect_exit 1; expect_out "found 2"
 
-# --- P2 questions, P3 states ----------------------------------------------------------------
-t "P2: a question with no Sources row fails"
+# --- questions questions, states states ----------------------------------------------------------------
+t "questions: a question with no Sources row fails"
   mk_prof; drop "| stack | none"; chk
-  expect_exit 1; expect_out "FAIL P2 questions: 'stack' has no row"
+  expect_exit 1; expect_out "FAIL questions: 'stack' has no row"
 
-t "P2: a question with two rows fails"
+t "questions: a question with two rows fails"
   mk_prof; printf '| stack | none | confirmed at ignite | 2026-11-11 |\n| stack | none | again | 2026-11-11 |\n' >> "$R/$PF"; chk
-  expect_exit 1; expect_out "FAIL P2 questions: 'stack' has 3 rows"
+  expect_exit 1; expect_out "FAIL questions: 'stack' has 3 rows"
 
-t "P2: an id that is not a question fails, and so does a row with the wrong column count"
+t "questions: an id that is not a question fails, and so does a row with the wrong column count"
   mk_prof; printf '| risks | none | confirmed at ignite | 2026-11-11 |\n' >> "$R/$PF"; chk
-  expect_exit 1; expect_out "FAIL P2 questions: 'risks' in ## Sources is not a question"
+  expect_exit 1; expect_out "FAIL questions: 'risks' in ## Sources is not a question"
   mk_prof; swap "| stack | none | confirmed at ignite | 2026-11-11 |" "| stack | none | confirmed at ignite |"; chk
-  expect_exit 1; expect_out "FAIL P2 questions: the Sources row for 'stack' does not have four columns"
+  expect_exit 1; expect_out "FAIL questions: the Sources row for 'stack' does not have four columns"
 
-t "P3: a state outside the five fails"
+t "states: a state outside the five fails"
   mk_prof; swap "| stack | none |" "| stack | maybe |"; chk
-  expect_exit 1; expect_out "FAIL P3 states: 'stack' has state 'maybe'"
+  expect_exit 1; expect_out "FAIL states: 'stack' has state 'maybe'"
 
-# --- P4 sections ----------------------------------------------------------------------------
-t "P4: a gap or none question with a section fails; a value question with none fails"
+# --- sections sections ----------------------------------------------------------------------------
+t "sections: a gap or none question with a section fails; a value question with none fails"
   mk_prof; swap "## Commands" "## External systems
 - a thing
 
 ## Commands"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: 'external-systems' is gap, so ## External systems must be left out"
+  expect_exit 1; expect_out "FAIL sections: 'external-systems' is gap, so ## External systems must be left out"
   mk_prof; swap "| testing | none |" "| testing | value |"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: 'testing' is value, so ## Testing must exist"
+  expect_exit 1; expect_out "FAIL sections: 'testing' is value, so ## Testing must exist"
 
-t "P4: a section outside the format fails, and so does a repeated one"
+t "sections: a section outside the format fails, and so does a repeated one"
   mk_prof; swap "## Commands" "## Risks
 - a thing
 
 ## Commands"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: '## Risks'"
+  expect_exit 1; expect_out "FAIL sections: '## Risks'"
   mk_prof; swap "## Commands" "## Layout
 - again
 
 ## Commands"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: '## Layout' appears twice"
+  expect_exit 1; expect_out "FAIL sections: '## Layout' appears twice"
 
-t "P4: a derived section's marker must be there and name the Sources row's paths"
+t "sections: a derived section's marker must be there and name the Sources row's paths"
   mk_prof; swap "> Derived from README.md, docs/VISION.md — re-run" "> Derived from README.md — re-run"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: ## Purpose says it is derived from 'README.md' but its Sources row says 'README.md, docs/VISION.md'"
+  expect_exit 1; expect_out "FAIL sections: ## Purpose says it is derived from 'README.md' but its Sources row says 'README.md, docs/VISION.md'"
   mk_prof; drop "> Derived from README.md"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: ## Purpose is derived, so its first line must be"
+  expect_exit 1; expect_out "FAIL sections: ## Purpose is derived, so its first line must be"
 
-t "P4: an owner section's marker must be there and carry the Checked date"
+t "sections: an owner section's marker must be there and carry the Checked date"
   mk_prof; swap "> Owner-given 2026-11-11" "> Owner-given 2026-01-01"; chk
   expect_exit 1; expect_out "says owner-given 2026-01-01 but its Sources row says '2026-11-11'"
   mk_prof; drop "> Owner-given"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: ## Personas is owner-given, so its first line must be"
+  expect_exit 1; expect_out "FAIL sections: ## Personas is owner-given, so its first line must be"
 
-t "P4: a value section carries no derived or owner marker"
+t "sections: a value section carries no derived or owner marker"
   mk_prof; swap "## Layout" "## Layout
 > Owner-given 2026-11-11 — no project doc holds this; edit it here."; chk
-  expect_exit 1; expect_out "FAIL P4 sections: ## Layout is value (read from the code), so it carries no derived or owner marker"
+  expect_exit 1; expect_out "FAIL sections: ## Layout is value (read from the code), so it carries no derived or owner marker"
 
-t "P4: commands and known-failures are Sparkle's own values, never derived or owner"
+t "sections: commands and known-failures are Sparkle's own values, never derived or owner"
   mk_prof; swap "| commands | value |" "| commands | owner |"; chk
-  expect_exit 1; expect_out "FAIL P4 sections: 'commands' is Sparkle's own value, not owner"
+  expect_exit 1; expect_out "FAIL sections: 'commands' is Sparkle's own value, not owner"
 
-# --- P5 sources -----------------------------------------------------------------------------
-t "P5: a source that moved is a STALE warning, and the check still passes"
+# --- sources sources -----------------------------------------------------------------------------
+t "sources: a source that moved is a STALE warning, and the check still passes"
   mk_prof; printf 'a new line\n' >> "$R/docs/VISION.md"; git -C "$R" commit -qam vision; chk
   expect_exit 0
   expect_out "STALE purpose docs/VISION.md"
   expect_no_out "STALE purpose README.md"
   expect_out "profile-check: PASS"
 
-t "P5: a source gone at the ref fails"
+t "sources: a source gone at the ref fails"
   mk_prof; swap "README.md, docs/VISION.md | blob" "README.md, docs/GONE.md | blob"; swap "> Derived from README.md, docs/VISION.md" "> Derived from README.md, docs/GONE.md"; chk
-  expect_exit 1; expect_out "FAIL P5 purpose: docs/GONE.md does not exist at HEAD"
+  expect_exit 1; expect_out "FAIL sources: purpose: docs/GONE.md does not exist at HEAD"
 
-t "P5: a derived row with no blob, or the wrong number, or a bad one, fails"
+t "sources: a derived row with no blob, or the wrong number, or a bad one, fails"
   mk_prof; swap "| blob $B_README, blob $B_VISION |" "| 2026-11-11 |"; chk
-  expect_exit 1; expect_out "FAIL P5 purpose: a derived row's Checked cell must hold a 'blob <12 hex>' for each source path"
+  expect_exit 1; expect_out "FAIL sources: purpose: a derived row's Checked cell must hold a 'blob <12 hex>' for each source path"
   mk_prof; swap "blob $B_README, blob $B_VISION" "blob $B_README"; chk
-  expect_exit 1; expect_out "FAIL P5 purpose: 2 source path(s) but 1 blob(s)"
+  expect_exit 1; expect_out "FAIL sources: purpose: 2 source path(s) but 1 blob(s)"
   mk_prof; swap "blob $B_README, blob $B_VISION" "blob $B_README, blob xyz"; chk
-  expect_exit 1; expect_out "FAIL P5 purpose: 'blob xyz' is not 'blob <12 hex>'"
+  expect_exit 1; expect_out "FAIL sources: purpose: 'blob xyz' is not 'blob <12 hex>'"
 
-t "P5: --ref reads the profile and its sources at that ref, not the working tree"
+t "sources: --ref reads the profile and its sources at that ref, not the working tree"
   mk_prof; git -C "$R" add -A; git -C "$R" commit -qm profile
   printf 'more\n' >> "$R/README.md"; git -C "$R" commit -qam readme
   chk --ref HEAD~1
@@ -243,58 +243,58 @@ t "BUG-521: --ref that names no commit exits 2 with the ref in the message, and 
   chk --ref no/such-branch --print layout
   expect_exit 2; expect_out "ref 'no/such-branch' not found"
 
-# --- P6 gaps --------------------------------------------------------------------------------
-t "P6: a gap row must point at the gaps file, and the file must list the question"
+# --- gaps gaps --------------------------------------------------------------------------------
+t "gaps: a gap row must point at the gaps file, and the file must list the question"
   mk_prof; swap "| external-systems | gap | .sparkle/roadmap/profile-gaps.md |" "| external-systems | gap | elsewhere.md |"; chk
-  expect_exit 1; expect_out "FAIL P6 gaps: 'external-systems' is a gap, so its Source must be .sparkle/roadmap/profile-gaps.md"
+  expect_exit 1; expect_out "FAIL gaps: 'external-systems' is a gap, so its Source must be .sparkle/roadmap/profile-gaps.md"
   mk_prof; printf -- '- stack — x\n' > "$R/.sparkle/roadmap/profile-gaps.md"; chk
-  expect_exit 1; expect_out "FAIL P6 gaps: .sparkle/roadmap/profile-gaps.md has no bullet for 'external-systems'"
+  expect_exit 1; expect_out "FAIL gaps: .sparkle/roadmap/profile-gaps.md has no bullet for 'external-systems'"
   mk_prof; rm "$R/.sparkle/roadmap/profile-gaps.md"; chk
   expect_exit 1; expect_out "does not exist or is empty"
 
-t "P6: a backticked bullet counts, and a bullet naming a longer id does not"
+t "gaps: a backticked bullet counts, and a bullet naming a longer id does not"
   mk_prof; printf -- '- `external-systems`: x\n' > "$R/.sparkle/roadmap/profile-gaps.md"; chk
   expect_exit 0
   mk_prof; printf -- '- external-systems-extra — x\n' > "$R/.sparkle/roadmap/profile-gaps.md"; chk
   expect_exit 1
 
-# --- P7 commands ----------------------------------------------------------------------------
-t "P7: a heading outside the closed set, and a repeated one, fail"
+# --- commands commands ----------------------------------------------------------------------------
+t "commands: a heading outside the closed set, and a repeated one, fail"
   mk_prof; swap "### Lint" "### Deploy"; chk
-  expect_exit 1; expect_out "FAIL P7 commands: '### Deploy' is not a command"
+  expect_exit 1; expect_out "FAIL commands: '### Deploy' is not a command"
   mk_prof; swap "### Lint" "### Install"; chk
-  expect_exit 1; expect_out "FAIL P7 commands: '### Install' appears twice"
+  expect_exit 1; expect_out "FAIL commands: '### Install' appears twice"
 
-t "P7: a subsection with a block and a None line, or neither, fails"
+t "commands: a subsection with a block and a None line, or neither, fails"
   mk_prof; swap "None: no linter is configured." "None: no linter is configured.
 \`\`\`bash
 ruff check .
 \`\`\`"; chk
-  expect_exit 1; expect_out "FAIL P7 commands: ### Lint needs exactly one fenced block or exactly one 'None: <reason>' line (found 1 block(s), 1 None line(s))"
+  expect_exit 1; expect_out "FAIL commands: ### Lint needs exactly one fenced block or exactly one 'None: <reason>' line (found 1 block(s), 1 None line(s))"
   mk_prof; swap "None: no linter is configured." "Nothing here."; chk
   expect_exit 1; expect_out "### Lint needs exactly one fenced block"
 
-t "P7: a block with only comments, and a fence that never closes, fail"
+t "commands: a block with only comments, and a fence that never closes, fail"
   mk_prof; swap 'pip install -e ".[dev]"' '# nothing'; chk
-  expect_exit 1; expect_out "FAIL P7 commands: ### Install has a block with no command line"
+  expect_exit 1; expect_out "FAIL commands: ### Install has a block with no command line"
   mk_prof
   # an unclosed fence swallows every heading after it, so ## Sources goes ahead of ## Commands
   head=$(sed '/^## Commands/,$d' "$R/$PF"); cmds=$(sed -n '/^## Commands/,/^## Sources/p' "$R/$PF" | sed '$d'); src=$(sed -n '/^## Sources/,$p' "$R/$PF")
   printf '%s\n%s\n%s\n### Run\n```bash\npython app.py\n' "$head" "$src" "$cmds" > "$R/$PF"; chk
   expect_exit 1; expect_out "### Run has a fence that never closes"
 
-t "P7: ## Commands with no subsection fails"
+t "commands: ## Commands with no subsection fails"
   mk_prof; swap "### Install" "Nothing yet."; for n in Test "Full Suite" Lint Coverage; do swap "### $n" "Text."; done; chk
-  expect_exit 1; expect_out "FAIL P7 commands: ## Commands has no ### subsection"
+  expect_exit 1; expect_out "FAIL commands: ## Commands has no ### subsection"
 
-t "P7: Evals and Latency take exactly one command line"
+t "commands: Evals and Latency take exactly one command line"
   mk_prof; swap "### Lint" "### Evals
 \`\`\`bash
 make evals
 make more
 \`\`\`
 ### Lint"; chk
-  expect_exit 1; expect_out "FAIL P7 commands: ### Evals needs exactly one command line (found 2)"
+  expect_exit 1; expect_out "FAIL commands: ### Evals needs exactly one command line (found 2)"
   mk_prof; swap "### Lint" "### Latency
 \`\`\`bash
 bash bench.sh
@@ -302,85 +302,85 @@ bash bench.sh
 ### Lint"; chk
   expect_exit 0
 
-t "P7: a Coverage block needs a Report line"
+t "commands: a Coverage block needs a Report line"
   mk_prof; drop "Report: coverage.xml"; chk
-  expect_exit 1; expect_out "FAIL P7 commands: ### Coverage has a block but no 'Report: <path>' line"
+  expect_exit 1; expect_out "FAIL commands: ### Coverage has a block but no 'Report: <path>' line"
 
-t "P7: a test line like [ -f x ] is a command, not a placeholder"
+t "commands: a test line like [ -f x ] is a command, not a placeholder"
   mk_prof; swap 'pip install -e ".[dev]"' '[ -f package-lock.json ] && npm ci'; chk
   expect_exit 0
 
-t "P7: a [[ -f x ]] && test line is a command, not a placeholder (BUG-330)"
+t "commands: a [[ -f x ]] && test line is a command, not a placeholder (BUG-330)"
   mk_prof; swap 'pip install -e ".[dev]"' '[[ -f package-lock.json ]] && npm ci'; chk
   expect_exit 0
 
-# --- P8 filler ------------------------------------------------------------------------------
-t "P8: To be determined, TBD, N/A and **Assessed** fail, in any case"
+# --- filler filler ------------------------------------------------------------------------------
+t "filler: To be determined, TBD, N/A and **Assessed** fail, in any case"
   for w in "To be determined" "tbd" "N/A" "**Assessed**"; do
     mk_prof; swap "- \`author\` — writes rules" "- \`author\` — $w"; chk
-    expect_exit 1; expect_out "FAIL P8 filler: line"
+    expect_exit 1; expect_out "FAIL filler: line"
   done
 
-t "P8: a [bracketed placeholder] fails, a markdown link and a code span do not"
+t "filler: a [bracketed placeholder] fails, a markdown link and a code span do not"
   mk_prof; swap "- \`author\` — writes rules" "- \`author\` — [Who uses it]"; chk
   expect_exit 1; expect_out "holds a [bracketed placeholder]"
   mk_prof; swap "- \`author\` — writes rules" "- \`author\` — see [the guide](docs/guide.md) and \`tests[0]\`"; chk
   expect_exit 0
 
-t "P8: a whole-line [placeholder] command in a block fails"
+t "filler: a whole-line [placeholder] command in a block fails"
   mk_prof; swap 'pip install -e ".[dev]"' '[Your install command, e.g., npm ci]'; chk
   expect_exit 1; expect_out "is a [placeholder] command"
 
-t "P8: words that only contain tbd or n/a do not fail"
+t "filler: words that only contain tbd or n/a do not fail"
   mk_prof; swap "- \`author\` — writes rules" "- \`author\` — writes rules for a tbdx and an in/arc"; chk
   expect_exit 0
 
-t "P8: a <placeholder> in a command block fails and names the command (Chronium's Full Suite and Run)"
+t "filler: a <placeholder> in a command block fails and names the command (Chronium's Full Suite and Run)"
   mk_prof; swap 'python -m pytest tests/ -q' 'python -m pytest tests/ -q --junitxml=<the build output file>'; chk
-  expect_exit 1; expect_out "FAIL P8 filler: line"; expect_out "in ### Full Suite, holds a <placeholder>"
+  expect_exit 1; expect_out "FAIL filler: line"; expect_out "in ### Full Suite, holds a <placeholder>"
   mk_prof; swap 'pip install -e ".[dev]"' 'pip install -e ".[dev]" --index-url <url>'; chk
   expect_exit 1; expect_out "in ### Install, holds a <placeholder>"
 
-t "P8: Test's <files> placeholder, a redirection and a <placeholder> outside a block do not fail"
+t "filler: Test's <files> placeholder, a redirection and a <placeholder> outside a block do not fail"
   mk_prof; chk
   expect_exit 0
   mk_prof; swap 'python -m pytest tests/ -q' 'python -m pytest tests/ -q <in.txt >out.txt 2>&1'; chk
   expect_exit 0
 
-# --- P10 secrets -----------------------------------------------------------------------------
+# --- secrets secrets -----------------------------------------------------------------------------
 # Each fake credential is put together at run time, so this file never holds one: the secrets
 # guard reads every commit of it.
 PW="Pass""word=chronium_dev_pw"
-t "P10: a password copied into a command fails, naming the line and the pattern (Chronium's Run)"
+t "secrets: a password copied into a command fails, naming the line and the pattern (Chronium's Run)"
   mk_prof; swap 'python -m pytest tests/ -q' "python -m pytest tests/ -q --db \"Host=localhost;$PW\""; chk
   expect_exit 1
-  expect_out "FAIL P10 secrets: line"; expect_out "Generic secret-looking assignment"
+  expect_out "FAIL secrets: line"; expect_out "Generic secret-looking assignment"
   expect_out "never its value"
 
-t "P10: a token in prose fails too, once per line, with the token's own label"
+t "secrets: a token in prose fails too, once per line, with the token's own label"
   mk_prof; swap "- \`author\` — writes rules" "- \`author\` — uses ghp_$(printf 'a%.0s' $(seq 1 36)) $PW"; chk
   expect_exit 1; expect_out "(GitHub token)"
-  [ "$(printf '%s\n' "$OUTPUT" | grep -c 'FAIL P10')" = 1 ] && _ok || _no "one P10 line for one line" "$OUTPUT"
+  [ "$(printf '%s\n' "$OUTPUT" | grep -c 'FAIL secrets:')" = 1 ] && _ok || _no "one secrets line for one line" "$OUTPUT"
 
-t "P10: a pointer to where the credential lives passes"
+t "secrets: a pointer to where the credential lives passes"
   mk_prof; swap 'python -m pytest tests/ -q' 'python -m pytest tests/ -q --db "$CHRONIUM_DB"   # the password is in docker-compose.yml'; chk
   expect_exit 0
 
-# --- P9 size --------------------------------------------------------------------------------
-t "P9: a derived section may hold 15 body lines, not 16"
+# --- size size --------------------------------------------------------------------------------
+t "size: a derived section may hold 15 body lines, not 16"
   mk_prof; for i in $(seq 1 14); do swap "- A thing for authors" "- line $i
 - A thing for authors"; done; chk
   expect_exit 0
   swap "- A thing for authors" "- one too many
 - A thing for authors"; chk
-  expect_exit 1; expect_out "FAIL P9 size: ## Purpose has 16 body lines, at most 15"
+  expect_exit 1; expect_out "FAIL size: ## Purpose has 16 body lines, at most 15"
 
-t "P9: an owner section is bounded the same way"
+t "size: an owner section is bounded the same way"
   mk_prof; for i in $(seq 1 15); do swap "- \`author\`" "- line $i
 - \`author\`"; done; chk
-  expect_exit 1; expect_out "FAIL P9 size: ## Personas has 16 body lines"
+  expect_exit 1; expect_out "FAIL size: ## Personas has 16 body lines"
 
-t "P9: a profile may have 250 lines, not 251"
+t "size: a profile may have 250 lines, not 251"
   mk_prof; n=$(wc -l < "$R/$PF"); pad=$((250 - n)); blank=""
   for i in $(seq 1 "$pad"); do blank="$blank
 "; done
@@ -388,7 +388,7 @@ t "P9: a profile may have 250 lines, not 251"
   expect_exit 0
   swap "## Sources" "
 ## Sources"; chk
-  expect_exit 1; expect_out "FAIL P9 size: the profile has 251 lines, at most 250"
+  expect_exit 1; expect_out "FAIL size: the profile has 251 lines, at most 250"
 
 # --- --print --------------------------------------------------------------------------------
 t "--print: prints the sections asked for, verbatim, in the order asked, and nothing else"

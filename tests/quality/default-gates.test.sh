@@ -8,7 +8,7 @@
 # must stay green through every later item in the wave.
 #
 # It checks behaviour, not wording: a dispatch literal, a `bash ${CLAUDE_PLUGIN_ROOT}/...`
-# call, a hook registration in hooks/hooks.json, and what scripts/commit-guard.sh C6 actually
+# call, a hook registration in hooks/hooks.json, and what scripts/commit-guard.sh's `workers-dispatched` check actually
 # refuses when run on a fixture. Prose around them can be rewritten freely.
 #
 # The first block proves each kind of check can fail (on throwaway trees), so a green run
@@ -20,12 +20,12 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 DATA="$REPO_ROOT/tests/quality/default-gates.tsv"
 
-# The default topology, docs/quality-programme-design.md § 2: the registry's default `enforce`
+# The default topology, docs/quality-programme-design.md § The dimension list: the registry's default `enforce`
 # set (context/quality-registry.yaml, Wave 2 item 2). tests/scripts/quality-registry-check.test.sh
 # pins that set to the fourteen, and checks each one's checkers against this file's gates.
 # ADVISED_DIMENSIONS is the default `advise` set. An advised dimension never blocks, so it needs
 # no gate here; one whose gates an unmodified project still runs keeps its rows (naming-glossary,
-# advised by default since § 37: its lens still loads and its lint still runs).
+# advised by default since docs/quality-programme-design.md § One setting for naming: its lens still loads and its lint still runs).
 DEFAULT_DIMENSIONS=$(awk -f "$REPO_ROOT/scripts/lib/quality-registry-parse.awk" "$REPO_ROOT/context/quality-registry.yaml" |
   awk -F'\t' '$1 == "F" && $4 == "id" { id = $5 } $1 == "F" && $4 == "default_mode" && $5 == "enforce" { printf "%s ", id }')
 ADVISED_DIMENSIONS=$(awk -f "$REPO_ROOT/scripts/lib/quality-registry-parse.awk" "$REPO_ROOT/context/quality-registry.yaml" |
@@ -68,7 +68,7 @@ check_row() {
       # The site runs the lens loader, and the loader, on a project with no quality.md, lists
       # the gate as a lens to read (Wave 2 item 6). Both halves, or the lens is not read. The
       # project's task has every surface a lens can need (an API, an LLM, a journey design,
-      # docs/quality-programme-design.md § 21), so a lens that loads only for some work is
+      # docs/quality-programme-design.md § Lenses decide their own n/a), so a lens that loads only for some work is
       # checked where that work is.
       local proj listed
       if ! grep -qF -e "bash \${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" -e "bash \"\${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" "$root/$site"; then
@@ -98,13 +98,13 @@ check_row() {
         *) echo "bad row [$dim] $gate: demanded needs a site of spec or spec-dropped, not '$site'"; return 1 ;;
       esac
       case " $named " in *" $(agent_id "$gate") "*) return 0 ;; esac
-      echo "MISSING GATE [$dim]: commit-guard C6 no longer refuses a $site commit with no dispatch of $(agent_id "$gate") (it named: ${named:-nothing})"; return 1 ;;
+      echo "MISSING GATE [$dim]: commit-guard's workers-dispatched check no longer refuses a $site commit with no dispatch of $(agent_id "$gate") (it named: ${named:-nothing})"; return 1 ;;
     *)
       echo "bad row [$dim] $gate: unknown how '$how'"; return 1 ;;
   esac
 }
 
-# c6_named <root> <spec|spec-dropped> -- the workers <root>'s commit-guard C6 names as missing, one
+# c6_named <root> <spec|spec-dropped> -- the workers <root>'s commit-guard's `workers-dispatched` check names as missing, one
 # line each, sorted, for a fixture commit with an empty dispatch log and no quality.md.
 c6_named() {
   local root="$1" mode="$2" repo
@@ -123,11 +123,11 @@ c6_named() {
   git -C "$repo" commit -qm "demo: implement"
   : > "$repo/.git/sparkle-dispatches.log"
   bash "$root/scripts/commit-guard.sh" "$repo" HEAD 2>&1 |
-    sed -n 's/.*C6 workers-dispatched: no dispatch of \([a-z0-9-]*\) is recorded for demo.*/\1/p' | sort -u
+    sed -n 's/.*workers-dispatched: no dispatch of \([a-z0-9-]*\) is recorded for demo.*/\1/p' | sort -u
   printf '%s\n' "$repo" > "$TEST_TMP/c6-$mode.repo"
 }
 
-# pinned_demands <spec|spec-dropped> -- the workers the list says C6 demands, sorted.
+# pinned_demands <spec|spec-dropped> -- the workers the list says commit-guard's `workers-dispatched` check demands, sorted.
 pinned_demands() {
   rows | awk -F'\t' -v m="$1" '$3 == "demanded" && $4 == m { print $2 }' |
     while IFS= read -r g; do agent_id "$g"; echo; done | sort -u
@@ -156,7 +156,7 @@ t "control: a gate file that is gone fails, naming it"
 
 t "control: dispatched fails when the site has no subagent_type literal for the agent"
   T=$(mk_tree)
-  printf 'Step 3 dispatches demo-agent, the agent that does the work.\n- subagent_type: "sparkle:other-agent"\n' > "$T/context/site.md"
+  printf 'The tests-first step dispatches demo-agent, the agent that does the work.\n- subagent_type: "sparkle:other-agent"\n' > "$T/context/site.md"
   run_cmd check_row "$T" functional-correctness agents/demo-agent.md dispatched context/site.md
   expect_exit 1
   expect_out "no longer dispatches demo-agent"
@@ -169,7 +169,7 @@ t "control: dispatched passes on the literal"
 
 t "control: invoked fails on a mention in prose, with no bash call"
   T=$(mk_tree)
-  printf 'Run `scripts/demo-guard.sh` over the log, as Step 8b says.\n' > "$T/context/site.md"
+  printf 'Run `scripts/demo-guard.sh` over the log, as the adversarial check says.\n' > "$T/context/site.md"
   run_cmd check_row "$T" process-integrity scripts/demo-guard.sh invoked context/site.md
   expect_exit 1
   expect_out "no longer runs scripts/demo-guard.sh"
@@ -237,7 +237,7 @@ t "control: registered passes on the exact event, matcher and command"
   run_cmd check_row "$T" process-integrity hooks/demo-hook.sh registered 'PostToolUse:Task|Agent'
   expect_exit 0
 
-t "control: demanded fails when C6 does not name the agent"
+t "control: demanded fails when workers-dispatched does not name the agent"
   T=$(mk_tree)
   C6_SPEC="other-agent"
   run_cmd check_row "$T" functional-correctness agents/demo-agent.md demanded spec
@@ -281,7 +281,7 @@ t "list: a gate belongs to one dimension only"
   if [ -z "$bad" ]; then _ok; else _no "a gate is claimed by two dimensions" "$bad"; fi
 
 # ---------------------------------------------------------------------------
-# commit-guard C6: what it demands of a project with no quality.md, exactly
+# commit-guard's `workers-dispatched` check: what it demands of a project with no quality.md, exactly
 # ---------------------------------------------------------------------------
 
 C6_SPEC=$(c6_named "$REPO_ROOT" spec | tr '\n' ' ')
@@ -291,34 +291,34 @@ for mode in spec spec-dropped; do
   if [ "$mode" = spec ]; then named="$C6_SPEC"; else named="$C6_DROPPED"; fi
   pinned=$(pinned_demands "$mode" | tr '\n' ' ')
 
-  t "C6 ($mode): demands exactly the workers the list pins, no more and no fewer"
+  t "workers-dispatched ($mode): demands exactly the workers the list pins, no more and no fewer"
     if [ "$named" = "$pinned" ]; then _ok
-    else _no "commit-guard C6 on a $mode commit named [${named% }], the list pins [${pinned% }]"; fi
+    else _no "commit-guard's workers-dispatched check on a $mode commit named [${named% }], the list pins [${pinned% }]"; fi
 
-  t "C6 ($mode): passes once every pinned worker has a dispatch on record"
+  t "workers-dispatched ($mode): passes once every pinned worker has a dispatch on record"
     repo=$(cat "$TEST_TMP/c6-$mode.repo" 2>/dev/null)
     # A standards dispatch also carries every lens, unedited, as the hook records a normal
-    # run's (commit-guard C7, docs/quality-programme-design.md § 20).
+    # run's (commit-guard's `lenses-delivered` check, docs/quality-programme-design.md § The lenses are pasted).
     lenses=$(. "$REPO_ROOT/scripts/lib/lens-block.sh"
       for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; printf '%s:%s:ok,' "${i%.md}" "$(lens_hash_file "$f")"; done)
-    # ...and the hook keeps its report, which agrees with itself (commit-guard C8, § 32): nothing
+    # ...and the hook keeps its report, which agrees with itself (commit-guard's `report-agrees` check, docs/quality-programme-design.md § The standards report check): nothing
     # found, so pass, or 0 for a lens that counts (the two advise-by-default lenses count).
     results=$(for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; i="${i%.md}"
       case "$i" in readability-complexity|code-smells|process-integrity|naming-glossary) v=0 ;; *) v=pass ;; esac
       printf '%s: %s, ' "${i//-/_}" "$v"; done)
     mkdir -p "$repo/.git/sparkle-reports/demo"
     printf -- '- Lens results: {%s}\n' "${results%, }" > "$repo/.git/sparkle-reports/demo/dg.md"
-    # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+    # ...and the list of files the agent opened, every file the repo holds (standards-report-check's `reads` check).
     git -C "$repo" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$repo" rev-parse --show-toplevel)/#" \
       > "$repo/.git/sparkle-reports/demo/dg.reads"
     for w in $pinned; do
       if [ "$w" = build-standards-agent ]; then
         printf '%s\t%s\t%s\t\tlenses=%s\treport=dg\trules=none\n' "$(date +%s)" "$w" demo "${lenses%,}" >> "$repo/.git/sparkle-dispatches.log"
       elif [ "$w" = build-tdd-agent ]; then
-        # The standards and TDD dispatches carry the empty rules block: no agent rules (C9).
+        # The standards and TDD dispatches carry the empty rules block: no agent rules (commit-guard's `rules-delivered` check).
         printf '%s\t%s\t%s\t\trules=none\n' "$(date +%s)" "$w" demo >> "$repo/.git/sparkle-dispatches.log"
         # ...and the TDD agent's tests failed, then passed on the commit's code, as
-        # hooks/test-run-record.sh logs them (commit-guard C10).
+        # hooks/test-run-record.sh logs them (commit-guard's `tests-proven` check).
         h=$(. "$REPO_ROOT/scripts/lib/code-hash.sh"; code_hash_tree "$repo" HEAD)
         printf '%s\tbuild-tdd-agent\tdemo\tfail\t%s\tnpm test\n%s\tmain\tdemo\tpass\t%s\tnpm test\n' \
           "$(date +%s)" "$h" "$(date +%s)" "$h" >> "$repo/.git/sparkle-test-runs.log"

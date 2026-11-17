@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # What scripts/api-spec-lint.sh, scripts/api-breaking.sh and scripts/quality-ci.sh share about a
-# project's OpenAPI documents (ROADMAP.md Phase 91; docs/quality-programme-design.md § 45).
+# project's OpenAPI documents (ROADMAP.md Phase 91; docs/quality-programme-design.md § API design conformance).
 # Sourced, not run.
 #
 # An OpenAPI document is found by the root field the specification requires, never by its name:
@@ -13,7 +13,7 @@
 API_SPEC_OAS_ERE="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"
 API_SPEC_OAS_ERE="$API_SPEC_OAS_ERE|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"
 
-# The tools, pinned for the generated CI. Step 7 runs whatever the project installed.
+# The tools, pinned for the generated CI. Build's verifier runs whatever the project installed.
 #   Spectral CLI   https://www.npmjs.com/package/@stoplight/spectral-cli (6.17.0, 2026-10-01)
 #   oasdiff        https://github.com/oasdiff/oasdiff/releases (v1.34.1, 2026-10-21)
 # shellcheck disable=SC2034

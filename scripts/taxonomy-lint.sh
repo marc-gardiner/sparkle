@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic taxonomy lint for a Sparkle task file — rules T-001..T-012,
+# Deterministic taxonomy lint for a Sparkle task file — its twelve rules,
 # previously executed by an agent reading context/taxonomy-linter.md and
 # self-reporting what it found.
 #
@@ -10,7 +10,7 @@
 # Usage:
 #   taxonomy-lint.sh [--quality <quality.md>] <task-file>
 #     <task-file>   .sparkle/tasks/<slug>.md, or any file to check
-#     --quality     the project's quality topology, for T-005's dimension criteria. Left out:
+#     --quality     the project's quality topology, for verification-method's dimension criteria. Left out:
 #                   scripts/quality-topology-check.sh's own default, .sparkle/quality.md in the
 #                   current directory, or the registry's defaults when there is none. A path
 #                   to read, not a way to skip anything: a named file that is missing exits 2.
@@ -100,8 +100,28 @@ violations=()
 errors=0
 warnings=0
 
+# rule_order <rule> -- the rule's place in the report: violations on one line print in this
+# order, as they did when the rules were numbered, not in the alphabetical order of their names.
+rule_order() {
+  case "$1" in
+    ac-prefix) RULE_ORDER=01 ;;
+    work-item-type) RULE_ORDER=02 ;;
+    ac-priority) RULE_ORDER=03 ;;
+    given-when-then) RULE_ORDER=04 ;;
+    verification-method) RULE_ORDER=05 ;;
+    spec-headers) RULE_ORDER=06 ;;
+    test-strategy-headers) RULE_ORDER=07 ;;
+    prefix-for-type) RULE_ORDER=08 ;;
+    task-sections) RULE_ORDER=09 ;;
+    header-for-type) RULE_ORDER=10 ;;
+    task-covers) RULE_ORDER=11 ;;
+    ac-covers) RULE_ORDER=12 ;;
+    *) RULE_ORDER=99 ;;
+  esac
+}
 add() {  # add <line> <severity> <rule> <found> <expected> <hint>
-  violations+=("$1"$'\t'"$2"$'\t'"$3"$'\t'"$4"$'\t'"$5"$'\t'"$6")
+  rule_order "$3"
+  violations+=("$1"$'\t'"$2"$'\t'"$3"$'\t'"$4"$'\t'"$5"$'\t'"$6"$'\t'"$RULE_ORDER")
   case "$2" in
     ERROR)   errors=$((errors + 1)) ;;
     WARNING) warnings=$((warnings + 1)) ;;
@@ -112,8 +132,8 @@ mapfile -t LINES < "$FILE"
 
 # --- pass 1: file-level facts -------------------------------------------------
 #
-# Work Item Type decides whether T-005 and T-008 apply at all, and the current
-# "## " section decides whether a "### " heading is judged by T-006 or T-007.
+# Work Item Type decides whether verification-method and prefix-for-type apply at all, and the current
+# "## " section decides whether a "### " heading is judged by spec-headers or test-strategy-headers.
 # Both are needed before any rule can fire, so they are gathered first.
 
 IS_NFR=0
@@ -145,15 +165,15 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
     [ "$FT_LINE" -eq 0 ] && FT_LINE=$((i + 1))
 
     # Prefix match, not equality: "NFR Infrastructure (analytical deliverable)"
-    # is a T-002 violation, but it is still an NFR task, and the author should
-    # see T-005 and T-008 in the SAME run rather than discovering them one
+    # is a work-item-type violation, but it is still an NFR task, and the author should
+    # see verification-method and prefix-for-type in the SAME run rather than discovering them one
     # rerun later after fixing the parenthetical.
     [[ "$ft_val" == "NFR Infrastructure"* ]] && { IS_NFR=1; FT_CANON="NFR Infrastructure"; }
     [[ "$ft_val" == "End-User Feature"* ]] && FT_CANON="End-User Feature"
 
-    # --- T-002: Work Item Type must be a canonical value (ERROR) ---------------
+    # --- work-item-type: Work Item Type must be a canonical value (ERROR) ---------------
     if ! taxonomy_in_list "$ft_val" WORK_ITEM_TYPES; then
-      add "$((i + 1))" ERROR T-002 "$ft_val" \
+      add "$((i + 1))" ERROR work-item-type "$ft_val" \
         "$(taxonomy_join_or WORK_ITEM_TYPES)" \
         "Move any sub-classification to a *Note:* line below the field."
     fi
@@ -162,12 +182,12 @@ done
 
 # --- pass 2: line rules -------------------------------------------------------
 
-declare -a AC_BLOCK_START   # line indices of "#### AC-*" headings, for T-003/T-004
-# A dimension criterion (T-005): an AC block carrying **Dimension**: <id>. One entry per such
+declare -a AC_BLOCK_START   # line indices of "#### AC-*" headings, for ac-priority/given-when-then
+# A dimension criterion (verification-method): an AC block carrying **Dimension**: <id>. One entry per such
 # block, filled in pass 3: the dimension and its line, the block's heading line, and the
 # **Verified by** value and its line (0 when the block has none).
 CRIT_DIM=() CRIT_LINE=() CRIT_AC_LINE=() CRIT_VB=() CRIT_VB_LINE=()
-# Every #### AC block, for T-011 and T-012: its token, its heading line, whether it is a
+# Every #### AC block, for task-covers and ac-covers: its token, its heading line, whether it is a
 # dimension criterion, and its **Covers** value and line (0 when it has none).
 BLK_TOKEN=() BLK_LINE=() BLK_DIM=() BLK_COV=() BLK_COV_LINE=()
 
@@ -187,7 +207,7 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
 
     [[ "$line" == '#### AC-'* ]] && AC_BLOCK_START+=("$i")
 
-    # --- T-001: AC prefix must be in the canonical allow-list (ERROR) --------
+    # --- ac-prefix: AC prefix must be in the canonical allow-list (ERROR) --------
     if ! taxonomy_in_list "$prefix" AC_PREFIXES; then
       hint="${AC_HINTS[$prefix]:-}"
       if [ -n "$hint" ]; then
@@ -195,11 +215,11 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
       else
         hint="No mapping is recorded for ${prefix}; pick the closest canonical prefix."
       fi
-      add "$lineno" ERROR T-001 "$token" \
+      add "$lineno" ERROR ac-prefix "$token" \
         "One of: $(taxonomy_join AC_PREFIXES)" "$hint"
     fi
 
-    # --- T-008: an AC prefix must be legal in this Work Item Type (ERROR) ------
+    # --- prefix-for-type: an AC prefix must be legal in this Work Item Type (ERROR) ------
     #
     # Read from taxonomy://APPLICABILITY rather than hardcoding AC-ENTRY/AC-HAPPY,
     # which is what this rule did until the applicability data existed. Two
@@ -208,13 +228,13 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
     # caught, which the hardcoded pair never looked for.
     legal_in="${APPLICABILITY[$prefix]:-}"
     if [ -n "$FT_CANON" ] && [ -n "$legal_in" ] && [[ "$legal_in" != *"$FT_CANON"* ]]; then
-      add "$lineno" ERROR T-008 "$token ($FT_CANON task)" \
+      add "$lineno" ERROR prefix-for-type "$token ($FT_CANON task)" \
         "$prefix is legal only in: $legal_in" \
         "$(applicability_hint "$prefix" "$FT_CANON" "$acnum")"
     fi
   fi
 
-  # --- T-009: canonical top-level sections (WARNING) -------------------------
+  # --- task-sections: canonical top-level sections (WARNING) -------------------------
   #
   # The "## " level went unchecked until TASK_SECTIONS was declared, because the
   # sections a task file legitimately carries — Task Description, Implementation
@@ -231,12 +251,12 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
       else
         hint="Use an existing section, or add the new one to taxonomy://TASK_SECTIONS first."
       fi
-      add "$lineno" WARNING T-009 "## $section_name" \
+      add "$lineno" WARNING task-sections "## $section_name" \
         "One of: $(taxonomy_join TASK_SECTIONS)" "$hint"
     fi
   fi
 
-  # --- T-006 / T-007: canonical sub-headers (WARNING) ------------------------
+  # --- spec-headers / test-strategy-headers: canonical sub-headers (WARNING) ------------------------
   #
   # Scoped to "### " inside "## Specification" / "## Test Strategy".
   if [[ "$line" == '### '* ]]; then
@@ -247,19 +267,19 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
           hint="${HEADER_HINTS[$heading]:-}"
           [ -n "$hint" ] && hint="Rename to '${hint}'." \
                          || hint="Use the closest canonical sub-header, or move the content into one."
-          add "$lineno" WARNING T-006 "### $heading" \
+          add "$lineno" WARNING spec-headers "### $heading" \
             "One of: $(taxonomy_join SPEC_HEADERS)" "$hint"
         else
-          # --- T-010: a canonical sub-header in the wrong Work Item Type -------
+          # --- header-for-type: a canonical sub-header in the wrong Work Item Type -------
           #
-          # T-008's logic for headings. An NFR task has a Verification Method
+          # prefix-for-type's logic for headings. An NFR task has a Verification Method
           # where an End-User feature has an Invocation Method; carrying the
           # other one means the spec describes something the task does not have.
           # WARNING, not ERROR, because headings are soft throughout the linter
           # — a misplaced heading misleads a reader, it does not misdirect a test.
           legal_in="${APPLICABILITY[$heading]:-}"
           if [ -n "$FT_CANON" ] && [ -n "$legal_in" ] && [[ "$legal_in" != *"$FT_CANON"* ]]; then
-            add "$lineno" WARNING T-010 "### $heading ($FT_CANON task)" \
+            add "$lineno" WARNING header-for-type "### $heading ($FT_CANON task)" \
               "$heading is legal only in: $legal_in" \
               "Delete this block — it belongs to the other Work Item Type."
           fi
@@ -270,7 +290,7 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
           hint="${HEADER_HINTS[$heading]:-}"
           [ -n "$hint" ] && hint="Rename to '${hint}'." \
                          || hint="Use the closest canonical sub-header, or move the content into one."
-          add "$lineno" WARNING T-007 "### $heading" \
+          add "$lineno" WARNING test-strategy-headers "### $heading" \
             "One of: $(taxonomy_join TEST_HEADERS)" "$hint"
         fi
         ;;
@@ -278,11 +298,11 @@ for ((i = 0; i < ${#LINES[@]}; i++)); do
   fi
 done
 
-# --- pass 3: AC block rules (T-003, T-004) ------------------------------------
+# --- pass 3: AC block rules (ac-priority, given-when-then) ------------------------------------
 #
 # A block runs from its "#### AC-*" heading to the next heading at "####" or
 # shallower, or end of file. Only the heading form delimits a block; a
-# "- AC-X-1:" list item has no body to check, so T-003/T-004 cannot apply to it
+# "- AC-X-1:" list item has no body to check, so ac-priority/given-when-then cannot apply to it
 # and do not pretend to.
 
 for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
@@ -330,13 +350,13 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
     [[ "$body" =~ ^[[:space:]]*[-*]?[[:space:]]*(\*\*Then\*\*|Then)([[:space:]]|$) ]]   && has_then=1
   done
 
-  # --- T-003: every AC block must contain a valid Priority (ERROR) -----------
+  # --- ac-priority: every AC block must contain a valid Priority (ERROR) -----------
   if [ "$prio_line" -eq 0 ]; then
-    add "$ac_line" ERROR T-003 "(no **Priority** field)" \
+    add "$ac_line" ERROR ac-priority "(no **Priority** field)" \
       "**Priority**: $(taxonomy_join AC_PRIORITIES | sed 's/, / | /g')" \
       "Add **Priority**: MUST immediately after the AC header."
   elif ! taxonomy_in_list "$prio_val" AC_PRIORITIES; then
-    add "$prio_line" ERROR T-003 "**Priority**: $prio_val" \
+    add "$prio_line" ERROR ac-priority "**Priority**: $prio_val" \
       "$(taxonomy_join AC_PRIORITIES | sed 's/, / | /g')" \
       "Correct the priority value."
   fi
@@ -350,19 +370,19 @@ for start in ${AC_BLOCK_START[@]+"${AC_BLOCK_START[@]}"}; do
     CRIT_VB+=("$vb_val"); CRIT_VB_LINE+=("$vb_line")
   fi
 
-  # --- T-004: every AC block must contain Given / When / Then (WARNING) ------
+  # --- given-when-then: every AC block must contain Given / When / Then (WARNING) ------
   missing=""
   [ "$has_given" -eq 0 ] && missing="${missing:+$missing | }Given"
   [ "$has_when"  -eq 0 ] && missing="${missing:+$missing | }When"
   [ "$has_then"  -eq 0 ] && missing="${missing:+$missing | }Then"
   if [ -n "$missing" ]; then
-    add "$ac_line" WARNING T-004 "(missing: $missing)" \
+    add "$ac_line" WARNING given-when-then "(missing: $missing)" \
       "All three: Given / When / Then" \
       "Expand the AC body with concrete Given/When/Then clauses."
   fi
 done
 
-# --- pass 4: T-005, NFR tasks need a complete Verification Method (ERROR) -----
+# --- pass 4: verification-method, NFR tasks need a complete Verification Method (ERROR) -----
 
 if [ "$IS_NFR" -eq 1 ]; then
   vm_line=0
@@ -375,7 +395,7 @@ if [ "$IS_NFR" -eq 1 ]; then
   done
 
   if [ "$vm_line" -eq 0 ]; then
-    add "${FT_LINE:-1}" ERROR T-005 "(no ### Verification Method section)" \
+    add "${FT_LINE:-1}" ERROR verification-method "(no ### Verification Method section)" \
       "### Verification Method with all ${#VERIFICATION_FIELDS[@]} fields" \
       "Add ### Verification Method after ## Specification."
   else
@@ -394,22 +414,22 @@ if [ "$IS_NFR" -eq 1 ]; then
           break
         fi
       done
-      [ "$found" -eq 0 ] && add "$vm_line" ERROR T-005 "(missing field: $field)" \
+      [ "$found" -eq 0 ] && add "$vm_line" ERROR verification-method "(missing field: $field)" \
         "All ${#VERIFICATION_FIELDS[@]}: $(taxonomy_join VERIFICATION_FIELDS)" \
         "Add the missing field to ### Verification Method."
     done
   fi
 fi
 
-# --- pass 5: T-005, every raised dimension has a criterion saying what checks it (ERROR) --
+# --- pass 5: verification-method, every raised dimension has a criterion saying what checks it (ERROR) --
 #
-# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md §§ 1 and 15. A
+# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md § Where acceptance criteria live and § A declaration that bites. A
 # project's .sparkle/quality.md may raise a dimension to `enforce` above its registry default
 # (accessibility, say). That declaration bites here: the spec must carry, for each raised
 # dimension, an AC block naming it (`**Dimension**: <id>`) and what checks it
 # (`**Verified by**: <checker or command>`, or `n/a — <reason>` when the task does not touch
 # it). The fourteen dimensions enforced by default need none: the build checks them every phase
-# and records an evidence line for each. A criterion never restates its threshold (§ 1); the
+# and records an evidence line for each. A criterion never restates its threshold (docs/quality-programme-design.md § Where acceptance criteria live); the
 # checker reads it from the topology.
 #
 # Every dimension's mode, and which ones are raised, come from
@@ -425,7 +445,7 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
   fi
   if [ "$rc" -ne 0 ]; then
     first_line="$SPEC_LINE"; [ "$first_line" -gt 0 ] || first_line="${CRIT_LINE[0]}"
-    add "$first_line" ERROR T-005 "(the project's quality.md fails scripts/quality-topology-check.sh)" \
+    add "$first_line" ERROR verification-method "(the project's quality.md fails scripts/quality-topology-check.sh)" \
       "a quality.md that passes its check" \
       "Run scripts/quality-topology-check.sh and fix what it reports; no dimension criterion can be judged until then."
   else
@@ -440,7 +460,7 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
     for ((c = 0; c < ${#CRIT_DIM[@]}; c++)); do
       d="${CRIT_DIM[c]}" dl="${CRIT_LINE[c]}" vb="${CRIT_VB[c]}" vbl="${CRIT_VB_LINE[c]}"
       if [ -z "$d" ]; then
-        add "$dl" ERROR T-005 "**Dimension**: (empty)" \
+        add "$dl" ERROR verification-method "**Dimension**: (empty)" \
           "a dimension id from taxonomy://QUALITY_DIMENSIONS" \
           "Name the dimension this criterion checks, or delete the **Dimension** line."
         continue
@@ -448,20 +468,20 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
       NAMED_DIM[$d]=1
       mode="${EFF_MODE[$d]:-}"
       if [ -z "$mode" ]; then
-        add "$dl" ERROR T-005 "**Dimension**: $d (not a dimension id)" \
+        add "$dl" ERROR verification-method "**Dimension**: $d (not a dimension id)" \
           "an id in taxonomy://QUALITY_DIMENSIONS" \
           "Use the id as context/quality-registry.yaml spells it."
       elif [ "$mode" = off ] || [[ "$mode" == n/a* ]]; then
-        add "$dl" ERROR T-005 "**Dimension**: $d (it is $mode in the topology)" \
+        add "$dl" ERROR verification-method "**Dimension**: $d (it is $mode in the topology)" \
           "a dimension the topology sets to enforce or advise" \
           "Set $d to enforce or advise in .sparkle/quality.md, or delete this criterion: nothing checks an off or n/a dimension."
       fi
       if [ "$vbl" -eq 0 ] || [ -z "$vb" ]; then
-        add "${CRIT_AC_LINE[c]}" ERROR T-005 "(no **Verified by** for $d)" \
+        add "${CRIT_AC_LINE[c]}" ERROR verification-method "(no **Verified by** for $d)" \
           "**Verified by**: <the checker or command> | n/a — <reason>" \
           "Name what checks $d (its checkers are in context/quality-registry.yaml), or say why it does not apply to this task."
       elif vb_is_placeholder "$vb"; then
-        add "$vbl" ERROR T-005 "**Verified by**: $vb" \
+        add "$vbl" ERROR verification-method "**Verified by**: $vb" \
           "n/a — <reason>" \
           "Say why $d does not apply to this task; a bare n/a hides the reason a reviewer needs, and so does a placeholder such as TBD."
       fi
@@ -470,7 +490,7 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
     if [ "$SPEC_LINE" -gt 0 ]; then
       for d in ${RAISED[@]+"${RAISED[@]}"}; do
         [ -n "${NAMED_DIM[$d]+x}" ] && continue
-        add "$SPEC_LINE" ERROR T-005 "(no criterion for $d, which quality.md raises to enforce)" \
+        add "$SPEC_LINE" ERROR verification-method "(no criterion for $d, which quality.md raises to enforce)" \
           "a #### AC block with **Dimension**: $d and **Verified by**: <checker | n/a — reason>" \
           "Add it under ### Acceptance Criteria: AC-PERF for a performs-and-scales dimension, otherwise AC-VERIFY. Name the dimension, never its threshold."
       done
@@ -478,15 +498,15 @@ if [ "$SPEC_LINE" -gt 0 ] || [ "${#CRIT_DIM[@]}" -gt 0 ]; then
   fi
 fi
 
-# --- pass 6: T-011 and T-012, the task's success criteria and its acceptance criteria agree ----
+# --- pass 6: task-covers and ac-covers, the task's success criteria and its acceptance criteria agree ----
 #
 # The feature spec numbers the success criteria (SC-1, SC-2, ...) and Scout's graph hands each task
 # the ones it covers. The task file repeats that list on a `**Covers**:` line in
 # ## Task Description, and each #### AC block names the ids it delivers on its own `**Covers**:`
 # line. Nothing else ties the two together, so the same capability is stated twice with no check
-# that the statements agree. T-011: an id on the task's list that no block names. T-012: a block
+# that the statements agree. task-covers: an id on the task's list that no block names. ac-covers: a block
 # that names no id, or one the task does not cover. A block with a **Dimension** line checks a
-# quality dimension, not a success criterion, and is left out of T-012.
+# quality dimension, not a success criterion, and is left out of ac-covers.
 #
 # Judged only in a file with a ## Specification and a **Covers** line: a task that drops spec has
 # no criteria to carry one (scope decision 6), and an older task file with no line is not judged
@@ -500,7 +520,7 @@ JUDGE_COVERS=0; [ "$SPEC_LINE" -gt 0 ] && JUDGE_COVERS=1
 if [ "$JUDGE_COVERS" -eq 1 ]; then
   if [ "$COVERS_LINE" -eq 0 ]; then
     if [ "$HAS_FEATURE" -eq 1 ] && [ "${#BLK_LINE[@]}" -gt 0 ]; then
-      add "$SPEC_LINE" WARNING T-011 "(no **Covers** line in ## Task Description)" \
+      add "$SPEC_LINE" WARNING task-covers "(no **Covers** line in ## Task Description)" \
         "**Covers**: SC-<n>[, SC-<m>] | none" \
         "Copy the graph entry's covers into ## Task Description, and name the ids in each AC block; until then nothing checks that the criteria agree."
     fi
@@ -511,11 +531,11 @@ if [ "$JUDGE_COVERS" -eq 1 ]; then
     covers_lc="${COVERS_VAL,,}"
     if [ "${#TASK_SC[@]}" -eq 0 ] && [[ "$covers_lc" != none* ]]; then
       if [[ "$COVERS_VAL" == \[* ]]; then
-        add "$COVERS_LINE" WARNING T-011 "**Covers**: $COVERS_VAL" \
+        add "$COVERS_LINE" WARNING task-covers "**Covers**: $COVERS_VAL" \
           "**Covers**: SC-<n>[, SC-<m>] | none" \
           "Fill in the task's covers from its graph entry."
       else
-        add "$COVERS_LINE" ERROR T-011 "**Covers**: $COVERS_VAL" \
+        add "$COVERS_LINE" ERROR task-covers "**Covers**: $COVERS_VAL" \
           "**Covers**: SC-<n>[, SC-<m>] | none" \
           "List the success criteria as SC-<n> ids, or write none when the graph entry's covers is []."
       fi
@@ -528,21 +548,21 @@ if [ "$JUDGE_COVERS" -eq 1 ]; then
           [ "${#TASK_SC[@]}" -eq 0 ] && continue   # the task covers none, so a block names none
           found="(no **Covers** naming a success criterion)"
           [ "${BLK_COV_LINE[b]}" -gt 0 ] && found="**Covers**: ${BLK_COV[b]}"
-          add "${BLK_LINE[b]}" ERROR T-012 "${BLK_TOKEN[b]}: $found" \
+          add "${BLK_LINE[b]}" ERROR ac-covers "${BLK_TOKEN[b]}: $found" \
             "**Covers**: an id from the task's list (line $COVERS_LINE): ${TASK_SC[*]:-none}" \
             "Add **Covers**: <an SC id from the task's list> after **Priority**; a criterion that delivers none of them has no reason to be in this task."
           continue
         fi
         for sc in "${blk_sc[@]}"; do
           [ -n "${TASK_HAS[$sc]+x}" ] && continue
-          add "${BLK_COV_LINE[b]}" ERROR T-012 "${BLK_TOKEN[b]}: **Covers**: $sc" \
+          add "${BLK_COV_LINE[b]}" ERROR ac-covers "${BLK_TOKEN[b]}: **Covers**: $sc" \
             "an id from the task's **Covers** (line $COVERS_LINE): ${TASK_SC[*]:-none}" \
             "Name a success criterion this task covers, or fix the task's **Covers** line to match its graph entry."
         done
       done
       for sc in ${TASK_SC[@]+"${TASK_SC[@]}"}; do
         [ -n "${NAMED_BY[$sc]+x}" ] && continue
-        add "$COVERS_LINE" ERROR T-011 "(no acceptance criterion covers $sc)" \
+        add "$COVERS_LINE" ERROR task-covers "(no acceptance criterion covers $sc)" \
           "an #### AC block with **Covers**: $sc" \
           "Add an acceptance criterion for $sc, or name it on one that already delivers it."
       done
@@ -568,7 +588,7 @@ if [ "$total" -gt 0 ]; then
   echo
   echo "Violations:"
   n=0
-  while IFS=$'\t' read -r vline vsev vrule vfound vexpected vhint; do
+  while IFS=$'\t' read -r vline vsev vrule vfound vexpected vhint _vorder; do
     [ -z "$vline" ] && continue
     n=$((n + 1))
     printf '  %d. Line %s | %s | %s\n' "$n" "$vline" "$vsev" "$vrule"
@@ -576,7 +596,7 @@ if [ "$total" -gt 0 ]; then
     printf '     Expected: %s\n' "$vexpected"
     printf '     Hint:     %s\n' "$vhint"
     echo
-  done < <(printf '%s\n' "${violations[@]}" | sort -t$'\t' -k1,1n -k3,3)
+  done < <(printf '%s\n' "${violations[@]}" | sort -t$'\t' -k1,1n -k7,7)
 fi
 
 echo "Summary:"

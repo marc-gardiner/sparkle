@@ -1,0 +1,10 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of rules-index: each one undoes one fix or rule, and the named test must go red.
+bug207-split-every-comma	scripts/lib/rule-frontmatter.sh	      n = splitflow(s, parts)	      n = split(s, parts, ",")	tests/scripts/rules-index
+bug207-list-comment-kept	scripts/lib/rule-frontmatter.sh	      rest = uncomment(substr($0, length(k) + 2))	      rest = substr($0, length(k) + 2)	tests/scripts/rules-index
+bug208-scalar-comment-kept	scripts/lib/rule-frontmatter.sh	    $0 ~ "^" k ":" { print uncomment(substr($0, length(k) + 2)); exit }	    $0 ~ "^" k ":" { print substr($0, length(k) + 2); exit }	tests/scripts/rules-index
+bug482-comment-ends-block	scripts/lib/rule-frontmatter.sh	    inblock && /^[[:space:]]*(#.*)?$/ { next }	<EMPTY>	tests/scripts/rules-index
+bug482-multiline-flow-first-line-only	scripts/lib/rule-frontmatter.sh	        if (rest !~ /\]$/) { inflow = 1; acc = rest; next }	<EMPTY>	tests/scripts/rules-index
+bug483-prev-not-set-after-comma	scripts/lib/rule-frontmatter.sh	{ parts[++n] = cur; cur = ""; prev = c; continue }	{ parts[++n] = cur; cur = ""; continue }	tests/scripts/rules-index
+bug483-prev-starts-wrong	scripts/lib/rule-frontmatter.sh	q = ""; depth = 0; n = 0; cur = ""; prev = " "	q = ""; depth = 0; n = 0; cur = ""; prev = "x"	tests/scripts/rules-index
+BUG-75-noretire	scripts/rules-index.sh	  if [ -n "$superseded" ] && [ "$superseded" != "null" ]	  if false && [ "$superseded" != "null" ]	tests/scripts/rules-index
+ENH-04-ascending	scripts/rules-index.sh	-k5,5nr -k3,3 "$TOKENS" > "$BY_PRIO"	-k5,5n -k3,3 "$TOKENS" > "$BY_PRIO"	tests/scripts/rules-index

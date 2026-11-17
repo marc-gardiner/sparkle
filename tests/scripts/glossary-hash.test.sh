@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/glossary-hash.sh (ROADMAP.md Phase 16 item 4) — the
 # canonical terms_input_hash computation both the c4-glossary-aggregator
-# agent (when it writes the hash) and /sparkle:doctor's C14 (when it checks
+# agent (when it writes the hash) and /sparkle:doctor's glossary-staleness check (when it checks
 # staleness) must share, so they cannot silently drift into two different
 # algorithms.
 
@@ -193,7 +193,7 @@ t "BUG-74 control: the default path still prints the known empty-input digest"
 # The file list came from `git ls-files`, which C-quotes non-ASCII paths, and
 # the quoted string was then handed to awk as a filename. awk could not open it,
 # the error was swallowed, and the document's Terms contributed NOTHING to the
-# digest. The hash is the staleness signal doctor's C14 reads, so a glossary
+# digest. The hash is the staleness signal doctor's glossary-staleness check reads, so a glossary
 # that WAS stale reported fresh -- the check disappearing rather than failing.
 #
 # The list is now read `-z` NUL-terminated.
@@ -240,7 +240,7 @@ t "BUG-05 control: an ASCII c4 doc with new terms does change the hash"
 # --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
 # BUG-211: extract_section() found a section with `$0 == "## Terms"`, so a CRLF c4 doc's
 # "## Terms\r" never matched on Linux and the doc added nothing to the digest: editing its
-# terms left terms_input_hash unchanged and doctor's C14 read a stale glossary as fresh.
+# terms left terms_input_hash unchanged and doctor's glossary-staleness check read a stale glossary as fresh.
 # glossary-lint.sh had the same defect (BUG-73). Git Bash's gawk strips CR as it reads, so the
 # cases run awk through a shim setting BINMODE=3 (gawk's raw mode; mawk and Linux gawk ignore
 # it), which gives the Linux reading on both platforms.

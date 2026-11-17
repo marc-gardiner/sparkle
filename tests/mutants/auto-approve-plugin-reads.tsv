@@ -1,3 +1,5 @@
 # id	file	old	new	filter  —  see tests/mutants.sh. Breaks of hooks/auto-approve-plugin-reads.sh's boundary check; BUG-42 (ROADMAP.md Phase 85).
 BUG-42-root-unquoted-below	hooks/auto-approve-plugin-reads.sh	"$NORMALIZED_PATH" == "$NORMALIZED_ROOT/"*	"$NORMALIZED_PATH" == $NORMALIZED_ROOT/*	tests/hooks/auto-approve-plugin-reads
 BUG-42-root-unquoted-equal	hooks/auto-approve-plugin-reads.sh	"$NORMALIZED_PATH" == "$NORMALIZED_ROOT" ||	"$NORMALIZED_PATH" == $NORMALIZED_ROOT ||	tests/hooks/auto-approve-plugin-reads
+BUG-63-noevent	hooks/auto-approve-plugin-reads.sh	"hookEventName":"PermissionRequest",	<EMPTY>	tests/hooks/auto-approve
+DEC-11-exit1	hooks/auto-approve-plugin-reads.sh	exit 0  # no decision	exit 1  # no decision	tests/hooks/auto-approve

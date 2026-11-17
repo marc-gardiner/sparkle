@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Deterministic non-canonical-token scan for context/critique-paste-guard.md
-# Step 1 ("Scan for non-canonical tokens").
+# scan ("Scan for non-canonical tokens").
 #
 # Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. Same contract
 # as scripts/commit-guard.sh and scripts/pr-body-guard.sh.
@@ -13,14 +13,14 @@
 # There is deliberately NO override/skip flag: a gate the caller can
 # self-waive is not a gate.
 #
-# SCOPE, deliberately narrow: this script replaces only Step 1 (the scan).
+# SCOPE, deliberately narrow: this script replaces only the scan.
 # Two things stay with the model on purpose, unchanged:
 #   - Activation (critique-paste-guard.md "When This Rule Activates") — WHETHER
 #     the guard applies at all is a natural-language-intent question ("is the
 #     user asking to apply this paste, or just discussing it?", "is this
 #     already present in the target file?"). Not reducible to a text pattern;
 #     the model decides this before ever invoking the script.
-#   - Step 2's canonical-mapping suggestion — once a violation is found, what
+#   - Handling findings' canonical-mapping suggestion — once a violation is found, what
 #     to suggest instead is exactly the "model proposes, script verifies"
 #     tier (context/model-selection-strategy.md's determinism ladder, tier 2).
 #     This script reports WHAT is non-canonical, never a proposed fix.

@@ -16,3 +16,7 @@ blocking-never-blocks	scripts/docs-style-check.sh	*" $chk "*) tag="BLOCK"; block
 default-not-blocking	scripts/docs-style-check.sh	BLOCKING="filler command-example"	BLOCKING=""	tests/scripts/docs-style-check
 command-example-not-blocking	scripts/docs-style-check.sh	BLOCKING="filler command-example"	BLOCKING="filler"	tests/scripts/docs-style-check
 readme-gains-filler	README.md	Sparkle builds locks,	Sparkle simply builds locks,	tests/scripts/docs-style-check
+BUG-504-fence-length-style	scripts/lib/md-fence.awk	return RLENGTH >= flen	return 1	tests/scripts/docs-style-check
+BUG-504-fence-char-style	scripts/lib/md-fence.awk	if (substr(t, 1, 3) != fch fch fch || t !~ /^(`+|~+)[ \t]*$/) return 0	if (t !~ /^(`+|~+)[ \t]*$/) return 0	tests/scripts/docs-style-check
+BUG-504-prose-own-fence	scripts/docs-style-check.sh	if (fence_closes(line, 99999)) { flush_para(); infence = 0 }	if (line ~ /^[ ]*(```|~~~)/) { flush_para(); infence = 0 }	tests/scripts/docs-style-check
+BUG-504-fenced-own-fence	scripts/docs-style-check.sh	infence { if (fence_closes($0, 99999)) infence = 0; else print; next }	infence { if ($0 ~ /^[ ]*(```|~~~)/) infence = 0; else print; next }	tests/scripts/docs-style-check

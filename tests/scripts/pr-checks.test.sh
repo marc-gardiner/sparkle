@@ -98,10 +98,10 @@ t "control: without --filter, the container runs the whole suite and then shellc
   else _no "the full run did not run the whole suite and shellcheck" "$(cat "$LOG" 2>&1)"; fi
 
 t "a failing filtered run fails, and prints the failing cases"
-  RUN_OUT='  FAIL  C1: something broke
+  RUN_OUT='  FAIL  clean-tree: something broke
 1 failed, 3 passed (1 files)' RUN_RC=1 run_prc --filter commit-guard
   expect_exit 1
-  expect_out "  FAIL  C1: something broke"
+  expect_out "  FAIL  clean-tree: something broke"
   expect_out "FAIL  linux: tests matching 'commit-guard'"
   expect_out "VERDICT: FAIL"
 

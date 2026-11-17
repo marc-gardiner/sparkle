@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of ci-repair-gate: each one undoes one fix or rule, and the named test must go red.
+bh-d-cr2-substring-match	scripts/ci-repair-gate.sh	[ "$remote_slug" != "$slug_link" ]	[[ $remote != *"$slug_link"* ]]	tests/scripts/ci-repair-gate
+bh-d-cr3-quotepath-on	scripts/ci-repair-gate.sh	git -C "$ROOT" -c core.quotepath=off ls-files > "$TRACKED"	git -C "$ROOT" ls-files > "$TRACKED"	tests/scripts/ci-repair-gate

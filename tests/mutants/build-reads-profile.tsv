@@ -1,18 +1,18 @@
 # id	file	old	new	filter  -  see tests/mutants.sh. ROADMAP.md Phase 69, Track C: build and verify read .sparkle/profile.md. Each row takes out one rule tests/context/build-reads-profile.test.sh reads.
-p3-not-from-script	commands/build.md	scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>	scripts/profile-check.sh --print principles --ref <metadata_branch>	tests/context/build-reads-profile
-p3-model-trims	commands/build.md	verbatim, so you do not trim or reword them.	verbatim, so trim it to fit.	tests/context/build-reads-profile
+system-patterns-not-from-script	commands/build.md	scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>	scripts/profile-check.sh --print principles --ref <metadata_branch>	tests/context/build-reads-profile
+system-patterns-model-trims	commands/build.md	verbatim, so you do not trim or reword them.	verbatim, so trim it to fit.	tests/context/build-reads-profile
 loading-table-old-source	context/batched-context-loading.md	scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>	git show <metadata_branch>:.sparkle/standards.md	tests/context/build-reads-profile
-step7-test-command-elsewhere	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Test	Take the command from the README	tests/context/build-reads-profile
-step7-build-command-elsewhere	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Build	Take the command from the README	tests/context/build-reads-profile
-step7-lint-command-elsewhere	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Lint	Take the command from the README	tests/context/build-reads-profile
-step7-known-failures-elsewhere	context/build-steps/step7-integration-verification.md	`.sparkle/profile.md` § Known Failures lists tests that already fail	`.sparkle/known-failures.md` lists tests that already fail	tests/context/build-reads-profile
+verifier-steps-test-command-elsewhere	context/build-steps/integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Test	Take the command from the README	tests/context/build-reads-profile
+verifier-steps-build-command-elsewhere	context/build-steps/integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Build	Take the command from the README	tests/context/build-reads-profile
+verifier-steps-lint-command-elsewhere	context/build-steps/integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Lint	Take the command from the README	tests/context/build-reads-profile
+verifier-steps-known-failures-elsewhere	context/build-steps/integration-verification.md	`.sparkle/profile.md` § Known Failures lists tests that already fail	`.sparkle/known-failures.md` lists tests that already fail	tests/context/build-reads-profile
 verifier-known-failures-elsewhere	agents/build-verifier-agent.md	Read `.sparkle/profile.md` § Known Failures in the worktree	Read `.sparkle/standards.md` § Known Failures in the worktree	tests/context/build-reads-profile
 verifier-test-command-elsewhere	agents/build-verifier-agent.md	(from `profile.md` § Commands § Test)	(from `standards.md` § Test Execution Strategy)	tests/context/build-reads-profile
 verify-known-failures-elsewhere	commands/verify.md	A failing test listed in `.sparkle/profile.md` § Known Failures does not count	A failing test listed in `.sparkle/standards.md` § Known Failures does not count	tests/context/build-reads-profile
 entry-point-run-elsewhere	context/verify/entry-point.md	2. `.sparkle/profile.md` § Commands → `### Run`.	2. `.sparkle/technology.md` § Development Commands → `### Running`.	tests/context/build-reads-profile
 entry-point-invocation-method-dropped	context/verify/entry-point.md	1. The task's own `### Invocation Method` in its `## Specification`	1. The task's own `### Usage` in its `## Specification`	tests/context/build-reads-profile
-step8a-appends-product	context/build-steps/step8a-standards-check.md	add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`)	append to `.sparkle/product.md`	tests/context/build-reads-profile
-step8a-no-admin-routing	context/build-steps/step8a-standards-check.md	route this write to `metadata_branch` (via `sparkle/admin`)	write it in the feature branch	tests/context/build-reads-profile
-step8a-writes-graph	context/build-steps/step8a-standards-check.md	write no `tasks:` graph	write a `tasks:` graph	tests/context/build-reads-profile
-step10-edits-any-section	context/build-steps/step10-memory.md	Only a section whose state in `## Sources` is `value`	Any section	tests/context/build-reads-profile
-step10-edits-derived	context/build-steps/step10-memory.md	so never edit it	so edit it too	tests/context/build-reads-profile
+standards-appends-product	context/build-steps/standards-check.md	add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`)	append to `.sparkle/product.md`	tests/context/build-reads-profile
+standards-no-admin-routing	context/build-steps/standards-check.md	route this write to `metadata_branch` (via `sparkle/admin`)	write it in the feature branch	tests/context/build-reads-profile
+standards-writes-graph	context/build-steps/standards-check.md	write no `tasks:` graph	write a `tasks:` graph	tests/context/build-reads-profile
+sparkle-files-edits-any-section	context/build-steps/update-sparkle-files.md	Only a section whose state in `## Sources` is `value`	Any section	tests/context/build-reads-profile
+sparkle-files-edits-derived	context/build-steps/update-sparkle-files.md	so never edit it	so edit it too	tests/context/build-reads-profile

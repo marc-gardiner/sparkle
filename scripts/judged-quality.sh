@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Writes the quality.md a change is judged by to a file, for a prose step to pass on as
-# --quality. It is scripts/lib/metadata-branch.sh's mb_base_quality, the reader commit-guard C7,
-# the standards report check and Scout's G16 use, so the Lenses block a session builds and the
+# --quality. It is scripts/lib/metadata-branch.sh's mb_base_quality, the reader commit-guard's `lenses-delivered` check,
+# the standards report check and Scout's `quality` check use, so the Lenses block a session builds and the
 # checks that judge the dispatch read the same copy. They used to read three: the worktree's,
 # origin/HEAD's and the metadata branch's, and in a dev/main layout every phase commit was
 # refused (bug hunt 2026-11-13, BUG-520).

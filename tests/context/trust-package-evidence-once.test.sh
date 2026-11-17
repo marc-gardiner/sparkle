@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# The PR states its evidence once (output-cleanup batch, D2 and D4). The trust package is where the
+# The PR states its evidence once. The trust package is where the
 # evidence is; Verification points at it; "Where it deviated" opens with lines printed from the task
 # file; the profile of the whole project is not in the task PR.
 #
 # The wiring is prose, so these cases read it. The scripts it leans on have their own tests:
-# tests/scripts/pr-body-guard.test.sh (B1, B4, B7), phase-approval-check.test.sh (--deviations) and
+# tests/scripts/pr-body-guard.test.sh (the mandatory, trust-package and deviations checks), phase-approval-check.test.sh (--deviations) and
 # quality-evidence.test.sh (the fold). Each case here is paired with a row in
-# tests/mutants/output-cleanup-t.tsv.
+# tests/mutants/trust-package-evidence-once.tsv.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -17,7 +17,7 @@ MP="$REPO_ROOT/context/close/merge-and-pr.md"
 PC="$REPO_ROOT/context/pr-conventions.md"
 CL="$REPO_ROOT/commands/close.md"
 VA="$REPO_ROOT/agents/build-verifier-agent.md"
-S10="$REPO_ROOT/context/build-steps/step10-memory.md"
+S10="$REPO_ROOT/context/build-steps/update-sparkle-files.md"
 TT="$REPO_ROOT/templates/task-template.md"
 
 STATUS=0
@@ -77,10 +77,10 @@ t "pr-conventions: on a Sparkle PR, Verification points at the trust package"
   expect_out '**`Verification` points at the trust package.**'
   expect_out '"See Trust package below"'
 
-t "pr-conventions: Where it deviated opens with lines printed from the task file, checked by B7"
+t "pr-conventions: Where it deviated opens with lines printed from the task file, checked by the deviations check"
   expect_out '**It opens with facts printed from the task file, not written.**'
   expect_out 'phase-approval-check.sh --deviations <task-file>'
-  expect_out '- **Also blocking (B7)**, only with `--task <task-file>`'
+  expect_out '- **Also blocking (`deviations`)**, only with `--task <task-file>`'
 
 t "pr-conventions: the evidence-class list names the single mutation and adversarial line"
   expect_out '**Mutation and adversarial tests** (with the test runner'"'"'s own summary line, quoted)'

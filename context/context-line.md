@@ -49,7 +49,7 @@ task's row in:
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/scout-ready.sh" --ref <metadata_branch> --base origin/<pr_target> <feature-file>
 ```
 
-with the refs discovery's step 6 passes. `--ref` is where a task counts as done (its
+with the refs discovery's plan-view step passes. `--ref` is where a task counts as done (its
 close-out), and it defaults to HEAD: run from a task branch, which holds none of the other
 tasks' close-outs, every finished task upstream would read as not done.
 

@@ -1,0 +1,28 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scout-graph-check: each one undoes one fix or rule, and the named test must go red.
+shape-bare-value-passes	scripts/scout-graph-check.sh	BARE) fail 	BARE) : 	tests/scripts/scout-graph-check
+shape-bare-never-emitted	scripts/lib/scout-graph-parse.awk	function bare(v) { return v ~ /^[`@%!&*|>]/ }	function bare(v) { return 0 }	tests/scripts/scout-graph-check
+shape-bare-missing-at-sign	scripts/lib/scout-graph-parse.awk	/^[`@%!&*|>]/	/^[`%!&*|>]/	tests/scripts/scout-graph-check
+shape-bare-sc-text-unread	scripts/lib/scout-graph-parse.awk	if (bare(text)) printf "BARE	if (0) printf "BARE	tests/scripts/scout-graph-check
+shape-bare-task-field-unread	scripts/lib/scout-graph-parse.awk	if (bare(val)) printf "BARE	if (0) printf "BARE	tests/scripts/scout-graph-check
+shape-quoted-value-flagged	scripts/lib/scout-graph-parse.awk	function bare(v) { return v ~	function bare(v) { return v ~ /^"/ || v ~	tests/scripts/scout-graph-check
+bug200-gate-compares-nothing	scripts/scout-graph-check.sh	  if [ -z "$now_t" ]; then	  if false; then	tests/scripts/scout-graph-check
+bug201-files-keep-quotes	scripts/scout-graph-check.sh	    | sed -E "s/^\"(.*)	    | sed -E "s/^\"NEVER(.*)	tests/scripts/scout-graph-check
+bug202-separators-kept	scripts/lib/metadata-branch.sh	  v=${v//,/}; v=${v//_/}	<EMPTY>	tests/scripts/scout-graph-check
+bug202-malformed-is-default	scripts/lib/metadata-branch.sh	    *[!0-9]*) return 1 ;;	    *[!0-9]*) printf '%s\n' "$2" ;;	tests/scripts/scout-graph-check
+bh-d-440-comment-ends-list	scripts/lib/scout-graph-parse.awk	/^[[:space:]]*#/ { next }                        # a comment at any indent, column 0 too (BUG-440)	<EMPTY>	tests/scripts/scout-graph-check
+bh-d-441-column0-criteria-read-as-none	scripts/lib/scout-graph-parse.awk	sect == "sc" && /^-/ { printf "SCBAD\t%d\t%s\n", NR, $0; next }	<EMPTY>	tests/scripts/scout-graph-check
+bh-d-441-column0-tasks-gate	scripts/lib/scout-graph-parse.awk	sect == "tasks" && /^-/ { printf "BAD\t%d\t%s\n", NR, $0; next }	<EMPTY>	tests/scripts/scout-graph-check
+bh-d-442-gate-passes-glob	scripts/scout-measure.sh	    /* | [A-Za-z]:[/\\]* | *[\*\?\[]*) die	    NEVERMATCH) die	tests/scripts/scout-graph-check
+bh-d-443-close-may-be-dropped	scripts/scout-graph-check.sh	  [ -z "${drop[close]+x}" ] \	  true \	tests/scripts/scout-graph-check
+bh-d-441-hint-tasks	scripts/scout-graph-check.sh	hint=" — indent the list two spaces under 'tasks:'"	hint=""	tests/scripts/scout-graph-check
+bh-d-441-hint-criteria	scripts/scout-graph-check.sh	hint=" — indent the list two spaces under 'success_criteria:'"	hint=""	tests/scripts/scout-graph-check
+repro-no-repro-passes	scripts/scout-graph-check.sh	|| fail "repro           $s: drops spec because a failing test defines done, but names no test	|| : "repro           $s: drops spec because a failing test defines done, but names no test	tests/scripts/scout-graph-check
+repro-tests-first-dropped-passes	scripts/scout-graph-check.sh	|| fail "repro           $s: drops spec because a failing test defines done, but drops tests-first	|| : "repro           $s: drops spec because a failing test defines done, but drops tests-first	tests/scripts/scout-graph-check
+repro-optional-field-refused	scripts/scout-graph-check.sh	taxonomy_in_list "$f" SCOUT_FIELDS || taxonomy_in_list "$f" SCOUT_OPTIONAL_FIELDS	taxonomy_in_list "$f" SCOUT_FIELDS || false	tests/scripts/scout-graph-check
+repro-not-in-taxonomy	context/canonical-taxonomy.md	  repro                inline list of existing tests	  reprox               inline list of existing tests	tests/scripts/scout-graph-check
+repro-shape-unchecked	scripts/scout-graph-check.sh	for f in blocked_by files covers repro; do	for f in blocked_by files covers; do	tests/scripts/scout-graph-check
+close-runs-the-gate	commands/close.md	- Run `scripts/scout-ready.sh` on it, counting this task as done.	- Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-slug>.md`, then `scripts/scout-ready.sh` on it, counting this task as done.	tests/scripts/scout-graph-check
+close-no-longer-says-do-not-run	commands/close.md	Do not run `scripts/scout-graph-check.sh` on the graph:	Run `scripts/scout-graph-check.sh` on the graph:	tests/scripts/scout-graph-check
+close-no-longer-keeps-the-numbers	commands/close.md	leave the measured numbers as Scout wrote them	update the measured numbers to what scout-measure.sh reports	tests/scripts/scout-graph-check
+graph-writing-no-longer-plan-time-only	context/scout.md	Run it here, when Scout writes or changes `tasks:`, and nowhere else: the `measured` check compares the measured	Run it here, when Scout writes or changes `tasks:`: the `measured` check compares the measured	tests/scripts/scout-graph-check
+graph-writing-no-longer-names-close	context/scout.md	`/sparkle:close` sets the file's `status` line and does not run the gate.	<EMPTY>	tests/scripts/scout-graph-check

@@ -6,3 +6,6 @@ crash-counts-as-killed	tests/mutants.sh	'^  FAIL  [^<]|^FAILED '	'^  FAIL  |^FAI
 timeout-not-named	tests/mutants.sh	VERDICT=timeout; DETAIL="over ${TIMEOUT}s"; return	:	tests/scripts/mutants
 copy-not-restored	tests/mutants.sh	wgit "$1" reset -q --hard && wgit "$1" clean -fdxq &&	true &&	tests/scripts/mutants
 baseline-red-ignored	tests/mutants.sh	if [ "$BASELINE_BAD" = 1 ]; then	if false; then	tests/scripts/mutants
+bug210-jobs-without-value-loops	tests/mutants.sh	[ $# -ge 2 ] || die "--jobs needs a value"; 	<EMPTY>	tests/scripts/mutants
+cr540-status-on-stdout	tests/lib/assert.sh	git -C "$1" commit -qm "baseline" >/dev/null || {	git -C "$1" commit -qm "baseline" || {	tests/lib/assert
+cr540-failure-ignored	tests/lib/assert.sh	echo "mk_repo: the baseline commit failed in $1" >&2; return 1; }	echo "mk_repo: the baseline commit failed in $1" >&2; }	tests/lib/assert

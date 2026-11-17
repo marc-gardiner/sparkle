@@ -6,13 +6,13 @@
 #
 # Shape of a test:
 #
-#   t "C1: a modified tracked file fails"
+#   t "clean-tree: a modified tracked file fails"
 #     repo=$(mk_repo)
 #     commit_files "$repo" README.md
 #     write_file "$repo" README.md "modified after the commit"
 #     run_guard "$repo"
 #     expect_exit 1
-#     expect_out "C1 clean-tree"
+#     expect_out "clean-tree"
 #
 # t() names the case; expect_* record a pass or a failure against that name.
 
@@ -122,7 +122,7 @@ _baseline_commit() {
 
 # set_origin_head <repo> <branch> -- points refs/remotes/origin/HEAD at the LOCAL <branch>, so
 # it follows every commit a case makes there. The scripts read the metadata branch's name from
-# the sparkle-config.md on origin/HEAD (docs/quality-programme-design.md § 29). A real clone's
+# the sparkle-config.md on origin/HEAD (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD). A real clone's
 # origin/HEAD points at refs/remotes/origin/<branch> instead; the scripts resolve both the same
 # way, to a commit id. No remote and no fetch, so it costs one git call.
 set_origin_head() {
@@ -178,7 +178,7 @@ write_commands_profile() {
   printf '# Project profile\n\n## Commands\n### Full Suite\n```bash\n%s\n```\n' "${2:-npm test}" > "$1/.sparkle/profile.md"
 }
 
-# write_file <repo> <path> [content] — writes without committing (for C1).
+# write_file <repo> <path> [content] — writes without committing (for the clean-tree check).
 write_file() {
   local repo="$1" p="$2" content="${3:-changed}"
   mkdir -p "$repo/$(dirname "$p")"
@@ -214,8 +214,8 @@ run_cmd() {
 # run_guard <args>... — sets STATUS and OUTPUT (stdout+stderr merged).
 #
 # Invoked via `bash` deliberately, because that is how production calls it:
-# `bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh ...` (context/build-steps/
-# step11-git-completion.md), and every hook in hooks/hooks.json uses the same form. No script in this repo
+# `bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh ...` (context/build-steps/git-completion.md),
+# and every hook in hooks/hooks.json uses the same form. No script in this repo
 # carries an exec bit. Calling "$GUARD" directly instead tests an invocation path nobody
 # uses, and exits 126 on any filesystem that enforces the mode — which is green on
 # Windows and red on every Linux runner.

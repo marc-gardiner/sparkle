@@ -4,13 +4,13 @@
 # Every step of this was prose in the old rules-index command, executed by a model on
 # every invocation: scan the directory, parse frontmatter, count lines, classify
 # auto_generated, generate the index, print a summary. All of it is mechanical, so
-# all of it belongs here — scripts/guiding-principles.md Lens 2 §4, "checks a
-# script can answer run as a script", pointed at a build step rather than a check.
+# all of it belongs here — the rule in docs/guiding-principles.md § Checks a script can answer run as a
+# script, pointed at a build step rather than a check.
 #
 # Safety validation was already a script (rules-safety-guard.sh) and is invoked
 # per rule; its exit code is the verdict, never re-judged here.
 #
-# WHAT WAS CUT, deliberately: semantic conflict detection. The old Step 4 asked a
+# WHAT WAS CUT, deliberately: semantic conflict detection. The old conflict-check step asked a
 # model to "compare content for similar topics" across rule pairs and emit a
 # Conflict Resolutions table. That table read as authoritative and was a guess —
 # the determinism ladder's own test failing in the other direction, where two
@@ -25,7 +25,7 @@
 # the hash of every rule file it read, of this indexer's own scripts, and of the index's own
 # text (scripts/lib/rules-freshness.sh says exactly what each covers). A reader proves the index
 # is what this script would write now by recomputing them, in well under a second, instead of
-# rebuilding it (docs/quality-programme-design.md § 55).
+# rebuilding it (docs/quality-programme-design.md § The rules index proves itself current by hash).
 #
 # Usage: rules-index.sh [sparkle-root]           (default: ./.sparkle)
 #        rules-index.sh --check [sparkle-root]   is the index current? writes nothing
@@ -85,7 +85,7 @@ TMP=$(mktemp -d) || die "cannot create a temp directory"
 trap 'rm -rf "$TMP"' EXIT
 
 # ---------------------------------------------------------------------------
-# Step 1 — scan
+# Scan
 # ---------------------------------------------------------------------------
 if [ ! -d "$RULES_DIR" ]; then
   mkdir -p "$RULES_DIR" || die "cannot create $RULES_DIR"
@@ -140,7 +140,7 @@ while IFS= read -r f; do
   # as "---\r" and never equals the literal three-dash string — a
   # Windows-authored rule file with entirely valid frontmatter was reported
   # as having none at all (bug hunt 2026-09-26, BUG-37, same defect and same
-  # fix as agent-registry-guard.sh's A1). Stripping CR from the whole file
+  # fix as agent-registry-guard.sh's agent-frontmatter check). Stripping CR from the whole file
   # before any line-anchored match also keeps the closing `---` delimiter
   # correct, not just the opening one.
   content=$(tr -d '\r' < "$f")

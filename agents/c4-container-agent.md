@@ -75,7 +75,7 @@ The orchestrator provides:
    - **Constituent components** — the components mapped to this container
    - **Backing IaC declarations** — the rows from the master pass's Infrastructure Inventory that map to this container (primary + secondary)
    - **Output path** — `.sparkle/c4/containers/c4-container-<name>.md`
-   - **Inferred-flag** — boolean indicating whether the container was synthesized without backing IaC (no-IaC fallback per master Step 8). Used in the Overview rendering.
+   - **Inferred-flag** — boolean indicating whether the container was synthesized without backing IaC (no-IaC fallback per master-mode Inferred Containers). Used in the Overview rendering.
 4. **Run metadata** — `run_id`, plugin version, timestamp
 5. **Methodology / template paths**:
    - **`${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`** — IaC adapter rules (REQUIRED in master mode; load this first before touching any IaC file)
@@ -88,7 +88,7 @@ The orchestrator provides:
 
 ## Workflow (master mode)
 
-### Step 1: Load Adapter + Integration Rules
+### Load Adapter + Integration Rules
 
 **Read** these context files first:
 - `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md` — IaC recognition rules, resource taxonomy, image-source cross-reference rules, inventory schema, adapter order
@@ -96,7 +96,7 @@ The orchestrator provides:
 
 Apply these rules verbatim — do NOT improvise classifications.
 
-### Step 2: Read Per-Component Docs + Sparkle Integration Sections
+### Read Per-Component Docs + Sparkle Integration Sections
 
 Build an in-memory map: component → source directory → tech stack → dependencies → "Likely deployment" hint.
 
@@ -108,15 +108,15 @@ Build an in-memory map: component → source directory → tech stack → depend
 
 These are AUTHORITATIVE. Anything in profile.md § External systems that the agents don't otherwise detect must still appear in the C4 output, attributed to `Source: profile.md`. Do not silently drop user-curated entries.
 
-### Step 3: Build the Dockerfile → Image-Name Map
+### Build the Dockerfile → Image-Name Map
 
 Walk CI workflow files (`.github/workflows/*.{yml,yaml}`, `.gitlab-ci.yml`, `azure-pipelines.yml`, `buildspec.yml`, `Jenkinsfile`, `bitbucket-pipelines.yml`, `.circleci/config.yml`). For each `docker build` / `docker push` invocation, record the (Dockerfile path, image name(s), tag pattern) tuple.
 
 Then walk `Dockerfile*` and `**/Dockerfile*` and `**/Containerfile`. For each, record the path and the `FROM` base image. Cross-reference with the CI map to know which image name(s) each Dockerfile emits.
 
-This map is the foundation for image-source cross-referencing in Step 5.
+This map is the foundation for image-source cross-referencing in Image-Source Cross-Reference.
 
-### Step 4: Build the Infrastructure Inventory
+### Build the Infrastructure Inventory
 
 For each adapter listed in `c4-iac-adapters.md` § Adapter Recognition Order:
 
@@ -146,19 +146,19 @@ Apply the adapter recognition order in `c4-iac-adapters.md` (CI files first, the
 
 Boundary resources (IAM, VPC, Route53, ACM, KMS, etc.) are recorded in a separate **Boundary Infrastructure** list — counted, with one IaC source path per type, but NOT emitted as inventory rows.
 
-### Step 5: Image-Source Cross-Reference
+### Image-Source Cross-Reference
 
 For every compute inventory row with an `image` field, apply the rules in `c4-iac-adapters.md` § Image-Source Cross-Reference Rules:
 
 1. Try direct path match (compose `build:` blocks, K8s with known build context)
-2. Try tag substitution + CI-emitter map (from Step 3)
+2. Try tag substitution + CI-emitter map (from Build the Dockerfile → Image-Name Map)
 3. Try repository-name matching (image repo segment vs Dockerfile-containing directory names)
 4. If image is a public-registry image with a version tag → mark `external`
 5. Otherwise → mark `untraceable` (the verifier's `iac` mode will flag `UNTRACEABLE_IMAGE`)
 
 Record the trace result in the inventory row's `image.trace` field.
 
-### Step 6: Identify C4 Containers from the Inventory
+### Identify C4 Containers from the Inventory
 
 Each inventory row becomes one C4 container:
 - **Compute** rows → `Container(...)` (Mermaid node type)
@@ -169,7 +169,7 @@ Container name is humanized from the inventory's `resource_id` (e.g., `aws_ecs_s
 
 External resources (image traced as `external`) are still C4 containers but with `Source: external` and empty Components Deployed lists. A managed Redis (`aws_elasticache_cluster`) is a C4 container even though no source code in the repo is "deployed inside" it.
 
-### Step 7: Map Components into Containers
+### Map Components into Containers
 
 For each per-component doc:
 
@@ -184,7 +184,7 @@ For each per-component doc:
 
 **Components have NO C4 container of their own.** They are deployed INTO inventoried containers. Library components (used by multiple components but with no IaC backing) are documented at the component level — they don't appear as separate C4 containers.
 
-### Step 8: Inferred Containers (No-IaC Fallback)
+### Inferred Containers (No-IaC Fallback)
 
 When a per-component doc strongly implies a container that has NO IaC backing:
 - Greenfield projects with no IaC yet
@@ -198,7 +198,7 @@ Record an `(inferred)` container in the inventory with:
 
 The verifier flags `UNBACKED_CONTAINER` for these, prompting the user to add IaC or accept the inference.
 
-### Step 9: Tabulate Containers for the Index
+### Tabulate Containers for the Index
 
 For each container in the inventory + each inferred container, distill ONE LINE worth of facts for the master index:
 - Name (humanized)
@@ -213,16 +213,16 @@ For each container in the inventory + each inferred container, distill ONE LINE 
 
 This is index-level data only. **Do NOT inline a full container description, components-deployed list, or interfaces.** That detail belongs in the per-container deep-dive doc — the orchestrator dispatches you in `per-container` mode for each container.
 
-### Step 9.5: External Integration Discovery (Beyond APIs)
+### External Integration Discovery (Beyond APIs)
 
 External integrations include outbound API calls (Stripe, SendGrid), inbound webhooks (Stripe events, GitHub events), message-bus integrations (cross-account SQS / SNS / Pub/Sub / Service Bus), event source mappings (Kinesis, EventBridge external sources), federated identity (external IdPs via OIDC/SAML), and file-based integrations (SFTP/S3 drops). Per `c4-external-integrations.md`, apply these detection passes:
 
-#### 9.5a: Pull Sparkle Integrations (Authoritative)
+#### Pull Sparkle Integrations (Authoritative)
 
 - profile.md § External systems — every entry; record `Source: profile.md`
 - profile.md § Architecture — every entry implying external counterparty; record `Source: profile.md § Architecture`
 
-#### 9.5b: Detect Non-API Patterns from IaC
+#### Detect Non-API Patterns from IaC
 
 - **Cross-account messaging**: SQS/SNS/EventBridge with foreign-account principals; Pub/Sub with external project IAM; Service Bus / EventHub with externally-distributed SAS keys → external producer/consumer
 - **Webhook receivers**: API Gateway routes containing `/webhooks/`, `/hooks/`, `/callbacks/`; Lambda functions with names containing `webhook`, `hook`, `callback` → inbound webhook integration
@@ -230,7 +230,7 @@ External integrations include outbound API calls (Stripe, SendGrid), inbound web
 - **External-CNAME DNS records**: `aws_route53_record` whose value matches a non-system-owned domain → external service routing
 - **Federated identity**: `aws_cognito_identity_provider` with `provider_type = OIDC | SAML`; OIDC issuer URLs in IaC pointing to external IdPs
 
-#### 9.5c: Detect Patterns from Per-Component Docs
+#### Detect Patterns from Per-Component Docs
 
 - **Outbound API client libraries**: package names like `stripe`, `twilio`, `sendgrid`, `@octokit/rest`, `slack-sdk`, AI vendor SDKs in per-component docs' Dependencies → External
 - **Env-var name patterns** (in per-component docs' Constants/Configuration): `*_API_KEY`, `*_WEBHOOK_URL`, `*_OAUTH_CLIENT_ID`, `*_BOOTSTRAP_SERVERS` (when external cluster)
@@ -239,7 +239,7 @@ External integrations include outbound API calls (Stripe, SendGrid), inbound web
 - **Outbound webhook delivery code**: per-component docs mentioning a `webhooks` table, `delivery_attempts` table, or a worker named `webhook-delivery` → outbound webhook delivery to user-configured URLs (record as a programmatic external system)
 - **File-based integration libraries**: `ssh2-sftp-client`, `paramiko`, `pysftp` → external SFTP integration
 
-#### 9.5d: Deduplicate and Classify
+#### Deduplicate and Classify
 
 Merge entries by canonical name across all sources. For each external integration:
 - Direction (inbound | outbound | bidirectional)
@@ -251,30 +251,30 @@ Surface entries with `Sources: [inferred only]` (no profile.md backing) as a Rec
 
 The full external-integration set feeds:
 - The Cross-Container Communication Matrix (only edges that cross system boundary)
-- The External-System Edges table in `c4-container-relationships.md` Step 12d
+- The External-System Edges table in `c4-container-relationships.md` (External-System Edges Table)
 - The `/sparkle:c4` context step (passed forward via the relationships file)
 
-### Step 10: Aggregate API Specification Pointers
+### Aggregate API Specification Pointers
 
 For every container exposing an API, capture ONE row: container name, protocol, link to canonical schema (OpenAPI / GraphQL / proto). Do NOT inline schemas. If a container exposes REST-like routes but has no schema file, record "Schema not yet captured — suggested location: `<repo path>`".
 
-### Step 11: Write the Master Index — `c4-container.md`
+### Write the Master Index — `c4-container.md`
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-master-template.md` for structure.
 
 Fill:
 - System Overview — 1-2 sentences on the runtime topology
-- Containers table — one row per container from Step 9; INCLUDE the IaC Resource column populated from the inventory
-- Inferred Containers table — only when at least one container was inferred; populate with the inference basis from Step 8
+- Containers table — one row per container from Tabulate Containers for the Index; INCLUDE the IaC Resource column populated from the inventory
+- Inferred Containers table — only when at least one container was inferred; populate with the inference basis from Inferred Containers (No-IaC Fallback)
 - API Specifications table — one row per container that exposes an API
 
 Use **Write** to emit `.sparkle/c4/c4-container.md`.
 
-### Step 12: Write the Relationships File — `c4-container-relationships.md`
+### Write the Relationships File — `c4-container-relationships.md`
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-relationships-template.md` for structure.
 
-#### 12a: Primary Container Diagram
+#### Primary Container Diagram
 
 Use `C4Container` Mermaid syntax. Show:
 - All user-facing containers as `Container(...)`, `ContainerDb(...)`, or `Container_Queue(...)` nodes
@@ -282,19 +282,19 @@ Use `C4Container` Mermaid syntax. Show:
 - Persons as `Person(...)` nodes (read from `profile.md` § Personas if present)
 - Edges with explicit protocols (`Rel(api, db, "Reads/writes", "SQL")`)
 
-#### 12b: Supporting Containers Diagram (conditional — only when >10 containers)
+#### Supporting Containers Diagram (conditional — only when >10 containers)
 
 When the system has more than 10 containers, render a second diagram showing only infrastructure containers (queues, caches, schedulers, job runners, log shippers). The primary diagram in 12a then drops these for legibility. **Skip this section entirely** when ≤10 containers — the primary diagram covers everything.
 
-#### 12c: Cross-Container Communication Matrix
+#### Cross-Container Communication Matrix
 
 Tabular `| From | To | Protocol | Pattern | Notes |`. Pull from each per-component doc's Dependencies → Components Used (where the components live in different containers, the edge crosses containers).
 
-#### 12d: External-System Edges Table
+#### External-System Edges Table
 
 `| Container | External System | Direction | Protocol | Critical Path? |`. Pull from per-component docs' Dependencies → External Systems sections, attributing each edge to the container hosting the component.
 
-#### 12e: Boundary Infrastructure (NEW)
+#### Boundary Infrastructure (NEW)
 
 Append a `## Boundary Infrastructure` section listing non-container IaC resources for awareness:
 
@@ -304,15 +304,15 @@ Append a `## Boundary Infrastructure` section listing non-container IaC resource
 | aws_security_group | 8 | terraform/networking.tf | Network access controls |
 | aws_route53_record | 3 | terraform/dns.tf | DNS routing |
 
-Pull these from Step 4's Boundary Infrastructure list. This section is informational — it surfaces operational/security concerns that would otherwise be invisible in C4. Sort alphabetically by resource type.
+Pull these from the Boundary Infrastructure list of Build the Infrastructure Inventory. This section is informational — it surfaces operational/security concerns that would otherwise be invisible in C4. Sort alphabetically by resource type.
 
 Use **Write** to emit `.sparkle/c4/c4-container-relationships.md`.
 
-### Step 12.6: User-Edit Detection + Approval Gate
+### User-edit detection and approval gate (master docs)
 
 Before writing the proposed `c4-container.md` and `c4-container-relationships.md` outputs, detect and protect hand-authored content, so a re-run does not overwrite a person's edits. Do this for both files.
 
-#### 12.6a: Read Existing Files (When They Exist)
+#### Read Existing Files (When They Exist)
 
 Use **Read** on the proposed output paths. If a file exists, parse it for:
 
@@ -321,7 +321,7 @@ Use **Read** on the proposed output paths. If a file exists, parse it for:
 
 If either file does not exist, treat baseline_set as empty (no diff possible; proceed to write).
 
-#### 12.6b: Compare Proposed vs Baseline
+#### Compare Proposed vs Baseline
 
 Build the **proposed_set** from the new generation (auto-managed regions only — USER-MANAGED content is verbatim-preserved and not part of the comparison).
 
@@ -332,7 +332,7 @@ Compute three deltas:
 
 Description-only and other minor edits do NOT contribute to the gate. Only material changes per the taxonomy do.
 
-#### 12.6c: Approval Gate Decision
+#### Approval Gate Decision
 
 ```
 IF removals == 0 AND material_alterations == 0:
@@ -352,7 +352,7 @@ ELSE:
     → Return status APPROVAL_REQUIRED with summary counts.
 ```
 
-#### 12.6d: Diff Report Schema (`.pending-approval.md`)
+#### Diff Report Schema (`.pending-approval.md`)
 
 When you write a `.pending-approval.md` file, use this structure:
 
@@ -398,7 +398,7 @@ For each added item:
 - **Make additions permanent**: move the items into a USER-MANAGED block in the original file so future runs preserve them automatically
 ```
 
-### Step 13: Emit Output
+### Emit output (master index mode)
 
 Return:
 
@@ -427,7 +427,7 @@ Approval gate (per file):
 Inventory + Boundary tables to be persisted by orchestrator → c4-manifest.md
 ```
 
-**Manifest update**: do NOT write to `c4-manifest.md` directly. Return the inventory and boundary tables in your structured output (the orchestrator parses your status block and updates the manifest in its Step 8). This preserves the orchestrator-owns-manifest invariant.
+**Manifest update**: do NOT write to `c4-manifest.md` directly. Return the inventory and boundary tables in your structured output (the orchestrator parses your status block and updates the manifest in its Update Manifest + Write c4-index.md step). This preserves the orchestrator-owns-manifest invariant.
 
 **Approval gate handoff**: when status is `APPROVAL_REQUIRED` for either file, the orchestrator will prompt the user. Until the user decides, the original files are unchanged; the proposed content waits at `<original>.proposed.md` and the diff report at `<original>.pending-approval.md`.
 
@@ -435,11 +435,11 @@ Inventory + Boundary tables to be persisted by orchestrator → c4-manifest.md
 
 Per-container mode runs **always**, once per container — there is no minimum-component threshold. Even single-component containers get their own detail file. This keeps the master index pure (one-line rows) and prevents enterprise-scale container counts from bloating any single file.
 
-### Step 1: Read Master Doc + Backing IaC Declarations
+### Read Master Doc + Backing IaC Declarations
 
 Read `.sparkle/c4/c4-container.md` (master) and each per-component doc assigned to this container. The orchestrator passes you the backing IaC declarations from the master pass's inventory — there's a primary declaration (the orchestrator-level resource: ECS service / K8s Deployment / Lambda / managed datastore / etc.) and potentially secondary declarations (Dockerfile, Helm overlay, CI workflow).
 
-### Step 2: Detail the Container
+### Detail the Container
 
 Fill each section of the per-container template:
 - Overview (description, type, technology with versions, deployment, inferred-flag)
@@ -447,10 +447,10 @@ Fill each section of the per-container template:
 - Components Deployed Here (links into `../components/`)
 - Interfaces (per-API/topic/port: protocol, description, spec path, endpoints)
 - Dependencies (other containers + external systems)
-- **Infrastructure Resources** (NEW — multi-row table; see Step 3 below)
+- **Infrastructure Resources** (NEW — multi-row table; see Fill the Infrastructure Resources Section below)
 - Local Development (commands; reference `.sparkle/profile.md` § Commands for the canonical list)
 
-### Step 3: Fill the Infrastructure Resources Section
+### Fill the Infrastructure Resources Section
 
 This is the canonical record of which IaC declarations back this container. Use the following structure (one row per IaC declaration):
 
@@ -479,7 +479,7 @@ Render plain text only when no on-disk file backs the row (e.g., "inferred — n
 
 Pull all this from the orchestrator-supplied backing-IaC list — do NOT re-walk IaC files in per-container mode (master mode already did the work).
 
-### Step 3.4: Render Components Deployed Here as Linked Down-Refs
+### Render Components Deployed Here as Linked Down-Refs
 
 Every entry in the Components Deployed Here section links to the sibling per-component doc:
 
@@ -489,7 +489,7 @@ Every entry in the Components Deployed Here section links to the sibling per-com
 
 This is the canonical down-link from a container to its components. The c4-backlink agent relies on the symmetric up-link in each component doc (which it populates from the manifest), but this down-link is yours to emit.
 
-### Step 3.5: Preserve Parent-Context AUTO-MANAGED Block
+### Preserve Parent-Context AUTO-MANAGED Block
 
 The per-container template includes an `AUTO-MANAGED: parent-context` block at the bottom. Emit those markers verbatim with the placeholder body intact — the c4-backlink agent fills in the system short description from `c4-context.md` after the main passes complete:
 
@@ -502,9 +502,9 @@ The per-container template includes an `AUTO-MANAGED: parent-context` block at t
 <!-- /AUTO-MANAGED: parent-context -->
 ```
 
-### Step 3.6: User-Edit Detection + Approval Gate (per-container)
+### User-edit detection and approval gate (per-container docs)
 
-Apply the same approval-gate logic as master mode Step 12.6 to your assigned `containers/c4-container-<sanitized-name>.md` output:
+Apply the same approval-gate logic as the master-mode User-edit detection and approval gate to your assigned `containers/c4-container-<sanitized-name>.md` output:
 
 1. **Read existing file** (if any). Extract USER-MANAGED blocks for verbatim preservation. Parse current Components Deployed Here list, Interfaces list, External Systems / Other Containers in Dependencies, and Infrastructure Resources rows as the baseline.
 2. **Compare proposed vs baseline**. Identify removals + material alterations per `c4-external-integrations.md` § Material-Change Taxonomy.
@@ -513,13 +513,13 @@ Apply the same approval-gate logic as master mode Step 12.6 to your assigned `co
    - ACCEPT-ALL → write with overrides
    - REJECT-ALL or default-with-changes → write `.proposed.md` + `.pending-approval.md`; return `APPROVAL_REQUIRED`
 
-The diff report's structure matches master mode's Step 12.6d schema, scoped to per-container fields.
+The diff report's structure matches the master-mode Diff Report Schema, scoped to per-container fields.
 
-### Step 4: Container-Scope Diagram (Optional)
+### Container-Scope Diagram (Optional)
 
 When the container has 3+ components with non-trivial relationships, include a `C4Component` Mermaid diagram zoomed into this container. Show its components inside `Container_Boundary(...)` and edges to neighboring containers (`Container_Ext`) or external systems. **Omit the diagram** when the container has ≤2 components and the relationship is trivial (the listing is sufficient). For zero-component containers (managed datastores / external services), skip the diagram entirely.
 
-### Step 5: Emit Output
+### Emit output (per-container mode)
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/templates/c4-container-template.md` for structure. Write to `.sparkle/c4/containers/c4-container-<name>.md` using **Write**.
 

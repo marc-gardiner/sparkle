@@ -8,9 +8,10 @@ advise-skipped	scripts/quality-lenses.sh	      enforce|advise) ;;	      enforce)
 security-fails-open	scripts/quality-lenses.sh	elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then	elif false; then	tests/scripts/quality-lenses
 surface-fails-closed	scripts/quality-lenses.sh	elif [ "${FAMILY[$id]}" = protects-people-and-data ]; then	elif true; then	tests/scripts/quality-lenses
 always-not-loaded	scripts/quality-lenses.sh	if [ "$applies" = always ]; then	if false; then	tests/scripts/quality-lenses
-agent-no-loader	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh	the lens list	tests/quality/default-gates
+agent-no-loader	context/build-steps/standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh	the lens list	tests/quality/default-gates
 registry-drops-security-lens	context/quality-registry.yaml	context/lenses/code-security.md, 	<EMPTY>	tests/quality/default-gates
 registry-drops-naming-lens	context/quality-registry.yaml	checker: [context/lenses/naming-glossary.md, scripts/glossary-lint.sh]	checker: [scripts/glossary-lint.sh]	tests/scripts/quality-lenses
 registry-drops-scope-lens	context/quality-registry.yaml	, context/lenses/process-integrity.md]	]	tests/quality/default-gates
 observability-lens-unlinked	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md` and check	the checklist and check	tests/quality/default-gates
 observability-lens-unlinked	context/lenses/observability.md	- Context Loaded: `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`	- Context Loaded: the checklist	tests/quality/default-gates
+bug154-longer-slug-not-skipped	scripts/quality-lenses.sh	    journey_owned_by_longer "${f##*/}" && continue	<EMPTY>	tests/scripts/quality-lenses

@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.28.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md § 69): latency's UI half, Core Web Vitals read from /sparkle:verify's browser run by scripts/web-vitals.sh, and the pending latency lines quality-evidence.sh --web-vitals fills. Each break undoes one rule; the named test must go red. No --base needed.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk): latency's UI half, Core Web Vitals read from /sparkle:verify's browser run by scripts/web-vitals.sh, and the pending latency lines quality-evidence.sh --web-vitals fills. Each break undoes one rule; the named test must go red. No --base needed.
 seal-not-checked	scripts/web-vitals.sh	[ "$(fnv1a "${l% seal=*}")" = "$seal" ] ||	true ||	tests/scripts/web-vitals
 fnv-prime-wrong	scripts/web-vitals.sh	h=$(( ((h ^ c) * 16777619) & 0xFFFFFFFF ))	h=$(( ((h ^ c) * 16777618) & 0xFFFFFFFF ))	tests/scripts/web-vitals
 unsupported-left-out	scripts/web-vitals.sh	[ "${m#*=}" != unsupported ] ||	true ||	tests/scripts/web-vitals

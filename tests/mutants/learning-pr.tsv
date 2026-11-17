@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4, the learning PR: rules-index fails a learned rule that matches nothing, and sparkle/learning is a reserved rolling branch (never a task, never force-pushed). B5 rows are in pr-body-guard.tsv.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4, the learning PR: rules-index fails a learned rule that matches nothing, and sparkle/learning is a reserved rolling branch (never a task, never force-pushed). `learned-review` rows are in pr-body-guard.tsv.
 ri-unmatched-learned-only-warns	scripts/rules-index.sh	"$rel" >> "$UNMATCHED" ;;	"$rel" > /dev/null ;;	tests/scripts/rules-index
 ri-unmatched-exits-zero	scripts/rules-index.sh	if [ "$n_unmatched" -gt 0 ]; then	if false; then	tests/scripts/rules-index
 pbg-learning-branch-not-rolling	hooks/protected-branch-guard.sh	ROLLING_BRANCHES="sparkle/admin sparkle/learning"	ROLLING_BRANCHES="sparkle/admin"	tests/hooks/protected-branch-guard

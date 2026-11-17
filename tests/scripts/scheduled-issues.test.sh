@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/scheduled-issues.sh, the issue step of a scheduled run (ROADMAP.md Phase 87
-# Wave 3b item 1d; docs/quality-programme-design.md § 54).
+# Wave 3b item 1d; docs/quality-programme-design.md § A failed scheduled run opens an issue).
 #
 # Nothing here reaches GitHub. `gh` is a stub first on PATH. It logs each call to GH_LOG, one
 # line per call, newlines in an argument written as \n. Asked `issue list`, it prints GH_LIST
@@ -268,7 +268,7 @@ t "a --from file that was never written is read as empty, and named"
   expect_out "opened    supply-chain:"
   expect_call "(not written: $TEST_TMP/never-written.out)"
 
-t "two evidence lines, or one not in § 14's shape, are failures too"
+t "two evidence lines, or one not in the evidence-line shape, are failures too"
   out "$TEST_TMP/o11" "$SC_PASS" "$SC_PASS"
   GH_LIST="" std "$TEST_TMP/o11" supply-chain
   expect_out "opened    supply-chain:"

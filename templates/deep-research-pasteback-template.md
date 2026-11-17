@@ -4,7 +4,7 @@
   Human-assist path: paste Claude.ai Deep Research output here, set Status: COMPLETE, signal proceed.
   Agent path: research-lane-agent (its deep-probe mode) writes the staging evidence brief directly.
   The orchestrator normalizes either into a standard evidence brief (per the shared contract,
-  ${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md) before Phase 2 synthesis.
+  ${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md) before synthesis.
 -->
 
 **Work slug**: `<work-slug>`
@@ -58,7 +58,7 @@
 ## Evidence notes
 
 - **Grade cap for unsourced DR synthesis**: B at best, often C until URLs verified (shared rubric).
-- **ADOPT gate unchanged**: ≥1 A-grade or ≥2 independent B-grade sources (enforced at Phase 2 synthesis).
+- **ADOPT gate unchanged**: ≥1 A-grade or ≥2 independent B-grade sources (enforced at synthesis).
 - **Peer-review still required** for academic/novelty ADOPTs — deep research finds prior art; it does not replace peer-review.
 - **Identity fields** (`run_id`/`framing_sha`/`approved_depth`/`approved_lanes`) are copied from the current run so the staging card is reuse-safe like any lane card.
 
@@ -67,7 +67,7 @@
 | Field | Value |
 |-------|-------|
 | `deep_research_probes_run` | `DRP-00N` |
-| `probe_approval_gate` | Phase 0 Gate #1 — approved / narrowed / skipped |
+| `probe_approval_gate` | the framing gate — approved / narrowed / skipped |
 | `run_mode` | `human-pasted` \| `agent-run` |
 | `surface` | `claude.ai-deep-research` \| `research-lane-agent` |
 | `human_operator` | `<name or "self">` (human-pasted) |

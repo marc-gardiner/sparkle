@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the eval runner (ROADMAP.md Phase 87 Wave 4, the AI-specific family;
-# docs/quality-programme-design.md §§ 62 and 64): scripts/eval-run.sh runs the one eval command
+# docs/quality-programme-design.md § The AI-specific family, design pass and § The eval runner): scripts/eval-run.sh runs the one eval command
 # a project declares in .sparkle/profile.md § Commands § Evals and reads its `pass|fail <case-id> [tags]`
 # lines; scripts/lib/eval-grounding.sh counts the cases tagged grounding; and
 # scripts/quality-evidence.sh turns the run's record into output-accuracy-evals' and grounding's
@@ -159,7 +159,7 @@ t "a key=value word is a field, never a tag: grounding=1 is not the grounding ta
   t "an unknown field is kept in the raw lines"
   grep -q '^pass a model=x grounding=1$' "$L/.git/sparkle-reports/ev/evals.txt" && _ok || _no "the raw line was not kept"
 
-t "the fixture's example line reads (§ 62's format, with tokens=)"
+t "the fixture's example line reads (the format of docs/quality-programme-design.md § The AI-specific family, design pass, with tokens=)"
   mk_q "$Q_ON"; mk_l "pass invented-entity grounding tokens=42"
   run_er
   expect_out "evals: 1 of 1 case(s) passed (1.0000); grounding: 1 of 1 (1.0000); tokens: 42"
@@ -379,7 +379,7 @@ t "--read after a run with no --tag reads every case, no note"
   expect_no_out "tagged phase"
 
 # ---------------------------------------------------------------------------
-# --read: the record the Step 7 run kept
+# --read: the record the verifier's run kept
 # ---------------------------------------------------------------------------
 
 t "--read output-accuracy-evals recomputes the ratio from the lines the run kept for HEAD"
@@ -424,7 +424,7 @@ t "--read of a run kept before code changed (HEAD has not moved) is not covered"
   printf '# changed after the run\n' >> "$L/stub.sh"
   run_read output-accuracy-evals
   expect_exit 1
-  expect_out "evals: not covered — the code changed after the eval run Step 7 kept"
+  expect_out "evals: not covered — the code changed after the eval run the verifier kept"
 
 t "--read of a run kept before a change under .sparkle/ still reads it"
   mk_q "$Q_ON"; mk_l "pass a"
@@ -461,11 +461,11 @@ t "--read takes one of the two dimensions, and no --timeout"
 # The registry, the topology check and the proposal
 # ---------------------------------------------------------------------------
 
-t "QT8: both have a checker now, so enforce passes"
+t "enforce: both have a checker now, so enforce passes"
   mk_q "$Q_ON"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
-  expect_no_out "QT8"
+  expect_no_out "enforce   "
 
 t "--effective: both per-phase, threshold 0.9, off by default"
   run_cmd bash "$TOPO" --effective
@@ -509,10 +509,10 @@ t "evidence: 0.8888 is under 0.9 and fails"
   expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | 0.8888 | 0.9 | fail"
   expect_line "$GRD" "    - grounding | enforce | scripts/lib/eval-grounding.sh | - | 0.9 | not covered — no case is tagged grounding: the eval suite holds no grounding case (AITG-APP-11)"
 
-t "evidence: no Step 7 run is not covered, never a pass"
+t "evidence: no verifier run is not covered, never a pass"
   mk_q "$Q_ON"; mk_l "pass a"
   run_qe
-  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh at Step 7"
+  expect_line "$OAE" "    - output-accuracy-evals | enforce | scripts/eval-run.sh | - | 0.9 | not covered — no eval run is recorded for this phase: build-verifier-agent runs scripts/eval-run.sh in the verifier"
 
 t "evidence: a phase with no LLM surface reads skipped"
   mk_q "$Q_ON"; LLM=no mk_l "pass a"

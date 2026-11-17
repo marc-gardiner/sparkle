@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/release-rollup.sh (Wave 4, design record § 60).
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/release-rollup.sh (Wave 4, docs/quality-programme-design.md § The release rollup).
 open-task-counted	scripts/release-rollup.sh	if [ -n "${CLOSEOUT[$s]+x}" ]; then CLOSED	if true; then CLOSED	tests/scripts/release-rollup
 earlier-phase-wins	scripts/release-rollup.sh	[ "$k" -ge "${KEY[$s:$id]}" ]	[ "$k" -lt "${KEY[$s:$id]}" ]	tests/scripts/release-rollup
 pass-and-fail-swapped	scripts/release-rollup.sh	if [ "${RES[$s:$id]}" = pass ]; then met	if [ "${RES[$s:$id]}" != pass ]; then met	tests/scripts/release-rollup

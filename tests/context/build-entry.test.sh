@@ -43,8 +43,8 @@ t "the frontmatter says build takes a task slug or a request, and the moved flag
   expect_out 'Takes a task slug, or a request that Scout sizes first'
 
 t "a request runs Scout, and only a one-task silent graph that drops spec is built at once"
-  OUTPUT=$(section "$BUILD" '^## Step 0.2: Scout a new request' '^## Step 0.3')
-  expect_out "Run Scout per \`$ROOT/context/scout.md\`, S1 to S6, with the request as its input."
+  OUTPUT=$(section "$BUILD" '^## Scout a new request' '^## Route by the task')
+  expect_out "Run Scout per \`$ROOT/context/scout.md\` § The steps, with the request as its input."
   # Not flattened: the gate's line has two spaces, `approval  silent`.
   expect_out 'IF the graph is exactly one task AND the gate printed `approval  silent` AND the task drops `spec`:'
   OUTPUT=$(printf '%s\n' "$OUTPUT" | flat)
@@ -52,22 +52,22 @@ t "a request runs Scout, and only a one-task silent graph that drops spec is bui
   expect_out 'STOP — each task is its own session.'
 
 t "a free-text argument that is no graph slug goes to Scout"
-  OUTPUT=$(section "$BUILD" '^## Step 0.1: Read the argument' '^## Step 0.2')
-  expect_out '→ Step 0.2: it is a new request'
+  OUTPUT=$(section "$BUILD" '^## Read the argument' '^## Scout a new request')
+  expect_out '→ § Scout a new request: it is a new request'
 
 # ---------------------------------------------------------------------------
 # Routing a task slug by its steps
 # ---------------------------------------------------------------------------
 
 t "a task that keeps spec with no branch is sent to /sparkle:spec"
-  OUTPUT=$(section "$BUILD" '^## Step 0.3: Route' '^### Can it start' | flat)
+  OUTPUT=$(section "$BUILD" '^## Route by the task' '^### Can it start' | flat)
   expect_out '**It keeps `spec`.**'
   expect_out 'and `Fix: /sparkle:spec <slug>`, and STOP. Create nothing.'
 
 t "a task that drops spec loads context/build-steps/spec-dropped.md, one pass"
   OUTPUT=$(section "$BUILD" '^## A task that drops spec: one pass' '^### The spec check' | flat)
   expect_out "Read \`$ROOT/context/build-steps/spec-dropped.md\` and follow it."
-  expect_out 'There is no Step 0.4, Step 1, Step 10 tick or Step 12'
+  expect_out 'There is no earlier-phases check, no reading of a phase, no phase tick and no phase gate'
 
 t "a task that drops spec because a failing test defines done hands its repro tests to the TDD agent"
   OUTPUT=$(tr -d '' < "$REPO_ROOT/context/build-steps/spec-dropped.md" | flat)
@@ -75,7 +75,7 @@ t "a task that drops spec because a failing test defines done hands its repro te
   expect_out 'run them first, on their own, as the failing run'
 
 t "a task that drops spec gets its task file at intake, with no Implementation Roadmap"
-  OUTPUT=$(section "$BUILD" '^## Step 0.6' '^## Step 1:' | flat)
+  OUTPUT=$(section "$BUILD" '^## The task file, written at intake' '^## Read the task; find the phase' | flat)
   expect_out '**Branch**: <type>/<slug>'
   expect_out '**No `## Implementation Roadmap`.**'
   expect_out 'git -C <worktreePath> push -u origin <type>/<slug>'
@@ -84,14 +84,14 @@ t "a task that drops spec gets its task file at intake, with no Implementation R
 # Every build gets a worktree
 # ---------------------------------------------------------------------------
 
-t "Step 0.5b calls worktree-setup.sh, with origin/<pr_target> as the base for a new branch"
-  OUTPUT=$(section "$BUILD" '^### Step 0.5b' '^[|] Exit' | flat)
+t "§ Create the worktree calls worktree-setup.sh, with origin/<pr_target> as the base for a new branch"
+  OUTPUT=$(section "$BUILD" '^### Create the worktree' '^[|] Exit' | flat)
   expect_out 'bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-setup.sh" "<repo>"'
   expect_out 'Give `"origin/<pr_target>"` when this build creates the branch'
 
 t "a missing branch is created for a task that drops spec, and refused for one that keeps it"
-  OUTPUT=$(section "$BUILD" '^### Step 0.5a' '^### Step 0.5b')
-  expect_out '→ The task drops `spec` (Step 0.3): Step 0.5b creates the branch and its worktree.'
+  OUTPUT=$(section "$BUILD" '^### Confirm the worktree' '^### Create the worktree')
+  expect_out '→ The task drops `spec` (§ Route by the task'"'"'s steps): § Create the worktree creates the branch and its worktree.'
   expect_out '→ The task keeps `spec`: STOP and show:'
   expect_out 'There is no <type>/<slug> branch yet. [no task branch]'
   expect_out 'Fix: /sparkle:spec <slug>'
@@ -104,18 +104,18 @@ t "build names one branch prefix"
 # --ci-repair moved in from task, as it was
 # ---------------------------------------------------------------------------
 
-t "--ci-repair diverts to the one procedure and nothing after Step 0.1 runs"
-  OUTPUT=$(section "$BUILD" '^## Step 0.1: Read the argument' '^## Step 0.2')
+t "--ci-repair diverts to the one procedure and nothing after § Read the argument runs"
+  OUTPUT=$(section "$BUILD" '^## Read the argument' '^## Scout a new request')
   expect_out 'IF it contains `--ci-repair`:'
   expect_out 'Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and'
-  expect_out 'Steps 0.2 onward do not run'
+  expect_out 'no step after this one runs'
   expect_out 'pass its slug'
 
 # ---------------------------------------------------------------------------
 # The build phase gate lets a task that drops spec through
 # ---------------------------------------------------------------------------
 
-t "build check 1 reads the approved graph through step-dropped.sh before it refuses"
+t "build's plan check reads the approved graph through step-dropped.sh before it refuses"
   OUTPUT=$(section "$GATES" '^1[.] [*][*]Task has a populated plan' '^2[.] ' | flat)
   expect_out "bash $ROOT/scripts/step-dropped.sh"
   expect_out '<slug> spec'
@@ -130,11 +130,11 @@ t "no commands/task.md is left behind"
   if [ -e "$REPO_ROOT/commands/task.md" ]; then _no "commands/task.md still exists"; else _ok; fi
 
 # CR-521: worktree-setup.sh adds a short suffix to the folder name when the plain one is taken, so
-# the path on disk can differ from <root>/<branch-with-slashes-as-hyphens>. Step 0.5a found the
-# worktree by that plain path, so the next phase fell through to Step 0.5b and git refused a
-# branch that was already checked out. It finds the worktree by its branch now.
-t "Step 0.5a confirms a worktree by its branch, whatever its path is called"
-  OUTPUT=$(section "$BUILD" '^### Step 0.5a' '^### Step 0.5b' | flat)
+# the path on disk can differ from <root>/<branch-with-slashes-as-hyphens>. § Confirm the worktree
+# found the worktree by that plain path, so the next phase fell through to § Create the worktree
+# and git refused a branch that was already checked out. It finds the worktree by its branch now.
+t "§ Confirm the worktree finds a worktree by its branch, whatever its path is called"
+  OUTPUT=$(section "$BUILD" '^### Confirm the worktree' '^### Create the worktree' | flat)
   expect_out 'A worktree is found by its branch, never by its path.'
   expect_out 'worktreePath = that entry'"'"'s path, whatever it is called'
   expect_no_out 'its path matches WORKTREE_PATH'

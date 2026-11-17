@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. reference-guard's `section-cite` check reads backtick spans in pairs: a § in prose between two spans is not a citation, and text after a backtick nothing closes is not a span.
+section-cite-grep-back	scripts/reference-guard.sh	awk -F'`' '{ for (i = 2; i < NF; i += 2) if (index($i, "§")) print $i }' "$f" | sort -u	grep -oh '`[^`]*§[^`]*`' "$f" | tr -d '`' | sort -u	tests/scripts/reference-guard
+section-cite-unclosed-span-read	scripts/reference-guard.sh	for (i = 2; i < NF; i += 2)	for (i = 2; i <= NF; i += 2)	tests/scripts/reference-guard
+section-cite-every-piece-read	scripts/reference-guard.sh	i < NF; i += 2)	i < NF; i++)	tests/scripts/reference-guard

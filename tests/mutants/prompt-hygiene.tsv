@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis and no roadmap phase or wave references), and of the real-folder test beside them.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis, no roadmap phase or wave references, no numbered step or section, and no numbered phase in c4 and research files), and of the real-folder test beside them. The footer lint in tests/context/prompt-hygiene.test.sh has rows here too: each puts one retired footer phrase back.
 emph-fence-read	scripts/prompt-emphasis-lint.sh	    infence { next }	<EMPTY>	tests/scripts/prompt-emphasis-lint
 emph-code-span-read	scripts/prompt-emphasis-lint.sh	gsub(/`[^`]*`/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint
 emph-double-backtick-span-read	scripts/prompt-emphasis-lint.sh	gsub(/``([^`]|`[^`])*``/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint
@@ -28,10 +28,47 @@ hist-never-fails	scripts/history-ref-guard.sh	if [ "$TOTAL" -gt 0 ]; then	if fal
 hist-default-folders-cut	scripts/history-ref-guard.sh	PATHS=(commands agents context templates); DEFAULT=1;	PATHS=(commands); DEFAULT=1;	tests/scripts/history-ref-guard
 hist-reads-every-file	scripts/history-ref-guard.sh	find "$ROOT/$p" -type f -name '*.md' |	find "$ROOT/$p" -type f |	tests/scripts/history-ref-guard
 hist-missing-path-skipped	scripts/history-ref-guard.sh	    die "no such file or folder: $p"	    continue	tests/scripts/history-ref-guard
+hist-step-rule-dropped	scripts/history-ref-guard.sh	while (!stepok && match(rest, /Steps? [0-9]+[a-z]?/)) {	while (0 && match(rest, /Steps? [0-9]+[a-z]?/)) {	tests/scripts/history-ref-guard
+hist-step-plural-dropped	scripts/history-ref-guard.sh	/Steps? [0-9]+[a-z]?/	/Step [0-9]+[a-z]?/	tests/scripts/history-ref-guard
+hist-step-letter-dropped	scripts/history-ref-guard.sh	/Steps? [0-9]+[a-z]?/	/Steps? [0-9]+/	tests/scripts/history-ref-guard
+hist-step-lowercase-read	scripts/history-ref-guard.sh	/Steps? [0-9]+[a-z]?/	/[Ss]teps? [0-9]+[a-z]?/	tests/scripts/history-ref-guard
+hist-step-pre-boundary-dropped	scripts/history-ref-guard.sh	if (post ~ /[[:alnum:]_]/ || pre ~ /[[:alnum:]_]/) continue	if (post ~ /[[:alnum:]_]/) continue	tests/scripts/history-ref-guard
+hist-step-post-boundary-dropped	scripts/history-ref-guard.sh	if (post ~ /[[:alnum:]_]/ || pre ~ /[[:alnum:]_]/) continue	if (pre ~ /[[:alnum:]_]/) continue	tests/scripts/history-ref-guard
+hist-step-journey-not-exempt	scripts/history-ref-guard.sh	stepok=0; journey_file "$rel" && stepok=1	stepok=0	tests/scripts/history-ref-guard
+hist-step-everything-exempt	scripts/history-ref-guard.sh	stepok=0; journey_file "$rel" && stepok=1	stepok=1	tests/scripts/history-ref-guard
+hist-step-journey-uiux-dropped	scripts/history-ref-guard.sh	context/spec/design-lenses/uiux.md	context/spec/design-lenses/uiux.old	tests/scripts/history-ref-guard
+hist-step-journey-lens-dropped	scripts/history-ref-guard.sh	context/spec/design-lenses/user-journey.md	context/spec/design-lenses/user-journey.old	tests/scripts/history-ref-guard
+hist-step-journey-criteria-dropped	scripts/history-ref-guard.sh	context/acceptance-criteria-requirements.md	context/acceptance-criteria-requirements.old	tests/scripts/history-ref-guard
+hist-step-journey-report-dropped	scripts/history-ref-guard.sh	templates/e2e-report-template.md	templates/e2e-report-template.old	tests/scripts/history-ref-guard
+hist-step-journey-template-dropped	scripts/history-ref-guard.sh	templates/journey-template.md	templates/journey-template.old	tests/scripts/history-ref-guard
+hist-section-rule-dropped	scripts/history-ref-guard.sh	while (match(rest, /§ ?[0-9]+/)) {	while (0 && match(rest, /§ ?[0-9]+/)) {	tests/scripts/history-ref-guard
+hist-section-space-required	scripts/history-ref-guard.sh	/§ ?[0-9]+/	/§ [0-9]+/	tests/scripts/history-ref-guard
+hist-section-space-forbidden	scripts/history-ref-guard.sh	/§ ?[0-9]+/	/§[0-9]+/	tests/scripts/history-ref-guard
+hist-section-journey-exempt	scripts/history-ref-guard.sh	while (match(rest, /§ ?[0-9]+/)) {	while (!stepok && match(rest, /§ ?[0-9]+/)) {	tests/scripts/history-ref-guard
+hist-phase-named-ignored	scripts/history-ref-guard.sh	else if (strict) printf	else if (0) printf	tests/scripts/history-ref-guard
+hist-phase-named-never	scripts/history-ref-guard.sh	strict=0; phase_named "$rel" && strict=1	strict=0	tests/scripts/history-ref-guard
+hist-phase-named-everywhere	scripts/history-ref-guard.sh	strict=0; phase_named "$rel" && strict=1	strict=1	tests/scripts/history-ref-guard
+hist-phase-named-c4-command-dropped	scripts/history-ref-guard.sh	PHASE_NAMED_FILES='commands/c4.md|	PHASE_NAMED_FILES='	tests/scripts/history-ref-guard
+hist-phase-named-c4-context-dropped	scripts/history-ref-guard.sh	|context/c4-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-c4-agents-dropped	scripts/history-ref-guard.sh	|agents/c4-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-c4-templates-dropped	scripts/history-ref-guard.sh	|templates/c4-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-research-dropped	scripts/history-ref-guard.sh	|context/spec/research.md|	|	tests/scripts/history-ref-guard
+hist-phase-named-brief-dropped	scripts/history-ref-guard.sh	|context/evidence-brief-contract.md|	|	tests/scripts/history-ref-guard
+hist-phase-named-research-agents-dropped	scripts/history-ref-guard.sh	|agents/research-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-deep-research-dropped	scripts/history-ref-guard.sh	|templates/deep-research-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-options-dropped	scripts/history-ref-guard.sh	|templates/options-analysis-template.md'	'	tests/scripts/history-ref-guard
 shouting-in-a-command	commands/close.md	This command has two modes:	This command MUST have two modes:	tests/context/prompt-hygiene
 shouting-in-an-agent	agents/build-tdd-agent.md	## TDD Gate (self-reported)	## TDD Gate (MANDATORY, self-reported)	tests/context/prompt-hygiene
-history-ref-in-a-command	commands/doctor.md	### C15: pre-rename E2E config/runtime paths	### C15: pre-rename E2E config/runtime paths (ROADMAP.md Phase 67)	tests/context/prompt-hygiene
+history-ref-in-a-command	commands/doctor.md	### old-e2e-paths: pre-rename E2E config/runtime paths	### old-e2e-paths: pre-rename E2E config/runtime paths (ROADMAP.md Phase 67)	tests/context/prompt-hygiene
 history-ref-in-an-agent	agents/scout-agent.md	description: Scout's model half —	description: Scout's model half (Phase 89) —	tests/context/prompt-hygiene
 shouting-in-context	context/preflight.md	Commands reference this file; they do not restate it.	Commands MUST reference this file; they do not restate it.	tests/context/prompt-hygiene
 history-ref-in-a-template	templates/task-template.md	# the feature whose Scout graph lists this task	# the feature whose Scout graph lists this task (ROADMAP.md Phase 89)	tests/context/prompt-hygiene
 show-read-in-context	context/preflight.md	Commands reference this file; they do not restate it.	Commands reference this file (git show origin/main:a/b.md); they do not restate it.	tests/context/prompt-hygiene
+footer-recommended-next-step	commands/c4.md	Next likely: review .sparkle/c4/c4-context.md	Recommended next step: review .sparkle/c4/c4-context.md	tests/context/prompt-hygiene
+footer-next-steps	context/ignite/ignite-flow.md	Before you start:	Next steps:	tests/context/prompt-hygiene
+footer-next-step	templates/e2e-report-template.md	Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)	Next step: /sparkle:close   (in a fresh session: earlier steps' context adds cost)	tests/context/prompt-hygiene
+footer-bare-next	context/verify/ux-ingest.md	Next likely: open .sparkle/ux-patterns.md on that PR	Next: open .sparkle/ux-patterns.md on that PR	tests/context/prompt-hygiene
+footer-recommended-next-step-agents	agents/scout-agent.md	description: Scout's model half —	Recommended next step: Scout's model half —	tests/context/prompt-hygiene
+stop-fix-line-dropped-preflight	context/preflight.md	  Fix: run /sparkle:ignite to set up or update Sparkle in this project.	  run /sparkle:ignite to set up or update Sparkle in this project.	tests/context/prompt-hygiene
+stop-fix-line-dropped-pseudocode	commands/close.md	   -> Fix: /sparkle:build <slug> for the phases left	   -> /sparkle:build <slug> for the phases left	tests/context/prompt-hygiene
+stop-fix-line-dropped-nested	context/spec/research.md	        Fix: run the research again with a new artifact slug	        run the research again with a new artifact slug	tests/context/prompt-hygiene

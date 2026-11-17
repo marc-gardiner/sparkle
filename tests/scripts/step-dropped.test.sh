@@ -14,7 +14,7 @@ GUARD="$(cd "$(dirname "$ASSERT")/../.." && pwd)/scripts/step-dropped.sh"
 
 # mk_task <slug> [<task-file-extra>] -- a repo on feat/<slug> whose task file names feat-x. The
 # repo's first branch is origin/HEAD (set_origin_head), and its sparkle-config.md names itself
-# as the metadata branch: the name is read there, never from the task branch (§ 29).
+# as the metadata branch: the name is read there, never from the task branch (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
 mk_task() {
   local repo base
   repo=$(mk_repo)
@@ -175,7 +175,7 @@ t "no task file at all -> exit 1"
   run_guard "$R" demo verify
   expect_exit 1
 
-# A graph still waiting on the admin PR is not in the task branch's tree (context/scout.md S6).
+# A graph still waiting on the admin PR is not in the task branch's tree (context/scout.md § Commit).
 t "a graph only on the admin branch is read"
   R=$(mk_task demo)
   graph_on_branch "$R" sparkle/admin demo "[verify: docs only]"
@@ -256,15 +256,15 @@ t "BUG-104 control: the same drop on the metadata branch does drop verify"
   expect_exit 0
   expect_out "nothing to run"
 
-# --- § 29: the metadata branch's name comes from origin/HEAD ------------------------------
+# --- origin/HEAD names the metadata branch: the metadata branch's name comes from origin/HEAD ------------------------------
 #
 # BUG-104 stopped the graph being read from the checked commit's own tree, but the NAME of the
 # branch it is read from still came from that commit's sparkle-config.md. A task commit could
 # point metadata_branch at its own branch (or one it made), whose graph drops verify. The name
 # is now read from origin/HEAD's config, which only a merged PR changes
-# (docs/quality-programme-design.md § 29).
+# (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
 
-t "§ 29: a task commit that points metadata_branch at its own branch does not drop verify"
+t "origin/HEAD names the metadata branch: a task commit that points metadata_branch at its own branch does not drop verify"
   R=$(mk_task demo)
   graph_on_meta "$R" demo "[]"
   printf 'metadata_branch: feat/demo\n' > "$R/.sparkle/sparkle-config.md"
@@ -272,7 +272,7 @@ t "§ 29: a task commit that points metadata_branch at its own branch does not d
   run_guard "$R" demo verify
   expect_exit 1
 
-t "§ 29: a task commit that points metadata_branch at a branch it made does not drop verify"
+t "origin/HEAD names the metadata branch: a task commit that points metadata_branch at a branch it made does not drop verify"
   R=$(mk_task demo)
   graph_on_branch "$R" evil demo "[verify: nothing to run]"
   printf 'metadata_branch: evil\n' > "$R/.sparkle/sparkle-config.md"
@@ -280,7 +280,7 @@ t "§ 29: a task commit that points metadata_branch at a branch it made does not
   run_guard "$R" demo verify
   expect_exit 1
 
-t "§ 29 control: the same name merged into origin/HEAD's branch is read"
+t "origin/HEAD names the metadata branch, control: the same name merged into origin/HEAD's branch is read"
   R=$(mk_task demo)
   graph_on_branch "$R" evil demo "[verify: nothing to run]"
   default_config "$R" 'metadata_branch: evil'
@@ -288,7 +288,7 @@ t "§ 29 control: the same name merged into origin/HEAD's branch is read"
   expect_exit 0
   expect_out "nothing to run"
 
-t "§ 29: no origin/HEAD fails closed -- verify is owed, and the fix is printed"
+t "origin/HEAD names the metadata branch: no origin/HEAD fails closed -- verify is owed, and the fix is printed"
   R=$(mk_task demo)
   graph_on_meta "$R" demo "[verify: docs only]"
   git -C "$R" symbolic-ref --delete refs/remotes/origin/HEAD
@@ -298,7 +298,7 @@ t "§ 29: no origin/HEAD fails closed -- verify is owed, and the fix is printed"
   expect_out "git remote set-head origin --auto"
   expect_no_out "docs only"
 
-t "§ 29: no origin/HEAD does not fall back to the admin tip either"
+t "origin/HEAD names the metadata branch: no origin/HEAD does not fall back to the admin tip either"
   R=$(mk_task demo)
   graph_on_branch "$R" sparkle/admin demo "[verify: docs only]"
   git -C "$R" symbolic-ref --delete refs/remotes/origin/HEAD
@@ -306,7 +306,7 @@ t "§ 29: no origin/HEAD does not fall back to the admin tip either"
   expect_exit 1
   expect_out "git remote set-head origin --auto"
 
-t "§ 29: origin/HEAD's config with no metadata_branch key fails closed, though the task branch names one"
+t "origin/HEAD names the metadata branch: origin/HEAD's config with no metadata_branch key fails closed, though the task branch names one"
   R=$(mk_task demo)
   graph_on_meta "$R" demo "[verify: docs only]"
   default_config "$R" 'pr_target: main'

@@ -1,0 +1,23 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Each row puts a fixed file back as it was before the fix (<REVERT>): run it with --base 7696000^1, the commit before those fixes.
+BUG-57-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
+BUG-58-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
+BUG-59-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
+BUG-60-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
+BUG-61-revert	hooks/secrets-scan-guard.sh	-	<REVERT>	tests/hooks/secrets-scan-guard
+BUG-62-revert	hooks/secrets-scan-guard.sh	-	<REVERT>	tests/hooks/secrets-scan-guard
+BUG-63-revert	hooks/auto-approve-plugin-reads.sh	-	<REVERT>	tests/hooks/auto-approve
+BUG-66-revert	hooks/protected-branch-guard.sh	-	<REVERT>	tests/hooks/protected-branch-guard
+BUG-69-revert	scripts/pr-body-guard.sh	-	<REVERT>	tests/scripts/pr-body-guard
+BUG-70-revert	scripts/adversarial-guard.sh	-	<REVERT>	tests/scripts/adversarial-guard
+BUG-71-revert	scripts/critique-paste-guard.sh	-	<REVERT>	tests/scripts/critique-paste-guard
+BUG-72-revert	scripts/investigation-guard.sh	-	<REVERT>	tests/scripts/investigation-guard
+BUG-73-revert	scripts/glossary-lint.sh	-	<REVERT>	tests/scripts/glossary-lint
+BUG-74-revert	scripts/glossary-hash.sh	-	<REVERT>	tests/scripts/glossary-hash
+BUG-75-revert	scripts/rules-index.sh	-	<REVERT>	tests/scripts/rules-index
+BUG-76-revert	scripts/reference-guard.sh	-	<REVERT>	tests/scripts/reference-guard
+BUG-77-revert	scripts/agent-registry-guard.sh	-	<REVERT>	tests/scripts/agent-registry-guard
+BUG-79-revert-telemetry	templates/claude_telemetry.py	-	<REVERT>	py:tests/python/test_benchmark_run_accounting.py bug79 and telemetry
+BUG-79-revert-metrics	benchmark/metrics.py	-	<REVERT>	py:tests/python/test_benchmark_run_accounting.py bug79 and metrics
+BUG-81-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_benchmark_run_accounting.py bug81
+BUG-82-revert	benchmark/harness.py	-	<REVERT>	py:tests/python/test_benchmark_run_accounting.py bug82
+BUG-83-revert	tools/context-status-line/install.sh	-	<REVERT>	tests/tools/context-status-line/install

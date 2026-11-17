@@ -4,7 +4,7 @@
 # Read-only on the repo (it fetches with --prune). Runs the entire init/discovery gather in ONE invocation so the
 # whole sequence costs at most a single permission prompt instead of one per
 # compound command. /sparkle:ignite runs this after pre-provisioning permission
-# patterns (see commands/ignite.md Step 0); it runs with no prompt when the
+# patterns (see context/ignite/ignite-flow.md § Discovery); it runs with no prompt when the
 # session is in auto mode, and otherwise prompts once like any other bash call.
 #
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never
@@ -78,7 +78,7 @@ META="${1:-$defbranch}"
 [ -z "$META" ] && META="main"
 echo "assumed_metadata_branch: $META"
 
-# ---- Clean-tree gate (invariant 7): uncommitted Sparkle edits in THIS worktree ----
+# ---- Clean-tree gate (the clean-tree rule): uncommitted Sparkle edits in THIS worktree ----
 echo "=== STATUS ==="
 echo "porcelain_sparkle:"
 q git status --porcelain -- .sparkle/ | sed 's/^/  /'
@@ -140,7 +140,7 @@ for m in package.json tsconfig.json pyproject.toml setup.py requirements.txt go.
 done
 # .NET keeps its project files in subfolders, so these are found up to four folders down, build
 # output and installed packages skipped: one line each, sorted, paths without a leading ./
-# (context/licence-sbom-tools.md's .NET row; docs/quality-programme-design.md § 40).
+# (context/licence-sbom-tools.md's .NET row; docs/quality-programme-design.md § .NET in the SBOM table).
 q find . -maxdepth 4 \( -name bin -o -name obj -o -name .git -o -name node_modules \) -prune -o -type f \
   \( -name '*.sln' -o -name '*.slnx' -o -name '*.csproj' -o -name '*.fsproj' -o -name '*.vbproj' \
      -o -name Directory.Packages.props -o -name Directory.Build.props -o -name Directory.Build.targets \
@@ -169,10 +169,10 @@ fi
 echo "web_surface: $web_surface"
 
 # ---- What the project already covers outside Sparkle
-# (docs/quality-programme-design.md § 26). One `covered: <dimension-id> <path>` line per config
+# (docs/quality-programme-design.md § The baseline). One `covered: <dimension-id> <path>` line per config
 # found, so ignite's topology proposal says "covered outside Sparkle by <path>" instead of
 # "nothing checks it yet". A config file says a tool is set up; it is never a reading, so this
-# only prints. File names are the tools' own documented ones (§ 26 cites each).
+# only prints. File names are the tools' own documented ones (that design section cites each).
 echo "=== QUALITY ==="
 qfound=0
 covered() { echo "covered: $1 ${2#./}"; qfound=1; }
@@ -224,7 +224,7 @@ for f in setup.cfg tox.ini; do has "$f" '^\[(flake8\]|pylint\.)' && lint "$f"; d
 # (at most 4 columns, or just after the opening brace): a package.json depending on the npm
 # `swagger` package, or a YAML `swagger:` settings block, is not an API document (bug hunt
 # 2026-11-06, BUG-255). It covers no dimension: the document is what Sparkle's own
-# api-compatibility and interoperability checkers read (docs/quality-programme-design.md § 45),
+# api-compatibility and interoperability checkers read (docs/quality-programme-design.md § API design conformance),
 # so ignite proposes them for it rather than calling them covered. scripts/lib/api-spec.sh
 # holds the same two oas_re lines (tests/scripts/api-spec-lint.test.sh keeps them equal).
 oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"

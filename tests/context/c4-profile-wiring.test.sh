@@ -9,8 +9,8 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 C4="$REPO_ROOT/commands/c4.md"
-STEP5="$REPO_ROOT/context/c4-steps/step5-container.md"
-STEP6="$REPO_ROOT/context/c4-steps/step6-context.md"
+CONTAINER_STEP="$REPO_ROOT/context/c4-steps/container.md"
+CONTEXT_STEP="$REPO_ROOT/context/c4-steps/context-level.md"
 EXTERNAL="$REPO_ROOT/context/c4-external-integrations.md"
 
 # section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
@@ -24,13 +24,13 @@ flat() { tr '\n' ' ' | tr -s ' '; }
 
 STATUS=0
 
-t "step 7 writes the pointer line under the profile's Architecture section"
-  OUTPUT=$(section "$C4" '^### Step 7:' '^### Step 8:' | flat)
+t "the Pointer Line writes the pointer line under the profile's Architecture section"
+  OUTPUT=$(section "$C4" '^### Pointer Line' '^### Update Manifest' | flat)
   expect_out '`Generated C4 docs: .sparkle/c4/c4-index.md`'
   expect_out '`.sparkle/profile.md` has a `## Architecture` section'
 
-t "step 7 dispatches no agent and writes nothing when the profile has no Architecture section"
-  OUTPUT=$(section "$C4" '^### Step 7:' '^### Step 8:' | flat)
+t "the Pointer Line dispatches no agent and writes nothing when the profile has no Architecture section"
+  OUTPUT=$(section "$C4" '^### Pointer Line' '^### Update Manifest' | flat)
   expect_out 'No agent.'
   expect_out 'write nothing'
   expect_no_out 'subagent_type'
@@ -46,15 +46,15 @@ t "the manifest's tracked inputs are profile.md and the IaC files"
   expect_out 'hashes of `profile.md` and each IaC file'
 
 t "the context step is skipped only while profile.md's hash is unchanged"
-  OUTPUT=$(section "$C4" '^### Step 6:' '^### Step 7:' | flat)
+  OUTPUT=$(section "$C4" '^### Context Level' '^### Pointer Line' | flat)
   expect_out '`profile.md` content hash unchanged from manifest tracked-inputs'
 
 t "the context step reads profile sections with profile-check --print"
-  OUTPUT=$(flat < "$STEP6")
+  OUTPUT=$(flat < "$CONTEXT_STEP")
   expect_out 'scripts/profile-check.sh --print purpose,personas,external-systems,architecture,stack,layout'
 
 t "the container dispatch pastes profile sections with profile-check --print"
-  OUTPUT=$(flat < "$STEP5")
+  OUTPUT=$(flat < "$CONTAINER_STEP")
   expect_out 'scripts/profile-check.sh --print architecture,layout,commands,personas,external-systems,stack'
 
 t "external-integration discovery starts from the profile's External systems section"

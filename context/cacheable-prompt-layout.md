@@ -3,7 +3,7 @@
 Anthropic's prompt caching matches on a byte-identical prefix, so a dispatch prompt is ordered to
 keep that prefix the same from one dispatch to the next
 ([prompt caching](https://platform.claude.com/docs/en/build-with-claude/prompt-caching)). This is a
-deliberate vendor trade (`docs/guiding-principles.md` Lens 3 § Declare): a provider with different
+deliberate vendor trade (`docs/guiding-principles.md § Declare`): a provider with different
 caching rules would need this ordering rebuilt around them.
 
 Order every dispatch prompt as:

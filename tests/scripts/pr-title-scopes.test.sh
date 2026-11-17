@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/pr-title-scopes.sh: the scopes a project's own commits used for the files
-# a PR changes (context/pr-conventions.md § 2.3). A pure function of a git history.
+# a PR changes (context/pr-conventions.md § Titles). A pure function of a git history.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"

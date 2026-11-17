@@ -1,0 +1,40 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of protected-branch-guard: each one undoes one fix or rule, and the named test must go red.
+# protected-branch-guard.sh: the own-ref fast-forward
+pbg-ff-own-ref-blocked	hooks/protected-branch-guard.sh	|| merge_is_own_ff "$2" ||	||	tests/hooks/protected-branch-guard
+pbg-ff-flag-not-required	hooks/protected-branch-guard.sh	[ -n "$ff" ] && [ "$k" -eq 1 ] || return 1	[ "$k" -ge 1 ] || return 1	tests/hooks/protected-branch-guard
+pbg-ff-other-options-pass	hooks/protected-branch-guard.sh	      -*) return 1 ;;	      -*) ;;	tests/hooks/protected-branch-guard
+pbg-ff-any-ref-is-own	hooks/protected-branch-guard.sh	  [ -n "$own" ] || return 1	  :	tests/hooks/protected-branch-guard
+pbg-ff-branch-shadow-ignored	hooks/protected-branch-guard.sh	"refs/heads/$spec" >/dev/null 2>&1 && return 1	"refs/heads/$spec" >/dev/null 2>&1 && :	tests/hooks/protected-branch-guard
+pbg-ff-tag-shadow-ignored	hooks/protected-branch-guard.sh	"refs/tags/$spec" >/dev/null 2>&1 && return 1	"refs/tags/$spec" >/dev/null 2>&1 && :	tests/hooks/protected-branch-guard
+pbg-ff-missing-ref-allowed	hooks/protected-branch-guard.sh	  git -C "$1" rev-parse --verify --quiet "refs/remotes/$spec" >/dev/null 2>&1	  true	tests/hooks/protected-branch-guard
+pbg-merge-route-unnamed	hooks/protected-branch-guard.sh	            echo "'git pull' needs an upstream: 'git branch --set-upstream-to=<remote>/$current $current' sets it." ;;	            : ;;	tests/hooks/protected-branch-guard
+# protected-branch-guard.sh and hook-common.sh: here-documents
+pbg-heredoc-body-read	hooks/protected-branch-guard.sh	HOOK_COMMAND=$(hook_strip_heredocs "$HOOK_COMMAND")	:	tests/hooks/protected-branch-guard
+BUG-100-lastword	hooks/lib/hook-common.sh	      *) HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); return 0 ;;	      *) HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}") ;;	tests/hooks/protected-branch-guard
+BUG-100-logread	hooks/protected-branch-guard.sh	[ "$judged" -eq 0 ] && [ "${HOOK_GIT_SEEN:-0}" -eq 0 ] && check_protected commit	[ "$judged" -eq 0 ] && check_protected commit	tests/hooks/protected-branch-guard
+BUG-102-dashc-anywhere	hooks/lib/hook-common.sh	      *) HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); return 0 ;;	      *) [ -n "$HG_VERB" ] || { HG_VERB=$w; HG_ARGS=("${HOOK_WORDS[@]:$((i + 1))}"); } ;;	tests/hooks/protected-branch-guard
+BUG-101-no-branch	hooks/lib/hook-common.sh	      HOOK_BRANCH=$br	      HOOK_BRANCH=""	tests/hooks/protected-branch-guard
+BUG-103-fastpath-paren	hooks/lib/hook-common.sh	"(^|[;&|({\`/\\\\]|	"(^|[;&|\`/\\\\]|	tests/hooks/protected-branch-guard
+BUG-103-no-paren-split	hooks/lib/hook-common.sh	      -e 's/\$?\(/\	      -e 's/\$?\(Z/\	tests/hooks/protected-branch-guard
+BUG-103-no-subshell-pop	hooks/lib/hook-common.sh	      ")") k=${#s_base[@]}	      ")") continue; k=${#s_base[@]}	tests/hooks/protected-branch-guard
+BUG-105-current-only	hooks/protected-branch-guard.sh	    b=$(rebase_branch_arg)	    b=""	tests/hooks/protected-branch-guard
+BUG-108-revert	hooks/protected-branch-guard.sh	    revert|cherry-pick) has_arg --abort --quit --skip -n --no-commit || check_protected "$1" "$2" ;;	    revert|cherry-pick) ;;	tests/hooks/protected-branch-guard
+BUG-108-am	hooks/protected-branch-guard.sh	    am)     has_arg --abort --quit --skip --show-current-patch || check_protected am "$2" ;;	    am)     ;;	tests/hooks/protected-branch-guard
+BUG-108-pull	hooks/protected-branch-guard.sh	            pull_can_merge "$2" && check_protected "pull that can create a merge commit" "$2" ;;	            ;;	tests/hooks/protected-branch-guard
+BUG-108-pull-ff-ignored	hooks/protected-branch-guard.sh	  [ "$n" -gt 0 ]	  true	tests/hooks/protected-branch-guard
+BUG-113-flow-only	hooks/protected-branch-guard.sh	    grep -qE '^[[:space:]]*protected_branches:' "$config" || return 0	    return 0	tests/hooks/protected-branch-guard
+BUG-113-block-unread	hooks/protected-branch-guard.sh	    list=$(block_list "$config")	    list=""	tests/hooks/protected-branch-guard
+BUG-116-no-api	hooks/protected-branch-guard.sh	  [ "${pos[0]-}" = api ] || return 1	  return 1	tests/hooks/protected-branch-guard
+BUG-117-raw-text	hooks/protected-branch-guard.sh	    if gh_merges "$seg"; then	    if printf '%s' "$seg" | grep -qE 'gh[[:space:]]+pr[[:space:]]+merge'; then	tests/hooks/protected-branch-guard
+BUG-273-gitdir-eq	hooks/lib/hook-common.sh	      --git-dir=*) HG_GITDIR=${w#--git-dir=} ;;	      --git-dir=*) ;;	tests/hooks/protected-branch-guard
+BUG-273-gitdir-word	hooks/lib/hook-common.sh	      --git-dir) i=$((i + 1)); HG_GITDIR=${HOOK_WORDS[$i]-} ;;	      --git-dir) i=$((i + 1)) ;;	tests/hooks/protected-branch-guard
+BUG-273-env-prefix-pbg	hooks/lib/hook-common.sh	      GIT_DIR=*) HG_GITDIR=${HOOK_WORDS[$i]#GIT_DIR=} ;;	      GIT_DIR=*) ;;	tests/hooks/protected-branch-guard
+BUG-273-no-env	hooks/lib/hook-common.sh	    hook_in_repo "$cb" "$HG_VERB" "$dir" "$seg"; rc=$?	    "$cb" "$HG_VERB" "$dir" "$seg"; rc=$?	tests/hooks/protected-branch-guard
+BUG-273-relative-from-cwd	hooks/lib/hook-common.sh	    HG_ENV_GITDIR=$(_hook_join "$1" "$(_hook_tilde "$HG_GITDIR")")	    HG_ENV_GITDIR=$(_hook_join "${HOOK_CWD:-.}" "$(_hook_tilde "$HG_GITDIR")")	tests/hooks/protected-branch-guard
+BUG-277-pull-other-unchecked	hooks/protected-branch-guard.sh	    pull)   pull_names_other "$2" && check_protected "pull of another branch" "$2"	    pull)   true	tests/hooks/protected-branch-guard
+BUG-277-any-source	hooks/protected-branch-guard.sh	    [ "$src" = "$cur" ] && continue	    continue	tests/hooks/protected-branch-guard
+BUG-57-nosplit	hooks/lib/hook-common.sh	sed -E 's/(&&|\|\||;|\|)/	sed -E 's/(\|\||;|\|)/	tests/hooks/protected-branch-guard
+BUG-58-norefspec	hooks/protected-branch-guard.sh	  printf '%s' "$1" | grep -qE -- '[[:space:]]push([[:space:]]+[^[:space:]]+)*[[:space:]]+\+[^[:space:]]'	  false	tests/hooks/protected-branch-guard
+BUG-58-noplusbound	hooks/protected-branch-guard.sh	(^|[[:space:]:/+])${b_re}	(^|[[:space:]:/])${b_re}	tests/hooks/protected-branch-guard
+BUG-59-anywhere	hooks/protected-branch-guard.sh	    merge)  hook_unquoted "$3" | grep -qE -- '(^|[[:space:]])--abort([[:space:]]|$)'	    merge)  printf '%s' "$3" | grep -qE -- '--abort'	tests/hooks/protected-branch-guard
+BUG-60-keepquotes	hooks/protected-branch-guard.sh	 | tr -d "\"'")	)	tests/hooks/protected-branch-guard

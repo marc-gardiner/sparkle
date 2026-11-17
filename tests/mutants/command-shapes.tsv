@@ -1,0 +1,10 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of command-shapes: each one undoes one fix or rule, and the named test must go red.
+BUG-404-lf	hooks/lib/hook-common.sh	  HOOK_COMMAND=${HOOK_COMMAND//$'\\\n'/ }	  :	tests/hooks/command-shapes
+BUG-403-fastpath	hooks/lib/hook-common.sh	  _hook_maybe_alias	  false	tests/hooks/command-shapes
+BUG-403-resolve	hooks/lib/hook-common.sh	    hook_in_repo _hook_resolve_alias "$dir"	    :	tests/hooks/command-shapes
+BUG-403-dash-c	hooks/lib/hook-common.sh	      -c) i=$((i + 1)); HG_CFGS+=("${HOOK_WORDS[$i]-}") ;;	      -c) i=$((i + 1)) ;;	tests/hooks/command-shapes
+BUG-403-config	hooks/lib/hook-common.sh	    [ -n "$v" ] || v=$(git -C "$1" config --get "alias.$HG_VERB" 2>/dev/null)	    :	tests/hooks/command-shapes
+BUG-403-command-spelling	hooks/lib/hook-common.sh	    [ -n "$v" ] || v=$(git -C "$1" config --get "alias.$HG_VERB.command" 2>/dev/null)	    :	tests/hooks/command-shapes
+BUG-403-all-own	hooks/lib/hook-common.sh	    switch|symbolic-ref|tag|update-index|update-ref|var|version|worktree) return 0 ;;	    switch|symbolic-ref|tag|update-index|update-ref|var|version|worktree|*) return 0 ;;	tests/hooks/command-shapes
+BUG-403-status-not-own	hooks/lib/hook-common.sh	    rev-list|rev-parse|revert|rm|shortlog|show|show-ref|sparse-checkout|stage|stash|status|\	    rev-list|rev-parse|revert|rm|shortlog|show|show-ref|sparse-checkout|stage|stash|\	tests/hooks/command-shapes
+BUG-403-backslash-fastpath	hooks/lib/hook-common.sh	"(^|[;&|({\`/\\\\]|	"(^|[;&|({\`/]|	tests/hooks/command-shapes

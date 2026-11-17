@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-profile.sh, the sparkle profile's rows, text table, gaps and verdict (ROADMAP.md
-# Phase 87, Wave 3c items 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md §§ 22, 25, 63).
+# Phase 87, Wave 3c items 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md § The sparkle profile, first part; § The sparkle verdict and § Gaps ordered by cost to close).
 #
 # The script reads the latest evidence line per dimension from the task files on the metadata
 # branch, in commit order, and phase order inside a task, and prints one row per family and per
@@ -22,7 +22,7 @@
 #   test-effectiveness      `no` against `yes`: 0.00, below
 #   process-integrity       pending in task-c (one miss, not stale), so task-b's yes stands
 #   solves-real-problem     advise, human-attested: hollow, no attestation record yet
-#   supply-chain            advise, nightly: hollow, no sparkle-readings branch (§ 46; the readings
+#   supply-chain            advise, nightly: hollow, no sparkle-readings branch (docs/quality-programme-design.md § Scheduled readings get a home; the readings
 #                           branch itself is tests/scripts/readings-branch.test.sh)
 #   accessibility           advise only in its family: the family is advise-only
 #   privacy                 n/a, listed with its reason
@@ -35,7 +35,7 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 QP="$REPO_ROOT/scripts/quality-profile.sh"
 
 # run_qp <repo> <args>... -- run from the project root, as /sparkle:go and the trust package do,
-# with --as-of: the fixture chooses supply-chain, a nightly dimension, which needs one (§ 46).
+# with --as-of: the fixture chooses supply-chain, a nightly dimension, which needs one (docs/quality-programme-design.md § Scheduled readings get a home).
 run_qp() { local r="$1"; shift; OUTPUT=$(cd "$r" && bash "$QP" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 
 # row <prefix> -- 0 when OUTPUT holds a line that starts with <prefix> (a tab-separated row).
@@ -269,14 +269,14 @@ git -C "$r2" checkout -q -
 run_qp "$r2" --ref dev
 expect_exit 1
 expect_out "task-e.md"
-expect_out "QE1 shape"
+expect_out "shape     "
 
 t "E2: a topology that fails its check fails the profile (exit 1)"
 printf '# Quality\n\n```yaml\ndimensions:\n  - id: no-such-dimension\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
 git -C "$r2" checkout -q dev && git -C "$r2" rm -q .sparkle/tasks/task-e.md && git -C "$r2" commit -qm "drop e" && git -C "$r2" checkout -q -
 run_qp "$r2" --ref dev
 expect_exit 1
-expect_out "QT3"
+expect_out "id        "
 
 t "U1: no --ref is a usage error (exit 2)"
 run_qp "$r"
@@ -311,7 +311,7 @@ run_qp "$r3" --ref dev --rows
 expect_exit 0
 expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}yes${TAB}-${TAB}-${TAB}no reading"
 
-# --- --verdict (ROADMAP.md Phase 87 Wave 3c item 2a; docs/quality-programme-design.md § 25) ---
+# --- --verdict (ROADMAP.md Phase 87 Wave 3c item 2a; docs/quality-programme-design.md § The sparkle verdict) ---
 # Exit 0 when every counted dimension (enforce, and not "did not apply lately") is met; exit 1
 # otherwise, with one FAIL line per counted dimension that is below or hollow.
 
@@ -401,7 +401,7 @@ git -C "$r4" add -A && git -C "$r4" commit -qm "task-e"
 git -C "$r4" checkout -q -
 run_qp "$r4" --ref dev --verdict
 expect_exit 1
-expect_out "QE1 shape"
+expect_out "shape     "
 expect_out "task-e.md"
 
 t "V13: --verdict and --rows are two different questions: usage error (exit 2)"
@@ -409,7 +409,7 @@ run_qp "$r4" --ref dev --verdict --rows
 expect_exit 2
 expect_out "--verdict"
 
-# --- nothing measured yet (docs/quality-programme-design.md § 30) ---------------------------
+# --- nothing measured yet (docs/quality-programme-design.md § The verdict in the generated CI) ---------------------------
 # When neither the metadata branch nor the --task file holds an evidence line, of any result,
 # the verdict is not applied: exit 0, no FAIL line, and its own closing line. That is not
 # V11's "nothing was counted", which is a project that has lines but no enforced dimension
@@ -503,7 +503,7 @@ t "BUG-152 control: with the full history the newest task's reading counts"
   expect_exit 0
   expect_out "regression-safety${TAB}enforce${TAB}below${TAB}0.00${TAB}3${TAB}0${TAB}-${TAB}a-new:phase-1"
 
-# === Gaps, cheapest to close first (ROADMAP.md Phase 87 Wave 4; design record § 63) ========
+# === Gaps, cheapest to close first (ROADMAP.md Phase 87 Wave 4; design record docs/quality-programme-design.md § Gaps ordered by cost to close) ========
 # Every chosen dimension that is below or hollow gets a gap row, after the family blocks, in
 # the order closing it costs: rerun (hollow, a checker exists) < fix (below on a count or a
 # yes/no; fewest findings first) < raise (below on a ratio) < build (nothing can read it: no
@@ -697,7 +697,7 @@ OUTPUT=$(cd "$R461" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
 expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}hollow${TAB}"
 expect_out "stale: 2 later task(s) recorded no reading"
 
-# BUG-462: QT6 accepts a ratio target written `.8`, and quality-evidence compares it as a number,
+# BUG-462: the `threshold` check accepts a ratio target written `.8`, and quality-evidence compares it as a number,
 # but the profile's distance() took only ^[0-9]+([.][0-9]+)?$ and read the met dimension as
 # hollow, "the reading '0.92' is not a number".
 # dc_repo <threshold> <measured> -- R462: quality.md enforces diff-coverage at <threshold>; dev
@@ -713,12 +713,12 @@ dc_repo() {
   git -C "$R462" checkout -q -
 }
 
-t "BUG-462: a ratio target QT6 accepts as '.8' is read as a number: 0.92 against it is met"
+t "BUG-462: a ratio target the threshold check accepts as '.8' is read as a number: 0.92 against it is met"
 dc_repo .8 0.92
 OUTPUT=$(cd "$R462" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
 expect_row "dimension${TAB}evidence-quality${TAB}diff-coverage${TAB}enforce${TAB}met${TAB}1.00${TAB}0.92${TAB}"
 
-t "BUG-462: every ratio form QT6 accepts gives distance 1.00 for a reading equal to it"
+t "BUG-462: every ratio form the threshold check accepts gives distance 1.00 for a reading equal to it"
 for thr in 0 0.8 .8 1 1.0 0.85; do
   dc_repo "$thr" "$thr"
   run_cmd bash "$REPO_ROOT/scripts/quality-topology-check.sh" "$R462/.sparkle/quality.md"

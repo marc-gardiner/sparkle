@@ -18,7 +18,7 @@ run_script() {
 
 # mk_task <slug> [<task-file-extra>] -- a repo on feat/<slug> whose task file names feat-x. The
 # repo's first branch is origin/HEAD (set_origin_head), and its sparkle-config.md names itself
-# as the metadata branch: the name is read there, never from the task branch (§ 29).
+# as the metadata branch: the name is read there, never from the task branch (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
 mk_task() {
   local repo base
   repo=$(mk_repo)
@@ -265,7 +265,7 @@ t "no graph entry: nothing was recommended, so an override has nothing to warn a
 # --- bug hunt 2026-11-06 ------------------------------------------------------------------
 #
 # BUG-104: the graph was read from the checked commit's own tree first, which the task branch
-# writes. task-model is not a gate, but it shares the lookup with commit-guard C6 and
+# writes. task-model is not a gate, but it shares the lookup with commit-guard's workers-dispatched check and
 # step-dropped.sh, so the three cannot disagree about where the approved graph is.
 
 t "BUG-104: a graph in the checked commit's own tree is not read"
@@ -282,12 +282,12 @@ t "BUG-104 control: the same graph on the metadata branch is read"
   expect_exit 0
   expect_out "model: opus"
 
-# --- § 29: the metadata branch's name comes from origin/HEAD ------------------------------
+# --- origin/HEAD names the metadata branch: the metadata branch's name comes from origin/HEAD ------------------------------
 #
 # The name used to come from the checked commit's own sparkle-config.md, so a task commit could
-# point it at a branch holding a graph it made (docs/quality-programme-design.md § 29).
+# point it at a branch holding a graph it made (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
 
-t "§ 29: a task commit that points metadata_branch at a branch it made is not read"
+t "origin/HEAD names the metadata branch: a task commit that points metadata_branch at a branch it made is not read"
   R=$(mk_task demo)
   graph_on_branch "$R" evil demo opus high
   printf 'metadata_branch: evil\n' > "$R/.sparkle/sparkle-config.md"
@@ -296,7 +296,7 @@ t "§ 29: a task commit that points metadata_branch at a branch it made is not r
   expect_exit 1
   expect_no_out "model: opus"
 
-t "§ 29: no origin/HEAD fails closed -- exit 1 with a warning that gives the fix"
+t "origin/HEAD names the metadata branch: no origin/HEAD fails closed -- exit 1 with a warning that gives the fix"
   R=$(mk_task demo)
   graph_on_meta "$R" demo opus high
   git -C "$R" symbolic-ref --delete refs/remotes/origin/HEAD

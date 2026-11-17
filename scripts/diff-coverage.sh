@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Diff coverage: the share of the lines this phase changed that a test ran (ROADMAP.md Phase 87,
-# Wave 3a; docs/quality-programme-design.md § 36). The same scoping as
+# Wave 3a; docs/quality-programme-design.md § Diff coverage per phase). The same scoping as
 # context/affected-test-selection.md: the lines this phase wrote, not a global percentage.
 #
 # It reads the report a project's coverage command writes, in either of two formats:
@@ -29,12 +29,12 @@
 #   diff-coverage.sh --report <path> [<repo>]
 #       Read <path> (relative to the repo root unless absolute) and print the reading.
 #   diff-coverage.sh --run <command> --report <path> [<repo>]
-#       Build Step 7.1: run <command> from the repo root (its output passes through), then read
+#       Build's verifier, its test run: run <command> from the repo root (its output passes through), then read
 #       the report it wrote and keep the reading for this HEAD in <git dir>/sparkle-coverage.
 #       Exit is the command's own, so the test result is the command's; the reading is
 #       report-only here. A report the run did not write is not read.
 #   diff-coverage.sh --kept [<repo>]
-#       Build Step 10: print the reading the last --run kept, if it ran since HEAD.
+#       Build's Sparkle-files update: print the reading the last --run kept, if it ran since HEAD.
 #       scripts/quality-evidence.sh reads diff-coverage through this.
 #   <repo> defaults to the current directory.
 #
@@ -79,12 +79,12 @@ if [ "$KEPT" = 1 ]; then
   first=""
   [ -f "$KEEP" ] && first=$(head -n 1 "$KEEP" | tr -d '\r')
   if [ "$first" != "head: $HEAD_ID" ]; then
-    printf 'coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)\n'
+    printf 'coverage: not covered — no coverage run was kept since HEAD (the verifier ran no coverage command: .sparkle/profile.md § Commands § Coverage)\n'
     exit 1
   fi
   # BUG-341: HEAD does not move inside a phase, so the record also has to be for this code.
   if ! kept_record_ok "$KEEP" "$ROOT"; then
-    printf 'coverage: not covered — the code changed after the coverage run Step 7 kept; run Step 7 again\n'
+    printf 'coverage: not covered — the code changed after the coverage run the verifier kept; run the verifier again\n'
     exit 1
   fi
   body=$(sed -n '3,$p' "$KEEP" | tr -d '\r')

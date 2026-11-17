@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # latency's reading: backend Apdex from a command the project declares (ROADMAP.md Phase 87,
-# Wave 3a; docs/quality-programme-design.md § 35, after § 11 D2). It runs at /sparkle:verify,
+# Wave 3a; docs/quality-programme-design.md § Latency, read from a declared command, after § The NFR record's open decisions settled where performance is measured). It runs at /sparkle:verify,
 # for the whole task (--verify below), because latency's cadence is `verify` (ROADMAP.md
 # Phase 111); a project that sets latency's cadence back to per-phase gets the per-phase
 # run and --read as before.
@@ -28,11 +28,11 @@
 #   latency off or n/a        `latency: skipped — latency is <mode> in quality.md`
 #   scripts/api-surface.sh    yes: the command runs, or its record is read
 #   a UI file changed         `pending — ...`: a UI's latency is Core Web Vitals, which
-#                             /sparkle:verify's browser run measures (§ 11 D2, § 69), not this
+#                             /sparkle:verify's browser run measures (docs/quality-programme-design.md § The NFR record's open decisions, where performance is measured; § Core Web Vitals, read from the browser walk), not this
 #                             command. scripts/quality-evidence.sh --verify fills the line from
 #                             the run; a task whose verify ran no run reads `skipped`, so a run
 #                             of UI-only tasks with no journey does not make the last API
-#                             reading stale (§ 35, Marc's call)
+#                             reading stale (docs/quality-programme-design.md § Latency, read from a declared command, Marc's call)
 #   neither                   `skipped — the phase touches no API surface and no UI file`
 # The changed files are the ones changed since HEAD in <checkout>, tracked or untracked. With
 # --verify they are the whole task's: everything changed since the commit the task branched from
@@ -40,7 +40,7 @@
 #
 # Usage:
 #   latency-apdex.sh [--quality <quality.md>] --task <task-file> [--timeout <seconds>] <checkout>
-#       Build Step 7 (build-verifier-agent): run the declared command and score it. The result
+#       Build's verifier (build-verifier-agent): run the declared command and score it. The result
 #       is kept, for HEAD, at <git common dir>/sparkle-reports/<slug>/latency.txt (the slug is
 #       the task file's name), beside the hook's standards reports: never committed, and not
 #       written by a model. --timeout defaults to 300 seconds (LATENCY_TIMEOUT below).
@@ -61,7 +61,7 @@
 # The last line is the answer:
 #   latency: <0.00-1.00> [<T in s>][*] Apdex, T=<T>ms, <N> sample(s): <s> satisfied, <t> tolerating, <f> frustrated
 #   latency: skipped — <why>
-#   latency: pending — <why>         (a UI-only change: read from /sparkle:verify's run, § 69)
+#   latency: pending — <why>         (a UI-only change: read from /sparkle:verify's run, docs/quality-programme-design.md § Core Web Vitals, read from the browser walk)
 #   latency: not covered — <why>     (no command declared, it failed, timed out, printed a line
 #                                     that is not a time, or printed none; no record for HEAD)
 #
@@ -117,7 +117,7 @@ esac
 std=$(bash "$SCRIPT_DIR/quality-topology-check.sh" --standard latency ${QUALITY:+"$QUALITY"} 2>&1) \
   || die "scripts/quality-topology-check.sh --standard latency failed: $(printf '%s\n' "$std" | grep . | tail -n 1)"
 std=$(printf '%s' "$std" | tr -d '\r')
-# QT10 has already refused a standard with no T; the second call is only for its message, which
+# The `apdex-target` check has already refused a standard with no T; the second call is only for its message, which
 # the first one set in a subshell.
 T=$(apdex_t "$std") || { apdex_t "$std" > /dev/null; die "$APDEX_T_ERR"; }
 
@@ -191,12 +191,12 @@ score() {
   answer 0 "$v [$ts Apdex, T=${T}ms, $n sample(s): $s satisfied, $tol tolerating, $fr frustrated"
 }
 
-# --- Step 10: read the Step 7 run's record ------------------------------------------------
+# --- The Sparkle-files update: read the verifier's run record ------------------------------
 if [ "$READ" = 1 ]; then
   if [ "$VERIFY" = 1 ]; then
     [ -f "$REC" ] || uncovered "no latency run is recorded for this task: /sparkle:verify runs scripts/latency-apdex.sh --verify against the running app"
   else
-    [ -f "$REC" ] || uncovered "no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh at Step 7"
+    [ -f "$REC" ] || uncovered "no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh in the verifier"
   fi
   rec_head=$(sed -n 's/^head: //p' "$REC" | head -n 1 | tr -d '\r')
   if [ "$rec_head" != "$HEAD_ID" ]; then
@@ -214,7 +214,7 @@ if [ "$READ" = 1 ]; then
   fi
   # BUG-343: HEAD does not move inside a phase, so the record also has to be for this code.
   kept_record_ok "$REC" "$ROOT" \
-    || uncovered "the code changed after the latency run Step 7 kept: run Step 7 again"
+    || uncovered "the code changed after the latency run the verifier kept: run the verifier again"
   status=$(sed -n 's/^status: //p' "$REC" | head -n 1 | tr -d '\r')
   case "$status" in
     ran) ;;
@@ -227,8 +227,8 @@ if [ "$READ" = 1 ]; then
   score "$samples"
 fi
 
-# --- Step 7: run the declared command -----------------------------------------------------
-# keep <status> [<samples file>] -- the record Step 10 reads.
+# --- The verifier: run the declared command ----------------------------------------------
+# keep <status> [<samples file>] -- the record the Sparkle-files update reads.
 keep() {
   mkdir -p "$(dirname "$REC")" || die "cannot write $REC"
   { printf 'head: %s\n' "$HEAD_ID"

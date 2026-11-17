@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Prints the scopes a project's own recent commits used for the files a PR changes,
-# so a PR title can borrow a scope the project already has (context/pr-conventions.md § 2.3).
+# so a PR title can borrow a scope the project already has (context/pr-conventions.md § Titles).
 #
 # Usage: pr-title-scopes.sh [--ref <ref>] [--limit <n>] [<file>...]
 #   --ref    the branch whose history is read (default: origin/HEAD, origin/main, main, HEAD)

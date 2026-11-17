@@ -140,15 +140,15 @@ t "the gate's ux check no longer has a stop block"
   expect_no_out 'PHASE GATE FAILED'
 
 t "runners are not given ux-patterns.md on the first run"
-  OUTPUT=$(section "$RUN" '^### Step 3: Dispatch' '^### Step 3[.]5')
+  OUTPUT=$(section "$RUN" '^### Dispatch Runner Agents' '^### Core Web Vitals')
   expect_out 'when neither `--skip-ux-check` nor `ux_first_run` is set'
 
 t "the synthesizer skips its conformance pass on the first run, and the report says so"
-  OUTPUT=$(section "$RUN" '^### Step 4: Spawn' '^### Step 4[.]5')
+  OUTPUT=$(section "$RUN" '^### Spawn Synthesizer Agent' '^### Draft')
   expect_out 'with `ux_first_run` also tell it to write `Skipped: no ux-patterns.md yet.'
 
-t "the run's Step 4.5 loads ux-ingest.md and sends the runner in draft mode"
-  OUTPUT=$(section "$RUN" '^### Step 4[.]5' '^### Step 5')
+t "the run's ux-patterns draft loads ux-ingest.md and sends the runner in draft mode"
+  OUTPUT=$(section "$RUN" '^### Draft' '^### Decision Gate')
   expect_out '`${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-runner-agent` runs the app'
 
 t "ux-ingest.md dispatches the e2e runner agent in draft mode"
@@ -206,7 +206,7 @@ t "the runner's tool grant names no screenshot tool the Chrome extension does no
   [ -z "$OUTPUT" ] && _ok || _no "a take_screenshot tool is named again: $OUTPUT"
 
 t "the runner takes its screenshots with computer and keeps the path the tool returns"
-  OUTPUT=$(section "$RUNNER" '^#### 4c[.]' '^#### 4d[.]' | flat)
+  OUTPUT=$(section "$RUNNER" '^#### Screenshots' '^#### Selector Capture' | flat)
   expect_out '`computer`, `action: "screenshot"`, `save_to_disk: true`'
   expect_out 'Copy the returned path exactly as given'
 

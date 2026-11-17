@@ -2,7 +2,7 @@
 # shellcheck disable=SC2034  # N, P, TOK and WHY are read by the scripts that source this file
 # Sourced, not run. The eval case-line format and its one parser, read by scripts/eval-run.sh (a
 # phase's check) and scripts/eval-nightly.sh (the nightly run), so the two cannot disagree about
-# which lines are cases. The format (docs/quality-programme-design.md § 62):
+# which lines are cases. The format (docs/quality-programme-design.md § The AI-specific family, design pass):
 #   pass|fail <case-id> [<tag>...] [<key>=<value>...]
 # One field is defined, `tokens=<whole number>`, once per line; another is kept in the raw lines
 # and read by nothing yet. A case id appears once.

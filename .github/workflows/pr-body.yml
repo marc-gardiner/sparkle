@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          # B3 diffs the body's breaking claim against the branch's own changes, so
+          # The breaking-bump check diffs the body's breaking claim against the branch's own changes, so
           # it needs history and the base branch. At depth 0 checkout fetches every
           # branch as origin/<name>.
           fetch-depth: 0

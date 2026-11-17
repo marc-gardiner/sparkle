@@ -1,10 +1,10 @@
 # Automation Notes — Driving Sparkle Non-Interactively
 
-Notes for anyone scripting Sparkle, running it in CI, or replaying a full lifecycle through a nested or automated `claude` session (the benchmark harness does this). These are environment gotchas, not workflow rules. Other docs cite sections 1 and 3 by number, so the numbering stays.
+Notes for anyone scripting Sparkle, running it in CI, or replaying a full lifecycle through a nested or automated `claude` session (the benchmark harness does this). These are environment gotchas, not workflow rules. Other docs cite these sections by name.
 
 ---
 
-## 1. Use the qualified command name
+## Use the qualified command name
 
 Sparkle ships as a plugin, so Claude Code namespaces its commands with the plugin name: a command file `commands/roadmap.md` in the `sparkle` plugin is `/sparkle:roadmap` ([Claude Code: plugin commands](https://code.claude.com/docs/en/plugins/components#commands)).
 
@@ -21,7 +21,7 @@ Use each command's flags to keep a mutating command from stopping to ask. `/spar
 
 ---
 
-## 2. Ghost text vs `tmux capture-pane`
+## Ghost text vs `tmux capture-pane`
 
 When a session opens, Claude Code shows a grayed-out suggestion in the prompt box, and later shows a suggested next prompt there ([Claude Code: prompt suggestions](https://code.claude.com/docs/en/interactive-mode#prompt-suggestions)). `tmux capture-pane -p` prints the pane as plain text, and only includes text and background attributes when you pass `-e` ([tmux manual, `capture-pane`](https://man.openbsd.org/tmux.1)). Without `-e`, the gray suggestion reads exactly like text a person typed, so a script that reads the pane to see what is in the input box can be fooled by it.
 
@@ -31,8 +31,8 @@ Better still, avoid the problem: the benchmark harness runs `claude -p` headless
 
 ---
 
-## 3. PR CLI must be authenticated, or Sparkle halts
+## PR CLI must be authenticated, or Sparkle halts
 
 Every Sparkle write reaches a protected branch via PR. If the PR CLI (`gh`) is missing or not signed in, Sparkle **halts before PR creation**, with the branch pushed and the URL printed. It never silently falls back to a direct commit. In CI, authenticate the CLI up front (`gh auth status` should pass), or expect every mutating command to stop at the PR step.
 
-Run `/sparkle:doctor` before a scripted run. It checks PR CLI sign-in (C4), the `sparkle:*` labels (C9). `/sparkle:doctor --normalize` creates the label set; it can be re-run safely.
+Run `/sparkle:doctor` before a scripted run. It checks PR CLI sign-in (`pr-cli`), the `sparkle:*` labels (`pr-labels`). `/sparkle:doctor --normalize` creates the label set; it can be re-run safely.

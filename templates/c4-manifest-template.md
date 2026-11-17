@@ -124,11 +124,11 @@ vendor/
 ## Glossary Entry
 
 <!--
-  AUTO-MANAGED by the orchestrator after Step 5b.7 (glossary aggregation).
+  AUTO-MANAGED by the orchestrator after glossary aggregation.
   Records the last run of the c4-glossary-aggregator agent and the input
   hash that gates re-dispatch. When the terms_input_hash matches the prior
   run's value AND c4-glossary.md exists AND --refresh-from is not
-  `glossary | component | code`, Step 5b.7 is skipped.
+  `glossary | component | code`, glossary aggregation is skipped.
 
   terms_input_hash = sha256(
     sorted(c4-code-*.md Terms sections) ⊕

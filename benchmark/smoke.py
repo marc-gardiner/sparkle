@@ -12,7 +12,7 @@ Success takes two things. First, `run_lifecycle()` completes without
 raising `HarnessHalt` — `close` is in `expected_halt_commands` below, since
 it's expected to halt at the PR-creation gate: the fixture's `origin` is a
 local bare repository inside the run folder, not GitHub, so there is no pull
-request to open (docs/automation-notes.md § 3). Second,
+request to open (docs/automation-notes.md § PR CLI must be authenticated, or Sparkle halts). Second,
 `check_end_state()` finds in the fixture's git history what each step must
 leave behind. The second half exists because the first was never enough: on
 2026-09-27 `/sparkle:reflect` refused at its own entry check and wrote
@@ -69,58 +69,58 @@ def _worktree_for(sut_dir: Path, branch: str) -> Path:
 def check_end_state(sut_dir: Path, slug: str) -> list:
     """What the spec -> build -> verify -> close run must have left in the fixture,
     read from git rather than from anything a command said about itself.
-    Returns one line per missing fact, each led by its check id; [] is a pass.
+    Returns one line per missing fact, each led by its check name; [] is a pass.
 
-      E0  the fixture repository exists at all
-      E1  the task's branch, feat/<slug>, exists                   (spec created it)
-      E2  the task file is on it
-      E6  the task file has a `## Specification` and its `### Acceptance Criteria`
+      fixture-exists        the fixture repository exists at all
+      branch-exists         the task's branch, feat/<slug>, exists                   (spec created it)
+      task-file             the task file is on it
+      specification         the task file has a `## Specification` and its `### Acceptance Criteria`
                                                                    (spec did its job)
-      E3  a commit on it, not on main, changes something outside .sparkle/
+      code-committed        a commit on it, not on main, changes something outside .sparkle/
           (build implemented the change, not just its bookkeeping)
-      E7  the task file records an approved phase gate for each of the PHASES phases
+      phase-gates-approved  the task file records an approved phase gate for each of the PHASES phases
                                                                    (each build run's phase was approved)
-      E4  the capture is on it                         (verify did its job)
-      E5  a commit on some branch adds the task's close-out
+      capture               the capture is on it                         (verify did its job)
+      closeout              a commit on some branch adds the task's close-out
           (close reached its close-out; it writes it on the task branch, or on
           sparkle/admin — commands/close.md § Route Bookkeeping)
     """
     if not Path(sut_dir).is_dir():
-        return [f"E0 no fixture repository at {sut_dir}"]
+        return [f"fixture-exists: no fixture repository at {sut_dir}"]
     branch = f"feat/{slug}"
     if _git(sut_dir, "rev-parse", "--verify", "--quiet", f"refs/heads/{branch}").returncode != 0:
-        return [f"E1 no branch {branch} — /sparkle:build did not create it"]
+        return [f"branch-exists: no branch {branch} — /sparkle:build did not create it"]
     sut_dir = _worktree_for(sut_dir, branch)
 
     failures = []
     task_path = f".sparkle/tasks/{slug}.md"
     task = _git(sut_dir, "show", f"{branch}:{task_path}")
     if task.returncode != 0:
-        failures.append(f"E2 no {task_path} on {branch}")
+        failures.append(f"task-file: no {task_path} on {branch}")
 
     changed = _git(sut_dir, "log", "--name-only", "--format=", f"main..{branch}")
     code = [p for p in changed.stdout.splitlines() if p and not p.startswith(".sparkle/")]
     if not code:
-        failures.append(f"E3 no commit on {branch} changes anything outside .sparkle/ "
+        failures.append(f"code-committed: no commit on {branch} changes anything outside .sparkle/ "
                         "— the build's change was never committed")
 
-    # What /sparkle:spec leaves in the task file (commands/spec.md Step 3.4: the
+    # What /sparkle:spec leaves in the task file (commands/spec.md § Finalize Specification in Task File: the
     # `## Specification` section and its `### Acceptance Criteria`), and what
-    # /sparkle:build's phase gate adds, once per phase (Step 12.3: the Trust Ledger's
+    # /sparkle:build's phase gate adds, once per phase (commands/build.md § The phase gate: the Trust Ledger's
     # `phase_gate: {verdict: approved`). A task file that only says "started" has neither.
     if task.returncode == 0:
         if "## Specification" not in task.stdout or "### Acceptance Criteria" not in task.stdout:
-            failures.append(f"E6 {task_path} on {branch} has no ## Specification with its "
+            failures.append(f"specification: {task_path} on {branch} has no ## Specification with its "
                             "### Acceptance Criteria — /sparkle:spec wrote no specification")
         approved = len(re.findall(r"phase_gate:\s*\{\s*verdict:\s*approved", task.stdout))
         if approved < PHASES:
-            failures.append(f"E7 {task_path} on {branch} records {approved} approved phase gate(s), "
+            failures.append(f"phase-gates-approved: {task_path} on {branch} records {approved} approved phase gate(s), "
                             f"not {PHASES} — /sparkle:build never reached, or never recorded, "
                             "a phase's approval")
 
     capture = f".sparkle/reflection/{slug}-capture.md"
     if _git(sut_dir, "cat-file", "-e", f"{branch}:{capture}").returncode != 0:
-        failures.append(f"E4 no {capture} on {branch} — /sparkle:verify wrote no capture")
+        failures.append(f"capture: no {capture} on {branch} — /sparkle:verify wrote no capture")
 
     # The file itself, on any branch: close halts at the PR step (the fixture's
     # origin is not GitHub), after the close-out is committed and before anything
@@ -128,7 +128,7 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
     closeout = f".sparkle/completed/{slug}-closeout.md"
     added = _git(sut_dir, "log", "--all", "--diff-filter=A", "--format=%H", "--", closeout)
     if not added.stdout.strip():
-        failures.append(f"E5 no commit adds {closeout} — /sparkle:close stopped before its close-out")
+        failures.append(f"closeout: no commit adds {closeout} — /sparkle:close stopped before its close-out")
     return failures
 
 

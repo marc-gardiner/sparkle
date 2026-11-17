@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Pins the Agentic rows in the llm-security lens's checklist (ROADMAP.md Phase 87, Wave 4,
-# docs/quality-programme-design.md § 67).
+# docs/quality-programme-design.md § The OWASP Top 10 for Agentic Applications).
 #
 # context/api-llm-requirements.md holds one table of OWASP Top 10 for LLM Applications 2025
 # rows, and carries the OWASP Top 10 for Agentic Applications 2026 in two ways: new rows for the

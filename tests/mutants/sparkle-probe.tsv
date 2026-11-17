@@ -1,0 +1,7 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of sparkle-probe: each one undoes one fix or rule, and the named test must go red.
+BUG-255-yaml	templates/sparkle-probe.sh	oas_re="^(openapi:[[:space:]]*['\"]?3\.|swagger:[[:space:]]*['\"]?2\.0)"	oas_re="^(openapi|swagger):"	templates/sparkle-probe
+BUG-255-json	templates/sparkle-probe.sh	oas_re="$oas_re|^(\{[[:space:]]*|[[:space:]]{0,4})\"(openapi\"[[:space:]]*:[[:space:]]*\"3\.|swagger\"[[:space:]]*:[[:space:]]*\"2\.0\")"	oas_re="$oas_re|^[[:space:]]*\{?[[:space:]]*\"(openapi|swagger)\"[[:space:]]*:"	templates/sparkle-probe
+BUG-500-current-branch	templates/sparkle-probe.sh	[ -z "$defbranch" ] && defbranch="$(q git symbolic-ref --quiet --short HEAD)"	:	tests/templates/sparkle-probe
+BUG-500-remote-head	templates/sparkle-probe.sh	ls-remote --symref origin HEAD	ls-remote --symref origin NOPE	tests/templates/sparkle-probe
+BUG-501-check-ignore-quotepath	templates/sparkle-probe.sh	q git -c core.quotepath=off check-ignore --stdin	q git check-ignore --stdin	tests/templates/sparkle-probe
+CR-7-h1-cr	templates/sparkle-probe.sh	tr -d '\r'); [ -n "$h1" ]	tr -d '\n'); [ -n "$h1" ]	tests/templates/sparkle-probe

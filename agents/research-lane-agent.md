@@ -210,7 +210,7 @@ one brief (the lane cards never do):
 |------|--------|
 | 1 | Academic: the connector chain from the academic lane, with its site-targeted web fallback |
 | 2 | Practitioner: site-specific WebSearch (Hacker News via `hn.algolia.com`, Medium, dev.to, named engineering blogs) for production use and failure modes |
-| 3 | WebFetch the top URLs from steps 1 and 2 and check each claim at its source; do not build on snippets |
+| 3 | WebFetch the top URLs from the academic and practitioner searches and check each claim at its source; do not build on snippets |
 | 4 | Combine what you verified into one evidence brief |
 
 Respect any date range in the `research_question`. A source outside it is recorded, marked

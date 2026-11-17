@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Tests for the dependency audit (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 38): scripts/dependency-audit.sh, which runs OSV-Scanner once over the project's lockfiles
+# § The dependency audit, nightly): scripts/dependency-audit.sh, which runs OSV-Scanner once over the project's lockfiles
 # and reads two dimensions from that run: supply-chain (the vulnerability groups at or above the
 # standard's min-severity) and tech-debt-freshness (npm and NuGet packages a major version or
-# more behind deps.dev's default version, through scripts/lib/deps-dev.sh); QT11, which keeps a
+# more behind deps.dev's default version, through scripts/lib/deps-dev.sh); the `scheduled` check, which keeps a
 # scheduled dimension from being enforced while its readings have no home; and --propose, which
 # must not recommend either.
 #
@@ -15,7 +15,7 @@
 # results[].packages[] with package {name, version, ecosystem} and groups[] {ids, aliases,
 # max_severity}.
 #
-# The debt trend (§ 52), tech-debt-freshness's second half, runs scripts/structure-scan.sh for
+# The debt trend (docs/quality-programme-design.md § The tech-debt trend, nightly), tech-debt-freshness's second half, runs scripts/structure-scan.sh for
 # real and reads real sparkle-readings branches: a bare origin whose branch the real record step
 # (scripts/readings-record.sh) wrote, or a local branch when there is no origin. Every date comes
 # from --as-of; nothing reads the clock.
@@ -138,7 +138,7 @@ rec_line() {
 }
 # stored <date> <counts or -> [<date> <counts or ->...] -- origin's sparkle-readings branch gets
 # one tech-debt-freshness line per pair, written by the real record step; `-` records a line
-# with no counts (the shape before § 52).
+# with no counts (the shape before docs/quality-programme-design.md § The tech-debt trend, nightly).
 stored() {
   local f
   while [ $# -ge 2 ]; do
@@ -468,7 +468,7 @@ t "freshness: nothing could be checked: not covered"
   expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | - | 0 | not covered — no package could be checked (2 not counted)"
 
 # ---------------------------------------------------------------------------
-# tech-debt-freshness's second half: the debt trend (§ 52), 30 days back from --as-of
+# tech-debt-freshness's second half: the debt trend (docs/quality-programme-design.md § The tech-debt trend, nightly), 30 days back from --as-of
 # ---------------------------------------------------------------------------
 
 t "trend: debt lower than the reading 31 days old: down, pass; the counts line carries both halves"
@@ -647,25 +647,25 @@ t "registry: the two checkers are listed and the registry check passes"
   expect_out "supply-chain${TAB}off${TAB}default${TAB}0${TAB}scripts/dependency-audit.sh${TAB}off${TAB}nightly"
   expect_out "tech-debt-freshness${TAB}off${TAB}default${TAB}0${TAB}scripts/lib/deps-dev.sh,scripts/lib/debt-trend.sh${TAB}off${TAB}nightly"
 
-t "QT11: a dimension the registry schedules cannot be enforced while its readings have no home; advise can"
+t "scheduled: a dimension the registry schedules cannot be enforced while its readings have no home; advise can"
   mk_q enforce enforce
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT11 scheduled supply-chain"
-  expect_out "QT11 scheduled tech-debt-freshness"
-  expect_no_out "QT8"
+  expect_out "scheduled supply-chain"
+  expect_out "scheduled tech-debt-freshness"
+  expect_no_out "enforce   "
   mk_q advise advise
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
 
-t "QT11: moving it to per-phase does not get round it (nothing reads it per phase)"
+t "scheduled: moving it to per-phase does not get round it (nothing reads it per phase)"
   Q=$(mktemp "$TEST_TMP/quality.XXXXXX")
   printf '# Q\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n    cadence: per-phase\n```\n' > "$Q"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT11 scheduled supply-chain"
+  expect_out "scheduled supply-chain"
 
-t "QT11 control: a per-phase dimension a project moves to nightly may still be enforced"
+t "scheduled control: a per-phase dimension a project moves to nightly may still be enforced"
   Q=$(mktemp "$TEST_TMP/quality.XXXXXX")
   printf '# Q\n\n```yaml\ndimensions:\n  - id: naming-glossary\n    mode: enforce\n    cadence: nightly\n```\n' > "$Q"
   run_cmd bash "$TOPO" "$Q"

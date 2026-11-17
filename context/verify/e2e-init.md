@@ -1,6 +1,6 @@
 # Verify — first-run setup: the E2E config interview
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md` (check 2) when a browser
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md` (the e2e-config check) when a browser
 run starts and `.sparkle/e2e-config.md` is missing. Verify asks the questions itself, one at a
 time, writes `.sparkle/e2e-config.md` and the `## E2E` section of `sparkle-config.md`, and then
 runs. There is no separate setup command: nothing here runs unless the run needs it.
@@ -14,7 +14,7 @@ not there yet (`§ Add the E2E Section`). Users edit it freely afterwards; nothi
 project with no E2E has no such section.
 
 `commands/verify.md` has already run the preflight and chosen the browser run, and the phase
-gate checked that a journey exists. The interview is part of the gate's check 2; the checks after
+gate checked that a journey exists. The interview is part of the gate's e2e-config check; the checks after
 it read the file this writes.
 
 ---
@@ -341,8 +341,7 @@ After writing, **Grep** `.gitignore` for the vault path. If absent:
 ```
 
 Append the path. If `.gitignore` doesn't exist, create it with the vault path entry. This edit is
-in the task's worktree and is not part of the admin commit: verify's own commit (Step 7 of
-`e2e.md`) carries it.
+in the task's worktree and is not part of the admin commit: verify's own commit (`e2e.md § Git Commit E2E Artifacts`) carries it.
 
 ### Suggest Next Steps
 

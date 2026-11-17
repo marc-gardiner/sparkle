@@ -5,7 +5,7 @@
 > when `scripts/quality-lenses.sh` lists it. Under `enforce`, findings take the severity
 > below. Under `advise`, report them at Major at most: advise never blocks.
 
-Check against the **SYSTEM PATTERNS** block (the agent's Step 0: the Guiding Principles and
+Check against the **SYSTEM PATTERNS** block (the agent's system-patterns step: the Guiding Principles and
 the documented architectural patterns from `profile.md`: Principles and Architecture).
 
 ## Architecture compliance

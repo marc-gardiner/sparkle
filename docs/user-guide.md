@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.6.0 (Claude Code plugin)
+**Covers:** Sparkle 24.7.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -97,13 +97,13 @@ The takeaway: Sparkle works in branches, one for each task, and Scout sizes each
 Run these in your terminal. You can also ask Claude Code to run them.
 
 ```bash
-# Step 1: add the marketplace Sparkle is published through (once, ever)
+# First, add the marketplace Sparkle is published through (once, ever)
 claude plugin marketplace add marc-gardiner/claude-marketplace
 
-# Step 2: install the plugin
+# Second, install the plugin
 claude plugin install sparkle@marc-gardiner-plugins
 
-# Step 3: enable it (if the install already did, "already enabled" is fine)
+# Third, enable it (if the install already did, "already enabled" is fine)
 claude plugin enable sparkle@marc-gardiner-plugins
 ```
 
@@ -115,15 +115,15 @@ claude plugin list
 
 You want `sparkle@marc-gardiner-plugins` in the list, with a `Status` line that shows it is enabled ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#install-a-plugin)).
 
-**You also need these tools.** Python 3, the `gh` command-line tool signed in to GitHub (run `gh auth login`), `jq` and bash. `jq` reads the JSON that Claude Code sends to Sparkle's hooks. Without it, Sparkle blocks every `git commit` and `git push` from Claude Code until you install it. `/sparkle:doctor` check C20 tells you how.
+**You also need these tools.** Python 3, the `gh` command-line tool signed in to GitHub (run `gh auth login`), `jq` and bash. `jq` reads the JSON that Claude Code sends to Sparkle's hooks. Without it, Sparkle blocks every `git commit` and `git push` from Claude Code until you install it. `/sparkle:doctor` check `jq-installed` tells you how.
 
-**If step 1 or step 2 fails with `git@github.com: Permission denied (publickey)`**, Claude Code is downloading over SSH with a key that cannot reach Sparkle's private repository. Your `gh auth login` works over HTTPS. Tell Claude Code to use HTTPS by adding this to `~/.claude/settings.json`, then re-run the failed step ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
+**If either the add or the install fails with `git@github.com: Permission denied (publickey)`**, Claude Code is downloading over SSH with a key that cannot reach Sparkle's private repository. Your `gh auth login` works over HTTPS. Tell Claude Code to use HTTPS by adding this to `~/.claude/settings.json`, then re-run the failed step ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
 
 ```json
 { "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }
 ```
 
-**Two more notes.** Check `claude plugin list`, not what step 3 prints. On Claude Code 2.1.317, `enable` reported success for a plugin that was never installed. Also use the full name `sparkle@marc-gardiner-plugins`, because a bare `sparkle` has failed with "not found in any editable settings scope".
+**Two more notes.** Check `claude plugin list`, not what the enable command prints. On Claude Code 2.1.317, `enable` reported success for a plugin that was never installed. Also use the full name `sparkle@marc-gardiner-plugins`, because a bare `sparkle` has failed with "not found in any editable settings scope".
 
 To update later, run these two commands, then run `/sparkle:ignite` once in each project ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)):
 
@@ -209,7 +209,7 @@ The takeaway: run `/sparkle:ignite` once for each project and merge its PR befor
 
 This walk-through follows a quick fix from start to finish.
 
-### Step 1: Describe the task
+### Describe the task
 
 ```
 /sparkle:build "Fix hello.py so a blank name greets World"
@@ -233,7 +233,7 @@ Next likely: /sparkle:verify fix-blank-name-greeting
 
 What to do next: run the command on the last line.
 
-### Step 2: Verify
+### Verify
 
 ```
 /sparkle:verify fix-blank-name-greeting
@@ -254,7 +254,7 @@ Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds c
 
 What to do next: run `/sparkle:close`. If the result is `FAIL`, run `/sparkle:build <slug>` to fix the blockers, then verify again.
 
-### Step 3: Close
+### Close
 
 ```
 /sparkle:close fix-blank-name-greeting
@@ -624,14 +624,14 @@ Checks your git and Sparkle setup and gives a one-line fix for each problem. You
 ```
 SPARKLE DOCTOR
 
-  C1 sparkle-config validity .......... GREEN
-  C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
-  C20 jq installed ................... RED     jq: missing — install jq; until then git commit and git push from Claude Code are blocked
+  config-valid ........................ GREEN
+  pr-labels ........................... YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
+  jq-installed ........................ RED     jq: missing — install jq; until then git commit and git push from Claude Code are blocked
 
 DOCTOR: 1 green, 1 yellow, 1 red
 ```
 
-The output above is cut short. The real report lists every check, C1 to C20. Green means fine. Yellow is a small problem with a fix. Red will cause trouble, so fix it before running other commands. Info means the check does not apply to your project.
+The output above is cut short. The real report lists every check. Green means fine. Yellow is a small problem with a fix. Red will cause trouble, so fix it before running other commands. Info means the check does not apply to your project.
 
 What to do next: fix each red line, then each yellow line, then run doctor again. For drift in file names or places, run `/sparkle:doctor --normalize`. It writes its fixes through the rolling admin PR and never rewrites your project silently. `--dry-run` shows what it would change.
 
@@ -744,7 +744,7 @@ You gave a `--` flag the command does not list. A misspelled flag would otherwis
 Your project's `.sparkle/` files are older than the oldest format this plugin reads (the format floor in `context/preflight.md`). Run `/sparkle:ignite` once in the project, then run your command again. A new plugin version stops a command only when it changed the format of `.sparkle/` files. If the message says `[SPARKLE VERSION UNKNOWN]`, the project has no version stamp yet, and ignite fixes that too. If a setup PR is already open, the `Fix:` line says to merge it first.
 
 **Git commits are blocked and the message mentions `jq`.**
-Install `jq`. Sparkle's guards read their input with it, and they block `git commit` and `git push` when it is missing. Run `/sparkle:doctor` to confirm: check C20 should turn green.
+Install `jq`. Sparkle's guards read their input with it, and they block `git commit` and `git push` when it is missing. Run `/sparkle:doctor` to confirm: check `jq-installed` should turn green.
 
 **A task turned out bigger than Scout said.**
 Sparkle stops and says so, rather than quietly growing the task. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`. Finished tasks stay as they are, and you approve the new list.
@@ -831,7 +831,7 @@ The gate is opt-in. Add one key to `.sparkle/sparkle-config.md`, with the univer
 
 `/sparkle:ignite` offers to write this when it finds a universes folder. To turn the gate off, clear the key.
 
-With the key set, `scripts/spec-gate.sh` runs `nsm-validate --path <universe_path>` at three points: when `/sparkle:build` starts, at Step 7.4 of each phase, and before the commit of a task that drops `spec`. It reports through its exit code, never an AI's judgment. Its last line always starts with `spec:`.
+With the key set, `scripts/spec-gate.sh` runs `nsm-validate --path <universe_path>` at three points: when `/sparkle:build` starts, in the verifier's spec check of each phase, and before the commit of a task that drops `spec`. It reports through its exit code, never an AI's judgment. Its last line always starts with `spec:`.
 
 | Result | Exit | Meaning | What you do |
 |---|---|---|---|

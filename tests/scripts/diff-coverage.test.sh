@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/diff-coverage.sh, the diff-coverage reading (ROADMAP.md Phase 87 Wave 3a;
-# docs/quality-programme-design.md § 36), and for the evidence line scripts/quality-evidence.sh
+# docs/quality-programme-design.md § Diff coverage per phase), and for the evidence line scripts/quality-evidence.sh
 # writes from it.
 #
 # Each case is a fresh repo R whose base commit holds src/a.py (six lines) and README.md. A case
@@ -329,7 +329,7 @@ t "usage: no --report is a usage error"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# --run and --kept: Step 7 runs the coverage command through the script
+# --run and --kept: the verifier runs the coverage command through the script
 # ---------------------------------------------------------------------------
 
 t "run: the command's pass is the exit code, the reading is kept, and --kept prints it"
@@ -363,7 +363,7 @@ t "kept: nothing kept is not covered"
   mk_crepo; change_a
   run_dc --kept
   expect_exit 1
-  expect_last "coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
+  expect_last "coverage: not covered — no coverage run was kept since HEAD (the verifier ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
 
 t "kept: a run kept before the last commit is not this phase's"
   mk_crepo; change_a
@@ -372,7 +372,7 @@ t "kept: a run kept before the last commit is not this phase's"
   gc "$R" add -A && gc "$R" commit -qm phase
   run_dc --kept
   expect_exit 1
-  expect_last "coverage: not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
+  expect_last "coverage: not covered — no coverage run was kept since HEAD (the verifier ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
 
 t "kept: the run's reading is printed while the code is what it ran on"
   mk_crepo; change_a
@@ -389,7 +389,7 @@ t "kept: code changed after the run (HEAD has not moved) is not covered, never t
   printf 'def c():\n    return 3\n' >> "$R/src/a.py"
   run_dc --kept
   expect_exit 1
-  expect_last "coverage: not covered — the code changed after the coverage run Step 7 kept; run Step 7 again"
+  expect_last "coverage: not covered — the code changed after the coverage run the verifier kept; run the verifier again"
 
 t "kept: a record whose code hash could not be taken (unknown) is never accepted"
   mk_crepo; change_a
@@ -430,7 +430,7 @@ mk_q() {
     [ -z "${2:-}" ] || printf '    threshold: "%s"\n' "$2"
     printf '```\n'; } > "$Q"
 }
-# keep_run <DA lines...> -- Step 7's run through the script, writing an LCOV report for src/a.py.
+# keep_run <DA lines...> -- the verifier's run through the script, writing an LCOV report for src/a.py.
 keep_run() {
   { printf 'TN:\nSF:src/a.py\n'; for d in "$@"; do printf 'DA:%s\n' "$d"; done; printf 'end_of_record\n'; } > "$TEST_TMP/rep.info"
   (cd "$R" && bash "$DC" --run "cp '$TEST_TMP/rep.info' lcov.info" --report lcov.info > /dev/null 2>&1)
@@ -475,7 +475,7 @@ t "evidence: no coverage run kept is not covered, never a pass"
   mk_crepo; change_a; mk_qtask; mk_q enforce
   run_qe --quality "$Q" "$T" -
   expect_exit 0
-  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — no coverage run was kept since HEAD (Step 7 ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
+  expect_dcl "    - diff-coverage | enforce | scripts/diff-coverage.sh | - | 0.8 | not covered — no coverage run was kept since HEAD (the verifier ran no coverage command: .sparkle/profile.md § Commands § Coverage)"
 
 t "evidence: a skipped reading is skipped"
   mk_crepo; mk_qtask; mk_q enforce
@@ -495,7 +495,7 @@ t "evidence: the files left out of the reading are named on a note line"
 
 t "evidence: Scout dropping the verifier skips it"
   mk_crepo; change_a; mk_qtask '  verifier: skipped — docs only'; mk_q enforce
-  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  # The drop is approved where commit-guard's workers-dispatched check reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: g$/slug: g\ndropped: [verifier: docs only]/' "$T"
   keep_run 2,1 5,1
   run_qe --quality "$Q" "$T" -

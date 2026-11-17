@@ -12,7 +12,7 @@
 # exists.
 #
 # The discipline is agents/build-adversarial-verifier-agent.md; this is its check.
-# The dispatching session runs it at build Step 8b, never the agent being checked — a gate
+# The dispatching session runs it at build's adversarial check, never the agent being checked — a gate
 # the checked party runs on itself is not a gate (scripts/commit-guard.sh).
 #
 # Log format (one block per candidate test, blank-line separated):
@@ -31,19 +31,19 @@
 # There is deliberately NO override/skip flag, and no "no log is fine" path: being
 # handed a missing or empty file exits 2 rather than printing PASS.
 #
-# Checks (AV-prefixed):
-#   AV1 candidates      >= 1 `CANDIDATE:` block, OR a `NO CANDIDATES: <reason>` line
-#   AV2 disposition     every block has `Disposition: kept|discarded`, and a
+# Checks:
+#   candidates          >= 1 `CANDIDATE:` block, OR a `NO CANDIDATES: <reason>` line
+#   disposition         every block has `Disposition: kept|discarded`, and a
 #                       `Technique:` from TECHNIQUES below if it has one
-#   AV3 kept-clean      every kept block has `Clean run: pass`
-#   AV4 kept-variant    every kept block has `Variant run: fail (<non-empty>)`
-#   AV5 kept-path       every kept block has a non-empty `Kept as:` path
-#   AV6 not-evasive     no field is a placeholder (N/A, TBD, unknown, ...)
+#   kept-clean          every kept block has `Clean run: pass`
+#   kept-variant        every kept block has `Variant run: fail (<non-empty>)`
+#   kept-path           every kept block has a non-empty `Kept as:` path
+#   not-evasive         no field is a placeholder (N/A, TBD, unknown, ...)
 #
 # `Technique:` names the pass that wrote the candidate (ROADMAP.md Phase 87 Wave 1a).
 # It is optional and defaults to edge-case, so a log written before the field
-# existed passes unchanged. The guard adds no check for it beyond AV2's closed
-# set: the clean-pass / variant-fail bound (AV3/AV4) is the same whichever pass
+# existed passes unchanged. The guard adds no check for it beyond disposition's closed
+# set: the clean-pass / variant-fail bound (kept-clean/kept-variant) is the same whichever pass
 # produced the candidate. The count per technique is printed, never gated.
 #
 # Exit 0 = PASS, 1 = FAIL (prints every offending block), 2 = usage/error.
@@ -54,7 +54,7 @@ LOG="${1:-}"
 
 die() { printf 'adversarial-guard: %s\n' "$1" >&2; exit 2; }
 
-# A failing run records its rule ids for scripts/sparkle-findings.sh (lib/task-records.sh).
+# A failing run records its check names for scripts/sparkle-findings.sh (lib/task-records.sh).
 # shellcheck source=lib/task-records.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/task-records.sh"
 FAIL_TEXT=""
@@ -79,38 +79,38 @@ pass() { printf 'ok    %s: %s\n' "$1" "$2"; }
 
 # A placeholder standing in for a real value — matched as a whole token, so
 # "unknown ordering in the fixture" (a real cause) does not trip it but a bare
-# "unknown" does. Mirrors investigation-guard.sh's I4.
+# "unknown" does. Mirrors investigation-guard.sh's not-evasive.
 PLACEHOLDER='n/?a|tbd|to-?do|unknown|tk|xxx'
 
-# The passes that write candidates. Mutation (Step 1) writes none; it supplies
+# The passes that write candidates. The mutation pass writes none; it supplies
 # mutants. scripts/adversarial-techniques.sh decides which of these run.
 TECHNIQUES="edge-case fault-injection contract characterization"
 declare -A tech_count
 
-# --- AV1 at least one candidate, or an explicit none ------------------------
+# --- candidates at least one candidate, or an explicit none ------------------------
 cand_count=$(printf '%s\n' "$TEXT" | grep -c '^CANDIDATE:')
 if [ "$cand_count" -eq 0 ]; then
   if printf '%s\n' "$TEXT" | grep -Eq '^NO CANDIDATES:[[:space:]]*[^[:space:]]'; then
-    # The reason gets AV6's whole-value placeholder test: `NO CANDIDATES: n/a`
+    # The reason gets not-evasive's whole-value placeholder test: `NO CANDIDATES: n/a`
     # skips every block while saying nothing, and used to pass (bug hunt
     # 2026-11-06, BUG-111). Surrounding quotes, `*`, backticks and a trailing
     # full stop are not part of the value.
     if printf '%s\n' "$TEXT" | sed -nE 's/^NO CANDIDATES:[[:space:]]*//p' \
          | sed -E 's/[[:space:]]+$//; s/^[*`"'"'"'(]+//; s/[*`"'"'"').!,]+$//' \
          | grep -Eiqx "($PLACEHOLDER)|\.*"; then
-      fail AV6 "'NO CANDIDATES:' gives a placeholder (N/A / TBD / TODO / unknown / ...), not a reason"
+      fail not-evasive "'NO CANDIDATES:' gives a placeholder (N/A / TBD / TODO / unknown / ...), not a reason"
       printf '\nVERDICT: FAIL (%d blocking)\n' "$fails"
       exit 1
     fi
-    pass AV1 "no candidates, reason recorded"
+    pass candidates "no candidates, reason recorded"
     printf '\nVERDICT: PASS (0 blocking)\n'
     exit 0
   fi
-  fail AV1 "no CANDIDATE blocks and no 'NO CANDIDATES: <reason>' line"
+  fail candidates "no CANDIDATE blocks and no 'NO CANDIDATES: <reason>' line"
   printf '\nVERDICT: FAIL (%d blocking)\n' "$fails"
   exit 1
 fi
-pass AV1 "$cand_count candidate block(s)"
+pass candidates "$cand_count candidate block(s)"
 
 # --- walk each block -------------------------------------------------------
 block=""
@@ -121,9 +121,9 @@ check_block() {
   # call, before the first CANDIDATE: line, when name is also empty) from "a
   # block was seen but its CANDIDATE: line named nothing". Gating on
   # `[ -n "$name" ]` alone conflated the two: a bare `CANDIDATE:` line (no
-  # name) skipped AV2-AV6 entirely for that block while AV1's count still
+  # name) skipped the per-block checks entirely for that block while candidates' count still
   # included it, so a kept test with a failed clean run and a passing variant
-  # run — exactly what AV3/AV4 exist to catch — reported a clean PASS as long
+  # run — exactly what kept-clean/kept-variant exist to catch — reported a clean PASS as long
   # as its header line carried no name (bug hunt 2026-09-26, BUG-34).
   [ "$block_started" -eq 1 ] || return 0
   local label="${name:-<unnamed CANDIDATE block>}"
@@ -132,7 +132,7 @@ check_block() {
   [ -n "$tech" ] || tech=edge-case
   case " $TECHNIQUES " in
     *" $tech "*) tech_count[$tech]=$(( ${tech_count[$tech]:-0} + 1 )) ;;
-    *) fail AV2 "$label: Technique is '$tech', not one of: $TECHNIQUES" ;;
+    *) fail disposition "$label: Technique is '$tech', not one of: $TECHNIQUES" ;;
   esac
   disp=$(printf '%s\n' "$block"    | sed -n 's/^Disposition:[[:space:]]*//p' | head -n1 | tr 'A-Z' 'a-z' | tr -d '[:space:]')
   clean=$(printf '%s\n' "$block"   | sed -n 's/^Clean run:[[:space:]]*//p'   | head -n1)
@@ -141,26 +141,26 @@ check_block() {
 
   case "$disp" in
     kept|discarded) ;;
-    *) fail AV2 "$label: Disposition is '${disp:-<missing>}', not kept|discarded" ;;
+    *) fail disposition "$label: Disposition is '${disp:-<missing>}', not kept|discarded" ;;
   esac
 
   if [ "$disp" = kept ]; then
     printf '%s\n' "$clean" | grep -qi '^pass' \
-      || fail AV3 "$label: kept, but 'Clean run:' is '${clean:-<missing>}' (must be pass)"
+      || fail kept-clean "$label: kept, but 'Clean run:' is '${clean:-<missing>}' (must be pass)"
     # Must read: fail (<something with a real word in it>). An empty "()", a
     # bare "..." or "fail" alone all mean the kill was not described.
     if printf '%s\n' "$variant" | grep -qiE '^fail[[:space:]]*\([^)]*[A-Za-z0-9][^)]*\)'; then :; else
-      fail AV4 "$label: kept, but 'Variant run:' is '${variant:-<missing>}' (must be: fail (<what it killed>))"
+      fail kept-variant "$label: kept, but 'Variant run:' is '${variant:-<missing>}' (must be: fail (<what it killed>))"
     fi
     [ -n "${keptas//[[:space:]]/}" ] \
-      || fail AV5 "$label: kept, but no 'Kept as:' path"
+      || fail kept-path "$label: kept, but no 'Kept as:' path"
   fi
 
   # A label line whose VALUE is a placeholder — the whole value, or the whole
   # of a `fail (...)` kill description, so "Variant run: fail (TBD)" is caught.
   # A placeholder WORD inside a real value is not one: the old check matched
   # the token anywhere on the line, so `CANDIDATE: rejects unknown currency
-  # code` — an edge-case test, exactly what this verifier writes — failed AV6,
+  # code` — an edge-case test, exactly what this verifier writes — failed not-evasive,
   # as did any path under a `tk/` or `na/` directory. That contradicted the
   # header's own promise ("unknown ordering in the fixture" does not trip it)
   # on a gate with no override (bug hunt 2026-09-27, BUG-70).
@@ -168,11 +168,11 @@ check_block() {
        | sed -nE 's/^[A-Za-z][A-Za-z ]*:[[:space:]]*//p' \
        | sed -E 's/[[:space:]]+$//; s/^[Ff][Aa][Ii][Ll][[:space:]]*\((.*)\)$/\1/; s/^\((.*)\)$/\1/; s/^[[:space:]]+|[[:space:]]+$//g' \
        | grep -Eiqx "($PLACEHOLDER)"; then
-    fail AV6 "$label: a field carries a placeholder (N/A / TBD / TODO / unknown / ...)"
+    fail not-evasive "$label: a field carries a placeholder (N/A / TBD / TODO / unknown / ...)"
   fi
   # A value that is, or contains, a bare ellipsis.
   if printf '%s\n' "$block" | grep -Eq '^[A-Za-z][A-Za-z ]*:[[:space:]]*(\.\.\.|.*[[:space:]]\.\.\.([[:space:]]|$))'; then
-    fail AV6 "$label: a field is left as '...'"
+    fail not-evasive "$label: a field is left as '...'"
   fi
 }
 
@@ -192,7 +192,7 @@ while IFS= read -r line; do
 done <<< "$TEXT"
 check_block
 
-[ "$fails" -eq 0 ] && pass AV2-AV6 "every kept test carries its clean-pass / variant-fail proof"
+[ "$fails" -eq 0 ] && pass kept-proof "every kept test carries its clean-pass / variant-fail proof"
 
 tally=""
 for t in $TECHNIQUES; do
