@@ -59,7 +59,7 @@
 # A dispatch that names none of them is recorded with no slug and counts for
 # nothing -- an unattributed record must not satisfy anyone's check.
 #
-# Why the prompt line beats the cwd (v16.4.0). The cwd is where the dispatching
+# Why the prompt line beats the cwd. The cwd is where the dispatching
 # session's shell sits, and that is often not the item being built:
 #   - "A subagent starts in the main conversation's current working directory."
 #     (https://code.claude.com/docs/en/sub-agents, "Write subagent files")

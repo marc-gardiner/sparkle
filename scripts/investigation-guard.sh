@@ -72,10 +72,10 @@
 #                                                  holds across clones and sessions is the one in git:
 #                                                  scripts/ci-repair-gate.sh counts the repair commits' trailers)
 #                       Each word is matched at the start of the value. A tdd- fix log whose
-#                       Trigger begins with none of them fails: its ceiling cannot be told. Any other filename has no ceiling here. That
-#                       includes a batch-<id>-iter-<N>.md log left by a build from before
-#                       v16.3.4, when build Step 6 had its own batch loop with a ceiling of
-#                       3; nothing writes or passes those logs now. These are
+#                       Trigger begins with none of them fails: its ceiling cannot be told.
+#                       Any other filename has no ceiling here. That includes a
+#                       batch-<id>-iter-<N>.md log left by an old build whose batch loop had a
+#                       ceiling of 3; nothing writes or passes those logs now. These are
 #                       the loop budgets the workflow ledger carried until ROADMAP.md Phase
 #                       97, where the count came from entries the orchestrator wrote about
 #                       itself; the logs are written per fix and gated above. A ceiling is

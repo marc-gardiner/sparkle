@@ -137,7 +137,7 @@ branch: feat/fix-auth")"
   OUTPUT=$(dispatch_log "$repo"); STATUS=$?
   expect_out "	build-verifier-agent	fix-auth"
 
-# --- which slug wins (v16.4.0) ----------------------------------------------------
+# --- which slug wins -----------------------------------------------------------
 # The /sparkle:build session dispatches from the main checkout, which can sit on
 # another task's branch. A prompt line that is only `slug: <slug>` names the item
 # the dispatcher meant, so it beats the cwd's branch.

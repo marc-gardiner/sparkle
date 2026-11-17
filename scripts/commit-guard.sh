@@ -266,7 +266,7 @@ esac
 #     wins over the file: all four workers are required, as for a spec task.
 # A commit in any other repo or on any other branch is untouched. This reads no workflow
 # ledger (ROADMAP.md Phase 97).
-# Per PHASE, not per item (v16.5.0, ROADMAP.md Phase 96). A phase is one commit: the phase
+# Per PHASE, not per item (ROADMAP.md Phase 96). A phase is one commit: the phase
 # commit makes it once, and every repair after a guard FAIL amends that commit rather than adding
 # one (commands/build.md Recovery Ladder; context/build-steps/spec-dropped.md for a task that drops spec).
 # So the phase began when the commit it is built on was made, and a dispatch counts only if

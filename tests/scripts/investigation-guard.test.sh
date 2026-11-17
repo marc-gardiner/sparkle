@@ -336,8 +336,8 @@ t "ENH-09: same-failure still pairs iterations of the same loop across a log tha
 # --- ceiling (ROADMAP.md Phase 97) -------------------------------------------
 #
 # Each fix loop has a ceiling on applied fixes: per phase, 2 for the verifier's fixes
-# (`Trigger: verifier …`) and 2 for review findings (`Trigger: review finding`). Until v16.3.4 a batch-<id> loop at build Step 6 had its own ceiling of
-# 3; that loop and its agent are gone. The workflow ledger
+# (`Trigger: verifier …`) and 2 for review findings (`Trigger: review finding`). An old build's batch-<id> loop had its own
+# ceiling of 3; that loop and its agent are gone. The workflow ledger
 # used to carry these as loop budgets, counted from entries the orchestrator wrote
 # about itself. The iteration logs are written per fix and already gated here, so
 # the count comes from them.
@@ -474,7 +474,7 @@ t "ceiling: a log not named tdd- has no ceiling here"
   run_guard "$TEST_TMP"/adhoc-iter-*.md
   expect_exit 0
 
-t "ceiling: a batch- log left by a build from before v16.3.4 has no ceiling now; the other checks still read it"
+t "ceiling: a batch- log left by an old build has no ceiling now; the other checks still read it"
   for n in 1 2 3 4; do fixlog "batch-old-iter-$n.md" "pytest -k t$n"; done
   run_guard "$TEST_TMP"/batch-old-iter-*.md
   expect_exit 0

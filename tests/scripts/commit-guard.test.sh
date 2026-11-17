@@ -761,7 +761,7 @@ t "workers-dispatched: a dispatch logged with no slug counts for nothing"
   run_guard "$R6f"
   expect_exit 1
 
-# workers-dispatched is per phase (v16.5.0): a dispatch counts only at or after the committer time of the
+# workers-dispatched is per phase: a dispatch counts only at or after the committer time of the
 # commit the checked one is built on. mk_phases makes that timeline explicit: the previous
 # phase's commit at T1, this phase's commit at T3, so a dispatch at T2 is in this phase and
 # one at T0 belongs to an earlier one.
