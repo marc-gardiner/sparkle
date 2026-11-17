@@ -23,7 +23,7 @@ go-offer-line-no-flag	commands/go.md	repair: /sparkle:build <slug> --ci-repair  
 go-polls	commands/go.md	Do not poll: the human	Poll until the checks settle: the human	tests/context/ci-repair-wiring
 go-offers-on-pending	commands/go.md	Only a `failing:` value gets the	Every checks value gets the	tests/context/ci-repair-wiring
 task-no-divert	commands/build.md	nothing else in this command: Steps 0.2 onward do not run, whether the task keeps	the other steps in this command too: Steps 0.2 onward also run, whether the task keeps	tests/context/ci-repair-wiring
-task-hint-no-flag	commands/build.md	argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair] [--fresh]	argument-hint: <task-slug | "request"> [--slug <slug>] [--fresh]	tests/context/ci-repair-wiring
+task-hint-no-flag	commands/build.md	argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair]	argument-hint: <task-slug | "request"> [--slug <slug>]	tests/context/ci-repair-wiring
 cr-not-step7-loop	context/ci-repair.md	**It is Step 7's fix loop, entered with a different failure.**	**It is a loop of its own.**	tests/context/ci-repair-wiring
 cr-no-phase-slug	context/ci-repair.md	`PHASE_SLUG: ci-repair-<slug>`	`PHASE_SLUG: <slug>`	tests/context/ci-repair-wiring
 cr-no-trigger	context/ci-repair.md	`Trigger: CI repair <check names>`	`Trigger: Step 7 regression`	tests/context/ci-repair-wiring

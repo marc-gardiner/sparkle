@@ -1,6 +1,6 @@
 ---
 description: Shape work before it is built: an idea into a feature spec, a question into graded evidence, or one task into its spec
-argument-hint: <idea | question | task-slug> [--topic] [--mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep]
+argument-hint: <idea | question | task-slug> [--topic] [--mode <mode>]
 ---
 
 # SPARKLE-SPEC Command — Shaping Work
@@ -21,6 +21,8 @@ What it is given decides which stage runs (Step 0). Each stage lives in its own 
 command runs the preflight once, and the stage files start after it.
 
 ## Entry
+
+Flags: --topic, --mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep
 
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then route. Step 0 is this
 command's slug resolution; which later preflight steps run depends on the stage it picks:

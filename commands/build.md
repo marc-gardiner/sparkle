@@ -1,6 +1,6 @@
 ---
 description: Write the failing tests, then the code that passes them. Takes a task slug, or a request that Scout sizes first
-argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair] [--fresh]
+argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair]
 ---
 
 # SPARKLE-BUILD Command — Code Implementation
@@ -111,6 +111,8 @@ workers do the work.
 ---
 
 ## Entry
+
+Flags: --slug <slug>, --ci-repair, --fresh
 
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, with Steps 0.1–0.3 in
 place of its slug resolution and Step 0.5 as its checkout. Deltas:

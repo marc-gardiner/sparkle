@@ -1,6 +1,6 @@
 ---
 description: Track what you're building and when — features, versions, releases
-argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--priority high|medium|low] [--yes]
+argument-hint: [subcommand] [args...] [--slug <feat-slug>] [--yes]
 ---
 
 # ROADMAP - Product Roadmap Management
@@ -12,6 +12,8 @@ This is the **admin-operations hub**: every mutating roadmap operation lands as 
 ---
 
 ## Entry
+
+Flags: --slug <feat-slug>, --priority high|medium|low, --yes
 
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Roadmap
 manages features and versions rather than work items, so slug resolution, the
