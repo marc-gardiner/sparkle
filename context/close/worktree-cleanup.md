@@ -6,7 +6,7 @@ Read the **Worktree** field from the `tasks/<slug>.md` header (branch tip). If n
 
 Worktrees live under the root `scripts/worktree-root.sh` gives (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Location; default `~/sparkle-wt/<repo-slug>/`), one directory per branch with slashes flattened to hyphens — e.g., `~/sparkle-wt/myrepo/fix-fix-auth-null-pointer/` for `fix/fix-auth-null-pointer`.
 
-Read the **close strategy** determined in Determine Close Strategy.
+Read the **close strategy** determined in `context/close/merge-and-pr.md § Determine Close Strategy`.
 
 #### `push-and-pr` — Preserve Worktree and Branch (DEFAULT)
 

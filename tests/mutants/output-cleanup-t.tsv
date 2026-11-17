@@ -41,7 +41,7 @@ ledger-no-runner-summary	context/build-steps/step10-memory.md	runner_summary: "<
 template-no-runner-summary	templates/task-template.md	runner_summary: "[the test runner's own last line, verbatim]"	runner: "[the test runner's own last line, verbatim]"	tests/context/trust-package-evidence-once
 pc-verification-restated	context/pr-conventions.md	- **`Verification` points at the trust package.**	- **`Verification` restates the evidence.**	tests/context/trust-package-evidence-once
 pc-deviation-written-freehand	context/pr-conventions.md	**It opens with facts printed from the task file, not written.**	**It is written by the agent.**	tests/context/trust-package-evidence-once
-pc-b7-undocumented	context/pr-conventions.md	- **Also blocking (B7)**, only with `--task <task-file>`	- **Also blocking (B6b)**, only with `--task <task-file>`	tests/context/trust-package-evidence-once
+pc-b7-undocumented	context/pr-conventions.md	- **Also blocking (`deviations`)**, only with `--task <task-file>`	- **Also blocking (`deviations-b`)**, only with `--task <task-file>`	tests/context/trust-package-evidence-once
 pc-evidence-classes-old	context/pr-conventions.md	**Mutation and adversarial tests** (with the test runner's own summary line, quoted)	**Tests, Mutation, Adversarial tests, Standards**	tests/context/trust-package-evidence-once
 mp-no-deviations-run	context/close/merge-and-pr.md	phase-approval-check.sh" --deviations "$TASK_FILE"	phase-approval-check.sh" "$TASK_FILE"	tests/context/trust-package-evidence-once
 mp-deviations-reworded	context/close/merge-and-pr.md	Paste what it printed at the top of `## Where it deviated`, word for word	Summarise what it printed in `## Where it deviated`	tests/context/trust-package-evidence-once

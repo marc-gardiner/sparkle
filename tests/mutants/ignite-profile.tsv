@@ -22,7 +22,7 @@ filler-allowed	context/ignite/brownfield-exploration.md	Never write a placeholde
 commit-without-check	context/ignite/ignite-flow.md	**Before either path commits, check the profile once more.**	**Commit.**	tests/context/ignite-profile
 failing-profile-commits	context/ignite/ignite-flow.md	never commit a profile that fails	commit it anyway	tests/context/ignite-profile
 pr-body-skips-profile	context/ignite/ignite-flow.md	**Name the profile**	**Name the files**	tests/context/ignite-profile
-pr-body-skips-guard-note	context/ignite/ignite-flow.md	`scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out	`scripts/pr-body-guard.sh` does not mind	tests/context/ignite-profile
+pr-body-skips-guard-note	context/ignite/ignite-flow.md	`scripts/pr-body-guard.sh` (`reference-docs`) refuses a body that leaves the file out	`scripts/pr-body-guard.sh` does not mind	tests/context/ignite-profile
 pr-body-skips-deferred-gap	context/ignite/ignite-flow.md	`📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`	`🔍 **Found**` beat naming `.sparkle/roadmap/profile-gaps.md`	tests/context/ignite-profile
 greenfield-runs-explorers	context/ignite/ignite-flow.md	runs no explorer	runs two explorers	tests/context/ignite-profile
 greenfield-asks-everything	context/ignite/ignite-flow.md	for these two questions only	for every question	tests/context/ignite-profile

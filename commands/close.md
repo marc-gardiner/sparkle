@@ -368,8 +368,8 @@ After the gate passes, **commit the Work-Specific edits to the task branch** wit
 
 This file determines the close strategy from `sparkle-config.md` (or asks the user if not configured), then follows one of two **mutually exclusive** paths per the routing rules in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`:
 
-- **Strategy A (`push-and-pr`)**: Pushes the task branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
-- **Strategy B (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the task branch locally. Does NOT push or create a PR.
+- **Push and PR (`push-and-pr`)**: Pushes the task branch to remote and **opens the PR to `pr_target` — or extends the already-open PR** (the push auto-updates it; refresh the PR body). Push + PR ONLY — does NOT merge anything locally.
+- **Local merge (`local-merge`)**: Valid **only when the target branch is NOT in `protected_branches`** (solo projects). Merges the task branch locally. Does NOT push or create a PR.
 
 **Protected-branch override (the protected-branch rule)**: if `close_strategy` is `push-and-pr` **or the target branch is in `protected_branches`**, push + PR is the ONLY path — enforced by `hooks/protected-branch-guard.sh`. Never auto-merge the PR under any condition — the same hook also blocks `gh pr merge` unconditionally, no config lookup needed.
 
@@ -408,11 +408,11 @@ handling and worktree cleanup are the end of `/sparkle:close`, not steps someone
    because it protects work that a push or a removal would lose. A clean worktree passes in one
    line; unsaved work stops the close until it is committed or explicitly discarded.
 2. **Worktree and branch**, per `${CLAUDE_PLUGIN_ROOT}/context/close/worktree-cleanup.md`:
-   - **Strategy A (`push-and-pr`)**: both **stay** — the PR is open and review may need follow-up
+   - **Push and PR (`push-and-pr`)**: both **stay** — the PR is open and review may need follow-up
      commits. They are removed at the first sparkle discovery after the PR merges
      (`git worktree remove` and `git branch -d` do it sooner). The notice that file shows is not
      printed: its one line is in the close-out's `## Close` section.
-   - **Strategy B (`local-merge`, non-protected target only)**: the file's final safety check
+   - **Local merge (`local-merge`, non-protected target only)**: the file's final safety check
      runs, then the worktree is removed, the merged branch is deleted and worktrees are pruned.
      Never `--force`.
 

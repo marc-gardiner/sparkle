@@ -474,7 +474,7 @@ t "REGRESSION: a CRLF body does not false-fail every check"
 # --- the shipped close-out template --------------------------------------------
 #
 # /sparkle:close is now REQUIRED to run this guard over the body it composes
-# (context/close/merge-and-pr.md Step 5A.3b), with no override. That makes the
+# (context/close/merge-and-pr.md, Check the Body Before Publishing It), with no override. That makes the
 # template it composes from a dependency of the gate: if the shipped shape
 # cannot pass, every close-out run halts on a body the command itself wrote.
 #
@@ -486,17 +486,17 @@ t "REGRESSION: a CRLF body does not false-fail every check"
 REPO_ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
 TEMPLATE_SRC="$REPO_ROOT/context/close/merge-and-pr.md"
 
-# The first fenced markdown block after the 5A.3 heading — the body template.
+# The first fenced markdown block after the Generate PR Description heading — the body template.
 extract_closeout_template() {
   awk '
-    /^#### 5A\.3: Generate PR Description/ { seen = 1 }
+    /^#### Generate PR Description/ { seen = 1 }
     seen && /^```markdown$/ && !grabbing { grabbing = 1; next }
     grabbing && /^```$/ { exit }
     grabbing { print }
   ' "$TEMPLATE_SRC"
 }
 
-t "close-out template: the 5A.3 block is still extractable"
+t "close-out template: the Generate PR Description block is still extractable"
   TEMPLATE=$(extract_closeout_template)
   OUTPUT="$TEMPLATE"; STATUS=0
   expect_out "## Intent"

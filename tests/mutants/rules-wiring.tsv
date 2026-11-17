@@ -45,9 +45,9 @@ std-not-from-selector	agents/build-standards-agent.md	The prompt's `## Agent Rul
 std-apply-changed	agents/build-standards-agent.md	   - Flag violations of rule requirements as Blocker issues	   - Flag violations of rule requirements as Minor issues	tests/context/rules-wiring
 arl-still-unwired	context/agent-rules-loading.md	**Which dispatches carry the block.**	Nothing calls it yet. **Which dispatches carry the block.**	tests/context/rules-wiring
 arl-agent-opens	context/agent-rules-loading.md	script picks them and the session pastes them into the dispatch; the agent opens no rule file	script picks them and the session pastes them into the dispatch; the agent also opens the rule files	tests/context/rules-wiring
-arl-no-tdd-row	context/agent-rules-loading.md	| `build-tdd-agent`, build Step 3 | `build-steps/step3-tdd.md` § The Rules block |	| `build-tdd-agent`, build Step 3 | its own Agent Rules section |	tests/context/rules-wiring
-arl-no-reentry-row	context/agent-rules-loading.md	| `build-tdd-agent`, every fix-loop re-entry (Steps 7, 8a, 8b) |	| `build-tdd-agent`, Step 7 only |	tests/context/rules-wiring
-arl-no-standards-row	context/agent-rules-loading.md	| `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block |	| `build-standards-agent`, build Step 8a | its own Agent Rules section |	tests/context/rules-wiring
+arl-no-tdd-row	context/agent-rules-loading.md	| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § The Rules block` |	| `build-tdd-agent`, the tests-first step | its own Agent Rules section |	tests/context/rules-wiring
+arl-no-reentry-row	context/agent-rules-loading.md	| `build-tdd-agent`, every fix-loop re-entry (the verifier, the standards check, the adversarial check) |	| `build-tdd-agent`, the verifier only |	tests/context/rules-wiring
+arl-no-standards-row	context/agent-rules-loading.md	| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § The Rules block` |	| `build-standards-agent`, the standards check | its own Agent Rules section |	tests/context/rules-wiring
 arl-no-nospec-row	context/agent-rules-loading.md	| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch |	<EMPTY>	tests/context/rules-wiring
-arl-step4-renamed	context/agent-rules-loading.md	### Step 4: Apply Rules While Working	### Apply Rules While Working	tests/context/rules-wiring
+arl-step4-renamed	context/agent-rules-loading.md	### Apply Rules While Working	### Apply Rules	tests/context/rules-wiring
 new-site-without-rules	context/iron-law.md	# The Iron Law of debugging	# The Iron Law of debugging - subagent_type: "sparkle:build-tdd-agent"	tests/context/rules-wiring
