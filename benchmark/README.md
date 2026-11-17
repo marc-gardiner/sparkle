@@ -62,7 +62,7 @@ Headless `claude -p`, not the tmux/capture-pane pattern
 avoids the ghost-text failure mode `automation-notes.md` warns about, and
 gives structured JSON per turn instead of scraped terminal text. Every
 command uses the qualified `/sparkle:<command>` form per
-`automation-notes.md` §1 — required for scripted/verbatim input.
+`automation-notes.md` § Use the qualified command name — required for scripted/verbatim input.
 
 **One fresh session and one pinned model per command.** Sparkle tells a person to start a
 fresh session for each command and to run each on the model it recommends, so the harness

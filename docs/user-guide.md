@@ -117,7 +117,7 @@ You want `sparkle@marc-gardiner-plugins` in the list, with a `Status` line that 
 
 **You also need these tools.** Python 3, the `gh` command-line tool signed in to GitHub (run `gh auth login`), `jq` and bash. `jq` reads the JSON that Claude Code sends to Sparkle's hooks. Without it, Sparkle blocks every `git commit` and `git push` from Claude Code until you install it. `/sparkle:doctor` check C20 tells you how.
 
-**If adding the marketplace or installing the plugin fails with `git@github.com: Permission denied (publickey)`**, Claude Code is downloading over SSH with a key that cannot reach Sparkle's private repository. Your `gh auth login` works over HTTPS. Tell Claude Code to use HTTPS by adding this to `~/.claude/settings.json`, then re-run the failed step ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
+**If either the add or the install fails with `git@github.com: Permission denied (publickey)`**, Claude Code is downloading over SSH with a key that cannot reach Sparkle's private repository. Your `gh auth login` works over HTTPS. Tell Claude Code to use HTTPS by adding this to `~/.claude/settings.json`, then re-run the failed step ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
 
 ```json
 { "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }

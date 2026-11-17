@@ -4,7 +4,7 @@
 built: the opt-in spec gate (`ROADMAP.md` Phase 18a). The rest is open: Test Continuity (Phase
 18b), context packs and authoring through Story Complete's tools (Phase 19), and decision maps
 (Phase 81). Sparkle has not yet run end to end on a real project; the first run is planned on
-Story Complete itself, with the gate on (Phase 15). § 0 says what is built and what changed in
+Story Complete itself, with the gate on (Phase 15). § Where things stand says what is built and what changed in
 Sparkle since this plan was written.
 
 **Roadmap**: Phases 15, 18, 19 (Story Complete seams), 81 (decision maps).
@@ -15,7 +15,7 @@ that makes each one worth having.
 
 ---
 
-## 0. Where things stand
+## Where things stand
 
 ### Built
 
@@ -40,7 +40,7 @@ a problem".
 | What | Phase |
 |---|---|
 | Use the gate on a real run, on Story Complete's own self-model universe | 15 |
-| **18b**: call Story Complete's Test Continuity checks, so a phase cannot pass with tests that do not cover its scenes. Must cover the no-spec path (§ 4.4) | 18 |
+| **18b**: call Story Complete's Test Continuity checks, so a phase cannot pass with tests that do not cover its scenes. Must cover the no-spec path (§ The small-change path) | 18 |
 | Report to Story Complete: a node whose `"id"` is a number crashes Pass 1 and exits 1, which reads as a spec failure | 18 |
 | Seam 1 (context packs), Seam 4 (authoring through Story Complete's tools), vocabulary challenge routed by task type, the C4-versus-`arc.` question, moving the `story-complete-quiz` skill into Sparkle, rule promotion | 19 |
 | Decision maps for large, multi-session work | 81 |
@@ -51,7 +51,7 @@ a problem".
   (`context/scout.md`), which splits it into a graph of session-sized tasks. Each task lists the
   steps it keeps and drops (`spec`, `design`, `build`, `verify`, `close` and build's quality
   steps), each drop with a reason. The old "Seam 3" (derive the Level from the graph) has no
-  Level to derive and is no longer a roadmap item. § 3.3 says what is left of the idea.
+  Level to derive and is no longer a roadmap item. § Sizing work from the graph says what is left of the idea.
 - **`/sparkle:plan` is `/sparkle:spec`**, and a task that drops `spec` goes through
   `/sparkle:task` instead of `/sparkle:build`. Close is `/sparkle:close`, not `ship`.
 - **Sparkle's files**: a task's plan lives in `.sparkle/tasks/<slug>.md`, design decisions in
@@ -59,12 +59,12 @@ a problem".
   There is no `creative/` or `archive/`.
 - **A quality registry** of 53 dimensions, chosen per project in `.sparkle/quality.md`
   (`docs/quality-programme-design.md`), now decides which checks a phase gets.
-- **The adversarial verifier** (the adversarial check) is built. It is the half of § 7.3 that Story Complete
+- **The adversarial verifier** (the adversarial check) is built. It is the half of § The boundary Continuity does not move that Story Complete
   leaves to Sparkle.
 
 ---
 
-## 1. The question
+## The question
 
 **Would putting Story Complete's truth layer inside Sparkle's process layer create a superior
 system?**
@@ -106,7 +106,7 @@ Whether the tests cover the spec is 18b.
 
 ---
 
-## 2. Verdict: layer, don't merge
+## Verdict: layer, don't merge
 
 | | What it means | Outcome |
 |---|---|---|
@@ -125,20 +125,20 @@ an implementation constraint, and `scripts/spec-gate.sh` is its first instance.
 
 ---
 
-## 3. What layering buys
+## What layering buys
 
 Ranked by how much each changes, with its state today.
 
-### 3.1 The gate becomes meaningful: Phase 18
+### The gate becomes meaningful: Phase 18
 
 The biggest single gain. The verifier's verdict used to cover test, build and lint only. With
 the spec check in it, a phase blocks on **spec conformance**: an unsatisfiable precondition, a
-contradicted outcome, an orphaned scene. **Built as 18a** (§ 0). 18b adds Story Complete's Test
-Continuity (§ 7) so the gate can also say a scene has no covering test, or its conformance is
+contradicted outcome, an orphaned scene. **Built as 18a** (§ Where things stand). 18b adds Story Complete's Test
+Continuity (§ Test Continuity) so the gate can also say a scene has no covering test, or its conformance is
 unknown. Only then can a phase no longer pass with green tests for the wrong feature. **If
 only one seam gets built, it is this one.**
 
-### 3.2 Learned lessons can be promoted into enforceable rules: Phase 19, "Later"
+### Learned lessons can be promoted into enforceable rules: Phase 19, "Later"
 
 `.sparkle/agent-rules/_learned/` is persuasion: a prompt an agent reads. Layered, a learned rule
 with enough evidence can become a `rule.` node with `applies_to` edges, and the validator
@@ -155,7 +155,7 @@ the most carefully gated item:
   uses for an ADR: hard to reverse, surprising without context, and the result of a real
   trade-off with genuine alternatives. A rule that fails stays a suggestion.
 
-### 3.3 Sizing work from the graph: Seam 3, now mostly moot
+### Sizing work from the graph: Seam 3, now mostly moot
 
 The old idea: derive the Level from the graph's blast radius instead of asking for a guess.
 Levels are gone. What remains is a smaller version: Scout already measures a task's files,
@@ -164,7 +164,7 @@ could also count the nodes a change touches, the rules governing them and whethe
 `arc.` boundary. Nothing in ROADMAP.md plans this. **Open question for Marc:** keep it as an
 idea under Phase 19's Seam 1, or drop it.
 
-### 3.4 Progressive context loading stops being a hand-kept list: Phase 19, Seam 1
+### Progressive context loading stops being a hand-kept list: Phase 19, Seam 1
 
 Sparkle's per-command context loading is a curated list. A pack compiler would derive the same
 thing from the spec's own edges, so it cannot drift from the structure it describes. This
@@ -173,7 +173,7 @@ a baseline, then replace the mechanism here. Highest value per hour of the open 
 measurable at once in token cost. (An early design figure of about 15K tokens per pack was never
 measured.)
 
-### 3.5 The spec writer gains a schema instead of a word list: Phase 19, Seam 4
+### The spec writer gains a schema instead of a word list: Phase 19, Seam 4
 
 `agents/spec-writer-agent.md` enforces a closed set of acceptance-criteria prefixes and halts
 with a `TAXONOMY_GAP` block when it cannot map an intent onto the list. The mechanism is a model
@@ -183,15 +183,15 @@ tools to author and validate a node, and gets back a validated reference or a re
 `TAXONOMY_GAP` survives as a schema failure the tool call surfaces. **Scoped to `End-User
 Feature` tasks only.** `NFR/Infrastructure` tasks never become nodes, so
 `context/taxonomy-linter.md`'s prose rules remain their permanent mechanism. Its authoring half
-is blocked on Phase 22 (§ 3.2).
+is blocked on Phase 22 (§ Learned lessons can be promoted into enforceable rules).
 
 ---
 
-## 4. Where the seams tear
+## Where the seams tear
 
 Ranked by severity.
 
-### 4.1 The determinism boundary: structural, decides the verdict
+### The determinism boundary: structural, decides the verdict
 
 Story Complete's rule (in `nsm/meta.reasoning-modules.yaml`) is that reasoning modules are the
 only components permitted to call Claude; everything else is deterministic. Each registered
@@ -202,7 +202,7 @@ Return Contracts and no prompt versions or evals. Merging forces a choice: regis
 the rule. **Layering dissolves this.** Sparkle's agents are clients of Story Complete, the same
 status Claude Code has. No exemption, no registration project.
 
-### 4.2 Two ontologies that overlap about 70%
+### Two ontologies that overlap about 70%
 
 | Sparkle | Story Complete | Fit |
 |---|---|---|
@@ -219,13 +219,13 @@ drift both projects have been bitten by. **Layering lets the boundary be honest:
 holds what must be true; Sparkle holds how work moves.** A phase never becomes a node. A task
 file points at the nodes it implements. Two vocabularies, one direction of reference.
 
-### 4.3 Technology-agnosticism cuts against a build harness
+### Technology-agnosticism cuts against a build harness
 
 Story Complete forbids concrete technology in any node. Sparkle's build layer is technology all
 the way down: test runners, lint commands, framework patterns. **Universe = what, project
 config = how.** Test commands live in `.sparkle/profile.md` § Commands and never in a rule node.
 
-### 4.4 The small-change path: a decided gap, closed only by 18b
+### The small-change path: a decided gap, closed only by 18b
 
 The old worry: does a typo fix need an authored, validated node first? Yes taxes the commonest
 work and gets bypassed; no leaves an exemption sized exactly like "small changes", where drift
@@ -235,17 +235,17 @@ dropped the verifier, the command is *told* to run `spec-gate.sh` before committ
 nothing enforces acting on the result. Marc decided on 2026-09-27 to leave it so: a commit hook
 and stronger wording were both declined, because Test Continuity is what protects a project
 from spec drift. Until 18b lands, do not describe that path as enforced. The old idea of
-deriving the requirement from blast radius (§ 3.3) is the other way to shrink the hole, and it
+deriving the requirement from blast radius (§ Sizing work from the graph) is the other way to shrink the hole, and it
 is not planned.
 
-### 4.5 Fusing shrinks Story Complete's market
+### Fusing shrinks Story Complete's market
 
 Story Complete is cross-agent: a Python validator, a GitHub Action merge gate, an MCP server any
 MCP client can call. Sparkle is Claude Code only. A merge ties the wider-surface asset to one
 vendor's plugin format. Layering keeps Story Complete sellable on its own and makes Sparkle the
 **reference consumer**.
 
-### 4.6 The adoption signal
+### The adoption signal
 
 When this was first analysed (2026-08), Sparkle was installed in no project on the analysis
 machine, while Story Complete's setup, with far less machinery, carried real daily use in
@@ -259,7 +259,7 @@ this, and for the staged path below.
 
 ---
 
-## 5. Staged path
+## Staged path
 
 Do not build all the seams at once. Build one, use it on real work, then decide whether the next
 is worth it. Each stage is independently useful and independently abandonable.
@@ -267,7 +267,7 @@ is worth it. Each stage is independently useful and independently abandonable.
 | Stage | What | Why this order | State |
 |---|---|---|---|
 | 1 | The spec gate | Small; turns the phase gate from cosmetic to load-bearing | **Built** (18a). Its first real run is Phase 15 |
-| 2 | Test Continuity in the gate (§ 7) | Answers "do the tests cover the spec", which 18a cannot | Open (18b) |
+| 2 | Test Continuity in the gate (§ Test Continuity) | Answers "do the tests cover the spec", which 18a cannot | Open (18b) |
 | 3 | Replace curated context loading with the pack compiler | Highest value per hour among the rest; measurable in tokens | Open (Phase 19, Seam 1) |
 | 4 | `spec-writer-agent` authors nodes through Story Complete's tools | Largest and most invasive; only worth it once 1 to 3 have proven out | Open (Phase 19, Seam 4; blocked on Phase 22) |
 | later | Rule promotion | The novel mechanism, but needs a real evidence corpus first | Open (Phase 19; blocked on Phase 22) |
@@ -276,12 +276,12 @@ Phase 19 asks that the seams go one at a time, after the gate has been used on r
 
 ---
 
-## 6. What real usage and the principles comparison taught
+## What real usage and the principles comparison taught
 
 Checked against Marc's Chronium project and against both projects' principles documents
 (2026-08). No change to the verdict, but four things sharpened it.
 
-### 6.1 Throwaway-work risk, checked per phase
+### Throwaway-work risk, checked per phase
 
 - **The taxonomy linter** (`scripts/taxonomy-lint.sh`, shipped) governs a prose task file;
   Story Complete's own taxonomy governs graph nodes. Once Seam 4 turns acceptance criteria into
@@ -296,7 +296,7 @@ Checked against Marc's Chronium project and against both projects' principles do
 - **The glossary** (`scripts/glossary-lint.sh`, shipped). Sparkle's C4 glossary governs terms
   in the software being built; Story Complete states it does not manage code. Not duplicated.
 
-### 6.2 Human review and the deterministic gate are the same enforcement point
+### Human review and the deterministic gate are the same enforcement point
 
 In Chronium, a divergence log records each place the product deliberately differs from the
 universe, and a coverage audit refuses to count a rule as covered until a human-approval field
@@ -304,12 +304,12 @@ on its row is filled in. The script is not just richer at the moment a human loo
 guarantees a human looked, by refusing to pass without evidence of the checkpoint. So adding
 spec checks to the gate does not push Sparkle toward autonomy. It can require a stop.
 
-### 6.3 Principles: two overlaps and one live tension
+### Principles: two overlaps and one live tension
 
 - **Independently arrived at.** Story Complete's principle that a gate resolvable by reading the
-  artefacts is a validation pass, not a human gate, and `docs/guiding-principles.md` Lens 2 § 4
-  (checks a script can answer run as a script) say the same thing. So do Story Complete's
-  injected-structured-context decision and Lens 2 § 3 (anything the harness already knows is
+  artefacts is a validation pass, not a human gate, and `docs/guiding-principles.md § Checks a script can answer run as a script`
+  say the same thing. So do Story Complete's
+  injected-structured-context decision and `docs/guiding-principles.md § Tool interfaces are safe by construction` (anything the harness already knows is
   supplied to the model, never requested from it).
 - **A live tension.** Story Complete: the spec is the test, and a process that makes a human
   write a second document from the first has failed. Sparkle splits one unit of work across
@@ -317,18 +317,18 @@ spec checks to the gate does not push Sparkle toward autonomy. It can require a 
   and `completed/<slug>-closeout.md`: different purposes (plan, decision, how it went, record),
   not a spec regenerated as a test. Worth raising again when Seam 4 decides whether a task
   file persists as prose for `End-User Feature` work.
-- **Gaps with no action attached.** Sparkle's Lens 1 (Context Economy) has no counterpart in
+- **Gaps with no action attached.** Sparkle's Context Economy lens has no counterpart in
   Story Complete's principles. Sparkle's tool-grant principle is a manual audit check today,
   where Story Complete's determinism boundary is validator-enforced.
 
-### 6.4 Vocabulary routing: three glossaries, not two
+### Vocabulary routing: three glossaries, not two
 
 A review of `domain-modeling` proposed that `/sparkle:brainstorm` and `/sparkle:spec` push back
 on conflicting terminology the moment it is typed, rather than only linting it afterwards. The
 first pass scoped that against Sparkle's C4 glossary alone. That is wrong for half of Sparkle's
 work: once Seam 4 lands, `spec-writer-agent` gets nodes validated against Story Complete's
 versioned `nsm/meta.domain-vocabulary.yaml`, already more rigorous than Sparkle's generated
-glossary. A second live-challenge authority would compete with § 2's boundary. **Route by task
+glossary. A second live-challenge authority would compete with the boundary in § Verdict: layer, don't merge. **Route by task
 type:** `End-User Feature` tasks are challenged against Story Complete's vocabulary through the
 Seam 4 tool call; `NFR/Infrastructure` tasks, which Story Complete disclaims, use Sparkle's C4
 glossary, the only place a Sparkle-native challenge is warranted. Phase 19 also carries the
@@ -337,23 +337,23 @@ partition.
 
 ---
 
-## 7. Test Continuity
+## Test Continuity
 
-### 7.1 Naming
+### Naming
 
 Story Complete renamed "Marionette" to **Continuity** (2026-07-18), with three arms: Test,
 Architecture and Experience. Sparkle prose should use the current name.
 
-### 7.2 Seam 2 should consume the Ledger, not build a parallel check
+### Seam 2 should consume the Ledger, not build a parallel check
 
-§ 3.1's first draft proposed a Sparkle-written "citation audit": tests cite rule IDs, and the
+The first draft of § The gate becomes meaningful proposed a Sparkle-written "citation audit": tests cite rule IDs, and the
 gate checks every rule was cited. Story Complete already owns that question as **Test
 Continuity**, "does the test suite cover what the spec declares?". It plans what must be tested
 per scene, takes a manifest of the tests that exist (extracted from the test runner, never
 self-reported), checks one against the other, and records the results as `eval_result` nodes
 that go stale honestly: a spec edit flips a claim to "conformance unknown", never silently
 green. That is already a better "has this universe been examined enough" signal than a
-hand-rolled audit. Per § 2, **18b consumes it rather than rebuilding it**: the idea was not
+hand-rolled audit. Per § Verdict: layer, don't merge, **18b consumes it rather than rebuilding it**: the idea was not
 wrong, it was redundant.
 
 Constraints for 18b (the tools exist on Story Complete's side; what is open is Sparkle's use):
@@ -364,9 +364,9 @@ Constraints for 18b (the tools exist on Story Complete's side; what is open is S
 - Consume it in its report-only mode first, which blocks nothing, until it has had a first real
   run.
 - Fold its warn-only rules into PASS, as 18a does, until Phase 77 builds a WARN state.
-- Cover `/sparkle:task`'s no-spec path (§ 4.4).
+- Cover `/sparkle:task`'s no-spec path (§ The small-change path).
 
-### 7.3 The boundary Continuity does not move: Layer 4 stays Sparkle's
+### The boundary Continuity does not move: Layer 4 stays Sparkle's
 
 Story Complete deliberately does not judge whether a covering test *meaningfully* exercises its
 outcome. In its own words, it says whether the spec is covered, not whether the covering work is
@@ -376,7 +376,7 @@ break). Once 18b lands: Test Continuity answers "is there a test for this scene"
 `agents/build-adversarial-verifier-agent.md` answers "is that test any good". Two systems, two
 questions, no overlap.
 
-### 7.4 A related idea, tabled: the quiz is not a coverage check
+### A related idea, tabled: the quiz is not a coverage check
 
 The `story-complete-quiz` skill spot-checks a *human's* mental model against ten sampled nodes.
 It cannot double as the scene-coverage test:
@@ -393,7 +393,7 @@ Sparkle, once 18a has had real use.
 
 ---
 
-## 8. Answering the question directly
+## Answering the question directly
 
 **Would unification create a superior system?** Yes, a layered one: the thing that generates the
 work becomes the same system that judges it, with a deterministic checker in between.
@@ -407,21 +407,21 @@ it before any of it has been used. The gate is built; the next job is to use it 
 
 ---
 
-## 9. Decision maps: Phase 81
+## Decision maps: Phase 81
 
 Phase 81 plans a map of open decisions for large, multi-session work, derived from the Wayfinder
 skill in [mattpocock/skills](https://github.com/mattpocock/skills/blob/main/skills/engineering/wayfinder/SKILL.md).
 It was tabled in this document on 2026-09-17 and scheduled on 2026-09-21; the roadmap entry
 holds its design.
 
-### 9.1 What the idea is
+### What the idea is
 
 A map holds a destination, standing notes, a one-line record of each closed decision and a list
 of fog too unclear to ticket. Each ticket is a *decision*, never a deliverable ("plan, don't
 do"), with a type and a `blocked_by` link to other tickets. A **frontier** of open, unblocked
 tickets is computed by a script.
 
-### 9.2 Where it meets this document's boundary
+### Where it meets this document's boundary
 
 - **Where "code" starts.** A ticket for an `End-User Feature` task can resolve by authoring and
   validating a node, and that is "plan, don't do" holding: a node is a declared fact about the
@@ -433,13 +433,13 @@ tickets is computed by a script.
   not copy: a ticket may be blocked on "node X is ratified", answered by querying the universe.
   The first version of Phase 81 needs no universe at all.
 
-### 9.3 What today's Sparkle changes
+### What today's Sparkle changes
 
 - **Scout's graph already is a frontier for tasks.** It has `blocked_by` links, and
   `scripts/scout-ready.sh` lists what is ready; design and research tasks already exist in it.
   Phase 81's first item is to decide whether a decision map is a new file type or Scout's graph
   with decision-shaped tasks, before any schema is written.
-- **§ 4.6 still binds.** The map must surface where people already look (`/sparkle:go`) and
+- **§ The adoption signal still binds.** The map must surface where people already look (`/sparkle:go`) and
   name the next decision and the command to run.
 - **The pilot** was planned on Chronium, whose open work (per Marc's notes in 2026-09) spreads
   across several roadmap files and a 300-line index that exists to say what colliding

@@ -53,7 +53,7 @@ Scripts a contributor meets first:
 | `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting and no roadmap-phase history in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
 | `quality-topology-check.sh`, `quality-evidence.sh`, `quality-ci.sh` | The quality topology, its evidence lines, the generated CI |
-| `pr-body-guard.sh`, `pr-title-scopes.sh` | PR bodies against `context/pr-conventions.md` § 1; B5 learned rules need `REVIEW: learned rules` / the scopes the project's own commits used, for a PR title |
+| `pr-body-guard.sh`, `pr-title-scopes.sh` | PR bodies against `context/pr-conventions.md` § Universal rules; B5 learned rules need `REVIEW: learned rules` / the scopes the project's own commits used, for a PR title |
 | `show-at.sh` | a safe `git show <ref>:<path>`: prints nothing and exits non-zero on a miss |
 
 Hooks (`hooks/hooks.json`; every PreToolUse guard sets `onFailure: "block"`, and without `jq`
@@ -192,7 +192,7 @@ finds a universes folder. It proves the universe is present and valid, not that 
 
 ### Claude Code Coupling (the vendor seam)
 
-Three mechanics are Claude Code's own (`docs/guiding-principles.md` Lens 3):
+Three mechanics are Claude Code's own (`docs/guiding-principles.md § Vendor Neutrality`):
 
 - **`${CLAUDE_PLUGIN_ROOT}`**, the installed plugin's directory
   ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)), used 507 times in
@@ -261,7 +261,7 @@ to re-read those docs. A release that changes `.sparkle/` files raises the forma
 
 ### PRs opened against this repo
 
-Use the body in [`context/pr-conventions.md`](context/pr-conventions.md) § 1: `Intent` → `Story`
+Use the body in [`context/pr-conventions.md`](context/pr-conventions.md) § The PR body: `Intent` → `Story`
 → `Verification`, checked by `bash scripts/pr-body-guard.sh <body file>`. The title takes a
 Conventional Commits prefix matching the lead commit; `Related` names the `ROADMAP.md` item, since
 this repo has no task slugs. After publishing, read the body back from the API and compare it to the
