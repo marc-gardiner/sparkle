@@ -72,7 +72,7 @@ Worktrees are reserved for task branches, `<type>/<slug>` (`scripts/worktree-set
 
 ### Create Worktree
 
-Use `scripts/worktree-setup.sh` rather than building `mkdir -p`/`git worktree add` by hand. It resolves local, remote and new branches itself and rejects any base ref not prefixed `origin/` (never off local main). `commands/build.md` Step 0.5b gives the calling convention and what each exit code means.
+Use `scripts/worktree-setup.sh` rather than building `mkdir -p`/`git worktree add` by hand. It resolves local, remote and new branches itself and rejects any base ref not prefixed `origin/` (never off local main). `commands/build.md § Create the worktree` gives the calling convention and what each exit code means.
 
 ```bash
 SLUG="[slug]"

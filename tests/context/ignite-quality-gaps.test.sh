@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the wiring that has /sparkle:ignite track the quality checks a project could have but
-# has not set up: context/ignite/quality-topology.md § 2 sorts what fits into ready, needs setup
+# has not set up: context/ignite/quality-topology.md § Build the proposal sorts what fits into ready, needs setup
 # and cannot check yet, asks about each needs-setup line, and writes one roadmap item,
 # .sparkle/roadmap/quality-gaps.md, in the shape of profile-gaps.md. The sorting is the script's
 # (tests/scripts/quality-topology-check.test.sh); the flow is prose, so these cases read it.
@@ -19,36 +19,36 @@ section() {
 
 STATUS=0
 
-t "§ 2 step 1 names the three buckets, and counts what cannot be checked instead of listing it"
-  OUTPUT=$(section "$QT" '^## 2[.]' '^## 3[.]')
+t "the sorted-checks step names the three buckets, and counts what cannot be checked instead of listing it"
+  OUTPUT=$(section "$QT" '^## Build the proposal' '^## Ask, then write')
   expect_out '- **Ready**:'
   expect_out '- **Needs setup**:'
   expect_out '- **Cannot check yet**:'
   expect_out 'It is one comment line'
   expect_out 'with a count. Do not list them'
 
-t "§ 2 step 1 says a covered dimension stays in its bucket, and a scheduled entry is always advise"
-  OUTPUT=$(section "$QT" '^## 2[.]' '^## 3[.]')
+t "the sorted-checks step says a covered dimension stays in its bucket, and a scheduled entry is always advise"
+  OUTPUT=$(section "$QT" '^## Build the proposal' '^## Ask, then write')
   expect_out 'dimension stays in its bucket'
   expect_out 'A scheduled entry is always `advise`, even with `--mode enforce`'
 
-t "§ 2 step 2 asks about every needs-setup line, not only stated targets, and Skip leads to the tracked item"
-  OUTPUT=$(section "$QT" '^## 2[.]' '^## 3[.]')
+t "the setup questions ask about every needs-setup line, not only stated targets, and Skip leads to the tracked item"
+  OUTPUT=$(section "$QT" '^## Build the proposal' '^## Ask, then write')
   expect_out 'Ask about every one of those lines, not only the ones a stated target names'
   expect_out '- `Add it`: only for a need that is not typed'
-  expect_out '- `Skip`: the dimension stays off, and step 4 tracks it'
+  expect_out '- `Skip`: the dimension stays off, and the tracked-gaps step tracks it'
   expect_out 'Nobody to ask (a non-interactive run): skip every one.'
 
-t "§ 2 step 4 writes quality-gaps.md in profile-gaps.md's shape: proposed, no tasks graph, one bullet per dimension"
-  OUTPUT=$(section "$QT" '^4[.] [*][*]Track what is not set up' '^## 3[.]')
+t "the tracked-gaps step writes quality-gaps.md in profile-gaps.md's shape: proposed, no tasks graph, one bullet per dimension"
+  OUTPUT=$(section "$QT" '^4[.] [*][*]Track what is not set up' '^## Ask, then write')
   expect_out '`.sparkle/roadmap/quality-gaps.md`'
   expect_out 'in the shape of `profile-gaps.md`'
   expect_out 'no `tasks:`'
   expect_out 'status: proposed'
   expect_out '- `<dimension id>` — needs <X>; would catch: <the line'"'"'s would-catch text>'
 
-t "§ 2 step 4 closes a bullet when a re-run gets the thing, or on a dismissed: line, and removes the empty file"
-  OUTPUT=$(section "$QT" '^4[.] [*][*]Track what is not set up' '^## 3[.]')
+t "the tracked-gaps step closes a bullet when a re-run gets the thing, or on a dismissed: line, and removes the empty file"
+  OUTPUT=$(section "$QT" '^4[.] [*][*]Track what is not set up' '^## Ask, then write')
   expect_out 'the bullet goes'
   expect_out 'a line `dismissed: <reason>` under it'
   expect_out 'does not ask about that dimension again'

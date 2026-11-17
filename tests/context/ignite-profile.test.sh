@@ -6,7 +6,7 @@
 # exactly two explorers, each naming its model and effort; the gap question has three options; a
 # run with nobody to ask leaves the gaps in profile-gaps.md; ignite runs scripts/profile-check.sh
 # before its commit; no instruction to write a filler value is left; refresh sends no agent for a
-# profile that is current; and doctor C12 runs the same check.
+# profile that is current; and doctor's project-profile check runs the same check.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -48,7 +48,7 @@ t "refresh dispatches only what is stale, each at sonnet, medium"
   expect_out 'Nothing stale, no open gaps, no greenfield rows → say `profile current`, run nothing else'
 
 t "the gap question has three options: point, give, does not exist"
-  OUTPUT=$(section "$BROWN" '^#### Step 3' '^#### Step 4')
+  OUTPUT=$(section "$BROWN" '^#### Show the init report' '^#### Gaps become')
   expect_out '- `Point me at it`: a path inside the repository.'
   expect_out '- `Give it now`: the human types it.'
   expect_out '- `It does not exist`: the row becomes `none` and the section is left out.'
@@ -59,14 +59,14 @@ t "material outside the repository goes in by typing it, never as a pointer"
 t "with nobody to ask, sources are accepted and every gap goes to profile-gaps.md"
   expect_out '**Nobody to ask**'
   expect_out 'leave every not-found question'
-  OUTPUT=$(section "$BROWN" '^#### Step 4' '^#### Step 5')
+  OUTPUT=$(section "$BROWN" '^#### Gaps become' '^#### Write')
   expect_out '`.sparkle/roadmap/profile-gaps.md` as its Source'
   expect_out 'One bullet per open question'
   expect_out 'status: proposed'
   expect_out 'a line `dismissed: <reason>` under a bullet'
 
 t "the profile is written from the template, and the check runs on the draft"
-  OUTPUT=$(section "$BROWN" '^#### Step 5' '^zzzz-never')
+  OUTPUT=$(section "$BROWN" '^#### Write' '^zzzz-never')
   expect_out '${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh'
   expect_out 'Never go on with a profile that fails.'
@@ -83,7 +83,7 @@ t "ignite checks the profile once more before either commit path"
 
 t "the PR body names the profile, and the gaps item when there is one"
   expect_out '**Name the profile**'
-  expect_out '`scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out'
+  expect_out '`scripts/pr-body-guard.sh` (`reference-docs`) refuses a body that leaves the file out'
   expect_out '`📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`'
 
 t "greenfield asks for purpose and personas only, and records the rest as none"
@@ -103,15 +103,15 @@ t "the quality step takes its commands from profile.md, and surfaces from the ex
   expect_out 'the profile'"'"'s `## Commands`'
   expect_no_out 'Non-Functional Requirements'
 
-t "doctor C12 runs profile-check.sh: a FAIL is YELLOW, STALE and gaps are INFO"
-  OUTPUT=$(section "$DOCTOR" '^### C12' '^### C13')
+t "doctor project-profile runs profile-check.sh: a FAIL is YELLOW, STALE and gaps are INFO"
+  OUTPUT=$(section "$DOCTOR" '^### project-profile' '^### context-weight')
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh'
   expect_out 'Exit 1 → **YELLOW**'
   expect_out 'Each `STALE <question> <path>` line → **ℹ INFO**'
   expect_out 'Open questions → **ℹ INFO**'
 
-t "doctor C16 reads the Mutation config line under ## Testing"
-  OUTPUT=$(section "$DOCTOR" '^### C16' '^### C17')
+t "doctor mutation-config reads the Mutation config line under ## Testing"
+  OUTPUT=$(section "$DOCTOR" '^### mutation-config' '^### quality-topology')
   expect_out 'Read the `Mutation config: <path>` line under `## Testing` in `.sparkle/profile.md`'
 
 t "none of ignite's, doctor's or the layout files names the four old files"

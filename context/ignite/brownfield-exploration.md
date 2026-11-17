@@ -92,7 +92,7 @@ ls -d apps packages services libs modules projects 2>/dev/null
 | `[workspace]` in Cargo.toml | Cargo workspaces | Rust multi-crate projects |
 | Directory convention only | Custom | Manual workspace management |
 
-**Hold the result, do not write it down.** The type, workspace tool, apps and shared packages go into E1's prompt (Step 2) and the summary's `Repository:` line. No file records them: E1 turns them into Layout rows and workspace commands in `.sparkle/profile.md`.
+**Hold the result, do not write it down.** The type, workspace tool, apps and shared packages go into E1's prompt (`§ Two explorers, in parallel`) and the summary's `Repository:` line. No file records them: E1 turns them into Layout rows and workspace commands in `.sparkle/profile.md`.
 
 #### Classification Criteria
 
@@ -101,12 +101,12 @@ ls -d apps packages services libs modules projects 2>/dev/null
 - Less than 5 git commits, OR
 - Only contains boilerplate/scaffold files (README, single config, etc.)
 
-**BROWNFIELD** (meaningful existing codebase) - proceed to `§ Step 1: Find the project's own docs (the probe, no model)`:
+**BROWNFIELD** (meaningful existing codebase) - proceed to `§ Find the project's own docs`:
 - 10+ source files, AND
 - Multiple directories with source code, AND
 - Evidence of established patterns (tests, configs, multiple modules)
 
-#### Step 1: Find the project's own docs (the probe, no model)
+#### Find the project's own docs (the probe, no model)
 
 The probe's `DOCS ===` section, read at Discovery, already lists them. Do not run it again and do
 not search for docs by hand. Each line is `doc: <path> | <line count> | blob <12 hex> | <first H1, or ->`,
@@ -115,7 +115,7 @@ doc. What the list holds is one list shared with `scripts/profile-check.sh --pro
 (`scripts/lib/profile.sh`, `profile_docs`): README, CONTRIBUTING and ARCHITECTURE files, `AGENTS.md`,
 `CLAUDE.md`, `.editorconfig`, `docs/` (two levels, the first 40), ADR folders, and CI workflow files.
 
-#### Step 2: Two explorers, in parallel
+#### Two explorers, in parallel
 
 Use the Task tool with the `Explore` agent type. Each dispatch below names its own `model` and `effort`:
 an `Explore` dispatch that names none runs on the session's model (Opus, in the run that showed it).
@@ -127,7 +127,7 @@ Paste the probe's whole output into each prompt.
 `CLAUDE.md`, `docs/`, a CONTRIBUTING file) says something the code disagrees with, such as a wrong count
 ("all 94 fixtures must pass" when there are 133) or a command that no longer exists, the explorer adds a
 `DOC MISMATCH:` line to its output: the file, what it says, and what the code shows. Do not fix it and do
-not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`, the PR body step), and keeps them in `.sparkle/roadmap/doc-drift.md` (Step 4b), so they outlive the PR.
+not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`, the PR body step), and keeps them in `.sparkle/roadmap/doc-drift.md` (`§ Doc mismatches become one tracked item`), so they outlive the PR.
 
 **E1: Code facts**
 Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`
@@ -208,7 +208,7 @@ Docs found by the probe:
 <paste the DOCS === lines>"
 ~~~
 
-If the human named a document at the init report (Step 3, "Change one" or "Point me at it"), dispatch
+If the human named a document at the init report (`§ Show the init report, then ask about the gaps`, "Change one" or "Point me at it"), dispatch
 E2 again for that question alone, with that path as the only doc.
 
 **The main session pastes what the explorers returned, without rewording it.** The only edits it makes
@@ -218,7 +218,7 @@ and the `## Sources` row), and E1's blocks placed under the profile's headings. 
 (read from the code) is used and E2's is dropped; E2's is used only when E1 returned nothing for it. A
 disagreement between them is a `DOC MISMATCH:`.
 
-#### Step 3: Show the init report, then ask about the gaps
+#### Show the init report, then ask about the gaps
 
 Sort the six doc questions and E1's answers into what was found and what was not, and show this before
 asking anything:
@@ -254,9 +254,9 @@ dialog stays inside this turn (`context/model-selection-strategy.md`).
 
 **Nobody to ask** (a non-interactive run): accept the sources as found, leave every not-found question
 a gap, and say in the summary that the gap prompt was skipped and where the gaps are tracked
-(Step 4).
+(`§ Gaps become one tracked item`).
 
-#### Step 4: Gaps become one tracked item
+#### Gaps become one tracked item
 
 Every question still open is a `gap` row in the profile's `## Sources`, with
 `.sparkle/roadmap/profile-gaps.md` as its Source. Write that file, in the shape
@@ -290,17 +290,17 @@ shows a `proposed` item as unassessed.
 | `testing` | the build agents' rules block and the adversarial verifier |
 | `stack` | research and the C4 agents |
 | `external-systems` | the spec writer and the C4 agents |
-| `commands` | build Step 7, `/sparkle:verify` and the generated CI |
+| `commands` | build's verifier, `/sparkle:verify` and the generated CI |
 
 The item closes when a re-run of ignite answers its last bullet (it then removes the file with
 `git rm`), or when a human writes a line `dismissed: <reason>` under a bullet: the next ignite turns
-a dismissed bullet into a `none` row and drops the bullet. `scripts/profile-check.sh` (P6) keeps the
+a dismissed bullet into a `none` row and drops the bullet. `scripts/profile-check.sh` (its `gaps` check) keeps the
 file and the `gap` rows in step.
 
-#### Step 4b: Doc mismatches become one tracked item
+#### Doc mismatches become one tracked item
 
-The `DOC MISMATCH:` lines of Step 2 would end with the init PR, so they are kept in one more item, `.sparkle/roadmap/doc-drift.md`.
-It is written only when there is at least one mismatch, in the same shape as the gaps item (Step 4):
+The `DOC MISMATCH:` lines of the explorers would end with the init PR, so they are kept in one more item, `.sparkle/roadmap/doc-drift.md`.
+It is written only when there is at least one mismatch, in the same shape as the gaps item (`§ Gaps become one tracked item`):
 `status: proposed`, no `tasks:` graph. It is a note for a human, and no profile row depends on it.
 
 ```markdown
@@ -323,7 +323,7 @@ line `dismissed: <reason>` under it. On a re-run, a bullet whose mismatch is no 
 a dismissed bullet whose mismatch is still reported stays and is not added again, and the file goes
 (`git rm`) when no bullet is left. `/sparkle:roadmap view` already shows a `proposed` item as unassessed.
 
-#### Step 5: Write `.sparkle/profile.md`
+#### Write `.sparkle/profile.md`
 
 Copy `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md` as the shape (Read and Write tools, not
 `cp`: the plugin root is an env-var path, which would trigger a permission prompt as a bash command),
@@ -356,7 +356,7 @@ first 12 hex digits of `git rev-parse HEAD:<path>`. A source must be a tracked f
 
 Then:
 
-1. Write the gaps file (Step 4) before the profile, because P6 reads it, and the doc-drift file (Step 4b) with it.
+1. Write the gaps file before the profile, because the profile check's `gaps` check reads it, and the doc-drift file with it.
 2. Run the check on the draft before showing anything:
    ```bash
    bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh

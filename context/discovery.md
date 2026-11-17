@@ -40,9 +40,9 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 
 Notes:
 
-- Step 8 only runs if `.sparkle/.local/` exists (created by `/sparkle:ignite`). Skip silently otherwise.
+- The cache refresh (the last item above) only runs if `.sparkle/.local/` exists (created by `/sparkle:ignite`). Skip silently otherwise.
 - If `git fetch` or `git ls-remote` fails (no network, no remote, or a call stopped by the limit below), continue with local + cached remote refs and prefix all subsequent output with `WARNING: cached refs only`.
-- Run steps 1 and 3, and the pre-write check in § Async / Cached Discovery, with `GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20` in the environment: git aborts an HTTP(S) transfer that stays under 1000 bytes a second for 20 seconds ([`http.lowSpeedLimit`](https://git-scm.com/docs/git-config); the two variables override the config). An aborted call is a failed one, so the line above applies. These are git's own settings, so no `timeout` command is needed; they cover HTTP(S) remotes only, not SSH ones.
+- Run the fetch and the remote-candidates call, and the pre-write check in § Async / Cached Discovery, with `GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20` in the environment: git aborts an HTTP(S) transfer that stays under 1000 bytes a second for 20 seconds ([`http.lowSpeedLimit`](https://git-scm.com/docs/git-config); the two variables override the config). An aborted call is a failed one, so the line above applies. These are git's own settings, so no `timeout` command is needed; they cover HTTP(S) remotes only, not SSH ones.
 
 ---
 
@@ -61,7 +61,7 @@ Notes:
 
 ---
 
-## Minimal Projection (per-agent field subset) — P0-4
+## Minimal Projection (per-agent field subset)
 
 Do NOT ship the full discovery blob to every subagent. Pass each agent only the
 fields it uses, placed LAST in the dispatch prompt (after the cacheable prefix —
@@ -88,7 +88,7 @@ cacheable prefix stable across dispatches.
 
 ---
 
-## Async / Cached Discovery with Freshness Window — P2-3
+## Async / Cached Discovery with Freshness Window
 
 Mutating commands may serve discovery from a short-TTL cache instead of paying a
 synchronous fetch every invocation.
@@ -135,12 +135,12 @@ Auto-rebase is local to the task branch — it never writes to a protected branc
 
 ## Invariants Enforced
 
-Discovery is how the following v2 invariants hold at every command boundary (spec §1):
+Discovery is how the following invariants hold at every command boundary:
 
-5. **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
-6. **No reading Sparkle files from local working trees.** All reads use `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> ...` — baseline/completed state from `metadata_branch`, in-flight state from the task branch tip (`<type>/<slug>`). (Exception: a file the command is itself about to write, inside the active task-branch checkout it was routed to.)
-7. **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. [UNCOMMITTED SPARKLE EDITS]` then `Fix: commit or stash them, then run the command again.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which invariant 6 reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: <type>/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
-8. **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
+- **No commits to protected branches.** Everything goes via PR to `pr_target` (routing: `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`).
+- **No reading Sparkle files from local working trees.** All reads use `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> ...` — baseline/completed state from `metadata_branch`, in-flight state from the task branch tip (`<type>/<slug>`). (Exception: a file the command is itself about to write, inside the active task-branch checkout it was routed to.)
+- **No uncommitted Sparkle edits permitted at command start.** Check `git status --porcelain -- .sparkle/` in **the current worktree/checkout only**; non-empty → HALT: `Uncommitted Sparkle changes: <files>. [UNCOMMITTED SPARKLE EDITS]` then `Fix: commit or stash them, then run the command again.` Do **not** HALT on other worktrees' dirty state — those are other people's in-flight branches, which the reads-from-branches rule reads via `git show` (their working tree never feeds the current command). At most, surface a one-line advisory (`note: <type>/<slug> has uncommitted Sparkle edits in <worktree>`); since commands continuously write to their own task's files, some worktree is almost always dirty, so a cross-worktree HALT would block every co-located dev and defeat the parallel-dev goal.
+- **Always fetch + discovery at every command boundary** for mutating commands; read-only commands background-fetch.
 
 ---
 

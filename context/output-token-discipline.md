@@ -25,7 +25,7 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 ## Techniques (apply to the mechanical side)
 
 1. **Emit deltas, not full re-prints.** The biggest Sparkle win: the build session updates
-   execution state with a one-line delta (`Step 7 → PASS · 14 affected tests`),
+   execution state with a one-line delta (`verifier → PASS · 14 affected tests`),
    not a re-print of the whole task file section every step. Write a full block (the
    phase's `## Trust Ledger` entry) only at phase boundaries.
 2. **Compress checklists/reports** to a one-line status + only the fields that vary.

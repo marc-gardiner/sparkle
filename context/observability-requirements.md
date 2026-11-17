@@ -545,7 +545,7 @@ it('should propagate trace context across service calls', async () => {
 
 ## 10. Standards Check Checklist
 
-The checklist the Standards Agent (build Step 8a) applies, with its blocker list and a quick
+The checklist the Standards Agent (build's standards check) applies, with its blocker list and a quick
 reference card, is `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`. It is the one copy.
 
 ---

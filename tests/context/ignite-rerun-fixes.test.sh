@@ -8,7 +8,7 @@
 #
 # The flow is prose, so most cases read it for the lines each behaviour rests on. The last block
 # runs the real scripts/ci-parity.sh, to prove the one fact the CI skip leans on: given a single
-# command as the only one Step 7 ran, its `ci:` line shows N less than M exactly when some
+# command as the only one the verifier ran, its `ci:` line shows N less than M exactly when some
 # workflow runs that command.
 
 # shellcheck source=../lib/assert.sh
@@ -36,8 +36,8 @@ line_of() { printf '%s\n' "$1" | grep -nF -- "$2" | head -1 | cut -d: -f1; }
 # CLAUDE.md before blob ids
 # ---------------------------------------------------------------------------
 
-t "Step 5 applies the Sparkle block before any Checked cell is written, when CLAUDE.md is a source"
-  OUTPUT=$(section "$BROWN" '^#### Step 5' '^zzzz-never')
+t "Write profile.md applies the Sparkle block before any Checked cell is written, when CLAUDE.md is a source"
+  OUTPUT=$(section "$BROWN" '^#### Write' '^zzzz-never')
   expect_out '**`CLAUDE.md` first, when it is a source.**'
   expect_out 'apply the block now (`context/ignite/ignite-flow.md § Apply the Sparkle block`), before any Checked'
   expect_out '`git hash-object CLAUDE.md`'
@@ -49,7 +49,7 @@ t "the probe's DOCS blob is not used for CLAUDE.md, which it read before the blo
   expect_out 'not from the probe'"'"'s `DOCS ===` line, which'
   expect_out '(`CLAUDE.md` excepted, above)'
 
-t "the pre-commit STALE line for CLAUDE.md is named as expected, in Step 5 and at the commit"
+t "the pre-commit STALE line for CLAUDE.md is named as expected, in the profile write and at the commit"
   expect_out '(the `CLAUDE.md` line above excepted)'
   OUTPUT=$(section "$FLOW" '^### Commit Init Writes' '^### Final Summary')
   expect_out 'The exception is `CLAUDE.md`'
@@ -57,7 +57,7 @@ t "the pre-commit STALE line for CLAUDE.md is named as expected, in Step 5 and a
 t "the CLAUDE.md setup step says the brownfield step already ran it, and refresh follows the same order"
   OUTPUT=$(section "$FLOW" '^### CLAUDE.md Setup' '^#### Verify CLAUDE.md')
   expect_out 'the brownfield step has already run it, before it recorded that source'"'"'s blob'
-  OUTPUT=$(section "$REFRESH" '^#### Step 3' '^#### Step 4')
+  OUTPUT=$(section "$REFRESH" '^#### Apply the changes' '^#### Go on')
   expect_out 'the Sparkle block is applied first, then the blob is `git hash-object CLAUDE.md`'
 
 # ---------------------------------------------------------------------------
@@ -65,15 +65,15 @@ t "the CLAUDE.md setup step says the brownfield step already ran it, and refresh
 # ---------------------------------------------------------------------------
 
 t "a stated target whose dimension needs something first gets a question, before its entry is written"
-  OUTPUT=$(section "$QT" '^## 2[.]' '^## 3[.]')
+  OUTPUT=$(section "$QT" '^## Build the proposal' '^## Ask, then write')
   expect_out '**First, ask for what each one needs.**'
   expect_out '`<id> — needs <X> first` lines'
   expect_out '- `Give it now`: the human types it'
   expect_out '- `Point me at it`: a path in the repository that holds it'
-  expect_out '- `Skip`: the dimension stays off, and step 4 tracks it'
+  expect_out '- `Skip`: the dimension stays off, and the tracked-gaps step tracks it'
   expect_out '`--have <id>`'
   ask=$(line_of "$OUTPUT" 'First, ask for what each one needs')
-  mode=$(line_of "$OUTPUT" '- `mode`: the mode the human chose in § 3')
+  mode=$(line_of "$OUTPUT" '- `mode`: the mode the human chose in `§ Ask, then write`')
   [ -n "$ask" ] && [ -n "$mode" ] && [ "$ask" -lt "$mode" ] && _ok || _no "the question must come before the entry's mode is set ($ask, $mode)"
 
 t "with nobody to ask, every needs-first question is skipped, and a target needing nothing is not asked about"
@@ -81,7 +81,7 @@ t "with nobody to ask, every needs-first question is skipped, and a target needi
   expect_out 'needs nothing and is asked about nowhere'
 
 t "every answer's label says the mode it writes, and a file of off entries is never offered as advise"
-  OUTPUT=$(section "$QT" '^## 3[.]' '^## 3b[.]')
+  OUTPUT=$(section "$QT" '^## Ask, then write' '^## Offer the API design ruleset')
   expect_out "**Each answer's label says the mode it writes**"
   expect_out 'human never reads `advise` and gets `off`'
   expect_out 'do not offer `advise` or `enforce`'
@@ -91,8 +91,8 @@ t "every answer's label says the mode it writes, and a file of off entries is ne
 # Doc drift is kept
 # ---------------------------------------------------------------------------
 
-t "Step 4b writes one proposed item, doc-drift.md, only when there is a mismatch, in the gaps item's shape"
-  OUTPUT=$(section "$BROWN" '^#### Step 4b' '^#### Step 5')
+t "Doc mismatches write one proposed item, doc-drift.md, only when there is a mismatch, in the gaps item's shape"
+  OUTPUT=$(section "$BROWN" '^#### Doc mismatches become' '^#### Write')
   expect_out '`.sparkle/roadmap/doc-drift.md`'
   expect_out 'It is written only when there is at least one mismatch'
   expect_out 'status: proposed'
@@ -101,14 +101,14 @@ t "Step 4b writes one proposed item, doc-drift.md, only when there is a mismatch
   expect_out '`dismissed: <reason>` under it'
   expect_out 'the file goes'
 
-t "the init report and Step 2 say the mismatches are kept, not only listed in the PR"
+t "the init report and the explorers step say the mismatches are kept, not only listed in the PR"
   OUTPUT=$(tr -d '\r' < "$BROWN")
-  expect_out 'and keeps them in `.sparkle/roadmap/doc-drift.md` (Step 4b), so they outlive the PR'
+  expect_out 'and keeps them in `.sparkle/roadmap/doc-drift.md` (`§ Doc mismatches become one tracked item`), so they outlive the PR'
   expect_out 'they go in the PR as Found beats, and into .sparkle/roadmap/doc-drift.md'
 
-t "Step 5 writes the doc-drift file with the gaps file and commits it with the profile"
-  OUTPUT=$(section "$BROWN" '^#### Step 5' '^zzzz-never')
-  expect_out 'and the doc-drift file (Step 4b) with it'
+t "Write profile.md writes the doc-drift file with the gaps file and commits it with the profile"
+  OUTPUT=$(section "$BROWN" '^#### Write' '^zzzz-never')
+  expect_out 'and the doc-drift file with it'
   expect_out 'The profile, the gaps file and the doc-drift file join the init commit'
 
 t "the init PR body points at doc-drift.md, and the flow lists it in both summaries"
@@ -120,14 +120,14 @@ t "the init PR body points at doc-drift.md, and the flow lists it in both summar
   expect_out '    - roadmap/doc-drift.md   - Docs that disagree with the code, one bullet each [only when there are any]'
 
 t "refresh keeps doc-drift.md in step with what an explorer that ran reported"
-  OUTPUT=$(section "$REFRESH" '^#### Step 3' '^#### Step 4')
+  OUTPUT=$(section "$REFRESH" '^#### Apply the changes' '^#### Go on')
   expect_out 'update `.sparkle/roadmap/doc-drift.md`'
 
 # ---------------------------------------------------------------------------
 # No CI offer that only duplicates
 # ---------------------------------------------------------------------------
 
-t "§ 4 skips the offer when the project's CI already runs every command, with one line in the summary"
+t "the CI offer is skipped when the project's CI already runs every command, with one line in the summary"
   OUTPUT=$(section "$QT" '^[*][*]d2[.]' '^[*][*]e[.] Ask')
   expect_out 'do not offer it'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh --ran "<one command>"'
@@ -138,7 +138,7 @@ t "§ 4 skips the offer when the project's CI already runs every command, with o
   expect_out 'go on to e as usual'
 
 t "the skip is decided before the question is asked, and the final summary has a line for it"
-  OUTPUT=$(section "$QT" '^## 4[.]' '^## 5[.]')
+  OUTPUT=$(section "$QT" '^## Offer the CI workflow' '^## Show the first picture')
   skip=$(line_of "$OUTPUT" '**d2. When the project')
   ask=$(line_of "$OUTPUT" '**e. Ask.**')
   [ -n "$skip" ] && [ -n "$ask" ] && [ "$skip" -lt "$ask" ] && _ok || _no "d2 must come before e ($skip, $ask)"

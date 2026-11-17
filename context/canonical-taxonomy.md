@@ -48,7 +48,7 @@ The complete allow-list of AC prefixes. The linter matches the regex `^AC-([A-Z]
 
 Which Work Item Type each prefix is legal in is **not** stated here — it is data, in
 `taxonomy://APPLICABILITY` below, where a script can read it. It used to be a clause on each
-line, which meant the rule enforcing it (T-008) hardcoded its own copy of the pair.
+line, which meant the rule enforcing it (`prefix-for-type`) hardcoded its own copy of the pair.
 
 ```
 ALLOWED PREFIXES:
@@ -99,11 +99,10 @@ ALLOWED PREFIXES:
 `**Dimension**: <id>` (an id in `taxonomy://QUALITY_DIMENSIONS`) and
 `**Verified by**: <the checker or command>`, or `n/a — <reason>` when the task does not touch
 the dimension. It never states the threshold: the topology holds it, and the checker reads it
-from there (`docs/quality-programme-design.md` § 1). `scripts/taxonomy-lint.sh` T-005 requires
+from there (`docs/quality-programme-design.md § Where acceptance criteria live`). `scripts/taxonomy-lint.sh`'s `verification-method` rule requires
 one for every dimension the project's `.sparkle/quality.md` raises to `enforce` above its
 registry default, and fails one that names an unknown, `off` or `n/a` dimension, or has no
-`Verified by` (same record, § 15). `AC-PERF` was labelled a project extension until 18.12.0,
-although the linter already accepted it (same record, § 11 D4).
+`Verified by` (same record, `§ A declaration that bites`).
 
 **FORBIDDEN PATTERNS and their canonical mappings:**
 
@@ -135,9 +134,9 @@ agent-produced artefact is grounded in its source, which is a deliverable's prop
 user's. Same for the spec sub-headers: an NFR task has a `Verification Method` where an
 End-User feature has an `Invocation Method`.
 
-`AC-VERIFY` was NFR-only until 18.12.0. It is legal in both now, because it is the prefix a
+`AC-VERIFY` is legal in both, because it is the prefix a
 quality dimension's criterion takes (accessibility on a user-facing page, say), and an
-End-User feature had no other legal one (`docs/quality-programme-design.md` § 15).
+End-User feature has no other legal one (`docs/quality-programme-design.md § A declaration that bites`).
 
 It is data, not prose annotation on each token, so a rule can read it instead of hardcoding its own copy of one pair.
 
@@ -158,7 +157,7 @@ both, and `AC-NAV`/`AC-PERF` have never had a stated restriction — inventing o
 list look complete would be asserting a rule nobody wrote. Add a row to constrain a token;
 do not add a row to record that it is unconstrained.
 
-Enforced by `scripts/taxonomy-lint.sh` T-008 (AC prefixes, ERROR) and T-010 (spec
+Enforced by `scripts/taxonomy-lint.sh`'s `prefix-for-type` (AC prefixes, ERROR) and `header-for-type` (spec
 sub-headers, WARNING) — the severity split matches the linter's existing one, where an AC
 prefix is hard because it drives what gets tested and a heading is soft because it does not.
 
@@ -178,10 +177,10 @@ ALLOWED VALUES (exact strings, case-sensitive):
 **Covers.** A task from a Scout graph lists the success criteria it delivers on a `**Covers**:`
 line in `## Task Description` (`SC-1, SC-2`, or `none`), copied from its graph entry's `covers`. Every
 `#### AC` block without a `**Dimension**:` line carries its own `**Covers**: SC-<n>` line, naming
-ids from that list. `scripts/taxonomy-lint.sh` T-011 (ERROR) fails an id no block names and a
-`**Covers**` with no ids; T-012 (ERROR) fails a block that names none, or one the task does not
+ids from that list. `scripts/taxonomy-lint.sh`'s `task-covers` (ERROR) fails an id no block names and a
+`**Covers**` with no ids; `ac-covers` (ERROR) fails a block that names none, or one the task does not
 cover. The check is the same with or without a Story Complete universe: both lists come from the
-feature file. A file with no `**Covers**` line, or no `## Specification`, is not judged beyond a T-011
+feature file. A file with no `**Covers**` line, or no `## Specification`, is not judged beyond a `task-covers`
 warning when it names a feature.
 
 ---
@@ -212,7 +211,7 @@ which is why it has a section of its own.
 
 **No longer written:** `Workflow Provenance` (the workflow ledger) and `Research State`
 (`/sparkle:spec`'s research resume record). Older task files may still carry them;
-`scripts/taxonomy-lint.sh` T-009 warns that they are safe to delete, and never blocks.
+`scripts/taxonomy-lint.sh`'s `task-sections` rule warns that they are safe to delete, and never blocks.
 
 ---
 
@@ -329,7 +328,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ## `taxonomy://FINDING_SEVERITY` — Finding Severity
 
 The one severity scale for every finding-emitting agent: the E2E agents (a finding in a
-`/sparkle:verify` report) and `build-standards-agent.md` Step 3 (a phase-review finding).
+`/sparkle:verify` report) and `build-standards-agent.md § Categorize issues` (a phase-review finding).
 It replaces two separate 3-tier vocabularies for the same concept —
 `UAT_SEVERITY`'s Required/Recommended/Optional and the standards agent's own
 BLOCKING/RECOMMENDED/OPTIONAL.
@@ -379,7 +378,7 @@ REQUIRED FIELDS:
 
 ```
 OPTIONAL FIELDS:
-  repro                inline list of existing tests that fail today and pass when the task is done; required when `spec` is dropped with the reason "a failing test defines done" (G19)
+  repro                inline list of existing tests that fail today and pass when the task is done; required when `spec` is dropped with the reason "a failing test defines done" (the gate's `repro` check)
 ```
 
 There is no `route` field. Which command starts a task is read from `steps`: a task that keeps
@@ -396,12 +395,12 @@ success_criteria:
 ```
 
 An id is `SC-<n>` and appears once. `covers` ties a task to them, and `scripts/scout-graph-check.sh`
-(G17) fails a criterion no task covers, a `covers` entry that names no criterion, and a duplicate
+(the gate's `criteria` check) fails a criterion no task covers, a `covers` entry that names no criterion, and a duplicate
 id. A feature file with no `success_criteria:` (a request that never had a feature spec) has
 `covers: []` on every task, and the gate fails a `covers` that names a criterion it does not have.
 
 A graph may also carry `max_parallel: N`, a column-0 key beside `tasks:`: how many tasks may be
-built at the same time. It is a positive whole number, absent means 1, and G18 checks it
+built at the same time. It is a positive whole number, absent means 1, and the gate's `parallel` check checks it
 (`context/scout.md` § The graph file).
 
 Every step below is either kept (in `steps`) or dropped (in `dropped`, with a reason). A step
@@ -418,13 +417,13 @@ STEP VALUES (exact strings, case-sensitive):
 ```
 QUALITY STEP VALUES (exact strings, case-sensitive):
   tests-first   build's TDD agent writes the failing tests before the code
-  verifier      build Step 7: the affected tests, build and lint (the full suite runs at verify)
-  standards     build Step 8a: the diff against the project's rules, security and architecture
-  adversarial   build Step 8b: mutation and edge-case tests that must catch something
+  verifier      the verifier: the affected tests, build and lint (the full suite runs at verify)
+  standards     the standards check: the diff against the project's rules, security and architecture
+  adversarial   the adversarial check: mutation and edge-case tests that must catch something
 ```
 
 The quality steps are what prove the work. They are kept by default; a task drops one only as a
-stated exception, and the human approves it in its own marked row (`context/scout.md` S5). They
+stated exception, and the human approves it in its own marked row (`context/scout.md § Approval`). They
 are parts of `build`, so a task that drops `build` drops them with it and need not list them.
 
 ```
@@ -444,7 +443,7 @@ The words are commit types: [Conventional Commits 1.0.0](https://www.conventiona
 defines `feat` and `fix`, and the rest are the ones it says `@commitlint/config-conventional`
 recommends. `style` is left out: a task is never only formatting.
 A task's branch is `<type>/<slug>` and its PR title starts `<type>:` or `<type>(<scope>):`
-(`context/pr-conventions.md` § 2.3), so the branch, the title and the commits name the same kind
+(`context/pr-conventions.md § Titles`), so the branch, the title and the commits name the same kind
 of change. `scripts/lib/task-branch.sh` is the one reader of this block: a branch is a task branch
 when its first part is one of these words. Sparkle's own branches, `sparkle/admin`, `sparkle/ignite`
 and `sparkle/learning`, are never task branches: `sparkle` is not a type.
@@ -472,7 +471,7 @@ EFFORT VALUES (exact strings, case-sensitive):
 ## `taxonomy://QUALITY_DIMENSIONS` — Quality Dimensions and the Registry's Fields
 
 The quality programme's closed set (reasoning in
-`docs/quality-programme-design.md` § 2 and § 3). Every dimension id a project, a task file or a
+`docs/quality-programme-design.md § The dimension list` and `docs/quality-programme-design.md § The registry entry`). Every dimension id a project, a task file or a
 checker may name is one of the 53 below. `context/quality-registry.yaml` holds one entry per id;
 `scripts/quality-registry-check.sh` reads these blocks at run time and fails an entry with an
 unknown id, family, field or value. A dimension with no checker is still a legal id. Renaming one
@@ -596,7 +595,7 @@ To add an extension:
    and keeping the global set untouched is what lets a project take plugin updates cleanly.
 
 `scripts/taxonomy-lint.sh` reads this block at run time, so a prefix added here is accepted
-by T-001 on the next run with nothing to rebuild.
+by `ac-prefix` on the next run with nothing to rebuild.
 
 ```
 PROJECT EXTENSIONS (add per-project entries here):

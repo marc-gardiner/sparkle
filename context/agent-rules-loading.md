@@ -7,11 +7,11 @@ This document defines how user-supplied rules from Sparkle reach a subagent.
 Users can supply project-specific instructions in `.sparkle/agent-rules/`. These rules are indexed
 in `.sparkle/agent-rules-index.md` and matched to the work by file pattern, path or topic. **A
 script picks them and the session pastes them into the dispatch; the agent opens no rule file
-itself** (reasoning in `docs/quality-programme-design.md` §§ 47, 56).
+itself** (reasoning in `docs/quality-programme-design.md § Agent rules picked by a script` and `docs/quality-programme-design.md § Agent rules pasted into the dispatch`).
 
 ## How rules reach an agent: pasted, by script
 
-`scripts/agent-rules-select.sh` makes the choice in Steps 1-3 below, the way
+`scripts/agent-rules-select.sh` makes the choice in `§ What the Selector Does` below, the way
 `scripts/quality-lenses.sh` chooses the lenses: give it `--task <task file>` and the files, and
 it prints each matching rule with its priority and what matched it (`glob:`, `path:`, `topic:`
 and the token), highest priority first, then by path. Same input, same output. `--inject` adds
@@ -26,9 +26,9 @@ the prompt (`context/cacheable-prompt-layout.md`: it changes with the files):
 
 | Dispatch | Where it is written | The files it is given |
 |---|---|---|
-| `build-tdd-agent`, build Step 3 | `build-steps/step3-tdd.md` § The Rules block | the `files` of the task's entry in Scout's graph (no code exists yet); none when there is no entry |
-| `build-tdd-agent`, every fix-loop re-entry (Steps 7, 8a, 8b) | the same section, named at each re-entry | every file the phase has changed so far |
-| `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block | the files the Lenses block is given |
+| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § The Rules block` | the `files` of the task's entry in Scout's graph (no code exists yet); none when there is no entry |
+| `build-tdd-agent`, every fix-loop re-entry (the verifier, the standards check, the adversarial check) | the same section, named at each re-entry | every file the phase has changed so far |
+| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § The Rules block` | the files the Lenses block is given |
 | both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch | as above: Scout's `files` first, then the diff's files |
 
 `hooks/dispatch-record.sh` re-hashes each pasted rule and logs `rules=<rule>:<hash>:ok|altered`,
@@ -45,9 +45,9 @@ No other agent is handed rules today. An agent that should be is wired the same 
 dispatch site runs `--inject` and pastes the block, and its own file says to apply what the block
 carries and open nothing.
 
-## What the Selector Does (Steps 1-3)
+## What the Selector Does
 
-### Step 1: Read the Index
+### Read the Index
 
 ```
 IF .sparkle/agent-rules/ holds no rule file:
@@ -55,10 +55,10 @@ IF .sparkle/agent-rules/ holds no rule file:
 ELSE IF .sparkle/agent-rules-index.md is missing, or stale:
     → Refuse (exit 1)
 ELSE:
-    → Read the index's glob, path and topic tables; continue to Step 2
+    → Read the index's glob, path and topic tables; continue to Identify Matching Rules
 ```
 
-### Step 2: Identify Matching Rules
+### Identify Matching Rules
 
 **Match by File Pattern (globs):**
 ```
@@ -82,7 +82,7 @@ FOR the task's title and its ## Task Description:
     - Example: "fix JWT validation bug" matches topics ["jwt", "authentication"]
 ```
 
-### Step 3: List Rules in Priority Order
+### List Rules in Priority Order
 
 ```
 1. Collect all matching rules, each once
@@ -96,7 +96,7 @@ The agent's input is the block. The list lines at its top say, for each rule, it
 every token that matched it, so two rules that matched the same token, and their order, are
 visible there; the agent does not open the index's Pattern Overlaps section.
 
-### Step 4: Apply Rules While Working
+### Apply Rules While Working
 
 **Rules are ADDITIVE** - follow all loaded rules unless they conflict.
 
@@ -181,8 +181,8 @@ for something the tools answer directly.
    index's own text, and the check recomputes them. File times are not compared: a
    clone or checkout sets them all, so they gave different answers on different
    machines for the same commit, and an index this step called current could still
-   be refused by the selector (`docs/quality-programme-design.md` § 55).
-4. A rebuild (steps 2 and 3) that exits 1 has still written the index: a learned rule
+   be refused by the selector (`docs/quality-programme-design.md § The rules index proves itself current`).
+4. A rebuild (the check and the inline run above) that exits 1 has still written the index: a learned rule
    declares no `globs`, `paths` or `topics`, so no task selects it (its `UNMATCHED` line names
    it). Print those lines and carry on; the fix is a change to that rule on the learning PR
    (`context/learning.md` § Matching fields). The learning step itself does not commit until

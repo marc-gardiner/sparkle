@@ -4,7 +4,7 @@
 > One of `build-standards-agent`'s lenses. It is loaded
 > when `scripts/quality-lenses.sh` lists it. Its findings are Major, never Blocker, in either
 > mode: none of these checks ever raised a Blocker, so the dimension defaults to `advise`
-> (`docs/quality-programme-design.md` § 16).
+> (`docs/quality-programme-design.md § The standards agent's lenses`).
 
 Flag only what you can find without a design judgement. Open-ended structural critique (God
 object, shotgun surgery, feature envy, primitive obsession) is **not yours**: it needs a track

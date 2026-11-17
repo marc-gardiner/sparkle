@@ -1,7 +1,7 @@
 # Licence compliance — dependency files and SBOM tools
 
 **Read by** `scripts/licence-scan.sh` (through `scripts/lib/licence.sh`), `quality-topology-check.sh`
-(QT9), `build-verifier-agent` (Step 7's SBOM step) and `context/ignite/quality-topology.md`. It owns
+(its `allow-list` check), `build-verifier-agent` (the verifier's SBOM check) and `context/ignite/quality-topology.md`. It owns
 the one table that says which files declare a project's dependencies, which ecosystem each belongs to,
 and which tool builds that ecosystem's CycloneDX SBOM. Nothing else in Sparkle builds an SBOM.
 
@@ -38,7 +38,7 @@ a violation). The version is pinned at 12.9.1, the last `@cyclonedx/cdxgen` rele
 Node 20 to 26 (the 13.x line, `@cdxgen/cdxgen`, needs Node 24). A folder at or below a `bun.lock`
 gets this SBOM and no Node one: `npm sbom` reads `node_modules`, and stops with an error when there
 are none. A workspace member cdxgen lists as a component may carry a licence looked up under its
-name; clear it with `except <member> — <reason>` (`docs/quality-programme-design.md` § 66).
+name; clear it with `except <member> — <reason>` (`docs/quality-programme-design.md § Bun is read`).
 
 **The .NET names are patterns.** A `*` stands for any run of characters in a file's own name
 (`*.csproj` is every C# project file, `packages.*.lock.json` every per-project lockfile),
@@ -63,7 +63,7 @@ The name mirrors the folder, so no two folders write the same file:
 A lockfile adds no folder: one in a folder with no manifest of its ecosystem gets no SBOM of its
 own (its change is still a dependency change). A manifest in an ignored or deleted folder gets
 none either. `cannot build: <ecosystem>: <why>` is printed for an ecosystem it cannot list: `bun-lockb`,
-or lockfiles with no manifest anywhere (`docs/quality-programme-design.md` § 43).
+or lockfiles with no manifest anywhere (`docs/quality-programme-design.md § Every ecosystem in the repo is read`).
 
 **npm workspaces.** A workspace root and each member folder get an SBOM each. npm's docs do not
 say whether `npm sbom` at a workspace root lists its members' packages: the [`npm sbom`
@@ -82,7 +82,7 @@ prints, and `scripts/licence-scan.sh` reads the first four columns (through
 the first backticked word of the Ecosystem column is the ecosystem's id, and `not covered:` in
 the Tool column is why that ecosystem cannot be read. Keep the backticks and the
 `| Manifest | Lockfiles | Ecosystem | Tool |` header; the script refuses a table it cannot read
-(`docs/quality-programme-design.md` §§ 31 and 42).
+(`docs/quality-programme-design.md § Licence compliance, read from the SBOM` and `docs/quality-programme-design.md § A change is judged by the base's quality rules`).
 
 **List the SBOMs** with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/licence-scan.sh --sources .` from
 the repo root. Every `build:` line is built; there is no primary to pick. Keep each

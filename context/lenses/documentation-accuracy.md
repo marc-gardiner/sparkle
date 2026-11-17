@@ -9,7 +9,7 @@
 
 ## What the script checks, and what you check
 
-documentation-accuracy has two halves (docs/quality-programme-design.md § 44):
+documentation-accuracy has two halves (`docs/quality-programme-design.md § Documentation accuracy, read from the docs`):
 
 - **The script's half is the reading.** `scripts/doc-accuracy.sh`, run by
   `scripts/quality-evidence.sh` for every phase, counts the references in the project's README,
@@ -18,7 +18,7 @@ documentation-accuracy has two halves (docs/quality-programme-design.md § 44):
   is the dimension's evidence line. Do not re-check those references, and do not count them.
 - **Your half is what a script cannot judge:** whether the docs still say what the code does.
   Here that means the API work below: is the API documented, and does the documentation match
-  the code. A finding you raise still blocks under `enforce`, at Step 8a.
+  the code. A finding you raise still blocks under `enforce`, at the standards check.
 
 ## When it applies
 
