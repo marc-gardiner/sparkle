@@ -57,7 +57,7 @@ IF the first word is a slug (kebab-case, no spaces), RESOLVE it:
     ├─> task_match  = slug in the discovery index (in-flight <type>/<slug>)
     │                 OR bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/tasks/<slug>.md exists
     ├─> graph_match = git grep -l -F "  - slug: <slug>" <metadata_branch> -- .sparkle/roadmap/
-    │                 (fall back to the sparkle/admin tip, where a graph waits until
+    │                 (fall back to the sparkle/admin tip: the same `git grep` on `origin/sparkle/admin`, which Git Bash does not mangle, where a graph waits until
     │                 its admin PR merges — context/scout.md S6)
     └─> feat_match  = bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<slug>.md exists
                       (same fallback)
@@ -252,7 +252,7 @@ Task:     <slug> ([feature name])
 Branch:   <type>/<slug> (pushed to origin)
 Decision: [the option chosen, one line] → .sparkle/design/<slug>-<type>.md
 
-Next likely: /sparkle:close <slug>   (in a fresh session; its close-out unblocks the tasks waiting on this answer)
+Next likely: /sparkle:close <slug>   (in a fresh session: earlier steps' context adds cost; its close-out unblocks the tasks waiting on this answer)
 ```
 
 Any other task carries on to Step 3, and the spec writer reads the options chosen.
@@ -348,6 +348,8 @@ Save directly to: .sparkle/tasks/<slug>.md
 add the ## Specification section after the Task Description section)
 
 Be concrete. Reference actual files and patterns from the codebase.
+
+Return a short summary and your "Needs the owner" list only; the full text stays in the task file.
 Be honest about confidence levels — flag LOW confidence where a decision is still open.
 ```
 
@@ -443,7 +445,8 @@ Key fields to validate:
   - Done when: [summary]
   - Acceptance Criteria: [count] criteria defined
   - Covers: [the feature success criteria this task delivers]
-  - Open decisions: [None | the questions the Spec Writer flagged]
+  - Needs you: [None | the "Needs the owner" list the Spec Writer returned; nothing else is asked]
+  - Choices made for you: [the count] in Design Exploration Needed, for review, not asked
 
 Options:
   [A] Approve — specification is concrete, proceed to codebase analysis
@@ -638,7 +641,7 @@ Obey the exit code, as in Step 3.2a:
    Phases: [N]
    Options: [the decisions recorded in Step 2 | none open]
 
-   Next likely: /sparkle:build <slug>   (in a fresh session)
+   Next likely: /sparkle:build <slug>   (in a fresh session: earlier steps' context adds cost)
    ```
 
 ## Usage
