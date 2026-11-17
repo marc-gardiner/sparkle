@@ -121,7 +121,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
    - `--presence` confirms the universe directory exists, holds at least one node file,
      and that `nsm-validate` is installed. It does not validate the spec — Step 7.4 does
-     that once the phase's work exists (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`).
+     that once the phase's work exists (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-spec-check.md`).
    - Obey the exit code. On exit 2:
      ```
      This project set universe_path, but its Story Complete universe cannot be validated. [PHASE GATE FAILED]

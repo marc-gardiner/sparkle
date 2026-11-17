@@ -36,9 +36,7 @@ use the inline copies below (Rule 2).
 ## Output contract
 - Emit `RED CONFIRMED: <n> tests failing (no implementation yet)` before any implementation.
 - Emit `GREEN: <n>/<n> passing` after implementing.
-- Run each test command on its own, with nothing piped after it and no `;` or `||`, so its exit
-  code is the command's: a hook records each run's pass or fail, and the commit needs a failing
-  run before a passing one.
+- Run the tests as your system prompt's § Running the tests says, so each run is recorded.
 - Report test files, source files, source→test mapping, security/config/observability notes.
 
 [SYSTEM PATTERNS block here — you inject the profile.md excerpt (P3, from `profile-check.sh --print`); agent does NOT re-read the file]
@@ -102,9 +100,9 @@ send the dispatch without the block, and never with a block you wrote yourself.
 words; the proof is a record of a failing run and then a passing one. A hook writes it on its own
 whenever a test command runs through Bash, and `scripts/commit-guard.sh` C10 checks it at Step 11;
 there is nothing for you to read or call.
-Capture test files, source files, and the source→test mapping (Step 7.0's affected-test
-run selects from them). Do NOT poll the agent's output file for a completion marker and do NOT wait
+Capture test files, source files, and the source→test mapping (Step 7.1's affected-test
+command selects from them). Do NOT poll the agent's output file for a completion marker and do NOT wait
 for a background notification — the blocking dispatch already delivered the result.
 
-**Next**: proceed to Step 7 (it opens with the affected-test run, 7.0). There are no
+**Next**: proceed to Step 7 (the verifier runs the affected tests, build and lint). There are no
 Steps 4–6: the TDD agent already produces the initial implementation.

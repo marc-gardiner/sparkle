@@ -64,7 +64,7 @@ workers do the work.
    SQL injection, command injection, …). The Standards Agent audits dependencies; a
    significant upgrade is deferred to a `proposed` roadmap item (Step 8a).
 9. **Little narration.** Between tool calls, emit only a compact state delta
-   (`Step 7.0 → PASS · 14 affected tests`), a blocker, or the result
+   (`Step 7 → PASS · 14 affected tests`), a blocker, or the result
    (`${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md`). This terseness is for
    bookkeeping only, never for the workers' output.
 10. **Tool use.** For commands you compose yourself, follow
@@ -98,7 +98,7 @@ workers do the work.
         ├─ Step 2    Read the task's graph entry; the task's model and effort
         ├─ Loaders   Glossary excerpt + SYSTEM PATTERNS, read once
         ├─ Step 3    build-tdd-agent ....................... RED → GREEN
-        ├─ Step 7    7.0 affected tests (you) → build-verifier-agent (suite + build ∥ lint + spec)
+        ├─ Step 7    build-verifier-agent (suite + build ∥ lint + spec)
         │            fix loop ⟲ ceiling 2 (I9)
         ├─ Step 8a   build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (I9)
         ├─ Step 8b   scripts/adversarial-techniques.sh → build-adversarial-verifier-agent
@@ -546,7 +546,7 @@ layout or a test pattern changed.
 ## A task that drops spec: one pass
 
 Read `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md` and follow it. It runs the
-quality steps the task keeps, in order — the TDD agent and one affected-test run, then the
+quality steps the task keeps, in order — the TDD agent, then the
 verifier, standards and adversarial agents — each dispatched as the step files of Steps 3, 7,
 8a and 8b say, in `<worktreePath>`, under § How every worker is dispatched, § Artifact Seam
 Check and § Recovery Ladder below. It writes the task's one `## Trust Ledger` block
@@ -579,8 +579,8 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
 ```
 
 Print its last line (`spec: …`) and obey its exit code — the script owns every
-decision about the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`
-Step 7.4 has the table):
+decision about the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-spec-check.md`
+has the table):
 
 - **Exit 0** — `spec: n/a` (no `universe_path`: nothing changes for a project that has not
   opted in) or `spec: PASS`. Commit.
@@ -629,7 +629,7 @@ you move on.
 | Step | Step file | What it does |
 |------|-----------|--------------|
 | 3 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step3-tdd.md` | TDD Agent: tests (RED), then the code (GREEN) |
-| 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Affected tests (7.0), then integration verification; the fix loop |
+| 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Integration verification (tests, build, lint); the fix loop |
 | 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8a-standards-check.md` | Standards check (rules, security, architecture) |
 | 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8b-adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
 | 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Tick the phase; write its Trust Ledger block |
@@ -848,7 +848,7 @@ User: /sparkle:build "Fix null pointer exception in user service"
 → The graph is saved and shown; Step 0.3 routes it: drops spec
 → Worktree: ~/sparkle-wt/<repo>/fix-fix-null-pointer-in-user-service on fix/fix-null-pointer-in-user-service (off origin/<pr_target>)
 → Task file committed and pushed; phase gate passes (no phases)
-→ One pass: TDD agent, one affected-test run, then verifier, standards and adversarial agents
+→ One pass: TDD agent, then verifier, standards and adversarial agents
   (a step the graph dropped with a reason is skipped), commit, commit check passes, push
 → Next likely: /sparkle:verify fix-null-pointer-in-user-service   (in a fresh session)
 ```

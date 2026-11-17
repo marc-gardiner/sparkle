@@ -164,12 +164,10 @@ One phase's build is nested retry loops. Each has its own budget and its own gat
 flowchart TD
     Start(["one phase begins"]) --> Build["Step 3: TDD Agent<br/>tests RED, then GREEN"]
 
-    Build --> Aff
-    subgraph IntLoop["Step 7: affected tests, then build + lint (+ spec, opt-in), one ceiling of 2"]
-        Aff["7.0: affected tests<br/>one run, no agent"] --> AG{"pass?"}
-        AG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Aff
-        AG -->|"pass"| Int["Verifier Agent<br/>+ CI parity report, never a gate"] --> IG{"pass?"}
-        IG -->|"fail"| IF
+    Build --> Int
+    subgraph IntLoop["Step 7: affected tests, build + lint (+ spec, opt-in), one ceiling of 2"]
+        Int["Verifier Agent<br/>+ CI parity report, never a gate"] --> IG{"pass?"}
+        IG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Int
     end
 
     IG -->|"pass"| Standards
