@@ -102,8 +102,7 @@ the dimension. It never states the threshold: the topology holds it, and the che
 from there (`docs/quality-programme-design.md § Where acceptance criteria live`). `scripts/taxonomy-lint.sh`'s `verification-method` rule requires
 one for every dimension the project's `.sparkle/quality.md` raises to `enforce` above its
 registry default, and fails one that names an unknown, `off` or `n/a` dimension, or has no
-`Verified by` (same record, `§ A declaration that bites`). `AC-PERF` was labelled a project extension until 18.12.0,
-although the linter already accepted it (same record, `§ The NFR record's open decisions`).
+`Verified by` (same record, `§ A declaration that bites`).
 
 **FORBIDDEN PATTERNS and their canonical mappings:**
 
@@ -135,9 +134,9 @@ agent-produced artefact is grounded in its source, which is a deliverable's prop
 user's. Same for the spec sub-headers: an NFR task has a `Verification Method` where an
 End-User feature has an `Invocation Method`.
 
-`AC-VERIFY` was NFR-only until 18.12.0. It is legal in both now, because it is the prefix a
+`AC-VERIFY` is legal in both, because it is the prefix a
 quality dimension's criterion takes (accessibility on a user-facing page, say), and an
-End-User feature had no other legal one (`docs/quality-programme-design.md § A declaration that bites`).
+End-User feature has no other legal one (`docs/quality-programme-design.md § A declaration that bites`).
 
 It is data, not prose annotation on each token, so a rule can read it instead of hardcoding its own copy of one pair.
 

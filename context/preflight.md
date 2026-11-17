@@ -76,8 +76,7 @@ Read the `**Sparkle Version**` line from `.sparkle/sparkle-config.md` and the `v
   setting still come from the default branch (`origin/HEAD`), so unmerged setup files never steer
   the checks (`docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD`).
 - **At or above the format floor** — carry on. Minor and patch differences never stop a command,
-  and neither does a newer plugin major. Until 17.0.0 three commands stopped on a minor difference
-  too, and Sparkle ships a minor release most days.
+  and neither does a newer plugin major: Sparkle ships a minor release most days.
 
 The format floor is 22: the last major that changed `.sparkle/` files. Stop only when the project's
 major is below the floor. The floor covers `.sparkle/` files, not branch names. A release that
