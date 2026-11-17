@@ -154,56 +154,56 @@ t "control: a copy of the real registry passes"
 # The four checks the roadmap names
 # ---------------------------------------------------------------------------
 
-t "Q6 checker: a checker path that does not exist fails, naming it"
+t "checker: a checker path that does not exist fails, naming it"
   R=$(mk_root)
   rm "$R/scripts/glossary-lint.sh"
   run_check "$R"
   expect_exit 1
-  expect_out "Q6 checker"
+  expect_out "FAIL  checker"
   expect_out "scripts/glossary-lint.sh does not exist"
 
-t "Q3 id: a repeated id fails"
+t "id: a repeated id fails"
   R=$(mk_root)
   set_field "$R" functional-completeness id functional-correctness
   run_check "$R"
   expect_exit 1
-  expect_out "Q3 id"
+  expect_out "FAIL  id"
   expect_out "functional-correctness appears twice"
 
-t "Q7 shared: one checker claimed by two dimensions fails, naming both"
+t "shared: one checker claimed by two dimensions fails, naming both"
   R=$(mk_root)
   set_field "$R" readability-complexity checker "[scripts/glossary-lint.sh]"
   run_check "$R"
   expect_exit 1
-  expect_out "Q7 shared"
+  expect_out "FAIL  shared"
   expect_out "scripts/glossary-lint.sh"
   expect_out "naming-glossary"
   expect_out "readability-complexity"
 
-t "Q8 fallback: two entries both claiming to be the fallback fail"
+t "fallback: two entries both claiming to be the fallback fail"
   R=$(mk_root)
   add_field "$R" code-security "fallback: true"
   add_field "$R" readability-complexity "fallback: true"
   run_check "$R"
   expect_exit 1
-  expect_out "Q8 fallback"
+  expect_out "FAIL  fallback"
   expect_out "code-security"
   expect_out "readability-complexity"
 
-t "Q8 fallback: control, one fallback passes"
+t "fallback: control, one fallback passes"
   R=$(mk_root)
   add_field "$R" code-security "fallback: true"
   run_check "$R"
   expect_exit 0
 
-t "Q8 fallback: control, fallback: false on several entries passes"
+t "fallback: control, fallback: false on several entries passes"
   R=$(mk_root)
   add_field "$R" code-security "fallback: false"
   add_field "$R" readability-complexity "fallback: false"
   run_check "$R"
   expect_exit 0
 
-t "Q5 values: fallback is true or false, nothing else"
+t "values: fallback is true or false, nothing else"
   R=$(mk_root)
   add_field "$R" code-security "fallback: yes"
   run_check "$R"
@@ -214,106 +214,106 @@ t "Q5 values: fallback is true or false, nothing else"
 # Closed sets
 # ---------------------------------------------------------------------------
 
-t "Q3 id: an id outside the closed set fails"
+t "id: an id outside the closed set fails"
   R=$(mk_root)
   set_field "$R" latency id speed
   run_check "$R"
   expect_exit 1
-  expect_out "Q3 id"
+  expect_out "FAIL  id"
   expect_out "unknown id 'speed'"
 
-t "Q3 id: a closed-set id with no entry fails"
+t "id: a closed-set id with no entry fails"
   R=$(mk_root)
   drop_entry "$R" safety
   run_check "$R"
   expect_exit 1
-  expect_out "Q3 id"
+  expect_out "FAIL  id"
   expect_out "no entry for safety"
 
-t "Q4 family: a family outside the closed set fails"
+t "family: a family outside the closed set fails"
   R=$(mk_root)
   set_field "$R" latency family speedy
   run_check "$R"
   expect_exit 1
-  expect_out "Q4 family"
+  expect_out "FAIL  family"
   expect_out "unknown family 'speedy'"
 
-t "Q4 family: a real family the id does not sit under fails"
+t "family: a real family the id does not sit under fails"
   R=$(mk_root)
   set_field "$R" latency family stays-up
   run_check "$R"
   expect_exit 1
-  expect_out "Q4 family"
+  expect_out "FAIL  family"
   expect_out "latency sits under performs-and-scales"
 
 for pair in "evidence:opinion" "default_mode:maybe" "cadence:hourly" "unit:seconds" "direction:up"; do
   k="${pair%%:*}"; v="${pair#*:}"
-  t "Q5 values: an unknown $k fails"
+  t "values: an unknown $k fails"
     R=$(mk_root)
     set_field "$R" naming-glossary "$k" "$v"
     run_check "$R"
     expect_exit 1
-    expect_out "Q5 values"
+    expect_out "FAIL  values"
     expect_out "$k '$v'"
 done
 
-t "Q5 values: an unknown applies_when surface fails"
+t "values: an unknown applies_when surface fails"
   R=$(mk_root)
   set_field "$R" latency applies_when "[ui, desktop]"
   run_check "$R"
   expect_exit 1
   expect_out "applies_when 'desktop'"
 
-t "Q5 values: always beside another surface fails"
+t "values: always beside another surface fails"
   R=$(mk_root)
   set_field "$R" latency applies_when "[always, ui]"
   run_check "$R"
   expect_exit 1
   expect_out "always stands alone"
 
-t "Q5 values: an empty applies_when fails"
+t "values: an empty applies_when fails"
   R=$(mk_root)
   set_field "$R" latency applies_when "[]"
   run_check "$R"
   expect_exit 1
   expect_out "applies_when"
 
-t "Q5 values: applies_when that is not an inline list fails"
+t "values: applies_when that is not an inline list fails"
   R=$(mk_root)
   set_field "$R" latency applies_when "ui"
   run_check "$R"
   expect_exit 1
   expect_out "inline [list]"
 
-t "Q5 values: a checker that is not an inline list fails"
+t "values: a checker that is not an inline list fails"
   R=$(mk_root)
   set_field "$R" naming-glossary checker "scripts/glossary-lint.sh"
   run_check "$R"
   expect_exit 1
   expect_out "inline [list]"
 
-t "Q5 values: unit, threshold and direction are set together or not at all"
+t "values: unit, threshold and direction are set together or not at all"
   R=$(mk_root)
   set_field "$R" naming-glossary threshold '""'
   run_check "$R"
   expect_exit 1
   expect_out "set together"
 
-t "Q5 values: default_standard 'none' with no reason fails"
+t "values: default_standard 'none' with no reason fails"
   R=$(mk_root)
   set_field "$R" naming-glossary default_standard '"none"'
   run_check "$R"
   expect_exit 1
   expect_out "none — <reason>"
 
-t "Q5 values: an empty default_standard fails"
+t "values: an empty default_standard fails"
   R=$(mk_root)
   set_field "$R" naming-glossary default_standard '""'
   run_check "$R"
   expect_exit 1
   expect_out "default_standard is empty"
 
-t "Q5 values: an empty asks fails"
+t "values: an empty asks fails"
   R=$(mk_root)
   set_field "$R" naming-glossary asks '""'
   run_check "$R"
@@ -324,48 +324,48 @@ t "Q5 values: an empty asks fails"
 # Shape and fields
 # ---------------------------------------------------------------------------
 
-t "Q1 shape: a line the parser cannot read fails, with its line number"
+t "shape: a line the parser cannot read fails, with its line number"
   R=$(mk_root)
   edit "$R" '{ print } /^  - id: latency$/ { print "  family stays-up" }'
   run_check "$R"
   expect_exit 1
-  expect_out "Q1 shape"
+  expect_out "FAIL  shape"
 
-t "Q1 shape: a file with no dimensions: list fails"
+t "shape: a file with no dimensions: list fails"
   R=$(mk_root)
   printf '# nothing\n' > "$R/context/quality-registry.yaml"
   run_check "$R"
   expect_exit 1
   expect_out "no 'dimensions:' list"
 
-t "Q2 fields: a missing field fails, naming it"
+t "fields: a missing field fails, naming it"
   R=$(mk_root)
   drop_field "$R" latency cadence
   run_check "$R"
   expect_exit 1
-  expect_out "Q2 fields"
+  expect_out "FAIL  fields"
   expect_out "latency: no cadence"
 
-t "Q2 fields: an unknown field fails"
+t "fields: an unknown field fails"
   R=$(mk_root)
   add_field "$R" latency "owner: marc"
   run_check "$R"
   expect_exit 1
   expect_out "unknown field 'owner'"
 
-t "Q2 fields: a field written twice fails"
+t "fields: a field written twice fails"
   R=$(mk_root)
   add_field "$R" latency "cadence: nightly"
   run_check "$R"
   expect_exit 1
   expect_out "appears twice"
 
-t "Q9 enforce: an enforced dimension with no checker fails"
+t "enforce: an enforced dimension with no checker fails"
   R=$(mk_root)
   set_field "$R" availability-slo default_mode enforce
   run_check "$R"
   expect_exit 1
-  expect_out "Q9 enforce"
+  expect_out "FAIL  enforce"
   expect_out "availability-slo"
 
 # ---------------------------------------------------------------------------
@@ -442,11 +442,11 @@ $id	$p
 
 # --- BUG-156 (the registry side) -------------------------------------------------------
 # The shared parser now reads `dimensions: []` as a present, empty list (BUG-156, tested in
-# quality-topology-check.test.sh). The registry must still have entries: Q1 fails an empty one.
+# quality-topology-check.test.sh). The registry must still have entries: the `shape` check fails an empty one.
 
-t "BUG-156 control: a registry whose list is 'dimensions: []' still fails Q1"
+t "BUG-156 control: a registry whose list is 'dimensions: []' still fails the `shape` check"
   R=$(mk_root)
   printf 'dimensions: []\n' > "$R/context/quality-registry.yaml"
   run_check "$R"
   expect_exit 1
-  expect_out "Q1 shape"
+  expect_out "FAIL  shape"

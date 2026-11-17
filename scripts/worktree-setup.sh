@@ -61,7 +61,7 @@ esac
 
 # Worktrees are for task branches only (context/branch-routing.md § Sparkle's Own Branches and Worktrees):
 # `<type>/<slug>`, the types scripts/lib/task-branch.sh reads. A branch outside the set would be
-# built on with commit-guard C6-C9 never firing, since they run on task branches only, so a
+# built on with commit-guard's workers-dispatched to rules-delivered checks never firing, since they run on task branches only, so a
 # mistyped `feature/<slug>` (not a type) is refused here, before any work starts.
 # shellcheck source=lib/task-branch.sh
 . "$(dirname "$0")/lib/task-branch.sh"

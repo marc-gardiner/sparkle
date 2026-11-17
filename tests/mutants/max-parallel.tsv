@@ -1,5 +1,5 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 5 (max_parallel): G18 (max_parallel is a positive whole number, written once, absent is 1), the gate's approval line at max_parallel above 1, scout-ready.sh's cap on together lines, and the rule that dependency manifests, lockfiles and migrations count as a shared file.
-g18-bad-value-passes	scripts/scout-graph-check.sh	fail "G18 parallel   max_parallel '${MP_VALUES[0]}'	: "G18 parallel   max_parallel '${MP_VALUES[0]}'	tests/scripts/scout-graph-check
+g18-bad-value-passes	scripts/scout-graph-check.sh	fail "parallel        max_parallel '${MP_VALUES[0]}'	: "parallel        max_parallel '${MP_VALUES[0]}'	tests/scripts/scout-graph-check
 g18-zero-and-leading-zero-pass	scripts/scout-graph-check.sh	=~ ^[1-9][0-9]*$ ]]	=~ ^[0-9]+$ ]]	tests/scripts/scout-graph-check
 g18-written-twice-passes	scripts/scout-graph-check.sh	if [ "${#MP_VALUES[@]}" -gt 1 ]; then	if false; then	tests/scripts/scout-graph-check
 g18-key-unread-by-parser	scripts/lib/scout-graph-parse.awk	printf "MP\t%d\t%s\n", NR, unquote(v)	v = v	tests/scripts/scout-graph-check

@@ -32,41 +32,41 @@ CFG="$TEST_TMP/config"
 transcript "$CFG" s1 2000
 printf '1\tbuild-tdd-agent\tlogin\ts1\n' > "$r/.git/sparkle-dispatches.log"
 
-t "U1: Scout's estimate and measurement come from the task's graph entry"
+t "Scout's estimate and measurement come from the task's graph entry"
 CLAUDE_CONFIG_DIR="$CFG" CLAUDE_CODE_SESSION_ID="" run_guard --root "$r" login "$F"
 expect_exit 0
 expect_out "- Scout estimate: 10000 (peak context 0.20x the estimate)"
 expect_out "- Scout measured: 4200"
 
-t "U1: tokens come from the sessions the repo's dispatch log names"
+t "tokens come from the sessions the repo's dispatch log names"
 expect_out "- Tokens used: 2000 ("
 expect_out "- Models: claude-opus-5-5"
 
-t "U2: the log is found from a worktree too, through the git common dir"
+t "the log is found from a worktree too, through the git common dir"
 git -C "$r" worktree add -q "$TEST_TMP/wt" -b feat/login >/dev/null 2>&1
 CLAUDE_CONFIG_DIR="$CFG" CLAUDE_CODE_SESSION_ID="" run_guard --root "$TEST_TMP/wt" login "$F"
 expect_exit 0
 expect_out "- Tokens used: 2000 ("
 
-t "U3: a task with no Scout numbers in its entry says - for them"
+t "a task with no Scout numbers in its entry says - for them"
 CLAUDE_CONFIG_DIR="$CFG" CLAUDE_CODE_SESSION_ID="" run_guard --root "$r" bare "$F"
 expect_exit 0
 expect_out "- Scout estimate: -"
 expect_out "- Scout measured: -"
 
-t "U4: a slug that is not in the graph is a usage error"
+t "a slug that is not in the graph is a usage error"
 CLAUDE_CONFIG_DIR="$CFG" run_guard --root "$r" nope "$F"
 expect_exit 2
 expect_out "not in"
 
-t "U5: no dispatch log yet still answers, from this session alone"
+t "no dispatch log yet still answers, from this session alone"
 r2=$(mk_task_repo)
 transcript "$CFG" s5 30
 CLAUDE_CONFIG_DIR="$CFG" CLAUDE_CODE_SESSION_ID=s5 run_guard --root "$r2" login "$r2/.sparkle/roadmap/feat.md"
 expect_exit 0
 expect_out "- Tokens used: 30 ("
 
-t "U6: a missing argument is a usage error"
+t "a missing argument is a usage error"
 run_guard --root "$r" login
 expect_exit 2
 

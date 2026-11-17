@@ -6,12 +6,12 @@ b5-old-review-line-counts	scripts/pr-body-guard.sh	[[ $line == "REVIEW: learned 
 b5-new-rule-needs-no-line	scripts/pr-body-guard.sh	    A) lr_changes+="${lr_path##*/} added; " ;;	    A) ;;	tests/scripts/pr-body-guard
 b5-deletion-needs-no-line	scripts/pr-body-guard.sh	    D) lr_changes+="${lr_path##*/} deleted; " ;;	    D) ;;	tests/scripts/pr-body-guard
 b5-edit-needs-no-line	scripts/pr-body-guard.sh	    *) lr_changes+="${lr_path##*/} changed; " ;;	    *) ;;	tests/scripts/pr-body-guard
-b5-unreadable-diff-passes	scripts/pr-body-guard.sh	  || die "B5 cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"	  || lr_base="$BASE"	tests/scripts/pr-body-guard
-b5-missing-line-passes	scripts/pr-body-guard.sh	fail B5 "learned rules changed	pass B5 "learned rules changed	tests/scripts/pr-body-guard
+b5-unreadable-diff-passes	scripts/pr-body-guard.sh	  || die "learned-review cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"	  || lr_base="$BASE"	tests/scripts/pr-body-guard
+b5-missing-line-passes	scripts/pr-body-guard.sh	fail learned-review "learned rules changed	pass learned-review "learned rules changed	tests/scripts/pr-body-guard
 b6-added-only	scripts/pr-body-guard.sh	--diff-filter=A \	--diff-filter=AM \	tests/scripts/pr-body-guard
-b6-reads-verification-only	scripts/pr-body-guard.sh	b6_ver=$(section_of Verification)	b6_ver=$VISIBLE	tests/scripts/pr-body-guard
-b6-checks-each-name	scripts/pr-body-guard.sh	[[ $b6_ver == *"${b6_path##*/}"* ]] ||	[[ -n $b6_ver ]] ||	tests/scripts/pr-body-guard
-b6-can-fail	scripts/pr-body-guard.sh	if [ -n "$b6_missing" ]; then	if false; then	tests/scripts/pr-body-guard
+b6-reads-verification-only	scripts/pr-body-guard.sh	refdoc_ver=$(section_of Verification)	refdoc_ver=$VISIBLE	tests/scripts/pr-body-guard
+b6-checks-each-name	scripts/pr-body-guard.sh	[[ $refdoc_ver == *"${refdoc_path##*/}"* ]] ||	[[ -n $refdoc_ver ]] ||	tests/scripts/pr-body-guard
+b6-can-fail	scripts/pr-body-guard.sh	if [ -n "$refdoc_missing" ]; then	if false; then	tests/scripts/pr-body-guard
 pts-limit-ignored	scripts/pr-title-scopes.sh	-n "$LIMIT" "$REF"	-n 100000 "$REF"	tests/scripts/pr-title-scopes
 pts-any-file-counts	scripts/pr-title-scopes.sh	scope != "" && ($0 in want)	scope != ""	tests/scripts/pr-title-scopes
 pts-least-used-first	scripts/pr-title-scopes.sh	-k1,1nr -k2,2	-k1,1n -k2,2	tests/scripts/pr-title-scopes

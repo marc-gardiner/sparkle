@@ -2,7 +2,7 @@
 # grounding's reading, from the eval run scripts/eval-run.sh keeps (ROADMAP.md Phase 87 Wave 4;
 # docs/quality-programme-design.md § The AI-specific family, design pass and § The eval runner). Sourced by scripts/eval-run.sh; it is the
 # registry's checker for `grounding`, as scripts/eval-run.sh is output-accuracy-evals' (one path
-# belongs to one dimension, Q7).
+# belongs to one dimension, the registry check's `shared` rule).
 #
 # A case is a grounding case when its line carries the tag `grounding` (exactly that word; the
 # tag list is the words after the case id, less its `<key>=<value>` fields such as `tokens=<n>`).

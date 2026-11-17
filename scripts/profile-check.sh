@@ -20,34 +20,34 @@
 #       The check. <path> is .sparkle/profile.md by default. Without --ref the profile is the
 #       working-tree file and its sources are read at HEAD. With --ref the profile is read from
 #       that ref too (git show <ref>:<path>), so one snapshot is checked.
-#         P1 shape        H1 `# Project profile`, the `<!-- sparkle:profile N ... -->` format
+#         shape           H1 `# Project profile`, the `<!-- sparkle:profile N ... -->` format
 #                         comment, one `## Sources` section
-#         P2 questions    every question id has exactly one Sources row, and no other id appears
-#         P3 states       each state is value, derived, owner, gap or none
-#         P4 sections     a section exists if and only if its state is value, derived or owner; no
+#         questions       every question id has exactly one Sources row, and no other id appears
+#         states          each state is value, derived, owner, gap or none
+#         sections        a section exists if and only if its state is value, derived or owner; no
 #                         section outside the format; its first line is the marker for its state
 #                         (`> Derived from <the Source paths> — ...`, `> Owner-given <the Checked
 #                         date> — ...`, and no such marker on a value section); commands and
 #                         known-failures are value, gap or none only
-#         P5 sources      every Source path a Checked `blob <12 hex>` names exists at the ref (a
+#         sources         every Source path a Checked `blob <12 hex>` names exists at the ref (a
 #                         derived row has one blob per path); a path whose blob moved prints
 #                         `STALE <question> <path>`, which is a warning, never a failure
-#         P6 gaps         every gap row's Source is .sparkle/roadmap/profile-gaps.md, which exists
+#         gaps            every gap row's Source is .sparkle/roadmap/profile-gaps.md, which exists
 #                         and has a bullet for that question
-#         P7 commands     under ## Commands only ### Install, Test, Full Suite, Build, Lint, Type
+#         commands        under ## Commands only ### Install, Test, Full Suite, Build, Lint, Type
 #                         Check, Coverage, Evals, Latency, Run, once each; each has exactly one
 #                         fenced block with a command line, or exactly one `None: <reason>` line;
 #                         Evals and Latency one command line; Coverage with a block has a
 #                         `Report:` line
-#         P8 filler       no [bracketed placeholder], `To be determined`, `TBD`, `N/A` or
+#         filler          no [bracketed placeholder], `To be determined`, `TBD`, `N/A` or
 #                         **Assessed** anywhere; no <placeholder> in a ## Commands block but
 #                         Test's (build fills in its file list)
-#         P9 size         a derived or owner section has at most 15 body lines; the file at most
+#         size            a derived or owner section has at most 15 body lines; the file at most
 #                         250 lines (judgment: sized to keep the build agents' three sections near
 #                         2 KB)
-#         P10 secrets     no line matches a credential pattern hooks/secrets-scan-guard.sh
+#         secrets         no line matches a credential pattern hooks/secrets-scan-guard.sh
 #                         blocks (hooks/lib/secret-patterns.sh)
-#       Prints one `FAIL P<n> ...` line per problem, `STALE ...` lines, and a last PASS or FAIL
+#       Prints one `FAIL <check>: ...` line per problem, `STALE ...` lines, and a last PASS or FAIL
 #       line. Exit 0 pass (stale lines allowed), 1 fail, 2 usage or no profile.
 #   profile-check.sh --print <id>[,<id>...] [--file <path>] [--ref <ref>]
 #       The sections of those questions, verbatim, headings included, in the order asked, after a
@@ -251,7 +251,7 @@ fail() { printf 'FAIL %s\n' "$1"; FAILS=$((FAILS + 1)); }
 STALE_OUT=()
 
 # check_sources <id> <mode> -- the blobs a row's Checked cell names, against the ref. mode check
-# fails a missing path or a derived row with no blob per path (P5); mode print only collects what
+# fails a missing path or a derived row with no blob per path (sources); mode print only collects what
 # is stale or gone. A moved blob is a STALE line, never a failure.
 check_sources() {
   local id="$1" mode="$2" state="${SSTATE[$1]:-}" k full want
@@ -260,21 +260,21 @@ check_sources() {
   split_list "${SSRC[$id]:-}"; srcs=("${LIST[@]+"${LIST[@]}"}")
   split_list "${SCHK[$id]:-}"; chks=("${LIST[@]+"${LIST[@]}"}")
   if [[ "${SCHK[$id]:-}" != *blob* ]]; then
-    [ "$state" = derived ] && [ "$mode" = check ] && fail "P5 $id: a derived row's Checked cell must hold a 'blob <12 hex>' for each source path"
+    [ "$state" = derived ] && [ "$mode" = check ] && fail "sources: $id: a derived row's Checked cell must hold a 'blob <12 hex>' for each source path"
     return 0
   fi
   if [ "${#srcs[@]}" -ne "${#chks[@]}" ]; then
-    [ "$mode" = check ] && fail "P5 $id: ${#srcs[@]} source path(s) but ${#chks[@]} blob(s) in Checked — one blob per path, in the same order"
+    [ "$mode" = check ] && fail "sources: $id: ${#srcs[@]} source path(s) but ${#chks[@]} blob(s) in Checked — one blob per path, in the same order"
     return 0
   fi
   for ((k = 0; k < ${#srcs[@]}; k++)); do
     if ! [[ "${chks[k]}" =~ ^blob\ ([0-9a-f]{12})$ ]]; then
-      [ "$mode" = check ] && fail "P5 $id: '${chks[k]}' is not 'blob <12 hex>'"
+      [ "$mode" = check ] && fail "sources: $id: '${chks[k]}' is not 'blob <12 hex>'"
       continue
     fi
     want="${BASH_REMATCH[1]}"
     if ! full=$(git rev-parse --verify -q "$SRC_ID:${srcs[k]}" 2>/dev/null); then
-      if [ "$mode" = check ]; then fail "P5 $id: ${srcs[k]} does not exist at $SRC_REF"; else STALE_OUT+=("STALE $id ${srcs[k]}"); fi
+      if [ "$mode" = check ]; then fail "sources: $id: ${srcs[k]} does not exist at $SRC_REF"; else STALE_OUT+=("STALE $id ${srcs[k]}"); fi
       continue
     fi
     [ "${full:0:12}" = "$want" ] || STALE_OUT+=("STALE $id ${srcs[k]}")
@@ -309,39 +309,39 @@ fi
 # the check
 # ---------------------------------------------------------------------------
 
-# P1 shape
+# shape
 first_nb=""
 for ((i = 1; i <= N; i++)); do [ -n "${LINES[i]//[[:space:]]/}" ] && { first_nb="${LINES[i]}"; break; }; done
-[ "$first_nb" = "# Project profile" ] || fail "P1 shape: the first line must be '# Project profile'"
+[ "$first_nb" = "# Project profile" ] || fail "shape: the first line must be '# Project profile'"
 fmt=0
 for ((i = 1; i <= N; i++)); do [[ "${LINES[i]}" =~ ^\<!--\ sparkle:profile\ [0-9]+\  ]] && { fmt=1; break; }; done
-[ "$fmt" = 1 ] || fail "P1 shape: no '<!-- sparkle:profile N · format: templates/profile-template.md · checked by scripts/profile-check.sh -->' comment"
+[ "$fmt" = 1 ] || fail "shape: no '<!-- sparkle:profile N · format: templates/profile-template.md · checked by scripts/profile-check.sh -->' comment"
 nsrc=0; for n in "${SEC_NAME[@]+"${SEC_NAME[@]}"}"; do [ "$n" = Sources ] && nsrc=$((nsrc + 1)); done
-[ "$nsrc" = 1 ] || fail "P1 shape: expected one '## Sources' section, found $nsrc"
+[ "$nsrc" = 1 ] || fail "shape: expected one '## Sources' section, found $nsrc"
 
-# P2 questions, P3 states
-for r in "${BAD_ROWS[@]+"${BAD_ROWS[@]}"}"; do fail "P2 questions: the Sources row for '$r' does not have four columns (Question, State, Source, Checked)"; done
+# questions, states
+for r in "${BAD_ROWS[@]+"${BAD_ROWS[@]}"}"; do fail "questions: the Sources row for '$r' does not have four columns (Question, State, Source, Checked)"; done
 for id in "${IDS[@]}"; do
   case "${SROWS[$id]:-0}" in
-    0) fail "P2 questions: '$id' has no row in ## Sources" ;;
+    0) fail "questions: '$id' has no row in ## Sources" ;;
     1) ;;
-    *) fail "P2 questions: '$id' has ${SROWS[$id]} rows in ## Sources, expected one" ;;
+    *) fail "questions: '$id' has ${SROWS[$id]} rows in ## Sources, expected one" ;;
   esac
 done
-for id in "${!SROWS[@]}"; do in_list "$id" "${IDS[@]}" || fail "P2 questions: '$id' in ## Sources is not a question (${IDS[*]})"; done
+for id in "${!SROWS[@]}"; do in_list "$id" "${IDS[@]}" || fail "questions: '$id' in ## Sources is not a question (${IDS[*]})"; done
 for id in "${IDS[@]}"; do
   [ -n "${SSTATE[$id]+x}" ] || continue
-  in_list "${SSTATE[$id]}" "${STATES[@]}" || fail "P3 states: '$id' has state '${SSTATE[$id]}', expected one of ${STATES[*]}"
+  in_list "${SSTATE[$id]}" "${STATES[@]}" || fail "states: '$id' has state '${SSTATE[$id]}', expected one of ${STATES[*]}"
 done
 
-# P4 sections
+# sections
 declare -A SECIDX
 for ((s = 0; s < ${#SEC_NAME[@]}; s++)); do
   name="${SEC_NAME[s]}"
   [ "$name" = Sources ] && continue
   id="${H2ID[$name]:-}"
-  if [ -z "$id" ]; then fail "P4 sections: '## $name' (line ${SEC_START[s]}) is not a section of the format"; continue; fi
-  if [ -n "${SECIDX[$id]+x}" ]; then fail "P4 sections: '## $name' appears twice"; continue; fi
+  if [ -z "$id" ]; then fail "sections: '## $name' (line ${SEC_START[s]}) is not a section of the format"; continue; fi
+  if [ -n "${SECIDX[$id]+x}" ]; then fail "sections: '## $name' appears twice"; continue; fi
   SECIDX[$id]=$s
 done
 declare -A MARKER
@@ -352,12 +352,12 @@ for id in "${IDS[@]}"; do
   has=0; [ -n "${SECIDX[$id]+x}" ] && has=1
   case "$state" in
     value|derived|owner)
-      [ "$has" = 1 ] || { fail "P4 sections: '$id' is $state, so ## $(heading_of "$id") must exist"; continue; } ;;
+      [ "$has" = 1 ] || { fail "sections: '$id' is $state, so ## $(heading_of "$id") must exist"; continue; } ;;
     gap|none)
-      [ "$has" = 0 ] || fail "P4 sections: '$id' is $state, so ## $(heading_of "$id") must be left out" ;;
+      [ "$has" = 0 ] || fail "sections: '$id' is $state, so ## $(heading_of "$id") must be left out" ;;
   esac
   if [ "$id" = commands ] || [ "$id" = known-failures ]; then
-    case "$state" in derived|owner) fail "P4 sections: '$id' is Sparkle's own value, not $state: use value, gap or none" ;; esac
+    case "$state" in derived|owner) fail "sections: '$id' is Sparkle's own value, not $state: use value, gap or none" ;; esac
   fi
   [ "$has" = 1 ] || continue
   s="${SECIDX[$id]}"
@@ -371,33 +371,33 @@ for id in "${IDS[@]}"; do
       if [[ "$ml" == '> Derived from '* ]]; then
         rest="${ml#> Derived from }"; listed="${rest%% — *}"
         split_list "$listed"; a="${LIST[*]}"; split_list "${SSRC[$id]}"; b="${LIST[*]}"
-        [ "$a" = "$b" ] || fail "P4 sections: ## $(heading_of "$id") says it is derived from '$listed' but its Sources row says '${SSRC[$id]}'"
+        [ "$a" = "$b" ] || fail "sections: ## $(heading_of "$id") says it is derived from '$listed' but its Sources row says '${SSRC[$id]}'"
         MARKER[$id]=$m
-      else fail "P4 sections: ## $(heading_of "$id") is derived, so its first line must be '> Derived from <paths> — re-run /sparkle:ignite to refresh; edit the source, not this.'"; fi ;;
+      else fail "sections: ## $(heading_of "$id") is derived, so its first line must be '> Derived from <paths> — re-run /sparkle:ignite to refresh; edit the source, not this.'"; fi ;;
     owner)
       if [[ "$ml" =~ ^\>\ Owner-given\ ([0-9]{4}-[0-9]{2}-[0-9]{2})\ —\  ]]; then
-        [ "${BASH_REMATCH[1]}" = "${SCHK[$id]}" ] || fail "P4 sections: ## $(heading_of "$id") says owner-given ${BASH_REMATCH[1]} but its Sources row says '${SCHK[$id]}'"
+        [ "${BASH_REMATCH[1]}" = "${SCHK[$id]}" ] || fail "sections: ## $(heading_of "$id") says owner-given ${BASH_REMATCH[1]} but its Sources row says '${SCHK[$id]}'"
         MARKER[$id]=$m
-      else fail "P4 sections: ## $(heading_of "$id") is owner-given, so its first line must be '> Owner-given <YYYY-MM-DD> — no project doc holds this; edit it here.'"; fi ;;
+      else fail "sections: ## $(heading_of "$id") is owner-given, so its first line must be '> Owner-given <YYYY-MM-DD> — no project doc holds this; edit it here.'"; fi ;;
     value)
-      case "$ml" in '> Derived from '*|'> Owner-given '*) fail "P4 sections: ## $(heading_of "$id") is value (read from the code), so it carries no derived or owner marker" ;; esac ;;
+      case "$ml" in '> Derived from '*|'> Owner-given '*) fail "sections: ## $(heading_of "$id") is value (read from the code), so it carries no derived or owner marker" ;; esac ;;
   esac
 done
 
-# P5 sources
+# sources
 for id in "${IDS[@]}"; do check_sources "$id" check; done
 
-# P6 gaps
+# gaps
 for id in "${IDS[@]}"; do
   [ "${SSTATE[$id]:-}" = gap ] || continue
-  if [ "${SSRC[$id]}" != "$GAPS_FILE" ]; then fail "P6 gaps: '$id' is a gap, so its Source must be $GAPS_FILE (it says '${SSRC[$id]}')"; continue; fi
+  if [ "${SSRC[$id]}" != "$GAPS_FILE" ]; then fail "gaps: '$id' is a gap, so its Source must be $GAPS_FILE (it says '${SSRC[$id]}')"; continue; fi
   if [ -n "$REF" ]; then gaps=$(git show "$SRC_ID:$GAPS_FILE" 2>/dev/null) || gaps=""; else gaps=$(cat "$GAPS_FILE" 2>/dev/null) || gaps=""; fi
-  [ -n "$gaps" ] || { fail "P6 gaps: '$id' is a gap but $GAPS_FILE does not exist or is empty"; continue; }
+  [ -n "$gaps" ] || { fail "gaps: '$id' is a gap but $GAPS_FILE does not exist or is empty"; continue; }
   printf '%s\n' "$gaps" | tr -d '\r' | grep -Eq "^[[:space:]]*[-*][[:space:]]+${BT}?${id}${BT}?([[:space:]:]|\$|—)" \
-    || fail "P6 gaps: $GAPS_FILE has no bullet for '$id'"
+    || fail "gaps: $GAPS_FILE has no bullet for '$id'"
 done
 
-# P7 commands
+# commands
 if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
   s="${SECIDX[commands]}"
   declare -A SEEN_CMD
@@ -405,15 +405,15 @@ if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
   # flush_sub -- judge the subsection that just ended.
   flush_sub() {
     [ -n "$cur" ] || return 0
-    if [ "$infence" = 1 ]; then fail "P7 commands: ### $cur has a fence that never closes"; fi
+    if [ "$infence" = 1 ]; then fail "commands: ### $cur has a fence that never closes"; fi
     if [ $((blocks + nones)) -ne 1 ]; then
-      fail "P7 commands: ### $cur needs exactly one fenced block or exactly one 'None: <reason>' line (found $blocks block(s), $nones None line(s))"
+      fail "commands: ### $cur needs exactly one fenced block or exactly one 'None: <reason>' line (found $blocks block(s), $nones None line(s))"
     elif [ "$blocks" = 1 ]; then
-      if [ "$cmds" -lt 1 ]; then fail "P7 commands: ### $cur has a block with no command line (comments and placeholders do not count)"
+      if [ "$cmds" -lt 1 ]; then fail "commands: ### $cur has a block with no command line (comments and placeholders do not count)"
       elif { [ "$cur" = Evals ] || [ "$cur" = Latency ]; } && [ "$cmds" -ne 1 ]; then
-        fail "P7 commands: ### $cur needs exactly one command line (found $cmds)"
+        fail "commands: ### $cur needs exactly one command line (found $cmds)"
       fi
-      [ "$cur" != Coverage ] || [ "$rep" = 1 ] || fail "P7 commands: ### Coverage has a block but no 'Report: <path>' line"
+      [ "$cur" != Coverage ] || [ "$rep" = 1 ] || fail "commands: ### Coverage has a block but no 'Report: <path>' line"
     fi
   }
   for ((i = SEC_START[s] + 1; i <= SEC_END[s]; i++)); do
@@ -421,8 +421,8 @@ if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
     if [ "$infence" = 0 ] && [[ "$l" == '### '* ]]; then
       flush_sub
       trim "${l#\#\#\# }"; cur="$T"; blocks=0; nones=0; cmds=0; rep=0; infence=0
-      if ! in_list "$cur" "${COMMAND_NAMES[@]}"; then fail "P7 commands: '### $cur' is not a command (${COMMAND_NAMES[*]})"; fi
-      [ -z "${SEEN_CMD[$cur]+x}" ] || fail "P7 commands: '### $cur' appears twice"
+      if ! in_list "$cur" "${COMMAND_NAMES[@]}"; then fail "commands: '### $cur' is not a command (${COMMAND_NAMES[*]})"; fi
+      [ -z "${SEEN_CMD[$cur]+x}" ] || fail "commands: '### $cur' appears twice"
       SEEN_CMD[$cur]=1; subs=$((subs + 1))
       continue
     fi
@@ -435,7 +435,7 @@ if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
       # A command is run as written, so a <placeholder> in it is a shell error. Test is the
       # exception: build fills its file list in.
       if [ "$cur" != Test ] && [[ "$l" =~ $ANGLE_PLACEHOLDER_RE ]]; then
-        fail "P8 filler: line $i, in ### $cur, holds a <placeholder>: write the command as it runs"
+        fail "filler: line $i, in ### $cur, holds a <placeholder>: write the command as it runs"
       fi
     else
       [[ "$l" == 'None:'* ]] && nones=$((nones + 1))
@@ -443,29 +443,29 @@ if [ "${SSTATE[commands]:-}" = value ] && [ -n "${SECIDX[commands]+x}" ]; then
     fi
   done
   flush_sub
-  [ "$subs" -gt 0 ] || fail "P7 commands: ## Commands has no ### subsection"
+  [ "$subs" -gt 0 ] || fail "commands: ## Commands has no ### subsection"
 fi
 
-# P8 filler
+# filler
 fence=0
 for ((i = 1; i <= N; i++)); do
   l="${LINES[i]}"
   case "$l" in '```'*) fence=$((1 - fence)); continue ;; esac
   low="${l,,}"
   if [[ " $low " =~ to\ be\ determined ]] || [[ " $low " =~ [^a-z]tbd[^a-z] ]] || [[ " $low " =~ [^a-z]n/a[^a-z] ]] || [[ "$low" == *'**assessed**'* ]]; then
-    fail "P8 filler: line $i holds template filler (To be determined, TBD, N/A or **Assessed**)"
+    fail "filler: line $i holds template filler (To be determined, TBD, N/A or **Assessed**)"
     continue
   fi
   if [ "$fence" = 1 ]; then
-    [[ "$l" =~ ^[[:space:]]*\[[^[:space:]][^]]*\][[:space:]]*$ ]] && fail "P8 filler: line $i is a [placeholder] command"
+    [[ "$l" =~ ^[[:space:]]*\[[^[:space:]][^]]*\][[:space:]]*$ ]] && fail "filler: line $i is a [placeholder] command"
     continue
   fi
   stripped="$l"
   while [[ "$stripped" =~ ^(.*)\`[^\`]*\`(.*)$ ]]; do stripped="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"; done
-  if [[ "$stripped" =~ \[[^]\ ][^]]*\]([^\(]|$) ]]; then fail "P8 filler: line $i holds a [bracketed placeholder]"; fi
+  if [[ "$stripped" =~ \[[^]\ ][^]]*\]([^\(]|$) ]]; then fail "filler: line $i holds a [bracketed placeholder]"; fi
 done
 
-# P10 secrets: the patterns hooks/secrets-scan-guard.sh blocks a commit for, over every line, so
+# secrets: the patterns hooks/secrets-scan-guard.sh blocks a commit for, over every line, so
 # a credential the explorer copied fails here and not at ignite's commit.
 # One grep per pattern over the whole file, not one per line; the first pattern to match a line
 # names it, as match_label does.
@@ -478,10 +478,10 @@ done <<< "$CASE_SENSITIVE_PATTERNS"
 while IFS=: read -r ln _; do [ -n "${SECRET_AT[$ln]+x}" ] || SECRET_AT[$ln]="Generic secret-looking assignment"
 done < <(printf '%s\n' "${LINES[@]:1}" | grep -niE -- "$GENERIC_SECRET_RE" 2>/dev/null)
 for ln in $(printf '%s\n' "${!SECRET_AT[@]}" | sort -n); do
-  fail "P10 secrets: line $ln holds a credential (${SECRET_AT[$ln]}): name where it lives, an environment variable or the file, never its value"
+  fail "secrets: line $ln holds a credential (${SECRET_AT[$ln]}): name where it lives, an environment variable or the file, never its value"
 done
 
-# P9 size
+# size
 for id in "${IDS[@]}"; do
   case "${SSTATE[$id]:-}" in derived|owner) ;; *) continue ;; esac
   [ -n "${SECIDX[$id]+x}" ] || continue
@@ -491,9 +491,9 @@ for id in "${IDS[@]}"; do
     [ "$i" = "${MARKER[$id]:-0}" ] && continue
     body=$((body + 1))
   done
-  [ "$body" -le "$MAX_SECTION" ] || fail "P9 size: ## $(heading_of "$id") has $body body lines, at most $MAX_SECTION"
+  [ "$body" -le "$MAX_SECTION" ] || fail "size: ## $(heading_of "$id") has $body body lines, at most $MAX_SECTION"
 done
-[ "$N" -le "$MAX_FILE" ] || fail "P9 size: the profile has $N lines, at most $MAX_FILE"
+[ "$N" -le "$MAX_FILE" ] || fail "size: the profile has $N lines, at most $MAX_FILE"
 
 if [ "${#STALE_OUT[@]}" -gt 0 ]; then printf '%s\n' "${STALE_OUT[@]}"; fi
 if [ "$FAILS" -gt 0 ]; then

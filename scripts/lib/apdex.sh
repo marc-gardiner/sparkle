@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Apdex's target T, read from latency's standard (ROADMAP.md Phase 87, Wave 3a;
 # docs/quality-programme-design.md § Latency, read from a declared command). Sourced, not run. scripts/latency-apdex.sh reads T
-# with it, and scripts/quality-topology-check.sh (QT10) refuses a standard it cannot read, so the
+# with it, and scripts/quality-topology-check.sh (its `apdex-target` check) refuses a standard it cannot read, so the
 # two cannot disagree about what T is.
 #
 # The rule: the standard names T exactly once, as `T=<whole number>ms`, with the number above

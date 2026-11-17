@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Shared by scripts/licence-scan.sh and scripts/quality-topology-check.sh (QT9): the two things
+# Shared by scripts/licence-scan.sh and scripts/quality-topology-check.sh (its `allow-list` check): the two things
 # both read about licence-compliance (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
 # § Licence compliance, read from the SBOM). Sourced, never run. Needs bash 4 (${x,,}).
 #

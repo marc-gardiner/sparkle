@@ -9,48 +9,48 @@
 #     <body-file>   path to the markdown body about to be published
 #     base-ref      what the branch is diffed against (default: origin/HEAD, then main)
 #
-#   --require-trust-package  adds B4 (the trust package, ROADMAP.md Phase 62). This
+#   --require-trust-package  adds trust-package (the trust package, ROADMAP.md Phase 62). This
 #     is MODE SELECTION, not an override — it adds a check, never removes one.
 #     /sparkle:close always passes it; a hand-written PR on this repo does not, which
 #     keeps the rest of this gate universal. Same category as commit-guard's
 #     --expect. There is otherwise NO override/skip flag: a gate the caller can
 #     self-waive is not a gate. Same rule as scripts/commit-guard.sh.
 #
-#   --task <task-file>  adds B7 (the task file's deviations, from phase-approval-check.sh
+#   --task <task-file>  adds deviations (the task file's deviations, from phase-approval-check.sh
 #     --deviations, appear word for word under "## Where it deviated"). Mode selection too:
 #     /sparkle:close passes it beside --require-trust-package; without it nothing changes.
 #
 # The body has three sections — Intent, Story, Verification — and nothing here
 # checks their prose. What it checks is structural: are they present, is a
 # breaking claim backed by a version bump, is there a dead session link. Those
-# are facts, not opinions, so failing closed on them (B*) is safe. Everything
-# else is a WARNING (W*) and never fails the gate: a check that blocks a
+# are facts, not opinions, so failing closed on them (the blocking checks) is safe. Everything
+# else is a WARNING and never fails the gate: a check that blocks a
 # teammate's hand-written body on formatting is a check that gets disabled.
 #
-# BLOCKING checks (B*):
-#   B1 mandatory       Intent, Story, Verification are present and non-empty
-#   B2 no-session-link no claude.ai/code/session_ URL (account-gated: dead for
+# BLOCKING checks:
+#   mandatory          Intent, Story, Verification are present and non-empty
+#   no-session-link    no claude.ai/code/session_ URL (account-gated: dead for
 #                      every reviewer but the author)
-#   B3 breaking-bump   a body claiming a breaking change carries a version bump
+#   breaking-bump      a body claiming a breaking change carries a version bump
 #                      in the diff
-#   B4 trust-package   (only with --require-trust-package) a non-empty
+#   trust-package      (only with --require-trust-package) a non-empty
 #                      "## Trust package" section carrying a non-empty
 #                      "### Not covered" subsection
-#   B5 learned-review  a branch whose diff adds, changes or deletes a learned rule
+#   learned-review     a branch whose diff adds, changes or deletes a learned rule
 #                      (.sparkle/agent-rules/_learned/) carries a line starting
 #                      "REVIEW: learned rules". Read from the branch's diff, never
 #                      from what the body or the model says happened. New rules
 #                      count too: each one reaches every matching task once merged
-#   B6 reference-docs  .sparkle/profile.md, when the branch ADDS it, is named in the
+#   reference-docs     .sparkle/profile.md, when the branch ADDS it, is named in the
 #                      Verification section (read from the
 #                      diff; what it was built from and the claims to check are prose)
-#   B7 deviations      (only with --task) "## Where it deviated" carries every line of
+#   deviations         (only with --task) "## Where it deviated" carries every line of
 #                      `phase-approval-check.sh --deviations <task-file>` verbatim, and no
 #                      other line claiming a phase count or a gate answer
 #
-# WARNING checks (W*):
-#   W1 no-empty        no heading with nothing under it
-#   W2 unfilled        no template placeholder left in (<what>, TODO)
+# WARNING checks:
+#   no-empty           no heading with nothing under it
+#   unfilled           no template placeholder left in (<what>, TODO)
 #
 # Exit 0 = PASS (warnings may have printed), 1 = FAIL, 2 = usage/error.
 #
@@ -65,7 +65,7 @@ shopt -s nocasematch   # bash 3.2-compatible case-insensitive [[ ]] matching
 die() { printf 'pr-body-guard: %s\n' "$1" >&2; exit 2; }
 
 # --require-trust-package is MODE SELECTION, not an override: it adds a check
-# (B4), it never removes one. /sparkle:close always passes it; a hand-written PR
+# (trust-package), it never removes one. /sparkle:close always passes it; a hand-written PR
 # on this repo does not, which is what keeps the rest of this gate universal.
 # Same category as commit-guard's --expect.
 REQUIRE_TRUST_PACKAGE=0
@@ -107,7 +107,7 @@ TEXT=${TEXT//$'\r'/}
 
 # Right-trim heading lines for the same reason. `## Intent ` — one trailing
 # space — is legal markdown, renders identically, and is invisible in every
-# editor, but B1 and section_of both compared the whole line for equality, so
+# editor, but mandatory and section_of both compared the whole line for equality, so
 # it read as a MISSING section and failed the body. A blocking gate with no
 # override that fires on legal input is unusable (BUG-07, ROADMAP.md Phase 54).
 # Only headings are normalised: body text is matched by other checks that have
@@ -121,12 +121,12 @@ TEXT=$(while IFS= read -r _line; do
 done <<< "$TEXT")
 
 # VISIBLE is the body as a reader sees it: every HTML comment removed, across
-# lines. B1, B4 and W1 judge whether a section has CONTENT, and a comment is not
+# lines. mandatory, trust-package and no-empty judge whether a section has CONTENT, and a comment is not
 # content -- but they only skipped a line that itself began with `<!--` or `-->`,
 # so the inner lines of a multi-line comment counted as prose. The repo's own
 # .github/pull_request_template.md puts a four-line comment under `## Intent`,
-# and an untouched template therefore passed B1 (bug hunt 2026-09-27, BUG-69).
-# B2 and W2 keep reading TEXT: a session link or a placeholder inside a comment
+# and an untouched template therefore passed mandatory (bug hunt 2026-09-27, BUG-69).
+# no-session-link and unfilled keep reading TEXT: a session link or a placeholder inside a comment
 # is still published in the body's source.
 VISIBLE=$(printf '%s\n' "$TEXT" | awk '
   { line = $0; out = ""
@@ -156,7 +156,7 @@ section_of() {
   printf '%s' "$out"
 }
 
-# --- B1 mandatory sections present and non-empty ----------------------------
+# --- mandatory: sections present and non-empty ----------------------------
 missing_or_empty=""
 for s in Intent Story Verification; do
   if [[ $'\n'$VISIBLE$'\n' != *$'\n'"## $s"$'\n'* ]]; then
@@ -171,12 +171,12 @@ for s in Intent Story Verification; do
   [ -z "$stripped" ] && missing_or_empty+=" $s(empty)"
 done
 if [ -n "$missing_or_empty" ]; then
-  fail B1 "mandatory section(s):$missing_or_empty"
+  fail mandatory "mandatory section(s):$missing_or_empty"
 else
-  pass B1 "Intent, Story, Verification all present and non-empty"
+  pass mandatory "Intent, Story, Verification all present and non-empty"
 fi
 
-# --- B4 the trust package (only with --require-trust-package) ----------------
+# --- trust-package: the trust package (only with --require-trust-package) ----------------
 # The trust package (ROADMAP.md Phase 62, context/pr-conventions.md § The trust package) is a
 # generated evidence section /sparkle:close assembles from the task file's Trust
 # Ledger. Two facts, not opinions: the section is present and non-empty, and it
@@ -190,12 +190,12 @@ if [ "$REQUIRE_TRUST_PACKAGE" -eq 1 ]; then
     tp_stripped+="${line//[[:space:]]/}"
   done <<< "$tp"
   if [[ $'\n'$VISIBLE$'\n' != *$'\n'"## Trust package"$'\n'* ]]; then
-    fail B4 "no '## Trust package' section (required by --require-trust-package)"
+    fail trust-package "no '## Trust package' section (required by --require-trust-package)"
   elif [ -z "$tp_stripped" ]; then
-    fail B4 "'## Trust package' is empty apart from subheadings"
+    fail trust-package "'## Trust package' is empty apart from subheadings"
   else
     # "### Not covered", to the next "### " or "## ", inside the trust package
-    # only: one under any other heading used to satisfy B4 (bug hunt 2026-11-06,
+    # only: one under any other heading used to satisfy trust-package (bug hunt 2026-11-06,
     # BUG-114).
     nc=""; inside_nc=0
     while IFS= read -r line; do
@@ -207,25 +207,25 @@ if [ "$REQUIRE_TRUST_PACKAGE" -eq 1 ]; then
       [ "$inside_nc" -eq 1 ] && nc+="${line//[[:space:]]/}"
     done <<< "$tp"
     if [ -z "$nc" ]; then
-      fail B4 "'## Trust package' has no non-empty '### Not covered' subsection — a package that lists only green is an advert"
+      fail trust-package "'## Trust package' has no non-empty '### Not covered' subsection — a package that lists only green is an advert"
     else
-      pass B4 "trust package present with a non-empty '### Not covered'"
+      pass trust-package "trust package present with a non-empty '### Not covered'"
     fi
   fi
 fi
 
-# --- B2 no account-gated session link ---------------------------------------
+# --- no-session-link: no account-gated session link ---------------------------------------
 # Matches only an actual link (a scheme immediately before the host), not
 # incidental prose that mentions the pattern — a changelog entry or a PR
 # explaining why the link is banned must not itself trip this check. Same
-# precedent as B3's bolded-callout narrowing below.
+# precedent as breaking-bump's bolded-callout narrowing below.
 if [[ $TEXT == *"://claude.ai/code/session_"* ]]; then
-  fail B2 "session URL present — account-gated, so it is a dead link for every reviewer but the author"
+  fail no-session-link "session URL present — account-gated, so it is a dead link for every reviewer but the author"
 else
-  pass B2 "no session link"
+  pass no-session-link "no session link"
 fi
 
-# --- B3 a breaking claim carries a version bump ------------------------------
+# --- breaking-bump: a breaking claim carries a version bump ------------------------------
 # Matches the bolded callout the PR body section specifies ("**Breaking**: ..."), and the other
 # bold spellings of it ("**Breaking:** ...", "**Breaking change**: ..."), which
 # used to pass with no bump (bug hunt 2026-11-06, BUG-110) -- not any
@@ -245,16 +245,16 @@ fi
 #
 # --no-color --no-ext-diff: with a repo's `color.ui = always` every added line
 # started with a colour code, so a real bump failed this gate (BUG-118).
-B3_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'
-if [[ $TEXT =~ $B3_RE ]]; then
+BREAKING_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'
+if [[ $TEXT =~ $BREAKING_RE ]]; then
   if git diff --no-color --no-ext-diff "$BASE"...HEAD -- '.claude-plugin/plugin.json' 2>/dev/null | grep -qE '^\+.*"version"'; then
-    pass B3 "breaking change carries a version bump"
+    pass breaking-bump "breaking change carries a version bump"
   else
-    fail B3 "body claims a breaking change but no \"version\" bump appears in .claude-plugin/plugin.json's diff"
+    fail breaking-bump "body claims a breaking change but no \"version\" bump appears in .claude-plugin/plugin.json's diff"
   fi
 fi
 
-# --- B5 every learned-rule change carries the review line ---------------------
+# --- learned-review: every learned-rule change carries the review line ---------------------
 # Learned rules reach every later task's agents once their PR merges, so a reviewer reads each
 # one: the rolling learning PR (context/learning.md) carries a `REVIEW: learned rules` line
 # whenever its diff touches .sparkle/agent-rules/_learned/ at all. A new rule counts as much as a
@@ -268,12 +268,12 @@ LEARNED_DIR='.sparkle/agent-rules/_learned/'
 
 # The merge base is found first and the diff taken from it. "$BASE...HEAD" with no shared
 # history is an error on some git versions and a whole-tree diff on others (the cloud's Linux
-# git listed every rule as added, and B5 passed), so it cannot be what refuses an unrelated base.
+# git listed every rule as added, and learned-review passed), so it cannot be what refuses an unrelated base.
 lr_base=$(git merge-base "$BASE" HEAD 2>/dev/null) \
-  || die "B5 cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"
+  || die "learned-review cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"
 lr_list=$(git -c core.quotepath=off diff --no-color --no-ext-diff --no-renames --name-status \
   "$lr_base" HEAD -- "$LEARNED_DIR" 2>/dev/null) \
-  || die "B5 cannot read the branch's diff of $LEARNED_DIR against $BASE"
+  || die "learned-review cannot read the branch's diff of $LEARNED_DIR against $BASE"
 lr_changes=""
 while IFS=$'\t' read -r lr_status lr_path; do
   [ -n "$lr_status" ] || continue
@@ -287,37 +287,37 @@ if [ -n "$lr_changes" ]; then
   lr_review=0
   while IFS= read -r line; do [[ $line == "REVIEW: learned rules"* ]] && { lr_review=1; break; }; done <<< "$VISIBLE"
   if [ "$lr_review" -eq 1 ]; then
-    pass B5 "learned rules changed (${lr_changes%; }); the body carries 'REVIEW: learned rules'"
+    pass learned-review "learned rules changed (${lr_changes%; }); the body carries 'REVIEW: learned rules'"
   else
-    fail B5 "learned rules changed (${lr_changes%; }), but no line starts 'REVIEW: learned rules' (context/learning.md § The learning PR)"
+    fail learned-review "learned rules changed (${lr_changes%; }), but no line starts 'REVIEW: learned rules' (context/learning.md § The learning PR)"
   fi
 fi
 
-# --- B6 an added agent-written reference document is named in Verification -----
+# --- reference-docs: an added agent-written reference document is named in Verification -----
 # context/pr-conventions.md § Section rules: ignite's explorer agents write profile.md, and every
 # later command treats it as fact. A PR that adds it must point the reviewer at it:
 # Verification names the file (what it was built from, and the claims to check, are prose
 # this cannot read).
 # Read from the diff, not from the body. Only an ADDED file counts: a PR that edits one
 # already on the base is not new agent output the reviewer has never seen.
-b6_list=$(git -c core.quotepath=off diff --no-color --no-ext-diff --no-renames --name-only --diff-filter=A \
+refdoc_list=$(git -c core.quotepath=off diff --no-color --no-ext-diff --no-renames --name-only --diff-filter=A \
   "$lr_base" HEAD -- .sparkle/profile.md 2>/dev/null) \
-  || die "B6 cannot read the branch's diff of the .sparkle reference documents against $BASE"
-if [ -n "$b6_list" ]; then
-  b6_ver=$(section_of Verification)
-  b6_missing=""
-  while IFS= read -r b6_path; do
-    [ -n "$b6_path" ] || continue
-    [[ $b6_ver == *"${b6_path##*/}"* ]] || b6_missing+=" ${b6_path##*/}"
-  done <<< "$b6_list"
-  if [ -n "$b6_missing" ]; then
-    fail B6 "the branch adds agent-written reference document(s) that Verification does not name:$b6_missing (context/pr-conventions.md § Section rules)"
+  || die "reference-docs cannot read the branch's diff of the .sparkle reference documents against $BASE"
+if [ -n "$refdoc_list" ]; then
+  refdoc_ver=$(section_of Verification)
+  refdoc_missing=""
+  while IFS= read -r refdoc_path; do
+    [ -n "$refdoc_path" ] || continue
+    [[ $refdoc_ver == *"${refdoc_path##*/}"* ]] || refdoc_missing+=" ${refdoc_path##*/}"
+  done <<< "$refdoc_list"
+  if [ -n "$refdoc_missing" ]; then
+    fail reference-docs "the branch adds agent-written reference document(s) that Verification does not name:$refdoc_missing (context/pr-conventions.md § Section rules)"
   else
-    pass B6 "every added agent-written reference document is named in Verification"
+    pass reference-docs "every added agent-written reference document is named in Verification"
   fi
 fi
 
-# --- B7 "Where it deviated" carries the task file's own facts (only with --task) ----------------
+# --- deviations: "Where it deviated" carries the task file's own facts (only with --task) ----------------
 # context/pr-conventions.md § Where it deviated. The facts are what phase-approval-check.sh --deviations prints
 # from the task file: phases planned, phases built, each changes-requested gate answer. The body
 # carries every one word for word, and no other line that claims a phase count or a gate answer, so
@@ -325,46 +325,46 @@ fi
 # is prose, which this does not read. A task file that cannot be read stops the gate (exit 2).
 if [ -n "$TASK_FILE" ]; then
   [ -f "$TASK_FILE" ] || die "task file not found: $TASK_FILE"
-  b7_facts=$(bash "$(dirname "${BASH_SOURCE[0]}")/phase-approval-check.sh" --deviations "$TASK_FILE" 2>&1) \
-    || die "B7 cannot read the task file's deviations: $b7_facts"
+  deviations_facts=$(bash "$(dirname "${BASH_SOURCE[0]}")/phase-approval-check.sh" --deviations "$TASK_FILE" 2>&1) \
+    || die "deviations cannot read the task file's deviations: $deviations_facts"
   if [[ $'\n'$VISIBLE$'\n' != *$'\n'"## Where it deviated"$'\n'* ]]; then
-    fail B7 "no '## Where it deviated' section (required by --task)"
+    fail deviations "no '## Where it deviated' section (required by --task)"
   else
     # Exact match for this check: the facts are case-sensitive text.
     shopt -u nocasematch
-    b7_have=$'\n'
+    deviations_have=$'\n'
     while IFS= read -r line; do
       while [[ $line == [[:space:]]* ]]; do line=${line#[[:space:]]}; done
       while [[ $line == *[[:space:]] ]]; do line=${line%[[:space:]]}; done
-      b7_have+="$line"$'\n'
+      deviations_have+="$line"$'\n'
     done <<< "$(section_of "Where it deviated")"
-    b7_missing=""; b7_set=$'\n'
+    deviations_missing=""; deviations_set=$'\n'
     while IFS= read -r line; do
       [ -n "$line" ] || continue
-      b7_set+="$line"$'\n'
-      [[ $b7_have == *$'\n'"$line"$'\n'* ]] || b7_missing+="${b7_missing:+; }$line"
-    done <<< "$b7_facts"
-    b7_extra=""
+      deviations_set+="$line"$'\n'
+      [[ $deviations_have == *$'\n'"$line"$'\n'* ]] || deviations_missing+="${deviations_missing:+; }$line"
+    done <<< "$deviations_facts"
+    deviations_extra=""
     while IFS= read -r line; do
       [ -n "$line" ] || continue
       claim=${line#- }
       case "$claim" in
         "phases planned:"*|"phases built:"*|"phase "[0-9]*" gate:"*)
-          [[ $b7_set == *$'\n'"$line"$'\n'* ]] || b7_extra+="${b7_extra:+; }$line" ;;
+          [[ $deviations_set == *$'\n'"$line"$'\n'* ]] || deviations_extra+="${deviations_extra:+; }$line" ;;
       esac
-    done <<< "$b7_have"
+    done <<< "$deviations_have"
     shopt -s nocasematch
-    if [ -n "$b7_missing" ]; then
-      fail B7 "'## Where it deviated' does not carry the task file's lines word for word (run phase-approval-check.sh --deviations): missing: $b7_missing"
-    elif [ -n "$b7_extra" ]; then
-      fail B7 "'## Where it deviated' has a phase or gate line the task file does not show: $b7_extra"
+    if [ -n "$deviations_missing" ]; then
+      fail deviations "'## Where it deviated' does not carry the task file's lines word for word (run phase-approval-check.sh --deviations): missing: $deviations_missing"
+    elif [ -n "$deviations_extra" ]; then
+      fail deviations "'## Where it deviated' has a phase or gate line the task file does not show: $deviations_extra"
     else
-      pass B7 "'## Where it deviated' carries the task file's phase counts and gate answers"
+      pass deviations "'## Where it deviated' carries the task file's phase counts and gate answers"
     fi
   fi
 fi
 
-# --- W1 headings with nothing under them -------------------------------------
+# --- no-empty: headings with nothing under them -------------------------------------
 empty_heads=""; head_now=""; seen=0
 while IFS= read -r line; do
   if [[ $line == "## "* ]]; then
@@ -374,9 +374,9 @@ while IFS= read -r line; do
   [ -n "$line" ] && [ -n "$head_now" ] && seen=1
 done <<< "$VISIBLE"
 [ -n "$head_now" ] && [ "$seen" -eq 0 ] && empty_heads+="${head_now}; "
-[ -n "$empty_heads" ] && warn W1 "heading(s) with no content: ${empty_heads%; }"
+[ -n "$empty_heads" ] && warn no-empty "heading(s) with no content: ${empty_heads%; }"
 
-# --- W2 template placeholders left unfilled -----------------------------------
+# --- unfilled: template placeholders left unfilled -----------------------------------
 # `shopt -s nocasematch` is set once at the top of this file for the checks that
 # genuinely want it, and leaked here: the ordinary English word "todo" in prose
 # matched the "TODO" placeholder and warned about an unfilled template
@@ -385,7 +385,7 @@ done <<< "$VISIBLE"
 shopt -u nocasematch
 for ph in "<what>" "<link>" "<claim>" "<command>" "TODO"; do
   if [[ $TEXT == *"$ph"* ]]; then
-    warn W2 "unfilled template placeholder(s) remain — first: $ph"
+    warn unfilled "unfilled template placeholder(s) remain — first: $ph"
     break
   fi
 done

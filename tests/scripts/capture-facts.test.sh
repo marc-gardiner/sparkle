@@ -150,8 +150,8 @@ t "guard log: absent says the guard passed first try"
   expect_out "Guard & Recovery Log: no entries"
 
 t "guard log: entries are counted, one per line"
-  ledger_task g2 "$P1" '- Phase 1: guard FAIL C1 → PASS
-- Phase 2: guard FAIL C6 → PASS'
+  ledger_task g2 "$P1" '- Phase 1: guard FAIL clean-tree → PASS
+- Phase 2: guard FAIL workers-dispatched → PASS'
   run_cf --root "$TEST_TMP" demo "$TASK"
   expect_out "Guard & Recovery Log: 2 entries"
 

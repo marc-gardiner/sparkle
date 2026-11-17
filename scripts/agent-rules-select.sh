@@ -7,7 +7,7 @@
 #
 # Every TDD and standards dispatch pastes its --inject output (context/build-steps/tdd.md,
 # standards-check.md, context/build-steps/spec-dropped.md; docs/quality-programme-design.md § Agent rules pasted into the dispatch), and
-# scripts/commit-guard.sh C9 runs it again at the commit to check what each carried (docs/quality-programme-design.md § The rules a dispatch carried).
+# scripts/commit-guard.sh's rules-delivered check runs it again at the commit to check what each carried (docs/quality-programme-design.md § The rules a dispatch carried).
 #
 # WHAT IT READS. .sparkle/agent-rules-index.md (scripts/rules-index.sh writes it) for which
 # rules exist and what each matches on, and the rule files it selects, for --inject. A rule the

@@ -4,7 +4,7 @@
 # nothing compared it, so the Story Complete guide and the field guide both said 19.5.0 while the
 # plugin was at 19.22.0.
 #
-#   V1  every stamp names plugin.json's version exactly.
+#   stamp-matches  every stamp names plugin.json's version exactly.
 #
 # A stamp is `Covers` followed, within a few characters of markup or punctuation, by
 # `Sparkle <x.y.z>` (an optional `v` before the number): `**Covers:** Sparkle 1.2.3` in markdown,
@@ -63,7 +63,7 @@ while IFS= read -r hit; do
   stamps=$((stamps + 1))
   if [ "$found" != "$VERSION" ]; then
     fail=1
-    printf '  - V1 %s:%s says it covers Sparkle %s; plugin.json is %s\n' "$file" "$line" "$found" "$VERSION"
+    printf '  - stamp-matches %s:%s says it covers Sparkle %s; plugin.json is %s\n' "$file" "$line" "$found" "$VERSION"
   fi
 done <<< "$HITS"
 

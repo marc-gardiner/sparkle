@@ -31,7 +31,7 @@
 #   n/a (they are not in the table: there is nothing to count).
 #   No total, no percentage, no score: a row is a count of tasks, and a miss is not offset by
 #   passes elsewhere.
-# Every task's evidence lines are first checked by quality-evidence.sh --render (QE1-QE5).
+# Every task's evidence lines are first checked by quality-evidence.sh --render (its evidence-line checks).
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = printed. 1 = FAIL: a task's evidence lines fail their check, a listed feature file is

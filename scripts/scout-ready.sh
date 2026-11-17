@@ -191,7 +191,7 @@
 # /sparkle:go and /sparkle:close paste these lines, so both say the same thing. The lines come
 # last, after any `together` lines.
 #
-# The graph's `max_parallel: N` (scripts/scout-graph-check.sh G18; absent, or not a positive
+# The graph's `max_parallel: N` (scripts/scout-graph-check.sh's `parallel` check; absent, or not a positive
 # whole number, reads as 1) caps the tasks in flight: the in-progress rows count against it (a
 # `closed` row does not: it waits on a merge, nobody is building it). A group never has more than
 # N minus the in-progress count, so a `together` line is printed only when that leaves room for
@@ -250,7 +250,7 @@ tb_load || die "$TB_WHY"
 declare -A VAL
 N=0
 # MAXPAR: how many tasks may run at once, from the graph's `max_parallel:`. Absent, or anything
-# but a positive whole number (the gate fails it, G18), reads as 1: this script is a query, and
+# but a positive whole number (the gate's `parallel` check fails it), reads as 1: this script is a query, and
 # when the limit is unclear the safe answer is one task at a time. The first line wins.
 MAXPAR=1; MAXPAR_SEEN=0
 while IFS=$'\t' read -r kind a b c d; do

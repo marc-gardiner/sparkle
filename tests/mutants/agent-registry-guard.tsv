@@ -1,6 +1,6 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/agent-registry-guard.sh's A3 check (ROADMAP.md Phase 52).
 a3-never-scans	scripts/agent-registry-guard.sh	done < <(find "$ROOT/agents" -mindepth 2 -type f -name '*.md' | sort)	done < <(true)	tests/scripts/agent-registry-guard
-a3-reports-but-passes	scripts/agent-registry-guard.sh	  report "A3 ${p#	  echo "A3 ${p#	tests/scripts/agent-registry-guard
+a3-reports-but-passes	scripts/agent-registry-guard.sh	  report "no-subfolder ${p#	  echo "A3 ${p#	tests/scripts/agent-registry-guard
 a3-one-level-only	scripts/agent-registry-guard.sh	-mindepth 2 -type f	-mindepth 2 -maxdepth 2 -type f	tests/scripts/agent-registry-guard
 a3-flags-any-file	scripts/agent-registry-guard.sh	-type f -name '*.md' | sort	-type f | sort	tests/scripts/agent-registry-guard
 a3-all-nested-is-usage-error	scripts/agent-registry-guard.sh	[ "$fail" -eq 1 ] && { echo "VERDICT: FAIL"; exit 1; }	<EMPTY>	tests/scripts/agent-registry-guard

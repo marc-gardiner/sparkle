@@ -20,7 +20,7 @@
 # dropped `verify` need that approval), while a task-file line is whatever was last typed
 # there. There is no flag to say "treat it as dropped".
 #
-# ROADMAP.md Phase 101. The lookup is scripts/lib/approved-graph.sh, shared with C6.
+# ROADMAP.md Phase 101. The lookup is scripts/lib/approved-graph.sh, shared with commit-guard's workers-dispatched check.
 
 set -o pipefail
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/lib/metadata-branch.sh, the one reader of sparkle-config.md keys: the
 # metadata branch's name (approved-graph.sh, quality-evidence.sh) and the context budgets
-# (scout-graph-check.sh G8, scout-misses.sh). The callers' own tests cover what each does
+# (scout-graph-check.sh's `budget` check, scout-misses.sh). The callers' own tests cover what each does
 # with the answer; this file pins the reader.
 
 # shellcheck source=../../lib/assert.sh
@@ -163,7 +163,7 @@ t "origin/HEAD names the metadata branch: a remote-tracking origin/HEAD (a real 
   expect_no_out "other"
 
 # --- origin/HEAD sets the budget: the context budget comes from origin/HEAD too ------------------------------------
-# scout-graph-check.sh G8 and scout-misses.sh read context_budget_<model> from the commit under
+# scout-graph-check.sh's `budget` check and scout-misses.sh read context_budget_<model> from the commit under
 # check (or its working tree), so a task branch could raise its own budget. mb_budget reads
 # origin/HEAD's config instead (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 

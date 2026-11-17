@@ -160,45 +160,44 @@ l_hotspots=$(field "$last" 8)
 fired=0
 fire() { fired=$((fired + 1)); printf 'THRESHOLD %s | %s | %s\n' "$1" "$2" "$3"; }
 
-# T1 — a new file has crossed the large-file line since the previous close-out.
+# large-file-count — a new file has crossed the large-file line since the previous close-out.
 if [ "$count" -ge 2 ]; then
   p_large=$(field "$prev" 3)
   if [ "${l_large:-0}" -gt "${p_large:-0}" ]; then
-    fire T1-large-file-count "split-oversized-files" \
+    fire large-file-count "split-oversized-files" \
       "production files over the line limit rose ${p_large} → ${l_large} since the last close-out; the largest is now ${l_maxlines} lines"
   fi
 fi
 
-# T2 — a file is at roughly twice the limit. This is the leverage point the phase is
+# file-at-leverage-size — a file is at roughly twice the limit. This is the leverage point the phase is
 # built around: not "a file is biggish", but "a file is now expensive to work in".
 #
 # Prefer the scanner's own answer. structure-scan already decides this against THIS
 # project's --source-line-limit and publishes it as HUGE_FILES=; futures-ledger parsed
-# that key into SCAN_HUGE_FILES and then never read it, re-deriving T2 from MAX_LINES
+# that key into SCAN_HUGE_FILES and then never read it, re-deriving file-at-leverage-size from MAX_LINES
 # against a hardcoded 900. So for any project whose limit is not the default 500, the
 # threshold this phase is built around could not fire (BUG-30, ROADMAP.md Phase 54).
 #
 # The 900 rule stays as the fallback for a ledger row with no scan attached: historical
-# rows do not carry a huge-file count, and T2 must still be evaluable from them alone.
+# rows do not carry a huge-file count, and file-at-leverage-size must still be evaluable from them alone.
 if [ "${SCAN_HUGE_FILES:-}" != "" ] && [ "${SCAN_HUGE_FILES:-0}" -ge 1 ]; then
-  fire T2-file-at-leverage-size "split-oversized-files" \
+  fire file-at-leverage-size "split-oversized-files" \
     "${SCAN_HUGE_FILES} production file(s) are at twice this project's line limit (${SCAN_SOURCE_LINE_LIMIT:-?}) — past the point where splitting is leverage rather than churn"
 elif [ -z "${SCAN_HUGE_FILES:-}" ] && [ "${l_maxlines:-0}" -ge 900 ]; then
-  fire T2-file-at-leverage-size "split-oversized-files" \
+  fire file-at-leverage-size "split-oversized-files" \
     "the largest production file is ${l_maxlines} lines — past the point where splitting is leverage rather than churn"
 fi
 
-# T3 — import count on the worst file crosses the God-object line.
+# import-count — import count on the worst file crosses the God-object line.
 if [ "${l_imports:-0}" -gt "$IMPORT_LIMIT" ]; then
-  fire T3-import-count "reduce-module-coupling" \
+  fire import-count "reduce-module-coupling" \
     "one production file imports ${l_imports} modules (limit ${IMPORT_LIMIT}) — the coupling that makes a file hard to move"
 fi
 
-# There is no T4. It fired when the health score fell 10 points across 5 close-outs, and
-# the score is gone (docs/quality-programme-design.md § Structure readings per phase). T1, T2, T3 and T5 each read
-# one component.
+# There is no threshold on a health score: the score is gone (docs/quality-programme-design.md § Structure readings per phase),
+# and each threshold here reads one component.
 
-# T5 — the same production file in K consecutive close-outs. Three PRs each adding a
+# recurring-hotspot — the same production file in K consecutive close-outs. Three PRs each adding a
 # near-duplicate helper are three clean diffs and one duplication problem; this is the
 # only reading that can notice.
 if [ "$count" -ge "$HOTSPOT_STREAK" ] && [ -n "$l_hotspots" ]; then
@@ -216,7 +215,7 @@ if [ "$count" -ge "$HOTSPOT_STREAK" ] && [ -n "$l_hotspots" ]; then
 $recent
 EOF
     if [ "$hits" -ge "$HOTSPOT_STREAK" ]; then
-      fire T5-recurring-hotspot "refactor-$(printf '%s' "$name" | tr '/.' '--' | tr -cd 'A-Za-z0-9-' | cut -c1-40)" \
+      fire recurring-hotspot "refactor-$(printf '%s' "$name" | tr '/.' '--' | tr -cd 'A-Za-z0-9-' | cut -c1-40)" \
         "$name was touched in ${hits} consecutive close-outs — repeated edits to one file are the shape of a missing seam"
     fi
   done

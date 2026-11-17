@@ -265,7 +265,7 @@ t "no graph entry: nothing was recommended, so an override has nothing to warn a
 # --- bug hunt 2026-11-06 ------------------------------------------------------------------
 #
 # BUG-104: the graph was read from the checked commit's own tree first, which the task branch
-# writes. task-model is not a gate, but it shares the lookup with commit-guard C6 and
+# writes. task-model is not a gate, but it shares the lookup with commit-guard's workers-dispatched check and
 # step-dropped.sh, so the three cannot disagree about where the approved graph is.
 
 t "BUG-104: a graph in the checked commit's own tree is not read"

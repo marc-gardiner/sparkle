@@ -79,153 +79,153 @@ t "a map with no starting row exits 2"
   expect_exit 2
   expect_out "No signal fires"
 
-t "L1: a table row that disagrees with frontmatter fails and names both"
+t "table-row: a table row that disagrees with frontmatter fails and names both"
   T=$(mk_tree)
   add_agent "$T" c4-code-agent sonnet
   printf -- '- subagent_type: "sparkle:c4-code-agent"\n- model: "sonnet"\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L1"
+  expect_out "  - table-row "
   expect_out "row 'c4-code' says haiku"
 
-t "L1: a row that names no agent fails, so a rename cannot drop out of the check"
+t "table-row: a row that names no agent fails, so a rename cannot drop out of the check"
   T=$(mk_tree)
   printf '| **Main Verification** | **Haiku** | why |\n' >> "$T/context/model-selection-strategy.md"
   run_lint "$T"
   expect_exit 1
   expect_out "names no agent"
 
-t "L2: a dispatch literal that disagrees with frontmatter fails and names the file and line"
+t "dispatch-model: a dispatch literal that disagrees with frontmatter fails and names the file and line"
   T=$(mk_tree)
   printf -- 'text\n- subagent_type: "sparkle:c4-code-agent"\n- model: "opus"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L2 context/steps/s.md:3: dispatches c4-code-agent at opus"
+  expect_out "dispatch-model context/steps/s.md:3: dispatches c4-code-agent at opus"
 
-t "L2: the literal is found on the same line as the agent"
+t "dispatch-model: the literal is found on the same line as the agent"
   T=$(mk_tree)
   printf 'Use `subagent_type: "sparkle:c4-code-agent"`, `model: "sonnet"` here.\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L2"
+  expect_out "  - dispatch-model "
 
-t "L2: a literal two lines below the agent is found"
+t "dispatch-model: a literal two lines below the agent is found"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:c4-code-agent"\n- run_in_background: false\n- model: "sonnet"\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L2"
+  expect_out "  - dispatch-model "
 
-t "L2: a literal further down belongs to no dispatch"
+t "dispatch-model: a literal further down belongs to no dispatch"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:c4-code-agent"\na\nb\nc\n- model: "sonnet"\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 0
 
-t "L2: a dispatch that types no model is fine"
+t "dispatch-model: a dispatch that types no model is fine"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:c4-code-agent"\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 0
 
-t "L2: the next dispatch's literal is not read as this one's"
+t "dispatch-model: the next dispatch's literal is not read as this one's"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:c4-code-agent"\n- subagent_type: "sparkle:e2e-runner-agent"\n- model: "sonnet"\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 0
 
-t "L2: an agent with no file is left to agent-registry-guard.sh A2"
+t "dispatch-model: an agent with no file is left to agent-registry-guard.sh dispatch-resolves"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:ghost-agent"\n- model: "opus"\n' > "$T/commands/dispatch.md"
   run_lint "$T"
   expect_exit 0
 
-t "L3a: a model literal at a TDD dispatch fails, even one that matches frontmatter"
+t "tdd-typed-model: a model literal at a TDD dispatch fails, even one that matches frontmatter"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:build-tdd-agent"\n- model: "sonnet"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L3a"
+  expect_out "  - tdd-typed-model "
 
-# L3 covered the Batch Test agent too until v16.3.4 folded it into the TDD agent. An agent
-# by that name now is an ordinary one: a literal at its dispatch is L2's to judge, not L3a's.
-t "L3a: a literal at a non-TDD dispatch that matches frontmatter passes (L3 is the TDD agent only)"
+# The TDD agent's two checks covered the Batch Test agent too until v16.3.4 folded it into the TDD agent. An agent
+# by that name now is an ordinary one: a literal at its dispatch is dispatch-model's to judge, not tdd-typed-model's.
+t "tdd-typed-model: a literal at a non-TDD dispatch that matches frontmatter passes (those two checks are for the TDD agent only)"
   T=$(mk_tree)
   add_agent "$T" build-batch-test-agent sonnet medium
   printf -- '- subagent_type: "sparkle:build-batch-test-agent"\n- model: "sonnet"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 0
-  expect_no_out "L3a"
+  expect_no_out "  - tdd-typed-model "
 
-t "L3a: a dispatch that reads the task's model passes"
+t "tdd-typed-model: a dispatch that reads the task's model passes"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:build-tdd-agent"\n- model: <the task'"'"'s model>\n- effort: <the task'"'"'s effort>\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 0
 
-t "L3b: TDD frontmatter off the map's model fails"
+t "tdd-start-row: TDD frontmatter off the map's model fails"
   T=$(mk_tree)
   add_agent "$T" build-tdd-agent opus medium
   run_lint "$T"
   expect_exit 1
-  expect_out "L3b build-tdd-agent"
+  expect_out "tdd-start-row build-tdd-agent"
 
-t "L3b: TDD frontmatter off the map's effort fails"
+t "tdd-start-row: TDD frontmatter off the map's effort fails"
   T=$(mk_tree)
   add_agent "$T" build-tdd-agent sonnet high
   run_lint "$T"
   expect_exit 1
-  expect_out "L3b build-tdd-agent"
+  expect_out "tdd-start-row build-tdd-agent"
 
-t "L3b: a non-TDD agent off the map passes (L3 is the TDD agent only)"
+t "tdd-start-row: a non-TDD agent off the map passes (those two checks are for the TDD agent only)"
   T=$(mk_tree)
   add_agent "$T" build-batch-test-agent sonnet high
   run_lint "$T"
   expect_exit 0
-  expect_no_out "L3b"
+  expect_no_out "  - tdd-start-row "
 
-t "L4: an agent with no effort fails and names the file"
+t "agent-effort: an agent with no effort fails and names the file"
   T=$(mk_tree)
   printf -- '---\nname: e2e-runner-agent\ndescription: x\nmodel: sonnet\ntools: Read\n---\n\n# A\n' > "$T/agents/e2e-runner-agent.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L4 agents/e2e-runner-agent.md: no 'effort:'"
+  expect_out "agent-effort agents/e2e-runner-agent.md: no 'effort:'"
 
-t "L4: an effort outside low, medium and high fails"
+t "agent-effort: an effort outside low, medium and high fails"
   T=$(mk_tree)
   add_agent "$T" e2e-runner-agent sonnet xhigh
   run_lint "$T"
   expect_exit 1
-  expect_out "L4 agents/e2e-runner-agent.md: effort 'xhigh'"
+  expect_out "agent-effort agents/e2e-runner-agent.md: effort 'xhigh'"
 
-t "L5: a built-in type dispatched with no model or effort fails"
+t "built-in-dispatch: a built-in type dispatched with no model or effort fails"
   T=$(mk_tree)
   printf -- 'Use `subagent_type: "Explore"` for each.\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L5 context/steps/s.md:1: dispatches built-in type Explore"
+  expect_out "built-in-dispatch context/steps/s.md:1: dispatches built-in type Explore"
 
-t "L5: a built-in type with a model but no effort fails"
+t "built-in-dispatch: a built-in type with a model but no effort fails"
   T=$(mk_tree)
   printf -- '- subagent_type: "Explore"\n- model: "sonnet"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L5"
+  expect_out "  - built-in-dispatch "
 
-t "L5: a built-in type that names both, on the lines below it, passes"
+t "built-in-dispatch: a built-in type that names both, on the lines below it, passes"
   T=$(mk_tree)
   printf -- '- subagent_type: "Explore"\n- model: "sonnet"\n- effort: "medium"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 0
 
-t "L5: the next dispatch's lines are not read as this one's"
+t "built-in-dispatch: the next dispatch's lines are not read as this one's"
   T=$(mk_tree)
   printf -- '- subagent_type: "Explore"\n- subagent_type: "sparkle:c4-code-agent"\n- model: "haiku"\n- effort: "medium"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L5"
+  expect_out "  - built-in-dispatch "
 
-t "L5: a placeholder sparkle:<agent> type is not a built-in dispatch"
+t "built-in-dispatch: a placeholder sparkle:<agent> type is not a built-in dispatch"
   T=$(mk_tree)
   printf -- '- subagent_type: "sparkle:<agent-name>"\n' > "$T/context/steps/s.md"
   run_lint "$T"
@@ -234,14 +234,14 @@ t "L5: a placeholder sparkle:<agent> type is not a built-in dispatch"
 # add_cmd <tree> <name> [frontmatter lines] -- a command file; the table row is the caller's.
 add_cmd() { printf -- '---\ndescription: x\n%s\n---\n\n# C\n' "${3:-}" > "$1/commands/$2.md"; }
 
-t "L6: ignite and c4 with effort and no model in frontmatter pass"
+t "command-model: ignite and c4 with effort and no model in frontmatter pass"
   T=$(mk_tree)
   add_cmd "$T" ignite 'effort: medium'
   add_cmd "$T" c4 'effort: medium'
   run_lint "$T"
   expect_exit 0
 
-t "L6: ignite with a model in frontmatter fails: a pin holds one turn"
+t "command-model: ignite with a model in frontmatter fails: a pin holds one turn"
   T=$(mk_tree)
   printf '| `/sparkle:ignite` | **Sonnet** | why |
 ' >> "$T/context/model-selection-strategy.md"
@@ -249,21 +249,21 @@ t "L6: ignite with a model in frontmatter fails: a pin holds one turn"
 effort: medium'
   run_lint "$T"
   expect_exit 1
-  expect_out "L6 commands/ignite.md: model 'sonnet' in frontmatter"
+  expect_out "command-model commands/ignite.md: model 'sonnet' in frontmatter"
 
-t "L6: any other command with a model in frontmatter fails too"
+t "command-model: any other command with a model in frontmatter fails too"
   T=$(mk_tree)
   add_cmd "$T" spec 'model: opus'
   run_lint "$T"
   expect_exit 1
-  expect_out "L6 commands/spec.md: model 'opus' in frontmatter"
+  expect_out "command-model commands/spec.md: model 'opus' in frontmatter"
 
-t "L6: c4 with no effort in frontmatter fails"
+t "command-model: c4 with no effort in frontmatter fails"
   T=$(mk_tree)
   add_cmd "$T" c4 'description: y'
   run_lint "$T"
   expect_exit 1
-  expect_out "L6 commands/c4.md: no 'effort:'"
+  expect_out "command-model commands/c4.md: no 'effort:'"
 
 t "every disagreement is reported in one run"
   T=$(mk_tree)
@@ -272,9 +272,9 @@ t "every disagreement is reported in one run"
   printf -- '- subagent_type: "sparkle:e2e-runner-agent"\n- model: "haiku"\n' > "$T/context/steps/s.md"
   run_lint "$T"
   expect_exit 1
-  expect_out "L1"
-  expect_out "L2"
-  expect_out "L3b"
+  expect_out "  - table-row "
+  expect_out "  - dispatch-model "
+  expect_out "  - tdd-start-row "
 
 t "the plugin as shipped agrees with itself"
   run_lint

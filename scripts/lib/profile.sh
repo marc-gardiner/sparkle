@@ -13,7 +13,7 @@
 # use profile_docs, so what the probe lists and what the provenance scan compares are one list.
 
 # A placeholder line is only `[...]`, as in `[your test command]` (BUG-330). The bracket pairs avoid
-# backslashes, so awk's -v reads the pattern as written. profile_command and profile-check.sh's P7
+# backslashes, so awk's -v reads the pattern as written. profile_command and profile-check.sh's `commands` check
 # both use this one pattern.
 PROFILE_PLACEHOLDER_RE='^[[:space:]]*[[][^]]*[]][[:space:]]*$'
 
@@ -46,7 +46,7 @@ profile_command() {
 #   empty    a fenced block with no command line (comments or placeholders only), or a heading
 #            with neither a block nor a `None:` line
 #   absent   no `### <Name>` heading under `## Commands`, or no file
-# scripts/profile-check.sh's P7 and the readers that tell "not recorded" from "none" use it.
+# scripts/profile-check.sh's `commands` check and the readers that tell "not recorded" from "none" use it.
 profile_command_state() {
   [ -f "$1" ] || { echo absent; return 0; }
   if [ -n "$(profile_command "$1" "$2")" ]; then echo command; return 0; fi

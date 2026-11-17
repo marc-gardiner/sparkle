@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # Reads a task's fields from Scout's approved graph. Sourced, not run.
-# Shared by scripts/commit-guard.sh (C6: which quality steps a task that drops spec owes, and whether it drops spec at all),
+# Shared by scripts/commit-guard.sh (workers-dispatched: which quality steps a task that drops spec owes, and whether it drops spec at all),
 # scripts/step-dropped.sh (which /sparkle:close and /sparkle:verify ask whether `verify`
 # was dropped) and scripts/task-model.sh (the model and effort a task's agents run at), so
 # they cannot disagree about where the graph is.
@@ -20,7 +20,7 @@
 
 # ag_excused_steps -- stdin: a `dropped` value like `[spec: why; adversarial: why]`.
 # Prints each step dropped WITH a non-empty reason, one per line. A step named with no
-# reason excuses nothing: scripts/scout-graph-check.sh G12/G13 refuse that graph, so a
+# reason excuses nothing: scripts/scout-graph-check.sh's `reason` and `quality-reason` checks refuse that graph, so a
 # reader must not treat it as approved either.
 ag_excused_steps() {
   sed -e 's/^[[:space:]]*\[//' -e 's/\][[:space:]]*$//' | awk -v RS=';' '
@@ -96,7 +96,7 @@ ag_graph_field() {
 # Never in the checked commit's own tree: a feature branch does not write the graph (it goes
 # through the admin PR, context/scout.md), so a copy there is one the commit under check
 # wrote itself. Read first, it let one phase commit rewrite its own entry to drop `build`
-# (C6 then demanded no worker) or `verify` (bug hunt 2026-11-06, BUG-104). Nor under a name
+# (workers-dispatched then demanded no worker) or `verify` (bug hunt 2026-11-06, BUG-104). Nor under a name
 # that commit wrote: the name came from its own sparkle-config.md before docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD fixed it, so a commit could
 # point it at a branch holding a graph of its own making.
 # Exit 2 is fail-closed: with no name, the admin tip is not read on its own either, because the
@@ -145,7 +145,7 @@ _ag_field_at() {
 #   3. neither: nothing was dropped.
 # When the task names a feature but the metadata branch cannot be named (ag_approved_field exit
 # 2), the graph was not read, so 2 is skipped too and nothing is excused (fail closed, docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
-# scripts/commit-guard.sh C6 and scripts/quality-evidence.sh both ask this, so the step C6
+# scripts/commit-guard.sh's workers-dispatched check and scripts/quality-evidence.sh both ask this, so the step it
 # demands and the step an evidence line reads as skipped cannot disagree (bug hunt 2026-11-07,
 # BUG-270: the evidence script took a `- standards: skipped — <any words>` line at its word).
 ag_excused() {

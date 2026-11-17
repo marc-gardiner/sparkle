@@ -57,11 +57,11 @@
 #
 # AFTER (--after <sha>). Prints `ci-repair-gate: AFTER ok attempt <n> of 3` (exit 0), or exit 1
 # with one line per violation:
-#   A1 grew        <sha> is an ancestor of HEAD and HEAD is not <sha>: the repair is a new commit
+#   grew        <sha> is an ancestor of HEAD and HEAD is not <sha>: the repair is a new commit
 #                  on top, history not rewritten
-#   A2 trailer     <sha>..HEAD carries exactly one Sparkle-CI-Repair trailer, numbered one more
+#   trailer     <sha>..HEAD carries exactly one Sparkle-CI-Repair trailer, numbered one more
 #                  than the count at <sha>, and not above 3
-#   A3 pushable    origin/<branch>, when it exists, is an ancestor of HEAD, so a plain `git push`
+#   pushable    origin/<branch>, when it exists, is an ancestor of HEAD, so a plain `git push`
 #                  works. Where it is not, the push would need --force: refused
 #
 # gh is looked up on PATH, so a test puts a stub first (tests/scripts/ci-repair-gate.test.sh).
@@ -116,23 +116,23 @@ if [ -n "$AFTER" ]; then
   head_sha=$(git -C "$ROOT" rev-parse HEAD)
   before_sha=$(git -C "$ROOT" rev-parse "$AFTER^{commit}")
   if [ "$head_sha" = "$before_sha" ]; then
-    report "A1 grew: HEAD is still $AFTER, so there is no repair commit"
+    report "grew: HEAD is still $AFTER, so there is no repair commit"
   elif ! git -C "$ROOT" merge-base --is-ancestor "$before_sha" "$head_sha"; then
-    report "A1 grew: $AFTER is not an ancestor of HEAD, so history was rewritten; a repair is a new commit on top"
+    report "grew: $AFTER is not an ancestor of HEAD, so history was rewritten; a repair is a new commit on top"
   fi
   before=$(trailers_in "$BASE..$before_sha")
   new=$(trailers_in "$before_sha..$head_sha")
   want=$((before + 1))
   got=$(git -C "$ROOT" log --format=%B "$before_sha..$head_sha" 2>/dev/null | grep -Eo "$TRAILER_RE" | sed -E 's/^Sparkle-CI-Repair: attempt ([0-9]+) of 3/\1/' | tr '\n' ' ')
   if [ "$new" -ne 1 ] || [ "${got% }" != "$want" ]; then
-    report "A2 trailer: expected exactly one 'Sparkle-CI-Repair: attempt $want of 3 (...)' trailer in $AFTER..HEAD, found $new commit(s) with one (numbers: ${got:-none})"
+    report "trailer: expected exactly one 'Sparkle-CI-Repair: attempt $want of 3 (...)' trailer in $AFTER..HEAD, found $new commit(s) with one (numbers: ${got:-none})"
   fi
   if [ "$want" -gt "$MAX" ]; then
-    report "A2 trailer: attempt $want is over the cap of $MAX"
+    report "trailer: attempt $want is over the cap of $MAX"
   fi
   if git -C "$ROOT" rev-parse --verify -q "refs/remotes/origin/$BRANCH" >/dev/null &&
      ! git -C "$ROOT" merge-base --is-ancestor "refs/remotes/origin/$BRANCH" "$head_sha"; then
-    report "A3 pushable: origin/$BRANCH is not an ancestor of HEAD, so a push would need --force: refused"
+    report "pushable: origin/$BRANCH is not an ancestor of HEAD, so a push would need --force: refused"
   fi
   if [ "$bad" -gt 0 ]; then
     printf 'ci-repair-gate: AFTER FAIL (%s violation(s)) — do not push\n' "$bad"

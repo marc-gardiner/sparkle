@@ -9,19 +9,18 @@
 #   README.md                     `### Commands`  the user's table
 # A table is the rows under the first heading named `Commands` (any level), up to the next heading.
 #
-#   T1  every command file has exactly one row in each table, and every row names a real
+#   one-row  every command file has exactly one row in each table, and every row names a real
 #       command file. A subcommand row (`/sparkle:<command> <word>`) needs only its command's file:
 #       a subcommand has no frontmatter, so its Purpose is the table's own.
-#   T2  a command row's Purpose cell equals that file's `description:` exactly. The tables wrap
+#   purpose-matches  a command row's Purpose cell equals that file's `description:` exactly. The tables wrap
 #       /sparkle:<name> in backticks and the frontmatter does not, so backticks are removed
 #       from both sides before comparing; nothing else is normalised.
 #
 # Checked rather than generated. Each table carries what no frontmatter holds (README's Tasks
 # column, the subcommand rows, its own order), so a generator would have to read those back out
-# of the table it rewrites. Purpose is the only copied cell, and a T2 failure prints both texts.
+# of the table it rewrites. Purpose is the only copied cell, and a purpose-matches failure prints both texts.
 #
-# Until 17.0.0 a T3 exempted the `plan` and `ship` redirect stubs from T1. Both stubs were
-# deleted in 17.0.0, so every command file now needs a row; there is no exemption.
+# There is no exemption: every command file needs a row, a redirect stub included.
 #
 # The Tasks column has no home in the frontmatter and is not checked.
 #
@@ -62,12 +61,12 @@ for f in "$ROOT"/commands/*.md; do
     $0 == "---" { exit }
     /^description:/ { sub(/^description:[ ]*/, ""); print; exit }')
   d=${d//\`/}
-  if [ -z "$d" ]; then report "T1 commands/$name.md has no description: line"; continue; fi
+  if [ -z "$d" ]; then report "one-row commands/$name.md has no description: line"; continue; fi
   DESC["$name"]="$d"
 done
 ncmd=${#DESC[@]}
 
-# check_doc <repo-relative path> -- T1 and T2 over one table. Exits 2 on a table with no
+# check_doc <repo-relative path> -- one-row and purpose-matches over one table. Exits 2 on a table with no
 # rows: an empty check must not pass.
 total_rows=0
 check_doc() {
@@ -80,14 +79,14 @@ check_doc() {
     purpose=${purpose//\`/}
     if [ "${name#* }" != "$name" ]; then
       base=${name%% *}
-      [ -n "${DESC[$base]+x}" ] || report "T1 $rel: subcommand row /sparkle:$name has no commands/$base.md"
+      [ -n "${DESC[$base]+x}" ] || report "one-row $rel: subcommand row /sparkle:$name has no commands/$base.md"
       continue
     fi
     SEEN["$name"]=$(( ${SEEN["$name"]:-0} + 1 ))
     if [ -z "${DESC[$name]+x}" ]; then
-      report "T1 $rel: table row /sparkle:$name has no commands/$name.md"
+      report "one-row $rel: table row /sparkle:$name has no commands/$name.md"
     elif [ "$purpose" != "${DESC[$name]}" ]; then
-      report "T2 $rel: /sparkle:$name Purpose differs from its description:"
+      report "purpose-matches $rel: /sparkle:$name Purpose differs from its description:"
       printf '      table:       %s\n      description: %s\n' "$purpose" "${DESC[$name]}"
     fi
   done < <(tr -d '\r' < "$DOC" | awk -F'|' '
@@ -103,10 +102,10 @@ check_doc() {
   total_rows=$((total_rows + nrows))
 
   for name in "${!SEEN[@]}"; do
-    [ "${SEEN[$name]}" -le 1 ] || report "T1 $rel: /sparkle:$name has ${SEEN[$name]} rows, expected 1"
+    [ "${SEEN[$name]}" -le 1 ] || report "one-row $rel: /sparkle:$name has ${SEEN[$name]} rows, expected 1"
   done
   for name in "${!DESC[@]}"; do
-    [ -n "${SEEN[$name]:-}" ] || report "T1 commands/$name.md has no row in $rel's table"
+    [ -n "${SEEN[$name]:-}" ] || report "one-row commands/$name.md has no row in $rel's table"
   done
 }
 

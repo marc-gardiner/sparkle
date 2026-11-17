@@ -55,7 +55,7 @@ mb_origin_head() {
 
 # mb_budget <checkout> <model> <default> -- context_budget_<model> from the
 # .sparkle/sparkle-config.md on origin/HEAD, never the commit under check's own copy: a task
-# branch could raise its own budget there and pass G8 (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
+# branch could raise its own budget there and pass the `budget` check (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 # Sets MB_BUDGET and MB_BUDGET_FROM (where it came from: the gate prints it as its `budgets` line) and
 # exits 0; or sets MB_WHY and exits 1 when origin/HEAD's value is set but is not a whole number
 # (BUG-202), or 2 when there is an `origin` remote but origin/HEAD is not set. Run it in the
@@ -66,7 +66,7 @@ mb_origin_head() {
 #                                   branch to read, and the default is the documented cap
 #   origin remote, no origin/HEAD   exit 2 with the fix, the fail-closed way: a remote exists, so its
 #                                   config may set a lower budget the default would loosen
-# scripts/scout-graph-check.sh (G8) and scripts/scout-misses.sh both read through it, so they
+# scripts/scout-graph-check.sh (its `budget` check) and scripts/scout-misses.sh both read through it, so they
 # agree (BUG-202).
 # shellcheck disable=SC2034  # MB_BUDGET and MB_BUDGET_FROM are read by the scripts that source this
 mb_budget() {
@@ -107,7 +107,7 @@ mb_quality_at() {
 
 # mb_base_quality <checkout> <out-file> -- the quality rules a change is judged by: the metadata
 # branch's .sparkle/quality.md, written to <out-file> by mb_quality_at, never the change's own
-# copy. The one reader of "which quality.md": commit-guard C7, the standards report check, G16,
+# copy. The one reader of "which quality.md": commit-guard's lenses-delivered check, the standards report check, the graph gate's `quality` check,
 # and through scripts/judged-quality.sh every prose step that hands a script --quality. They read
 # three copies once (the worktree's, origin/HEAD's, the metadata branch's), so in a dev/main
 # layout the standards prompt's Lenses block and the check of its report disagreed and every
@@ -188,7 +188,7 @@ mb_config_key() {
 # 200000. Prints <default> when the key is absent or empty. Prints nothing and exits 1 when it
 # is set to anything else, or to more than 15 digits: a budget written `200,000` used to become
 # the default without a word (bug hunt 2026-11-06, BUG-202). mb_budget above reads
-# context_budget_<model> through it, for scripts/scout-graph-check.sh (G8) and
+# context_budget_<model> through it, for scripts/scout-graph-check.sh (its `budget` check) and
 # scripts/scout-misses.sh both.
 mb_config_count() {
   local v

@@ -2,7 +2,7 @@
 # Scheduled readings: where they live, what one line holds, and how old one may be (ROADMAP.md
 # Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § Scheduled readings get a home). Sourced, not run.
 # scripts/readings-record.sh writes the lines, scripts/quality-profile.sh reads them, and
-# scripts/quality-registry-check.sh (Q10) checks the stale_after block, so all three agree on
+# scripts/quality-registry-check.sh (its `stale` check) checks the stale_after block, so all three agree on
 # one format and one set of limits.
 #
 # The branch. Readings live on READINGS_BRANCH, an orphan branch that is never protected and
@@ -149,7 +149,7 @@ readings_stale_rows() {
 
 # readings_stale_after <registry> <cadence> -- prints how old a <cadence> reading may be, as
 # `<n> TAB <unit>` (days or releases), from the block above; exits 1 when the block has no
-# well-formed row for it. Q10 holds the block's shape, so a reader can rely on it.
+# well-formed row for it. The registry check's `stale` rule holds the block's shape, so a reader can rely on it.
 readings_stale_after() {
   local kind _l k v
   while IFS=$'\t' read -r kind _l k v; do

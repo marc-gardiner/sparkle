@@ -5,8 +5,8 @@
 # TYPE VALUES in context/canonical-taxonomy.md § taxonomy://SCOUT_TASK_FIELDS (the Conventional
 # Commits words: feat, fix, refactor, ...). This file is the one reader of that set. Every script
 # and hook that asks "is this a task branch, and for which slug" or "which branch is this task
-# on" asks it here: scripts/commit-guard.sh (C6-C9 run on every task branch), scripts/scout-ready.sh
-# (the in-progress lookup), scripts/scout-graph-check.sh (G4: a type in the set),
+# on" asks it here: scripts/commit-guard.sh (its workers-dispatched to rules-delivered checks run on every task branch), scripts/scout-ready.sh
+# (the in-progress lookup), scripts/scout-graph-check.sh (its `values` check: a type in the set),
 # scripts/worktree-setup.sh (it makes worktrees for task branches only) and
 # hooks/dispatch-record.sh (the slug from the cwd's branch), hooks/test-run-record.sh (the slug of
 # the work tree a test ran in) and hooks/task-commit-guard.sh (which commits it judges). A copy of the set anywhere else is a

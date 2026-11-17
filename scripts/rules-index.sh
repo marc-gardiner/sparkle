@@ -140,7 +140,7 @@ while IFS= read -r f; do
   # as "---\r" and never equals the literal three-dash string — a
   # Windows-authored rule file with entirely valid frontmatter was reported
   # as having none at all (bug hunt 2026-09-26, BUG-37, same defect and same
-  # fix as agent-registry-guard.sh's A1). Stripping CR from the whole file
+  # fix as agent-registry-guard.sh's agent-frontmatter check). Stripping CR from the whole file
   # before any line-anchored match also keeps the closing `---` delimiter
   # correct, not just the opening one.
   content=$(tr -d '\r' < "$f")
