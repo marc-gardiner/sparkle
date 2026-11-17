@@ -16,13 +16,13 @@ Read `context/agent-rules-loading.md` for the full rules. The short version:
 task file + changed files ──► scripts/agent-rules-select.sh --inject
                                          │
                        the matching rules' text, pasted into the prompt of
-                       the TDD agent (Step 3) and the standards agent (Step 8a),
+                       the TDD agent (tests-first) and the standards agent,    
                        and of both on the one-pass path of a task that drops spec
 ```
 
 - **Only the TDD agent and the standards agent get rules.** No other agent is handed them.
 - A rule matches on a **glob** (`globs`), a **path** (`paths`), or a **topic** (`topics`). A rule with none of the three is indexed but never matches (the index warns).
-- **Globs and paths are tested against the changed files.** For the TDD agent at Step 3, that is the `files` of the task's entry in Scout's graph, since no code exists yet. A glob with no `/` is tried against the file name at any depth (`*.ts` matches `src/a/b.ts`). A path matches at a folder boundary: `src/auth/` matches `src/auth/login.ts`, and `src/auth` matches `src/auth/login.ts` but **not** `src/auth.ts`. To match one file, use a glob with a `/` (`src/middleware/auth*.ts`).
+- **Globs and paths are tested against the changed files.** For the TDD agent at the tests-first step, that is the `files` of the task's entry in Scout's graph, since no code exists yet. A glob with no `/` is tried against the file name at any depth (`*.ts` matches `src/a/b.ts`). A path matches at a folder boundary: `src/auth/` matches `src/auth/login.ts`, and `src/auth` matches `src/auth/login.ts` but **not** `src/auth.ts`. To match one file, use a glob with a `/` (`src/middleware/auth*.ts`).
 - **A topic matches whole words**, ignoring case, in the task's `# ` title and its `## Task Description` only. `auth` matches "Auth fix", never "author".
 - **Priority** is `low`, `medium`, `high` or `critical` (default `medium`); on a conflict, the higher one wins.
 - `/sparkle:close` and `/sparkle:reflect` also propose rules of their own for `.sparkle/agent-rules/_learned/` (`auto_generated: true`, with `kind`, `derived_from` and `evidence_count`), on the rolling `sparkle/learning` PR; they take effect when you merge it. Do not hand-write those fields; yours go in the folder's top level.

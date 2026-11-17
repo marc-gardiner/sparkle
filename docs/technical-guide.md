@@ -9,7 +9,7 @@ This guide shows how Sparkle is built, in pictures. Read it if you are about to 
 
 ---
 
-## 1. System at a glance
+## System at a glance
 
 Sparkle is a Claude Code plugin. It has four kinds of file:
 
@@ -18,7 +18,7 @@ Sparkle is a Claude Code plugin. It has four kinds of file:
 - Markdown context files (`context/`) that a command or agent loads only when its current step needs them.
 - Bash scripts (`scripts/`) and hooks (`hooks/`) that check things with an exit code.
 
-There is no compiled code and no server. Sparkle ships once through `marc-gardiner/claude-marketplace` and runs inside every project that installs it. The scripts and hooks need `jq` to read Claude Code's JSON. Without it, Sparkle's guards block `git commit` and `git push` and print an install hint. `/sparkle:doctor` check C20 reports whether `jq` is there.
+There is no compiled code and no server. Sparkle ships once through `marc-gardiner/claude-marketplace` and runs inside every project that installs it. The scripts and hooks need `jq` to read Claude Code's JSON. Without it, Sparkle's guards block `git commit` and `git push` and print an install hint. `/sparkle:doctor` check `jq-installed` reports whether `jq` is there.
 
 ```mermaid
 flowchart LR
@@ -54,9 +54,9 @@ flowchart LR
 
 Three ideas shape the rest of the guide:
 
-- **The session coordinates, and agents do the focused work.** A command runs the shared entry steps (§5). Then it runs its own steps in your session. It hands each focused job to a subagent or a script, where the context is fresh and narrow. `/sparkle:build` runs a whole pipeline this way (§3).
-- **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or agent reads only the files its current step needs (§5).
-- **The `.sparkle/` folder and git are the only shared state.** There is no database and no server-side session. Everything Sparkle remembers is a file in `.sparkle/`, committed like any other change, or a git branch (§2).
+- **The session coordinates, and agents do the focused work.** A command runs the shared entry steps (the section on loading context). Then it runs its own steps in your session. It hands each focused job to a subagent or a script, where the context is fresh and narrow. `/sparkle:build` runs a whole pipeline this way (§ Tiered orchestration).
+- **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or agent reads only the files its current step needs (the section on loading context).
+- **The `.sparkle/` folder and git are the only shared state.** There is no database and no server-side session. Everything Sparkle remembers is a file in `.sparkle/`, committed like any other change, or a git branch (§ The lifecycle).
 
 Three of the ten commands are typed by a person only. These are `/sparkle:ignite`, `/sparkle:c4` and `/sparkle:doctor`. Their frontmatter (the settings block at the top of the file) sets `disable-model-invocation: true`. Claude never sees them in its skill list and never starts them on its own. The other seven stay open to Claude, because `/sparkle:go` runs the next step's command for you.
 
@@ -66,7 +66,7 @@ The takeaway: Sparkle is markdown that tells the model what to do, and scripts a
 
 ---
 
-## 2. The lifecycle
+## The lifecycle
 
 Every request starts at **Scout**. Scout is the helper that reads your request and splits it into tasks small enough for one session. It gives each task the steps it keeps. A human approves that plan before any task starts. A task then starts at `/sparkle:build` or `/sparkle:spec`, depending on whether it keeps `spec`, and ends at `/sparkle:close`. The source for the split is [`context/scout.md`](../context/scout.md). Each command's own file holds its steps.
 
@@ -78,7 +78,7 @@ flowchart LR
 
     Keeps -->|"no: at most 3 files or a failing repro,<br/>no open design question"| Task["/sparkle:build &lt;slug&gt;<br/>one pass: TDD, verifier, standards, adversarial (each unless dropped), commit"]
     Keeps -->|"yes"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests;<br/>design options when a decision is open"]
-    Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
+    Plan --> Build["/sparkle:build<br/>one phase per run (§ Inside one build phase)"]
     Build --> Approval{"phase approval<br/>human reviews the phase"}
     Approval -->|"next phase"| Build
     Approval -->|"last phase"| Verify["/sparkle:verify<br/>run it the way a user would,<br/>then write the capture"]
@@ -101,7 +101,7 @@ Scout runs once per request, not once per task. Its graph is saved as `tasks:` i
 - The steps it keeps.
 - The steps it drops, with a reason for each drop.
 
-You approve a dropped quality step, or a dropped `verify`, in its own marked row (`context/scout.md` S5).
+You approve a dropped quality step, or a dropped `verify`, in its own marked row (`context/scout.md` § Approval).
 
 `/sparkle:spec` is the front door to the same graph. Free text becomes a feature spec (purpose, success criteria, design) that Scout splits. Each task names the success criteria it `covers`. The research modes (`--topic`, `--mode`) can run ahead of all this when an approach is still open. `/sparkle:build "<request>"` sends a request through Scout directly. It builds at once when the graph is one task that drops `spec` and needs no approval.
 
@@ -129,7 +129,7 @@ Git holds the state, so the chain of commits is the audit trail. `scripts/scout-
 
 Two choices keep the loop trustworthy:
 
-- **Advice and lock work together.** A prompt line makes a violation rare, and a script or hook behind it makes the violation close to impossible. The TDD agent is told to go red first, and `commit-guard.sh` rule C10 refuses a commit when no failing run came before a passing one. The prompt line keeps the lock from firing often, which saves a retry.
+- **Advice and lock work together.** A prompt line makes a violation rare, and a script or hook behind it makes the violation close to impossible. The TDD agent is told to go red first, and `commit-guard.sh`'s `tests-proven` check refuses a commit when no failing run came before a passing one. The prompt line keeps the lock from firing often, which saves a retry.
 - **Knowledge lives in version control, where a person can review it.** `.sparkle/` is plain files in git. A learned rule arrives on the `sparkle/learning` PR, and it takes effect only after you approve it by merging.
 
 ### The plan is the tracker
@@ -151,40 +151,40 @@ The metadata branch is the branch that holds Sparkle's shared state. It is usual
 Three order checks stay as scripts, because they prove quality work happened. They do not record where a task is:
 
 - `scripts/phase-approval-check.sh` starts a phase only after the one before it is approved.
-- `scripts/investigation-guard.sh` rule I9 caps the fix loops.
-- `scripts/commit-guard.sh` rule C6 checks that the TDD, verifier, standards and adversarial agents ran in this phase. A task that drops `spec` is held only to the agents it keeps.
+- `scripts/investigation-guard.sh`'s `ceiling` check caps the fix loops.
+- `scripts/commit-guard.sh`'s `workers-dispatched` check confirms that the TDD, verifier, standards and adversarial agents ran in this phase. A task that drops `spec` is held only to the agents it keeps.
 
-### 2b. Inside one build phase: the fix loops
+### Inside one build phase: the fix loops
 
-Build's Step 7 runs the **affected tests** each phase. The **full suite** runs once, at `/sparkle:verify`, before it starts the app. When a task drops `verify`, the full suite runs in build's last phase instead (`scripts/step-dropped.sh`).
+Build's verifier runs the **affected tests** each phase. The **full suite** runs once, at `/sparkle:verify`, before it starts the app. When a task drops `verify`, the full suite runs in build's last phase instead (`scripts/step-dropped.sh`).
 
-One phase's build is nested retry loops. Each has its own budget and its own gate. The `/sparkle:build` session runs one phase, and a human reviews it after (§3).
+One phase's build is nested retry loops. Each has its own budget and its own gate. The `/sparkle:build` session runs one phase, and a human reviews it after (§ Tiered orchestration).
 
 ```mermaid
 flowchart TD
-    Start(["one phase begins"]) --> Build["Step 3: TDD Agent<br/>tests RED, then GREEN"]
+    Start(["one phase begins"]) --> Build["Tests-first: TDD Agent<br/>tests RED, then GREEN"]
 
     Build --> Int
-    subgraph IntLoop["Step 7: affected tests, build + lint (+ spec, opt-in), one ceiling of 2"]
+    subgraph IntLoop["The verifier: affected tests, build + lint (+ spec, opt-in), one ceiling of 2"]
         Int["Verifier Agent<br/>+ CI parity report, never a gate"] --> IG{"pass?"}
         IG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Int
     end
 
     IG -->|"pass"| Standards
-    subgraph ReviewLoop["Step 8a: standards, 8b: adversarial"]
+    subgraph ReviewLoop["The standards check, then the adversarial check"]
         Standards["Standards Agent<br/>lenses pasted into its prompt;<br/>its report checked against itself"] -->|"findings"| RF["fix"] --> Standards
         Standards -->|"clean"| Adv["Adversarial Verifier<br/>mutation, edge cases, and the<br/>techniques the diff calls for"]
         Adv -->|"real defect"| RF
     end
 
-    Adv -->|"survivor logged / clean"| Docs["Step 10: tick the phase, Trust Ledger<br/>+ quality evidence lines"]
-    Docs --> Commit["Step 11: affected tests once more, then commit<br/>(the commit hook runs commit-guard first)<br/>C6 the agents ran, C7 the lenses were sent,<br/>C8 the report agrees with itself,<br/>C9 the rules were sent, C10 RED then GREEN"]
+    Adv -->|"survivor logged / clean"| Docs["Update Sparkle's files: tick the phase, Trust Ledger<br/>+ quality evidence lines"]
+    Docs --> Commit["The phase commit: affected tests once more, then commit<br/>(the commit hook runs commit-guard first)<br/>workers-dispatched: the agents ran,<br/>lenses-delivered: the lenses were sent,<br/>report-agrees: the report agrees with itself,<br/>rules-delivered: the rules were sent,<br/>tests-proven: RED then GREEN"]
     Commit --> Approval(["phase approval — human reviews before the next phase"])
 ```
 
 The Trust Ledger is the section of the task file where each phase records its evidence: test runs, standards findings, results of mutation testing (small deliberate code changes that the tests should catch) and quality lines.
 
-Every fix loop has a **ceiling** (`investigation-guard.sh` I9). When a loop hits its budget with the check still failing, the build halts. It does not retry forever.
+Every fix loop has a **ceiling** (`investigation-guard.sh`'s `ceiling` check). When a loop hits its budget with the check still failing, the build halts. It does not retry forever.
 
 The other recovery path is the **Recovery Ladder**. It handles a subagent that reports a file which turns out to be missing from the worktree. A worktree is a separate folder that holds one branch's files. The ladder fires from any step that dispatches a worker, and re-runs only the step that lost its file. It is documented in `commands/build.md` and logged in the task file's `## Guard & Recovery Log`.
 
@@ -192,22 +192,22 @@ The takeaway: every task runs spec (when it keeps it), build, verify and close. 
 
 ---
 
-## 3. Tiered orchestration: cheap glue, expensive where it counts
+## Tiered orchestration: cheap glue, expensive where it counts
 
-`/sparkle:build` runs one phase's whole pipeline (§2b) in your session and dispatches the workers. That is one level of orchestration, then the workers. A task that drops `spec` takes the same shape. The session runs on your model, and each worker runs at its own tier.
+`/sparkle:build` runs one phase's whole pipeline (§ Inside one build phase) in your session and dispatches the workers. That is one level of orchestration, then the workers. A task that drops `spec` takes the same shape. The session runs on your model, and each worker runs at its own tier.
 
 Until 16.4.0, a Sonnet `build-orchestrator-agent` sat between the command and the workers. It was folded into the command, so there is less to maintain and one shape instead of two (`CHANGELOG.md` 16.4.0). No agent holds the `Task` or `Agent` tool, so no agent can start another. Only a command's session does.
 
 ```mermaid
 flowchart TD
-    BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase, Steps 0.4–12"])
+    BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase"])
 
-    BO --> W1["TDD Agent<br/>the task's model and effort (Scout sets them);<br/>RED then GREEN"]
-    BO --> W3["Verifier<br/>Haiku — run and report"]
-    BO --> W4["Standards Agent<br/>Sonnet — rules + the lenses it is handed"]
-    BO --> W6["Adversarial Verifier<br/>Opus — mutation, edge cases and more, evidence not opinion"]
+    BO --> Wtdd["TDD Agent<br/>the task's model and effort (Scout sets them);<br/>RED then GREEN"]
+    BO --> Wver["Verifier<br/>Haiku — run and report"]
+    BO --> Wstd["Standards Agent<br/>Sonnet — rules + the lenses it is handed"]
+    BO --> Wadv["Adversarial Verifier<br/>Opus — mutation, edge cases and more, evidence not opinion"]
 
-    BO --> Done(["Step 12: the human approves the phase, then runs the next"])
+    BO --> Done(["The phase gate: the human approves the phase, then runs the next"])
 ```
 
 The TDD Agent is the one worker whose tier is not fixed. Scout sets each task's `model` and `effort` from its measurements (`context/model-map.md`). `scripts/task-model.sh` reads them, and the session passes both on every TDD dispatch. A task with no graph entry runs the agent at its own frontmatter setting, Sonnet at medium effort. Every other agent runs at its frontmatter setting, whatever the task.
@@ -227,7 +227,7 @@ Sparkle has 17 agents. The other commands that dispatch agents have the same sin
 | `/sparkle:verify` | Runner (one per journey section) then Synthesizer, in browser mode only. Entry-point mode dispatches nothing | Sonnet |
 | `/sparkle:verify` (first run) | Runner in draft mode, to draft `ux-patterns.md` from a live app | Sonnet |
 | `/sparkle:reflect` | None. The session writes the reflection itself | The session's model |
-| `/sparkle:c4` | Code, component, container, backlink and verifier agents, plus the glossary aggregator. The session writes the context level itself (`context/c4-steps/step6-context.md`) | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
+| `/sparkle:c4` | Code, component, container, backlink and verifier agents, plus the glossary aggregator. The session writes the context level itself (`context/c4-steps/context-level.md`) | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
 
 `/sparkle:ignite` and `/sparkle:c4` are recommended on Sonnet and say so when your session is on another model; a frontmatter pin would last only until the first agent reported back ([`context/subagent-dispatch.md`](../context/subagent-dispatch.md)). Every command runs its session on your model. Each dispatch's description starts with two letters for the model and effort it runs at, such as `SM · …`.
 
@@ -237,9 +237,9 @@ The takeaway: your session coordinates and each agent does one narrow job at the
 
 ---
 
-## 3a. The capability map: what agents do
+## The capability map: what agents do
 
-§3 answers who dispatches whom. It cannot answer whether two agents do the same job. Agents are named after the command that first needed them. An agent is `e2e-` something because `/sparkle:verify` needed it first, not because running a live app is an E2E-only act.
+§ Tiered orchestration answers who dispatches whom. It cannot answer whether two agents do the same job. Agents are named after the command that first needed them. An agent is `e2e-` something because `/sparkle:verify` needed it first, not because running a live app is an E2E-only act.
 
 So the map is keyed on **capability shape**, the kind of work an agent does. The owning command is a column. There are six shapes, a closed set. They are defined in [`context/capability-shapes.md`](../context/capability-shapes.md), which also holds the one judgment in the map: each agent's shape.
 
@@ -258,7 +258,7 @@ So the map is keyed on **capability shape**, the kind of work an agent does. The
 bash scripts/agent-registry-guard.sh --map
 ```
 
-The script joins `context/capability-shapes.md` to the live `agents/*.md` roster. It adds each agent's owning command, model and **tool-grant fingerprint**, which is its `tools:` list as a set. It fails closed, meaning any doubt is a failure. It fails on an agent with no shape row (`M1`), a row naming a dead agent (`M2`), and a shape outside the closed set (`M3`). Adding an agent without classifying it turns `tests/scripts/agent-registry-guard.test.sh` red.
+The script joins `context/capability-shapes.md` to the live `agents/*.md` roster. It adds each agent's owning command, model and **tool-grant fingerprint**, which is its `tools:` list as a set. It fails closed, meaning any doubt is a failure. It fails on an agent with no shape row (`no-shape-row`), a row naming a dead agent (`stale-shape-row`), and a shape outside the closed set (`unknown-shape`). Adding an agent without classifying it turns `tests/scripts/agent-registry-guard.test.sh` red.
 
 Two agents in one shape with the same fingerprint have the same capability and the same permissions. Either they should merge, or the grant should show a difference and does not. The fingerprints show this today:
 
@@ -275,9 +275,9 @@ Two agents half-fit their shape. They are recorded in `context/capability-shapes
 
 ---
 
-## 4. Sparkle's files and where writes land
+## Sparkle's files and where writes land
 
-`.sparkle/` holds the shared state (§1). Every path in it falls into one of two buckets. The bucket decides which branch a write rides and which branch it is PR'd against. The source is [`context/branch-routing.md`](../context/branch-routing.md).
+`.sparkle/` holds the shared state (§ System at a glance). Every path in it falls into one of two buckets. The bucket decides which branch a write rides and which branch it is PR'd against. The source is [`context/branch-routing.md`](../context/branch-routing.md).
 
 ```mermaid
 flowchart LR
@@ -313,20 +313,20 @@ Two more mechanics sit beside the routing:
 
 ---
 
-## 5. Progressive context loading
+## Progressive context loading
 
 No command or agent reads `context/` wholesale. Two parts keep that true.
 
 - **The entry steps are written once.** Every command used to restate its own version of "check preconditions, sync the branch, resolve the slug". Now one chain does it: context line, discovery, version check, clean-tree check, flag check, slug resolution, branch sync, checkout, phase gate and agent-rules index. It lives in [`context/preflight.md`](../context/preflight.md). A step that does not apply to a command is not run. A read-only command, for example, skips the clean-tree check. A slug is a task's short name, such as `fix-blank-name-greeting`.
-- **Everything after those steps is branch-scoped.** A build step reads `context/build-steps/step<N>-*.md` (for example `step3-tdd.md`) only for the step it is running. `/sparkle:verify` loads one of `context/verify/e2e.md` (a browser run) or `context/verify/entry-point.md` (anything else).
+- **Everything after those steps is branch-scoped.** A build step reads one file in `context/build-steps/` (for example `tdd.md`) only for the step it is running. `/sparkle:verify` loads one of `context/verify/e2e.md` (a browser run) or `context/verify/entry-point.md` (anything else).
 
 The test for what goes inline and what goes behind a pointer is *branching*, not length. Put inline what every run needs. Put behind a pointer what only some runs reach.
 
-This is Lens 1 of [`docs/guiding-principles.md`](guiding-principles.md) in practice. A lens is one question that a change is held to. That document sets the standard. This section only shows the mechanism.
+This is the context-economy lens of [`docs/guiding-principles.md`](guiding-principles.md) in practice. A lens is one question that a change is held to. That document sets the standard. This section only shows the mechanism.
 
 ---
 
-## 6. Deterministic gates vs. model judgment
+## Deterministic gates vs. model judgment
 
 One design choice repeats across the plugin: **if two competent reviewers would always agree on an answer, a script gives it. A prose instruction that asks the model to notice and report is not enough.**
 
@@ -334,37 +334,37 @@ The table below is a sample of the load-bearing gates. The full set is `scripts/
 
 | Gate | Fires at | Checks |
 |---|---|---|
-| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph (rules G1 to G18): fields, no loops, every task under its context budget, every step kept or dropped with a reason, `quality.md` passing its own check, every success criterion covered by a task, and `max_parallel` a positive whole number |
+| `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph (one check per rule): fields, no loops, every task under its context budget, every step kept or dropped with a reason, `quality.md` passing its own check, every success criterion covered by a task, and `max_parallel` a positive whole number |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, closed, in progress, ready or blocked, read from git |
-| `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001 to T-012) |
-| `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, and stayed under its ceiling of applied fixes (I9) |
-| `scripts/phase-approval-check.sh` | `/sparkle:build` Step 0.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
-| `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass and variant-fail proof |
-| `scripts/adversarial-techniques.sh` | Build Step 8b, before dispatch | Not a gate. It decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
-| `scripts/commit-guard.sh` | The commit hook (below), build Step 11, and after the commit in a pass that drops `spec` | Every file a subagent reported writing is in the commit, and the tree is clean after. Rules C6 to C10 are listed after this table |
+| `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (one check per field) |
+| `scripts/investigation-guard.sh` | Build's verifier, standards check and adversarial check | A fix loop recorded a real root-cause investigation before editing, and stayed under its ceiling of applied fixes (`ceiling`) |
+| `scripts/phase-approval-check.sh` | `/sparkle:build`'s earlier-phases check and phase gate; `/sparkle:reflect`'s phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
+| `scripts/adversarial-guard.sh` | Build's adversarial check | Every test the adversarial verifier keeps carries its recorded clean-pass and variant-fail proof |
+| `scripts/adversarial-techniques.sh` | Build's adversarial check, before dispatch | Not a gate. It decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
+| `scripts/commit-guard.sh` | The commit hook (below), build's phase commit, and after the commit in a pass that drops `spec` | Every file a subagent reported writing is in the commit, and the tree is clean after. Its five checks are listed after this table |
 | `scripts/reference-guard.sh` | The PR checks, through its test file | Every path the plugin's own prose points at exists |
 | `scripts/rules-safety-guard.sh` | `scripts/rules-index.sh`, and `hooks/learned-rules-guard.sh` before a commit | A user-supplied agent rule has no prompt injection, role hijacking or non-dev content |
-| `scripts/pr-body-guard.sh` | Every PR by a contributor. `/sparkle:close` adds `--require-trust-package` and `--task` | The PR body follows `context/pr-conventions.md` section 1. It has a `REVIEW: learned rules` line when the diff changes a learned rule, a new one too (B5, in practice the learning PR). From `/sparkle:close` it also needs a non-empty trust package with a `### Not covered` list, and a `## Where it deviated` section that carries the phase counts and gate answers the task file shows (B7) |
+| `scripts/pr-body-guard.sh` | Every PR by a contributor. `/sparkle:close` adds `--require-trust-package` and `--task` | The PR body follows `context/pr-conventions.md` § Universal rules. It has a `REVIEW: learned rules` line when the diff changes a learned rule, a new one too (`learned-review`, in practice the learning PR). From `/sparkle:close` it also needs a non-empty trust package with a `### Not covered` list, and a `## Where it deviated` section that carries the phase counts and gate answers the task file shows (`deviations`) |
 | `hooks/protected-branch-guard.sh` | `PreToolUse` | Blocks a local commit, merge, revert, cherry-pick, `am`, merge-creating pull, or pull of another branch on a protected branch. It also blocks a rewrite of a rolling branch, and any PR merge |
 | `hooks/secrets-scan-guard.sh` | `PreToolUse` on commit and push | Blocks a commit or push, a branch's first push included, that would add a credential. For `git add … && git commit` it also scans what the add will stage |
 | `hooks/powershell-git-guard.sh` | `PreToolUse` on `PowerShell` | Blocks a `git commit` or `git push` run through the PowerShell tool and says to use the Bash tool: the commit guards read Bash commands only |
 | `hooks/learned-rules-guard.sh` | `PreToolUse` on commit | Blocks a commit while a learned rule that fails `rules-safety-guard.sh` is staged or in the working tree |
 | `hooks/task-commit-guard.sh` | `PreToolUse` on commit | Runs `commit-guard.sh` on a commit of code to a task branch before the commit is made, and blocks it on a failure. Merges, CI repairs and commits of `.sparkle/` files only are left alone |
-| `hooks/test-run-record.sh` | `PostToolUse` and `PostToolUseFailure` on `Bash` | Records each test run's result, the agent that ran it and a hash of the code. This is the evidence for C10. It never runs a test and never blocks |
-| `hooks/dispatch-fill.sh` | `PreToolUse` on `Task` and `Agent` | Replaces a one-line `=== FILL LENSES …` or `=== FILL RULES …` placeholder in a `sparkle:` agent's prompt with the output of `quality-lenses.sh --inject` or `agent-rules-select.sh --inject`, so the session does not type the text. It passes the arguments with no shell, and denies a placeholder it cannot fill (an odd character, a missing directory, a failing loader). If the hook itself fails, the call goes out unfilled and C7 refuses the commit |
-| `hooks/dispatch-record.sh` | `PostToolUse` on `Task`, `Agent` and `SubagentHandback`; `SubagentStop` on `sparkle:` agents | Records each subagent dispatch when it finishes (a background launch is parked until its `SubagentStop`), and re-hashes each lens and agent-rule block in its prompt. It keeps the standards agent's report. This is the evidence for C6 to C9. It never blocks |
+| `hooks/test-run-record.sh` | `PostToolUse` and `PostToolUseFailure` on `Bash` | Records each test run's result, the agent that ran it and a hash of the code. This is the evidence for `tests-proven`. It never runs a test and never blocks |
+| `hooks/dispatch-fill.sh` | `PreToolUse` on `Task` and `Agent` | Replaces a one-line `=== FILL LENSES …` or `=== FILL RULES …` placeholder in a `sparkle:` agent's prompt with the output of `quality-lenses.sh --inject` or `agent-rules-select.sh --inject`, so the session does not type the text. It passes the arguments with no shell, and denies a placeholder it cannot fill (an odd character, a missing directory, a failing loader). If the hook itself fails, the call goes out unfilled and `lenses-delivered` refuses the commit |
+| `hooks/dispatch-record.sh` | `PostToolUse` on `Task`, `Agent` and `SubagentHandback`; `SubagentStop` on `sparkle:` agents | Records each subagent dispatch when it finishes (a background launch is parked until its `SubagentStop`), and re-hashes each lens and agent-rule block in its prompt. It keeps the standards agent's report. This is the evidence for `workers-dispatched`, `lenses-delivered`, `report-agrees` and `rules-delivered`. It never blocks |
 | `hooks/session-notice.sh` | `UserPromptSubmit`, `PostModelSwitch` | Not a gate. Prints one line when a Sparkle command starts in a session that already ran one, or when the session's model differs from the one recommended for the command. It always exits 0 |
 | `hooks/auto-approve-plugin-reads.sh` | `PermissionRequest` on `Read` | Not a gate. It stops the permission prompt for reads of files inside the plugin's own directory |
 
 Every `PreToolUse` guard sets `onFailure: "block"`, so a guard that crashes, cannot start or times out blocks the call ([hooks docs](https://code.claude.com/docs/en/hooks#block-the-action-when-a-hook-fails)). That setting needs Claude Code 2.1.295 or later.
 
-The commit-guard rules are:
+The commit-guard checks are:
 
-- **C6:** the TDD, verifier, standards and adversarial agents each ran. For a task that drops `spec`, each one the task keeps.
-- **C7:** the last standards dispatch carried every lens the loader lists, unedited.
-- **C8:** the standards report agrees with itself (`scripts/standards-report-check.sh`).
-- **C9:** the last TDD and standards dispatches carried every agent rule `scripts/agent-rules-select.sh` selects, unedited.
-- **C10:** where the task keeps `tests-first`, a recorded failing test run came before a passing one, and the last run passed on the code you commit. So RED then GREEN is proven from recorded runs, not claimed.
+- **`workers-dispatched`:** the TDD, verifier, standards and adversarial agents each ran. For a task that drops `spec`, each one the task keeps.
+- **`lenses-delivered`:** the last standards dispatch carried every lens the loader lists, unedited.
+- **`report-agrees`:** the standards report agrees with itself (`scripts/standards-report-check.sh`).
+- **`rules-delivered`:** the last TDD and standards dispatches carried every agent rule `scripts/agent-rules-select.sh` selects, unedited.
+- **`tests-proven`:** where the task keeps `tests-first`, a recorded failing test run came before a passing one, and the last run passed on the code you commit. So RED then GREEN is proven from recorded runs, not claimed.
 
 The same line governs work that *builds* something. The rules index was once built by a model walking prose steps: scan, parse, count, classify, generate, report. Every step was mechanical. `scripts/rules-index.sh` now owns the build.
 
@@ -376,7 +376,7 @@ The takeaway: where the answer is the same for every reviewer, a script or hook 
 
 ---
 
-## 7. Quality dimensions: from the project's choice to the PR
+## Quality dimensions: from the project's choice to the PR
 
 Passing tests is one quality dimension. The registry is a file, [`context/quality-registry.yaml`](../context/quality-registry.yaml), that lists 53 in nine families. For each one it records what it asks, the files that check it, its pinned standard, its default mode and its cadence. Cadence means how often it is read.
 
@@ -388,8 +388,8 @@ flowchart LR
     Q[".sparkle/quality.md<br/>enforce / advise / off / n/a"] --> Eff["quality-topology-check.sh<br/>--effective"]
     Probe["sparkle-probe.sh<br/>=== QUALITY === covered: lines"] -.->|"ignite: --propose --covered"| Q
 
-    Eff --> Lint["taxonomy-lint.sh T-005<br/>a spec AC per raised dimension"]
-    Eff --> G16["scout-graph-check.sh G16<br/>quality.md passes its own check"]
+    Eff --> Lint["taxonomy-lint.sh verification-method<br/>a spec AC per raised dimension"]
+    Eff --> GraphQuality["scout-graph-check.sh quality<br/>quality.md passes its own check"]
     Eff --> Lens["quality-lenses.sh --inject<br/>which context/lenses/ the standards agent gets"]
     Eff --> Ev["quality-evidence.sh<br/>one evidence line per dimension per phase"]
     Eff --> CI["quality-ci.sh<br/>.github/workflows/sparkle-quality-per-pr.yml"]
@@ -399,8 +399,8 @@ flowchart LR
     Sched --> RB["sparkle-readings branch<br/>readings/&lt;id&gt;.tsv, orphan, append-only"]
     RB --> Prof
 
-    Lens --> C7["commit-guard.sh C7<br/>every lens was sent"]
-    Lens --> C8["commit-guard.sh C8<br/>the report agrees with itself"]
+    Lens --> LensesDelivered["commit-guard.sh lenses-delivered<br/>every lens was sent"]
+    Lens --> ReportAgrees["commit-guard.sh report-agrees<br/>the report agrees with itself"]
     Ev --> TP["trust package<br/>Quality bullet + Not covered"]
     Ev --> Prof["quality-profile.sh<br/>the sparkle profile"]
     Prof --> TP
@@ -426,11 +426,11 @@ With no `quality.md`, the registry's defaults apply: 14 dimensions enforced and 
 - **Needs setup:** the dimension needs something first, such as a coverage command. Ignite asks for it. Each one you give no answer for is tracked in `.sparkle/roadmap/quality-gaps.md`.
 - **Cannot check yet:** shown as a count only.
 
-Ignite writes the file only if you say yes. It then offers the CI workflow (`quality-ci.sh`), which runs the same test, build and lint commands as build Step 7. The generated workflows pin every GitHub Action by commit SHA, and `quality-ci.sh --check` (QC13) fails any tag pin. `/sparkle:doctor` C17 checks `quality.md`, and C18 checks that the generated workflow has not drifted.
+Ignite writes the file only if you say yes. It then offers the CI workflow (`quality-ci.sh`), which runs the same test, build and lint commands as build's verifier. The generated workflows pin every GitHub Action by commit SHA, and `quality-ci.sh --check` (its `pins` check) fails any tag pin. `/sparkle:doctor`'s `quality-topology` check checks `quality.md`, and `generated-ci` checks that the generated workflow has not drifted.
 
 The nightly and weekly workflows run as two jobs. A read-only `readings` job runs the project's install and tests. A separate `record` job is the only one with write rights. It records the readings and opens issues.
 
-Separately, the verifier runs `scripts/ci-parity.sh` in Step 7 (7.4a). It reports any command in the project's workflows that the build did not run. That is a report, never a gate.
+Separately, the verifier runs `scripts/ci-parity.sh` (the CI parity report). It reports any command in the project's workflows that the build did not run. That is a report, never a gate.
 
 A dimension is read when its **cadence** says so, not always in build:
 
@@ -438,19 +438,19 @@ A dimension is read when its **cadence** says so, not always in build:
 - `latency` has the cadence `verify`. Build writes its evidence line as `pending`. `/sparkle:verify` measures it and fills it in with `quality-evidence.sh --verify`. A backend's Apdex score comes from `scripts/latency-apdex.sh --verify`. A UI's Core Web Vitals come from `scripts/web-vitals.sh`, fed by the lines the browser run keeps. A line still `pending` when the task closes reads "not covered".
 - A dimension that runs nightly, weekly or at release reads `skipped — runs <cadence>, not per phase` in build. Its reading lives on the `sparkle-readings` branch.
 - `testability` has a checker, `scripts/testability-scan.sh`. It counts a phase's changed source files that no test names. It is advised by default, so it reports and never blocks.
-- When `output-accuracy-evals` or `grounding` is on and the phase has an LLM surface, the verifier runs `scripts/eval-run.sh --tag phase` (7.4e). The command in `profile.md` § Commands › Evals prints one `pass|fail <case-id>` line per case. Only cases tagged `phase` count each phase. If no case is tagged, the full set runs. Step 10 reads the pass ratio, and the ratio of the cases tagged `grounding`, from that run's record. A nightly job runs the full set through `scripts/eval-nightly.sh`. It has no API key yet, so an eval command that calls a model reads "not covered" there.
+- When `output-accuracy-evals` or `grounding` is on and the phase has an LLM surface, the verifier runs `scripts/eval-run.sh --tag phase` (the evals check). The command in `profile.md` § Commands › Evals prints one `pass|fail <case-id>` line per case. Only cases tagged `phase` count each phase. If no case is tagged, the full set runs. The update of Sparkle's files reads the pass ratio, and the ratio of the cases tagged `grounding`, from that run's record. A nightly job runs the full set through `scripts/eval-nightly.sh`. It has no API key yet, so an eval command that calls a model reads "not covered" there.
 
 On an existing codebase, the probe's `=== QUALITY ===` section lists config files that already cover a dimension, such as a coverage config, Dependabot or a linter. `--propose --covered` shows them as a hint beside the dimension. It never drops a dimension from what ignite proposes. A config file is never a reading, so it marks nothing as met.
 
 `quality-profile.sh --verdict` gives one yes-or-no answer. It exits 0 when every counted `enforce` dimension meets its target with a fresh reading. It exits 1 and names each one that does not. A project with no evidence line yet gets exit 0 and "nothing measured yet — verdict not applied".
 
-The generated workflow runs it on every pull request. Its `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote the file. Each release's merge to main gets the tag `v<version>`. It uses the project's `SPARKLE_TOKEN` secret. Then `scripts/quality-ci-verdict.sh` lays the pull request's task file over the metadata branch (`docs/quality-programme-design.md` § 34).
+The generated workflow runs it on every pull request. Its `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote the file. Each release's merge to main gets the tag `v<version>`. It uses the project's `SPARKLE_TOKEN` secret. Then `scripts/quality-ci-verdict.sh` lays the pull request's task file over the metadata branch (`docs/quality-programme-design.md` § Sparkle on the CI runner, and the verdict step).
 
 The takeaway: a project picks each quality dimension's mode in `.sparkle/quality.md`, and the PR shows one evidence line for each.
 
 ---
 
-## 8. Where to go deeper
+## Where to go deeper
 
 This guide only orients. Each file below is the source of truth for its topic.
 

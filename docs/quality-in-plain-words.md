@@ -16,7 +16,7 @@ how much got done.
 
 ---
 
-## 1. What a quality dimension is
+## What a quality dimension is
 
 A **quality dimension** is one question about a piece of work. "Does the code do what its
 acceptance criteria say?" is one. "Do the docs name files that exist?" is another.
@@ -45,7 +45,7 @@ Why 53, and why nine:
 - **Seven families follow ISO/IEC 25010:2023 loosely.** The last two are Sparkle's own, because
   the standard has no place for them: the quality of the *evidence* (did the tests prove
   anything, did every step run), and the AI-specific dimensions.
-- **Nine is a fixed shape.** The profile (section 5) always shows nine families, so it keeps its
+- **Nine is a fixed shape.** The profile (see "The profile, the verdict and the gaps") always shows nine families, so it keeps its
   shape when a project changes its choices.
 
 Each dimension also says *how* it is checked. There are three kinds:
@@ -59,12 +59,12 @@ Each dimension also says *how* it is checked. There are three kinds:
 29 dimensions have a checker today. 24 do not. They are legal ids, so a project can set them
 `off` or `n/a`, but nothing reads them yet.
 
-Design record: [§ 2](quality-programme-design.md#2-the-dimension-list),
-[§ 3](quality-programme-design.md#3-the-registry-entry).
+Design record: [§ The dimension list](quality-programme-design.md#the-dimension-list);
+[§ The registry entry](quality-programme-design.md#the-registry-entry).
 
 ---
 
-## 2. Choosing: `enforce`, `advise`, `off`, `n/a`
+## Choosing: `enforce`, `advise`, `off`, `n/a`
 
 A project picks its own in an optional file, `.sparkle/quality.md`. One entry per dimension it
 has a view on:
@@ -108,16 +108,16 @@ covers, such as a coverage config or Dependabot, because a config file is never 
 One more rule: **a change is judged by the rules on the base branch.** A pull request cannot
 loosen its own bar by editing `quality.md`. The edit counts from the next pull request.
 
-Design record: [§ 5](quality-programme-design.md#5-87-d2-does-advise-ever-block-also-90-d3-91-d2),
-[§ 6](quality-programme-design.md#6-87-d3-who-may-set-na-and-who-may-attest-also-92-d3),
-[§ 26](quality-programme-design.md#26-the-baseline-what-a-project-already-covers-decided-2026-11-05-wave-3c),
-[§ 31](quality-programme-design.md#31-licence-compliance-read-from-the-sbom-decided-2026-11-06-wave-3a),
-[§ 42](quality-programme-design.md#42-a-change-is-judged-by-the-bases-quality-rules-bug-hunt-2026-11-07-19230).
+Design record: [§ Does advise ever block](quality-programme-design.md#does-advise-ever-block);
+[§ Who may set n/a](quality-programme-design.md#who-may-set-na-and-who-may-attest);
+[§ The baseline](quality-programme-design.md#the-baseline-what-a-project-already-covers-2026-11-05);
+[§ Licence compliance, read from the SBOM](quality-programme-design.md#licence-compliance-read-from-the-sbom-2026-11-06);
+[§ A change is judged by the base's quality rules](quality-programme-design.md#a-change-is-judged-by-the-bases-quality-rules-2026-11-07-19230).
 The file's shape is in `templates/quality-template.md`.
 
 ---
 
-## 3. How a reading is proven
+## How a reading is proven
 
 **A script writes the reading. A model's say-so is not one.**
 
@@ -130,7 +130,7 @@ dimension | mode | checker | measured | threshold | result
 
 `result` is one of these: `pass` or `fail` (the measured value against the threshold),
 `skipped — <reason>` (the dimension did not apply), `not covered — <reason>`, or `pending` (a
-reading that arrives later, such as latency, section 4). A `pending` line still pending when the task closes reads `not covered`.
+reading that arrives later, such as latency). A `pending` line still pending when the task closes reads `not covered`.
 
 **Not covered is its own answer.** If a reading cannot be made, it says so. It is never a pass.
 The script gives these as examples:
@@ -165,24 +165,24 @@ question and answered in a form that can be checked. It does not claim more.
 The ten dimensions that need a person (`solves-real-problem`, `safety`, `user-satisfaction`
 and seven more) have no checker at all. The profile shows them as having no attestation record.
 
-Design record: [§ 14](quality-programme-design.md#14-evidence-lines-decided-2026-11-04-wave-2-item-4),
-[§ 16](quality-programme-design.md#16-the-standards-agents-lenses-decided-2026-11-04-wave-2-item-6),
-[§ 20](quality-programme-design.md#20-the-lenses-are-pasted-and-the-paste-is-proven-decided-2026-11-05),
-[§ 51](quality-programme-design.md#51-flake-detection-nightly-decided-2026-11-08-wave-3a),
-[§ 64](quality-programme-design.md#64-the-eval-runner-roadmapmd-phase-87-wave-4-the-ai-specific-family-2026-11-08-19270).
+Design record: [§ Evidence lines](quality-programme-design.md#evidence-lines-2026-11-04);
+[§ The standards agent's lenses](quality-programme-design.md#the-standards-agents-lenses-2026-11-04);
+[§ The lenses are pasted](quality-programme-design.md#the-lenses-are-pasted-and-the-paste-is-proven-2026-11-05);
+[§ Flake detection, nightly](quality-programme-design.md#flake-detection-nightly-2026-11-08);
+[§ The eval runner](quality-programme-design.md#the-eval-runner-2026-11-08-19270).
 
 ---
 
-## 4. Where readings come from
+## Where readings come from
 
 A reading arrives one of four ways. They differ only in when they run. Each dimension has a **cadence** that says which: per phase (or per pull request, or per push), at verify, nightly or weekly, or at release.
 
 ```mermaid
 flowchart LR
     subgraph Phase["Per phase: /sparkle:build"]
-        S7["Step 7: affected tests, build, lint,<br/>and the scripts that need a run<br/>(phase-tagged evals, diff coverage)"]
-        S8["Step 8: standards agent (lenses),<br/>adversarial verifier"]
-        S10["Step 10: quality-evidence.sh<br/>writes one line per dimension"]
+        S7["The verifier: affected tests, build, lint,<br/>and the scripts that need a run<br/>(phase-tagged evals, diff coverage)"]
+        S8["The standards and adversarial checks:<br/>standards agent (lenses), adversarial verifier"]
+        S10["Update Sparkle's files: quality-evidence.sh<br/>writes one line per dimension"]
         S7 --> S10
         S8 --> S10
     end
@@ -201,7 +201,7 @@ flowchart LR
     PROF --> OUT["profile, gaps, verdict"]
 ```
 
-**Per phase.** Each build phase runs its checks, then Step 10 writes the evidence lines into that
+**Per phase.** Each build phase runs its checks, then the update of Sparkle's files writes the evidence lines into that
 phase's Trust Ledger, in the task file. A task that drops `spec` has one pass and no phases, so it writes one Trust Ledger block with no phase number.
 The task files live on the *metadata branch*, the branch that holds Sparkle's own records.
 Build reads the per-phase, per-pull-request and per-push dimensions. A dimension that runs nightly,
@@ -214,11 +214,11 @@ measures it: Apdex for an API (`scripts/latency-apdex.sh --verify`, which for no
 copy of the service with the command `profile.md` § Commands declares, not the app verify started), and
 Core Web Vitals (LCP, INP and CLS) on each page for a UI, judged by `scripts/web-vitals.sh`.
 The verify capture fills the pending line in with `quality-evidence.sh --verify`
-(design record § 69). A line still pending when the task closes reads `not covered`.
+(design record § Core Web Vitals, read from the browser walk). A line still pending when the task closes reads `not covered`.
 
 **On every pull request.** `scripts/quality-ci.sh` generates `sparkle-quality-per-pr.yml`. It runs
 the project's own test, build and lint commands, and a `sparkle-verdict` job that asks the
-question in section 5. `/sparkle:ignite` shows the file and writes it only on a yes.
+verdict question. `/sparkle:ignite` shows the file and writes it only on a yes.
 `/sparkle:doctor` reports when it has drifted from `quality.md`.
 
 **Nightly and weekly.** Some readings cannot come from a phase, because nobody is changing code
@@ -238,16 +238,16 @@ Each run then appends its lines to `readings/<id>.tsv` on `sparkle-readings`, a 
 that nothing merges. If an *enforced* dimension fails or cannot be read, a script opens one GitHub
 issue for it. A repeat failure comments on the same issue. A pass closes it.
 
-Design record: [§ 8](quality-programme-design.md#8-phase-90-the-generated-ci),
-[§ 17](quality-programme-design.md#17-the-generated-ci-first-part-decided-2026-11-05-wave-3b-item-1a),
-[§ 34](quality-programme-design.md#34-sparkle-on-the-ci-runner-and-the-verdict-step-decided-2026-11-06-wave-3c),
-[§ 46](quality-programme-design.md#46-scheduled-readings-get-a-home-decided-2026-11-07-wave-3b-item-1b),
-[§ 54](quality-programme-design.md#54-a-failed-scheduled-run-opens-an-issue-wave-3b-item-1d-2026-11-08-19250),
-[§ 59](quality-programme-design.md#59-the-weekly-mutation-sweep-roadmapmd-phase-87-wave-4-was-phase-25-2026-11-08-19260).
+Design record: [§ The CI generator](quality-programme-design.md#the-ci-generator-who-runs-it-and-what-it-reports);
+[§ The generated CI, first part](quality-programme-design.md#the-generated-ci-first-part-2026-11-05);
+[§ Sparkle on the CI runner, and the verdict step](quality-programme-design.md#sparkle-on-the-ci-runner-and-the-verdict-step-2026-11-06);
+[§ Scheduled readings get a home](quality-programme-design.md#scheduled-readings-get-a-home-2026-11-07);
+[§ A failed scheduled run opens an issue](quality-programme-design.md#a-failed-scheduled-run-opens-an-issue-2026-11-08-19250);
+[§ The weekly sweep](quality-programme-design.md#the-weekly-mutation-sweep-2026-11-08-19260).
 
 ---
 
-## 5. The profile, the verdict and the gaps
+## The profile, the verdict and the gaps
 
 `scripts/quality-profile.sh` reads all of the above from git and answers one question: **for each
 dimension the project chose, where does it stand?**
@@ -306,28 +306,28 @@ The same machinery, kept apart, gives a **release rollup**. `/sparkle:roadmap` p
 version's closed tasks: per dimension, how many met, missed, skipped, or had no evidence. It never
 blocks a release.
 
-Design record: [§ 9](quality-programme-design.md#9-phase-92-the-sparkle-profile),
-[§ 22](quality-programme-design.md#22-the-sparkle-profile-first-part-the-rows-decided-2026-11-05-wave-3c-item-1a),
-[§ 25](quality-programme-design.md#25-the-sparkle-verdict-decided-2026-11-05-wave-3c-item-2a),
-[§ 60](quality-programme-design.md#60-the-release-rollup-wave-4-2026-11-08-19260),
-[§ 63](quality-programme-design.md#63-gaps-ordered-by-cost-to-close-wave-4-2026-11-08-19260).
+Design record: [§ The sparkle profile: where](quality-programme-design.md#the-sparkle-profile-where-readings-live);
+[§ The sparkle profile, first part](quality-programme-design.md#the-sparkle-profile-first-part-the-rows-2026-11-05);
+[§ The sparkle verdict](quality-programme-design.md#the-sparkle-verdict-2026-11-05);
+[§ The release rollup](quality-programme-design.md#the-release-rollup-2026-11-08-19260);
+[§ Gaps ordered by cost to close](quality-programme-design.md#gaps-ordered-by-cost-to-close-2026-11-08-19260).
 
 ---
 
-## 6. What is deliberately not measured
+## What is deliberately not measured
 
 Each of these was a decision, with a reason.
 
 | Not measured | Why |
 |---|---|
-| **An overall score or badge** | One number hides which dimension is weak, and lets a pass offset a miss. The programme rules it out ([§ 9](quality-programme-design.md#9-phase-92-the-sparkle-profile)). |
+| **An overall score or badge** | One number hides which dimension is weak, and lets a pass offset a miss. The programme rules it out ([§ The sparkle profile: where](quality-programme-design.md#the-sparkle-profile-where-readings-live)). |
 | **A model's own count, where a script can count** | A model restating a number is not a reading. Naming and readability moved to scripts for this reason. |
-| **A config file as proof** | A coverage config or a Dependabot file shows intent, not a result. It is never a reading ([§ 26](quality-programme-design.md#26-the-baseline-what-a-project-already-covers-decided-2026-11-05-wave-3c)). |
-| **Anything `advise` covers, as a block** | `advise` reports and never blocks. To make it block, `enforce` it ([§ 5](quality-programme-design.md#5-87-d2-does-advise-ever-block-also-90-d3-91-d2)). |
-| **The ten person-judged dimensions** | They have no checker and no attestation record yet. They read as hollow. The record would show a name, and could not count or block anything ([§ 22](quality-programme-design.md#22-the-sparkle-profile-first-part-the-rows-decided-2026-11-05-wave-3c-item-1a)). |
+| **A config file as proof** | A coverage config or a Dependabot file shows intent, not a result. It is never a reading ([§ The baseline](quality-programme-design.md#the-baseline-what-a-project-already-covers-2026-11-05)). |
+| **Anything `advise` covers, as a block** | `advise` reports and never blocks. To make it block, `enforce` it ([§ Does advise ever block](quality-programme-design.md#does-advise-ever-block)). |
+| **The ten person-judged dimensions** | They have no checker and no attestation record yet. They read as hollow. The record would show a name, and could not count or block anything ([§ The sparkle profile, first part](quality-programme-design.md#the-sparkle-profile-first-part-the-rows-2026-11-05)). |
 | **Release-cadence dimensions** | Nothing records a release reading yet, so these cannot be `enforce`d. |
-| **The mutation sweep as a gate** | It is a weekly trend on one module. Its line is always `advise` ([§ 59](quality-programme-design.md#59-the-weekly-mutation-sweep-roadmapmd-phase-87-wave-4-was-phase-25-2026-11-08-19260)). |
-| **Fairness, and model cost over time** | `fairness-transparency` is pinned to a standard and parked. `model-cost-drift` waits until the eval runner has run on a real project. Eval target is 0.9, not 1.0, because a model's answers vary between runs ([§ 62](quality-programme-design.md#62-the-ai-specific-family-design-pass-wave-4-2026-11-08-marc-accepted-all-nine-decisions)). |
+| **The mutation sweep as a gate** | It is a weekly trend on one module. Its line is always `advise` ([§ The weekly sweep](quality-programme-design.md#the-weekly-mutation-sweep-2026-11-08-19260)). |
+| **Fairness, and model cost over time** | `fairness-transparency` is pinned to a standard and parked. `model-cost-drift` waits until the eval runner has run on a real project. Eval target is 0.9, not 1.0, because a model's answers vary between runs ([§ The AI-specific family, design pass](quality-programme-design.md#the-ai-specific-family-design-pass-2026-11-08)). |
 
 The 24 dimensions with no checker (those ten and fourteen more) are listed in the registry with an
 empty `checker`. They are not hidden. A project can set one to `advise`. It then shows as a gap,

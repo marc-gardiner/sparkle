@@ -62,7 +62,7 @@ Headless `claude -p`, not the tmux/capture-pane pattern
 avoids the ghost-text failure mode `automation-notes.md` warns about, and
 gives structured JSON per turn instead of scraped terminal text. Every
 command uses the qualified `/sparkle:<command>` form per
-`automation-notes.md` §1 — required for scripted/verbatim input.
+`automation-notes.md` § Use the qualified command name — required for scripted/verbatim input.
 
 **One fresh session and one pinned model per command.** Sparkle tells a person to start a
 fresh session for each command and to run each on the model it recommends, so the harness
@@ -188,7 +188,7 @@ python benchmark/harness.py --config benchmark/config.json --keep --label topo-s
 python benchmark/harness.py --config benchmark/config.json --keep --label topo-ui-api
 ```
 
-Steps 3 and 4 then take the same `<label>`. Only the default run has a baseline to compare
+The metrics and compare commands then take the same `<label>`. Only the default run has a baseline to compare
 against. `tests/quality/fixture-topologies.test.sh` checks both topologies without a `claude`
 run: an `enforce` dimension with no checker is refused at plan time, and an `off` one reads
 "not covered" in the trust package.

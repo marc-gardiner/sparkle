@@ -4,7 +4,7 @@
 
 **Scope**: Six lenses for judging whether Sparkle's own prompts, agents and commands are engineered soundly. A lens is a standing question you hold a change up to. None of them asks "does this do the task". Five ask "is this built the way a harness at this scale should be built". The sixth asks "does running it make the next run better".
 
-**Related**: [`ROADMAP.md`](../ROADMAP.md) holds the current findings against these principles. Phases 11, 15 and 27 cover Lens 1. Phase 106 covers Lens 3, Phase 77 covers Lens 4, and Phases 22 and 55 cover Lens 6. The Lens 2 phases (2-3) and Phase 26 (Lenses 1 and 5) are done. This document is the standard. The roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md`, and this document does not change. A new lens is added when a new class of debt turns up. An existing lens is not rewritten when its findings land.
+**Related**: [`ROADMAP.md`](../ROADMAP.md) holds the current findings against these principles. Phases 11, 15 and 27 cover context economy. Phase 106 covers vendor neutrality, Phase 77 covers reviewer load, and Phases 22 and 55 cover compounding. The agent-security phases (2-3) and Phase 26 (context economy and prose craft) are done. This document is the standard. The roadmap is the punch list against it. When a roadmap item lands, it moves to `CHANGELOG.md`, and this document does not change. A new lens is added when a new class of debt turns up. An existing lens is not rewritten when its findings land.
 
 ---
 
@@ -21,7 +21,7 @@ A harness this size collects six kinds of debt that ordinary code review misses:
 
 None of these shows up as a bug. Each shows up as risk, cost or switching cost that grows quietly. These principles describe what "sound" looks like on each axis. With them, a change or a review is checked against a standard instead of a feeling.
 
-Lens 1 and Lens 4 are the same discipline aimed at different budgets. Lens 1 rations the **model's** context. Lens 4 rations the **human's** attention. The second is scarcer, and it was the only one nothing here measured until Lens 4 existed.
+The context-economy lens and the reviewer-load lens are the same discipline aimed at different budgets. The context-economy lens rations the **model's** context. The reviewer-load lens rations the **human's** attention. The second is scarcer, and it was the only one nothing here measured until the reviewer-load lens existed.
 
 ---
 
@@ -31,9 +31,9 @@ Five structural decisions come before the lenses and shape everything the lenses
 
 These are not tests to apply. They are settled choices. They are written down so that a change that contradicts one is recognised as a reversal, not made by accident.
 
-**Why markdown commands, rather than code?** There is nothing to compile, so the edit-test loop is a file save. The people who use the commands can read and change them. Diffs review as prose. The file is its own documentation, so no second artifact needs to stay in sync. The cost is accepted on purpose: nothing type-checks a command file. That is why the Tier 0 gates in `scripts/` are real code (Lens 2 §4). Tier 0 means checks that run as plain scripts, with no model.
+**Why markdown commands, rather than code?** There is nothing to compile, so the edit-test loop is a file save. The people who use the commands can read and change them. Diffs review as prose. The file is its own documentation, so no second artifact needs to stay in sync. The cost is accepted on purpose: nothing type-checks a command file. That is why the Tier 0 gates in `scripts/` are real code (the agent-security lens: checks a script can answer run as a script). Tier 0 means checks that run as plain scripts, with no model.
 
-**Why progressive context loading?** Progressive context loading means a command reads files only as its steps reach them. A command that loads everything pays for everything on every run. The model's attention also goes to material it does not need. Loading only what the current path needs cuts token cost and shortens the time to the first action. It keeps the agent on the problem in front of it. This is Lens 1's *Offload* applied to commands. It is why `context/` is a directory of small files, not a few large ones.
+**Why progressive context loading?** Progressive context loading means a command reads files only as its steps reach them. A command that loads everything pays for everything on every run. The model's attention also goes to material it does not need. Loading only what the current path needs cuts token cost and shortens the time to the first action. It keeps the agent on the problem in front of it. This is the context-economy lens's *Offload* applied to commands. It is why `context/` is a directory of small files, not a few large ones.
 
 **Why subagent delegation?** A subagent is a helper Claude Code starts with its own fresh context. Delegation gives three wins that share one mechanism:
 
@@ -41,7 +41,7 @@ These are not tests to apply. They are settled choices. They are written down so
 - Independent work can run side by side.
 - An agent with one job and one set of inputs can be judged, improved or replaced on its own.
 
-Lens 1's *Isolate* keeps this honest. Delegation pays only when the work moved out is larger than the context needed to describe it. That is why `context/subagent-dispatch.md` exists, instead of a general push to start agents.
+The context-economy lens's *Isolate* keeps this honest. Delegation pays only when the work moved out is larger than the context needed to describe it. That is why `context/subagent-dispatch.md` exists, instead of a general push to start agents.
 
 **Why TDD enforcement?** A test written before the code is a specification. A test written after is a description of whatever got built. Writing it first makes the difference checkable. It catches defects while the author still holds the context, and it makes later refactoring safe enough to attempt. Running only the tests a change can affect keeps the fix loop fast and small (`context/affected-test-selection.md`). TDD alone does *not* prove the tests are any good. [`docs/quality-engineering-strategy.md`](quality-engineering-strategy.md) covers that gap and what closes it.
 
@@ -51,7 +51,7 @@ So the stages follow the path someone walks (`spec → build → verify → clos
 
 ---
 
-## Lens 1 — Context Economy: Reduce, Offload, Isolate
+## Context Economy: Reduce, Offload, Isolate
 
 Three independent ways a harness keeps a model from holding more than it needs. Apply them in the order a real cut needs. First find the exposure that matters most, before trimming what is easiest to inspect. Then confirm what you found is real. Then decide whether the cut is free or a trade.
 
@@ -76,7 +76,7 @@ Concreteness is still worth having, since a vague doc is useless. But it belongs
 - Check agent return contracts for fixed sections that print "N/A" instead of being left out. That is the same defect in another shape.
 - For any claim about what a script does, grep for its key term across the repo. A key term is a check's letter or a flag. Each hit beyond the canonical source is a place the next refactor must remember to touch. It will not.
 - For any completion signal or count an agent reports, check it against that agent's stated principles. A number that rises when the agent does what it is told not to do is not a neutral metric.
-- Back a cut made by inspection with a durable check, or it regresses. `/sparkle:doctor`'s C13 turns a trim of a project's `CLAUDE.md` into an enforced ceiling (over 280 lines goes yellow). A reduction with no such gate is one edit away from coming back.
+- Back a cut made by inspection with a durable check, or it regresses. `/sparkle:doctor`'s `context-weight` check turns a trim of a project's `CLAUDE.md` into an enforced ceiling (over 280 lines goes yellow). A reduction with no such gate is one edit away from coming back.
 
 New prose states only what a competent reader would not already infer from the code or context. The reader is a human for a comment, and a capable model for an instruction. Restating it is a tax paid on every future read.
 
@@ -105,35 +105,35 @@ The same failure appears without any new agent. `/sparkle:auto-build` shipped a 
 
 ---
 
-## Lens 2 — Agent-Security Posture
+## Agent-Security Posture
 
 Seven properties, adapted from how production support-agent systems are built, and applied here to a coding harness. Each is a standing question to hold every command and agent to. None is a one-time checklist.
 
-### 1. Domain routing is deterministic, or explicitly not attempted
+### Domain routing is deterministic, or explicitly not attempted
 
 **Principle**: Sometimes a request could go to more than one specialized path. Make the routing decision from state, config or schema wherever you can. Deterministic means a given input always gives the same answer. Do not leave the model to guess when a checkable signal exists. Where no router exists at all, that is a stated design choice, not an unexamined gap.
 
 **Check**: Does a dispatch or inference table key off checkable state (git status, task phase), or off a free-text guess at intent? Either can be correct. The finding worth recording is which one it is, and whether that was decided on purpose.
 
-### 2. Every agent's tool grant matches its job
+### Every agent's tool grant matches its job
 
 **Principle**: An agent gets the tools its task requires and no more. A limit stated only in prose ("read-only", "do not modify X") is not a limit. It is a request the model can fail to honor. Back it with a real tool-level limit wherever the platform supports one.
 
 **Check**: Does a per-agent tool allow-list exist, and is it used? Some agents have an inherently narrow job: pure research or reading, browser automation against live state, or anything described as read-only or write-scoped. Does the granted tool set match that description, or is it the same full grant every other agent gets by default?
 
-### 3. Tool interfaces are safe by construction, not by the model remembering to be careful
+### Tool interfaces are safe by construction, not by the model remembering to be careful
 
 **Principle**: Anything the harness already knows, or can compute deterministically, is given to the model, never requested from it. Anything the model must assemble into a shell command, file path or identifier is built through a hardened, reusable interface, not freehand string building.
 
 **Check**: Look for hardcoded values that should come from the runtime. A good example is an identity pulled from `git config` instead of asked of the model. Look for free-text user input that flows into a shell command as a quoted string. A heredoc or escaped argument is safer. The quoted string is a real injection surface. Look for path or command building repeated as prose in an agent's instructions instead of wrapped in one script.
 
-### 4. Checks a script can answer run as a script
+### Checks a script can answer run as a script
 
 **Principle**: Suppose two competent reviewers would always agree on an answer. Then it is not judgment. It is a check that should fail closed as code. Fail closed means any doubt counts as a failure. Do not ask the model, in prose, to notice and report it. A gate that ships with an override flag is not a gate.
 
 **Check**: For any guard-shaped prose (a safety scan, a pattern list, a format validator), could it be a script? Does a similar script already exist in the plugin to copy? For any script-backed gate, does it accept a skip or override flag? If so, is that justified in writing, or left as an oversight?
 
-### 5. Severity determines urgency, not just iteration count
+### Severity determines urgency, not just iteration count
 
 **Principle**: A high-severity finding or an unusual outcome reaches a human at once. Retry loops and iteration budgets are for ordinary failures. They are not a substitute for escalation when something is unusual enough to warrant it.
 
@@ -145,13 +145,13 @@ Seven properties, adapted from how production support-agent systems are built, a
 
 This principle gives false alarms if you check only gaps and never the working examples.
 
-### 6. A capability's scope matches the evidence behind it
+### A capability's scope matches the evidence behind it
 
 **Principle**: A capability ships as broadly as it has been shown to be reliable, not as broadly as it was designed to be. Unproven capability defaults to reduced autonomy or an opt-in path until it has evidence.
 
 **Check**: Do a feature's own design notes call it unproven or unbenchmarked, while it still runs as the default path with no fallback? That admission failing to change how the capability ships is the tell.
 
-### 7. Human-in-the-loop cadence matches run length and blast radius
+### Human-in-the-loop cadence matches run length and blast radius
 
 **Principle**: Set a run's checkpoint cadence by how long it runs unattended and how hard its actions are to undo. Do not assume it is safe because the model did well in a supervised session. Cadence here means how often a human checks in. Staying in the loop on every decision is a different mode from a multi-phase run that proceeds without pausing. Good results in one mode do not carry over to the other. A harness that runs the second mode must build the checkpoints back in on purpose.
 
@@ -161,11 +161,11 @@ This principle gives false alarms if you check only gaps and never the working e
 
 ---
 
-## Lens 3 — Vendor Neutrality: Isolate, Route, Declare
+## Vendor Neutrality: Isolate, Route, Declare
 
 Sparkle ships as a Claude Code plugin. Some of that coupling is a deliberate, load-bearing performance win, not a defect. This lens does not ask "is Sparkle vendor-neutral". It asks "is every place Sparkle depends on one vendor's mechanics known, named and confined to one seam".
 
-Lens 1 asks the same of a behavioral fact: does it have one canonical source, or many that can drift? An unexamined dependency is not cheaper than an examined one. It is only cheaper until the day something must change. Then it is a rediscovery project instead of a read.
+The context-economy lens asks the same of a behavioral fact: does it have one canonical source, or many that can drift? An unexamined dependency is not cheaper than an examined one. It is only cheaper until the day something must change. Then it is a rediscovery project instead of a read.
 
 ### Isolate — a host-specific behavior lives behind one named seam
 
@@ -179,7 +179,7 @@ Most of the plugin's other host coupling is written down nowhere. It is only how
 
 ### Route — vendor-specific literals have one lookup, not many inline copies
 
-**Principle**: A string that names something about the vendor or host has exactly one canonical mapping that the rest of the plugin reads. Examples are a model tier (`"sonnet"`, `"opus"`, `"haiku"`), a plugin-root path variable (`${CLAUDE_PLUGIN_ROOT}`) and a hook event name. This is Lens 1's "Reduce" rule applied to vendor-naming literals.
+**Principle**: A string that names something about the vendor or host has exactly one canonical mapping that the rest of the plugin reads. Examples are a model tier (`"sonnet"`, `"opus"`, `"haiku"`), a plugin-root path variable (`${CLAUDE_PLUGIN_ROOT}`) and a hook event name. This is the context-economy lens's "Reduce" rule applied to vendor-naming literals.
 
 **Why**: `context/model-selection-strategy.md` is the stated source for model-tier reasoning. But the literals `sonnet`, `opus` and `haiku` are typed straight into every agent's frontmatter. Frontmatter is the settings block at the top of a markdown file. They also appear as bare words about 66 times across 31 files of `commands/`, `agents/` and `context/`. They are not read from that table. `${CLAUDE_PLUGIN_ROOT}` appears as a raw literal 536 times across 97 files (`git grep -o`, 2026-11-12, over `commands/`, `agents/`, `context/`, `scripts/`, `hooks/`, `templates/`, `skills/` and `tools/`).
 
@@ -197,9 +197,9 @@ Neither is wrong to use. But a plugin with one lookup for "which tier does this 
 
 ---
 
-## Lens 4 — Reviewer Load: Route, Prove, Bound
+## Reviewer Load: Route, Prove, Bound
 
-Lens 1 rations the model's context. This lens rations the human's attention, which is scarcer. It applies to any artifact a person reads to decide something: a PR body, a command's terminal output, a doctor report or an options analysis.
+The context-economy lens rations the model's context. This lens rations the human's attention, which is scarcer. It applies to any artifact a person reads to decide something: a PR body, a command's terminal output, a doctor report or an options analysis.
 
 The governing asymmetry is that **an agent-written artifact has no track record to draw on.** A colleague's work earns provisional trust from history. An agent's work earns none. So the artifact itself has to carry the evidence a reputation would carry. That is not politeness. It is why "trust me, tests pass" is a weaker sentence from an agent than from a person.
 
@@ -215,7 +215,7 @@ The governing asymmetry is that **an agent-written artifact has no track record 
 
 **Principle**: A script settles anything it can before the artifact reaches a person. What is left is stated so the reader can test it: the command and its result, not the conclusion. A claim the reader must check by hand is work that was moved, not removed.
 
-**Why**: This is Lens 2's principle 4 ("checks a script can answer run as a script") applied to the reader's time. `CI: pending`, typed by an author, is a hand-kept copy of `gh pr checks`. `/sparkle:go` had the same defect in a hand-kept routing table. It now asks the plan view and the PR's real checks. A decorative field also teaches the reader that all fields are decorative. **A confident claim with nothing behind it costs more trust than an honest gap.** The reader must now allow for the chance that any claim is decorative.
+**Why**: This is the agent-security lens's principle "Checks a script can answer run as a script" applied to the reader's time. `CI: pending`, typed by an author, is a hand-kept copy of `gh pr checks`. `/sparkle:go` had the same defect in a hand-kept routing table. It now asks the plan view and the PR's real checks. A decorative field also teaches the reader that all fields are decorative. **A confident claim with nothing behind it costs more trust than an honest gap.** The reader must now allow for the chance that any claim is decorative.
 
 **How to check it holds**: Does every factual claim name the command or artifact that settles it? Is any derived field (a path list, a risk class, a status) typed by hand where the tool already knows it? Is there a section stating what the work does **not** prove, with the largest untested claim first? An artifact with no stated limits is either trivial or unexamined, and the reader cannot tell which.
 
@@ -231,13 +231,13 @@ An artifact that cannot be described inside its bounds usually describes a chang
 
 ---
 
-## Lens 5 — Agent-Facing Prose Craft
+## Agent-Facing Prose Craft
 
 Five properties, adapted from mattpocock/skills'
 [`writing-for-agents`](https://github.com/mattpocock/skills/blob/main/skills/productivity/writing-for-agents/SKILL.md)
-skill. It is that project's own reference for writing any document an agent reads. This lens applies it to Sparkle's instruction files. It does not ask *should this passage load at all*, which is Lens 1's question. Given that a passage already sits in a file some command or agent loads, it asks two things. Is the passage in the right place in that file? Does every sentence in it earn its place?
+skill. It is that project's own reference for writing any document an agent reads. This lens applies it to Sparkle's instruction files. It does not ask *should this passage load at all*, which is the context-economy lens's question. Given that a passage already sits in a file some command or agent loads, it asks two things. Is the passage in the right place in that file? Does every sentence in it earn its place?
 
-### 1. A context pointer is judged by its wording, not its target
+### A context pointer is judged by its wording, not its target
 
 **Principle**: A context pointer is a `Read: ...` line, a skill description, or a row in `preflight.md` naming a doc. Judge it by whether its wording gets the right reader to the right material. Do not judge it by how well the target file is organized. A pointer does two jobs. It says what the material is, and it names the distinct cases that should trigger reaching it. Two pointers that use different words for the same case are one case written twice, not two.
 
@@ -245,7 +245,7 @@ skill. It is that project's own reference for writing any document an agent read
 
 **How to check it holds**: Take a pointer that always loads, such as a skill description, a row in `context/preflight.md` (the steps every command runs first) or a step-table cell. Does its wording put the trigger word first, or bury it in a subordinate clause? Does it name one case per distinct situation, or repeat one case in two phrasings? For a `Read: ${CLAUDE_PLUGIN_ROOT}/context/...` instruction, does the sentence say what is at the target and why to go there, or only "see X"?
 
-### 2. Information hierarchy: in-file step, in-file reference, or disclosed reference
+### Information hierarchy: in-file step, in-file reference, or disclosed reference
 
 **Principle**: Every passage sits at one of three tiers, ranked by how soon the agent needs it:
 
@@ -259,15 +259,15 @@ The test for whether a section has earned the third tier is branching. Keep inli
 
 **How to check it holds**: Take an in-file reference section longer than a screen. Does every branch through the file need it, or only some? If only some, it belongs behind a pointer, however short. Take a section already behind a pointer. Confirm the file that holds it keeps a concept's definition, rules and caveats together. They should not be scattered between that file and the file that loads it.
 
-### 3. The no-op test
+### The no-op test
 
 **Principle**: For any instruction sentence, ask whether it changes the model's behavior from what it would do by default. If not, delete the whole sentence. Do not trim it or soften it.
 
-**Why**: The test is relative to the model, not to the reader. Two people who disagree on whether a sentence is a no-op are really disagreeing about the model's default. Running the instruction settles that, and debate does not. A no-op sentence costs load on every future read and produces nothing. It is the same tax Lens 1's Reduce principle names for a repeated *fact*, applied to one *sentence*.
+**Why**: The test is relative to the model, not to the reader. Two people who disagree on whether a sentence is a no-op are really disagreeing about the model's default. Running the instruction settles that, and debate does not. A no-op sentence costs load on every future read and produces nothing. It is the same tax the context-economy lens's Reduce principle names for a repeated *fact*, applied to one *sentence*.
 
 **How to check it holds**: For a candidate sentence, can you name the specific wrong action the model would take without it? If not, it is a no-op candidate. Watch for the weak-word version of the same defect. An instruction with a word too weak to beat the default is a no-op in a stronger word's clothes. `be thorough` is one, when the agent is already thorough-ish. The fix is a stronger word, not a longer sentence.
 
-### 4. The negation pitfall
+### The negation pitfall
 
 **Principle**: Steering by prohibition ("don't do X") pulls the forbidden behavior into the model's context and makes it *more* available, not less. State the positive target ("do Y") so the banned behavior is never spoken. Keep a bare prohibition for a hard guardrail that the positive framing cannot express. Even then, pair it with the positive target in the same sentence.
 
@@ -275,7 +275,7 @@ The test for whether a section has earned the third tier is branching. Keep inli
 
 **How to check it holds**: Grep an agent or command file for `never`, `don't`, `do NOT` and `must not`. For each hit, can the same limit be stated as what *to* do instead? If so, rewrite it. Suppose the prohibition is a true hard guardrail, such as an irreversible or unsafe action. Confirm it comes with the positive alternative in the same breath and does not stand alone.
 
-### 5. Leading words
+### Leading words
 
 **Principle**: A leading word is a compact, already-known concept (`tight`, `frontier`, `phase gate`). Reuse it as the same token everywhere the behavior it names applies. Do not re-explain it in a full sentence each time. It anchors twice:
 
@@ -284,7 +284,7 @@ The test for whether a section has earned the third tier is branching. Keep inli
 
 A coined word can work, but only if you define it clearly once. A made-up term brings no prior meaning with it, so a word the model already knows is worth reaching for first.
 
-**Why**: A triad spelled out at three sites is the same repetition Lens 1 already taxes. So is a pointer that spends a full sentence gesturing at one idea. A leading word collapses it to one token, paid once at definition and cheaply after.
+**Why**: A triad spelled out at three sites is the same repetition the context-economy lens already taxes. So is a pointer that spends a full sentence gesturing at one idea. A leading word collapses it to one token, paid once at definition and cheaply after.
 
 The lever has a live failure mode. **`test seam`** (`ROADMAP.md` Phase 50, not yet shipped) is Sparkle's own forward-looking example. It means the boundary a test asserts at, borrowed from the source skill's own `seam`. But bare `seam` was already taken. `ROADMAP.md` Phase 18/19 use capitalized `Seam 1` to `Seam 4` for an unrelated idea: where Sparkle's pipeline plugs into Story Complete's engine. Two unrelated meanings on one token defeats the point. That is why Phase 50 settled on the two-word, lowercase `test seam` throughout Sparkle's prose. A leading word pays off only if it brings one clean prior meaning.
 
@@ -292,9 +292,9 @@ The lever has a live failure mode. **`test seam`** (`ROADMAP.md` Phase 50, not y
 
 ---
 
-## Lens 6 — Compounding: Ground, Close, Label
+## Compounding: Ground, Close, Label
 
-Three ways a harness earns the property that separates it from a tool: each task run through it makes the next one go better. Lenses 1 to 5 ask whether a surface is *built* soundly. This one asks whether the system it belongs to *learns*. A harness whose feedback loops resolve on its own guesses is not compounding. It is agreeing with itself, and the agreement reads as progress.
+Three ways a harness earns the property that separates it from a tool: each task run through it makes the next one go better. The first five lenses ask whether a surface is *built* soundly. This one asks whether the system it belongs to *learns*. A harness whose feedback loops resolve on its own guesses is not compounding. It is agreeing with itself, and the agreement reads as progress.
 
 This lens is the standing form of a decision rule. `ROADMAP.md` Phase 22 (Outcome-based evidence) and Phase 55 (Grounding the feedback loops) set it out for the roadmap. **Offered two changes, prefer the one that raises the grounding ratio.** That ratio is the share of proceed-or-stop verdicts that come from an outside observation, not from a model's conclusion.
 
@@ -311,7 +311,7 @@ Some of that has moved since:
 - Scout's measurements and graph check (`scripts/scout-measure.sh`, `scripts/scout-graph-check.sh`) and the taxonomy lint are scripts.
 - `/sparkle:verify` runs the work the way a user would.
 - `scripts/outcome-git.sh` asks git whether a closed task was reverted or its files fixed again.
-- The commit hook now proves RED then GREEN from recorded test runs (`commit-guard.sh` C10). The proof no longer rests on the agent saying so.
+- The commit hook now proves RED then GREEN from recorded test runs (`commit-guard.sh`'s `tests-proven` check). The proof no longer rests on the agent saying so.
 
 The principle still applies to what is left: spec quality, and which learnings were right. A gate that infers where it could observe can be talked out of its verdict by the thing it judges.
 
@@ -350,11 +350,11 @@ A learned rule now reaches agents only through the rolling learning PR. A person
 ## Applying these principles
 
 1. **Pick the surface**: a file, a command, an agent or the whole plugin.
-2. **Run Lens 1** if the concern is cost. Check the largest or most-loaded pieces first (size times load frequency, not size alone). Check that declared conventions are referenced by what they claim to govern.
-3. **Run Lens 2** if the concern is trust. Work each of the seven principles as a standing question, using the checks above. Grep for the specific pattern each check implies. Do not reason about what the codebase probably does.
-4. **Run Lens 4** if the concern is human cost. Take one artifact a person reads to decide something, such as a PR body, a command's terminal output or a report. Ask what it makes them do that a script could have done for them.
-5. **Run Lens 3** if the concern is switching cost. Take each host or vendor mechanic the surface relies on. Confirm it sits behind a named seam and is routed through one canonical lookup, not copied as a literal. If it is a deliberate trade, confirm it is declared in writing.
-6. **Run Lens 5** if the concern is instruction craft. For a passage some command or agent already loads, check that it sits at the right tier and puts its trigger word first. Check that it steers by the positive target and not the prohibition. Check that it holds no sentence the model would obey by default.
-7. **Run Lens 6** if the concern is whether the system learns. For each gate or feedback loop on the surface, name the evidence class behind its verdict. Trace whether anything that can act on the signal reads it back.
-8. **Log findings against `ROADMAP.md`**, in the phase the finding matches. Use Phase 11 for Lens 1, Phase 106 for Lens 3, Phase 77 for Lens 4, and Phases 22 and 55 for Lens 6. Do not log them in this document. Lens 2's phases (2-3) and Lens 5's (26) are done, so a finding there opens a new phase.
+2. **Run the context-economy lens** if the concern is cost. Check the largest or most-loaded pieces first (size times load frequency, not size alone). Check that declared conventions are referenced by what they claim to govern.
+3. **Run the agent-security lens** if the concern is trust. Work each of the seven principles as a standing question, using the checks above. Grep for the specific pattern each check implies. Do not reason about what the codebase probably does.
+4. **Run the reviewer-load lens** if the concern is human cost. Take one artifact a person reads to decide something, such as a PR body, a command's terminal output or a report. Ask what it makes them do that a script could have done for them.
+5. **Run the vendor-neutrality lens** if the concern is switching cost. Take each host or vendor mechanic the surface relies on. Confirm it sits behind a named seam and is routed through one canonical lookup, not copied as a literal. If it is a deliberate trade, confirm it is declared in writing.
+6. **Run the prose-craft lens** if the concern is instruction craft. For a passage some command or agent already loads, check that it sits at the right tier and puts its trigger word first. Check that it steers by the positive target and not the prohibition. Check that it holds no sentence the model would obey by default.
+7. **Run the compounding lens** if the concern is whether the system learns. For each gate or feedback loop on the surface, name the evidence class behind its verdict. Trace whether anything that can act on the signal reads it back.
+8. **Log findings against `ROADMAP.md`**, in the phase the finding matches. Use Phase 11 for context economy, Phase 106 for vendor neutrality, Phase 77 for reviewer load, and Phases 22 and 55 for compounding. Do not log them in this document. The agent-security phases (2-3) and the prose-craft phase (26) are done, so a finding there opens a new phase.
 9. **Know when a pass is done.** Returns on this kind of review decline in a predictable way. Broad passes find structural gaps. Narrower follow-ups find specific cases of the same gaps. Eventually a targeted search mostly finds what is already tracked. That is the sign a pass is complete, not a failure of the method. Stop, fix what you found, and come back once enough has changed to be worth re-checking.

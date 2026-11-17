@@ -47,13 +47,13 @@ Scripts a contributor meets first:
 
 | Script | What it holds |
 |---|---|
-| `commit-guard.sh` | The commit gate: C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its report agrees with itself, C9 the TDD and standards dispatches carried every selected rule, C10 a failing test run before a passing one, the last on the committed code. `--pending` judges a commit not yet made |
-| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (G1…G19) / the plan view read from git |
+| `commit-guard.sh` | The commit gate: `workers-dispatched` each kept quality step's agent ran, `lenses-delivered` the standards dispatch carried every lens, `report-agrees` its report agrees with itself, `rules-delivered` the TDD and standards dispatches carried every selected rule, `tests-proven` a failing test run before a passing one, the last on the committed code. `--pending` judges a commit not yet made |
+| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (one named check per rule) / the plan view read from git |
 | `reference-guard.sh`, `command-table-check.sh`, `agent-registry-guard.sh`, `model-tier-lint.sh` | Paths resolve; command tables match frontmatter; agents match dispatch sites; tiers match the table |
 | `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting and no roadmap-phase history in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
 | `quality-topology-check.sh`, `quality-evidence.sh`, `quality-ci.sh` | The quality topology, its evidence lines, the generated CI |
-| `pr-body-guard.sh`, `pr-title-scopes.sh` | PR bodies against `context/pr-conventions.md` § 1; B5 learned rules need `REVIEW: learned rules` / the scopes the project's own commits used, for a PR title |
+| `pr-body-guard.sh`, `pr-title-scopes.sh` | PR bodies against `context/pr-conventions.md` § Universal rules; `learned-review`: learned rules need `REVIEW: learned rules` / the scopes the project's own commits used, for a PR title |
 | `show-at.sh` | a safe `git show <ref>:<path>`: prints nothing and exits non-zero on a miss |
 
 Hooks (`hooks/hooks.json`; every PreToolUse guard sets `onFailure: "block"`, and without `jq`
@@ -66,8 +66,8 @@ they block `git commit` and `git push` with an install hint):
 | `learned-rules-guard.sh` | blocks a commit while a learned rule fails `rules-safety-guard.sh` |
 | `task-commit-guard.sh` | runs `commit-guard.sh --pending` before a code commit on a task branch |
 | `powershell-git-guard.sh` | blocks a `git commit` or `git push` through the PowerShell tool: use Bash |
-| `dispatch-fill.sh` | before a standards dispatch: puts the lens and rules text in place of a one-line `=== FILL LENSES` / `=== FILL RULES` placeholder; denies a placeholder it cannot fill; a crash lets the call through and C7 refuses the commit |
-| `dispatch-record.sh`, `test-run-record.sh` | record each dispatch (at its `SubagentStop` for a background agent) and each test run; C6, C7, C9 and C10 read them; never block |
+| `dispatch-fill.sh` | before a standards dispatch: puts the lens and rules text in place of a one-line `=== FILL LENSES` / `=== FILL RULES` placeholder; denies a placeholder it cannot fill; a crash lets the call through and commit-guard's `lenses-delivered` refuses the commit |
+| `dispatch-record.sh`, `test-run-record.sh` | record each dispatch (at its `SubagentStop` for a background agent) and each test run; commit-guard's `workers-dispatched`, `lenses-delivered`, `rules-delivered` and `tests-proven` read them; never block |
 | `session-notice.sh` | on `UserPromptSubmit` and `PostModelSwitch`: one line when a Sparkle command starts in a session that already ran one, or on a model other than the recommended one; never blocks |
 | `auto-approve-plugin-reads.sh` | approves reads of the plugin's own files |
 
@@ -101,9 +101,9 @@ starts them, so their descriptions stay out of the skill listing the model sees
 Every request goes through **Scout** (`context/scout.md`): `scout-agent` traces it and proposes a
 split, `scripts/scout-measure.sh` measures each task's files, `scripts/scout-graph-check.sh` gates
 the graph (every task under its context budget, 40% of the window by default; every success
-criterion covered, G17). A human approves the graph, unless it is one task that drops no quality
+criterion covered, the `criteria` check). A human approves the graph, unless it is one task that drops no quality
 step and keeps `verify` (`approval  silent`). It is saved as `tasks:` in
-`.sparkle/roadmap/<feat-slug>.md`, beside `max_parallel` (G18; absent = 1): how many tasks may be in
+`.sparkle/roadmap/<feat-slug>.md`, beside `max_parallel` (the `parallel` check; absent = 1): how many tasks may be in
 flight (in progress ones count; `scripts/scout-ready.sh` lists `together` only what is left). Above 1, approval is always asked. Each task has a `type` (`feat`, `fix`, …), which names its branch
 `<type>/<slug>`, and lists the steps it keeps and drops, each drop with a reason. The steps are
 `spec`, `build`, `verify`, `close` and build's quality steps `tests-first`, `verifier`, `standards`,
@@ -111,7 +111,7 @@ flight (in progress ones count; `scripts/scout-ready.sh` lists `together` only w
 
 | The task | Typically | Workflow |
 |----------|-----------|----------|
-| **drops `spec`** | No open design question, and at most 3 files or a test that fails today named in `repro:` (G19) | `/sparkle:build <slug>` (one pass) -> `/sparkle:verify` -> `/sparkle:close` |
+| **drops `spec`** | No open design question, and at most 3 files or a test that fails today named in `repro:` (the `repro` check) | `/sparkle:build <slug>` (one pass) -> `/sparkle:verify` -> `/sparkle:close` |
 | **keeps `spec`** | Anything else | `/sparkle:spec <slug>` -> `/sparkle:build` (one phase at a time) -> `/sparkle:verify` -> `/sparkle:close` |
 
 An open design question becomes its own task (`spec` and `close` only), ahead of the tasks that need
@@ -120,8 +120,8 @@ its answer. A task is done when `.sparkle/completed/<slug>-closeout.md` is on th
 blocked, and which ready tasks can run `together`). Nothing records progress by hand.
 
 **Build** runs each phase's steps in the session and hands the work to agents: the TDD agent (RED,
-then GREEN), the verifier (Step 7, the one test run after it), the standards agent (8a) and the
-adversarial verifier (8b), then the commit (Step 11). **Proof, not claims:** the dispatch and
+then GREEN), the verifier (the one test run after it), the standards agent and the
+adversarial verifier, then the phase commit. **Proof, not claims:** the dispatch and
 test-run hooks record what ran, and `commit-guard.sh` refuses a commit when a kept step has no
 record or the tests did not go red before green. A task that drops `spec` builds in one pass
 (`context/build-steps/spec-dropped.md`). **Verify** runs the full suite and the work as a user would
@@ -132,7 +132,7 @@ rule takes effect when that PR merges.
 ## Agents
 
 17 agents, each with a `model` and `effort` in its frontmatter; every dispatch description starts
-with their letters (`SM · …`, `agent-registry-guard.sh` A4). Dispatches run in the background;
+with their letters (`SM · …`, `agent-registry-guard.sh`'s `dispatch-letters` check). Dispatches run in the background;
 `dispatch-record.sh` records each one when it finishes (`context/subagent-dispatch.md`). The tiers and reasons are in `context/model-selection-strategy.md`.
 
 | Stage | Agents |
@@ -185,14 +185,14 @@ branch by PR only (`context/branch-routing.md`; `hooks/protected-branch-guard.sh
 ### Story Complete Spec Gate (opt-in)
 
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` has its Story Complete universe
-checked by `nsm-validate` through `scripts/spec-gate.sh`: at build entry (`--presence`), at Step 7.4
-of every phase (`context/build-steps/step7-spec-check.md`), and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
+checked by `nsm-validate` through `scripts/spec-gate.sh`: at build entry (`--presence`), in the verifier's
+spec check of every phase (`context/build-steps/spec-check.md`), and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
 `ERROR`; an empty universe is refused. No key, no change. `/sparkle:ignite` offers the key when it
 finds a universes folder. It proves the universe is present and valid, not that tests follow it.
 
 ### Claude Code Coupling (the vendor seam)
 
-Three mechanics are Claude Code's own (`docs/guiding-principles.md` Lens 3):
+Three mechanics are Claude Code's own (`docs/guiding-principles.md § Vendor Neutrality`):
 
 - **`${CLAUDE_PLUGIN_ROOT}`**, the installed plugin's directory
   ([docs](https://code.claude.com/docs/en/plugins/loading#find-plugins-on-disk)), used 507 times in
@@ -238,7 +238,7 @@ the plan, never the metered API) and checks each handoff.
   with "Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`" and keep in it only what
   is true of that command.
 - **An agent:** a file in `agents/` with `model:` and `effort:`; dispatched from its command; a row
-  in `context/capability-shapes.md` (M1) and in `context/model-selection-strategy.md` (L1).
+  in `context/capability-shapes.md` (`agent-registry-guard.sh`'s `no-shape-row` check) and in `context/model-selection-strategy.md` (`model-tier-lint.sh`'s `table-row` check).
 - New prompt text follows the plain-prompt rule above. User docs follow
   [`docs/writing-guide.md`](docs/writing-guide.md); [`docs/not-doing.md`](docs/not-doing.md) lists
   ideas already turned down.
@@ -261,7 +261,7 @@ to re-read those docs. A release that changes `.sparkle/` files raises the forma
 
 ### PRs opened against this repo
 
-Use the body in [`context/pr-conventions.md`](context/pr-conventions.md) § 1: `Intent` → `Story`
+Use the body in [`context/pr-conventions.md`](context/pr-conventions.md) § The PR body: `Intent` → `Story`
 → `Verification`, checked by `bash scripts/pr-body-guard.sh <body file>`. The title takes a
 Conventional Commits prefix matching the lead commit; `Related` names the `ROADMAP.md` item, since
 this repo has no task slugs. After publishing, read the body back from the API and compare it to the
