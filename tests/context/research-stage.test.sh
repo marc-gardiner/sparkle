@@ -4,8 +4,8 @@
 # done by the /sparkle:spec session.
 #
 # The wiring is prose, so these cases read it. What the lints already hold is not repeated:
-# scripts/agent-registry-guard.sh (A4) fails a dispatch whose description letters disagree with its
-# model and effort lines, and scripts/model-tier-lint.sh (L5) fails an Explore dispatch with no
+# scripts/agent-registry-guard.sh (its `dispatch-letters` check) fails a dispatch whose description letters disagree with its
+# model and effort lines, and scripts/model-tier-lint.sh (its `built-in-dispatch` check) fails an Explore dispatch with no
 # model or effort. These cases pin the shape of this stage.
 
 # shellcheck source=../lib/assert.sh

@@ -383,7 +383,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md
 ```
 
-The topology goes in because T-005 checks the spec against it: every dimension `quality.md`
+The topology goes in because the linter's `verification-method` check checks the spec against it: every dimension `quality.md`
 raises to `enforce` needs a criterion naming it, and a criterion may not name an `off` one. It
 is the copy the Spec Writer read (1b above). When `<metadata_branch>` has none, the linter
 uses the registry's defaults, which raise nothing.
@@ -589,8 +589,8 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 ### Taxonomy lint of the whole file
 
 The taxonomy lint gate linted the draft Specification before a human saw it. The task file now also
-carries a Test Strategy and an Implementation Roadmap (the two steps just above), and rules T-007 and
-T-009 check those, so lint the whole file once more before it is committed. This is the same
+carries a Test Strategy and an Implementation Roadmap (the two steps just above), and the linter's
+`test-strategy-headers` and `task-sections` checks cover those, so lint the whole file once more before it is committed. This is the same
 check `/sparkle:build` runs again at its phase gate.
 
 ```bash
