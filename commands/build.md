@@ -146,8 +146,8 @@ The order after Step 0.3:
 `metadata_branch`, `protected_branches` and `pr_target` come from
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md`. The worktree root does not: it is
 `scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): Scout's graph from
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the
-`sparkle/admin` tip), the task file and design docs from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> …`, baseline
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the same `show-at.sh` call on
+`origin/sparkle/admin`), the task file and design docs from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> …`, baseline
 docs (`profile.md`, `c4/c4-glossary.md`, agent rules) from
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> …`. The task file this command creates at Step 0.6 is the one
 exception: it is written in the worktree. The writes this command makes land in the build's
@@ -181,7 +181,7 @@ IF the argument is empty:
 
 IF the argument is a task slug in an approved graph:
     git grep -l -F "  - slug: <argument>" <metadata_branch> -- .sparkle/roadmap/
-    (falling back to the sparkle/admin tip, where a graph waits until its
+    (falling back to the sparkle/admin tip: the same `git grep` on `origin/sparkle/admin`, which Git Bash does not mangle, where a graph waits until its
     admin PR merges — context/scout.md S6)
     → Step 0.3 with that task's graph entry
 ELSE IF a task branch for <argument>, <type>/<argument> of any type, carries .sparkle/tasks/<argument>.md (a task started before Scout,
@@ -484,8 +484,8 @@ which workers ran to the end is recorded for you by `hooks/dispatch-record.sh`.
 ## Step 2: Read the task's graph entry
 
 *Both routes.* The task file's `feature:` names the feature whose graph holds this task. Read
-the task's entry from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (fall back to the
-`sparkle/admin` tip) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
+the task's entry from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (fall back to the same `show-at.sh` call on
+`origin/sparkle/admin`) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
 `files` to the TDD agent as the expected scope, and to the rules selector at Step 3
 (`step3-tdd.md` § The Rules block). Work that needs files outside
 that list is bigger than Scout measured: tell the human in the result rather than
@@ -614,7 +614,7 @@ block as committed, `Left for you to judge:` with only the items that exist (any
 `FLAGGED_FOR_REVIEW:` block, files outside Scout's list (Step 2), the verifier's `ci_not_run:`
 lines (Step 7.4a), new glossary terms, any `DOC MISMATCH`), then the pushed commit and the line
 `The checks above passed. What is left is whether the decisions match what you meant.` End with
-`Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT auto-run verify or close.
+`Next likely: /sparkle:verify <slug>   (in a fresh session: earlier steps' context adds cost)`. Do NOT auto-run verify or close.
 
 If the work outgrows the task while it runs — more files, a design question nobody named —
 stop and show `This task has grown past what Scout planned: <what grew>. [task outgrew its plan]`
@@ -814,8 +814,8 @@ commit. A session that ends before the answer loses nothing; Step 0.4 asks again
    with the session's attribution trailer, then `git -C <worktreePath> push origin <branch>`.
 
 6. **End the run:**
-   - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>   (in a fresh session)` (next phase).
-   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>   (in a fresh session)`. Do NOT
+   - **Approved, more phases remain** — `Next likely: /sparkle:build <slug>   (in a fresh session: earlier steps' context adds cost)` (next phase).
+   - **Approved, that was the last phase** — `Next likely: /sparkle:verify <slug>   (in a fresh session: earlier steps' context adds cost)`. Do NOT
      auto-run verify or close.
    - **Changes requested** — say plainly that the verdict and note are recorded, but the
      phase's commit and its Implementation Roadmap box stand: **there is no automatic
@@ -852,7 +852,7 @@ User: /sparkle:build "Fix null pointer exception in user service"
 → Task file committed and pushed; phase gate passes (no phases)
 → One pass: TDD agent, one affected-test run, then verifier, standards and adversarial agents
   (a step the graph dropped with a reason is skipped), commit, commit check passes, push
-→ Next likely: /sparkle:verify fix-null-pointer-in-user-service   (in a fresh session)
+→ Next likely: /sparkle:verify fix-null-pointer-in-user-service   (in a fresh session: earlier steps' context adds cost)
 ```
 
 ```

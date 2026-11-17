@@ -385,6 +385,20 @@ When confidence is LOW on a critical field (invocation location, success criteri
 8. **Name the seams** — in Test Strategy's Approach, give `Seams under test`: one to three interfaces the tests call, each with what a test there catches and misses. The TDD agent writes its tests there, so pick the public interface, not an internal helper
 9. **Use the "Stub Detection" pattern** — ACs must verify REAL output, not just "code runs"
 
+## Sorting Your Decisions and What You Return
+
+Sort every decision you meet while drafting into one of two lists, and write both under
+`### Design Exploration Needed` in the task file:
+
+- **Needs the owner**: a contract other people depend on, scope, money, or a ruling between fixes
+  the tests accept equally. Only these reach the person.
+- **Choices I made**: a call a senior engineer makes without asking (naming, file placement,
+  following the pattern the codebase already uses). Write each as one line with its reason, so a
+  reviewer can overrule it. Do not turn these into questions.
+
+Your reply to the session is a short summary (a few lines) and the "Needs the owner" list. The
+full text is in the task file you wrote; do not paste it back.
+
 ## What NOT to Do
 
 - Don't design the implementation — that's Step 5 of /sparkle:spec

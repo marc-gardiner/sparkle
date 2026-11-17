@@ -47,6 +47,8 @@ feature. Scout re-splits it afterwards, and tasks already done stay as they are 
   each with your recommended answer, worded so that "yes" accepts it. A question that depends on
   an open one waits for the next round. Count rounds, not questions; there is no cap. The
   conversation is done when no branch is unvisited and nothing is assumed silently.
+- **A project's own rule on how to ask wins.** If its CLAUDE.md or agent rules say how to ask (for
+  example one question per turn), follow that in place of rounds.
 - **Look up facts, ask only decisions.** If the code, the profile or the glossary can answer it,
   read it. If the user's words disagree with the code or with a glossary term, say so and ask
   which is right.
@@ -143,6 +145,6 @@ Criteria:  SC-1 … SC-<n>, each covered by a task
 Graph:     roadmap/<feat-slug>.md — <n> task(s), on sparkle/admin
 Next task: <slug>
 
-Next likely: /sparkle:spec <slug>     (the task keeps spec)
+Next likely: /sparkle:spec <slug>     (adds this task's own checklist and phases)
              /sparkle:build <slug>    (the task drops spec)
 ```
