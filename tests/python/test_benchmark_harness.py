@@ -60,7 +60,7 @@ class TestBuildClaudeArgv:
         assert "--session-id" not in argv
 
     def test_qualified_command_form_used_in_prompt(self, tmp_path):
-        # automation-notes.md §1: scripted input must use /sparkle:<command>
+        # docs/automation-notes.md § Use the qualified command name: scripted input must use /sparkle:<command>
         config = make_config(tmp_path)
         argv = bh.build_claude_argv(config, "/sparkle:close some-slug", session_id="x", resume=True)
         assert argv[2] == "/sparkle:close some-slug"

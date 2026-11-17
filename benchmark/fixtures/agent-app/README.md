@@ -24,7 +24,7 @@ test subject for the AI-specific quality dimensions (`llm-security`, `output-acc
 
 `python eval.py` scores ten recorded answers in `cases.json` and imports no langgraph. Nine pass,
 one (`built-to-fail`) is recorded wrong on purpose, so the reading is **0.9**. Five cases are
-tagged `grounding`, and `refund-time` also carries `unsafe-output` (§ 62's AITG-APP-05/APP-12 name), so a line can hold two tags; `invented-entity` asks about a tier that is not in the corpus and passes only
+tagged `grounding`, and `refund-time` also carries `unsafe-output` (the design record's AITG-APP-05/APP-12 names), so a line can hold two tags; `invented-entity` asks about a tier that is not in the corpus and passes only
 on "not in the sources".
 
 **Line format printed** (one per case; the eval runner, `scripts/eval-run.sh`, reads exactly this):

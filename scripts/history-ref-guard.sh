@@ -10,7 +10,7 @@
 # Three rule sets, each read over every line (fenced code blocks and code spans included: a fixed
 # example is no reason to number a step or name a roadmap phase).
 #
-# 1. Roadmap history. A match is a capitalised "Phase" or "Wave" (or "Phases") followed by a
+# Roadmap history. A match is a capitalised "Phase" or "Wave" (or "Phases") followed by a
 # number, with an optional letter after it ("Phase 18a"). It is a history reference when any of
 # these holds:
 #   - it is a "Wave": waves are only ever a roadmap's grouping, never a step of a run-time procedure;
@@ -23,7 +23,7 @@
 # file, or a build example that reads "Phase 3: guard FAIL". A lowercase "phase 2 of this task" is
 # never matched, and neither is "Phase N" with a letter where the number would be.
 #
-# 2. A numbered phase in c4 and research files. /sparkle:c4 works in levels and the research stage
+# Numbered phases in c4 and research files. /sparkle:c4 works in levels and the research stage
 # in stages, and each has a name (Code, Component, Container, Context; problem framing, fan-out,
 # deep probes, synthesis, the adversarial pass, the gate), so in those files any "Phase" plus a
 # digit is a label that should be the name, whatever its size. The files are the paths in
@@ -31,9 +31,9 @@
 # narrowest rule that holds. A task's own build phases are the user's numbers (they live in
 # build, close, reflect, the phase gates and the task template), so the rule is tied to the files
 # whose phases got names, not to every "Phase 1" in the plugin; roadmap history anywhere else is
-# still caught by rule 1.
+# still caught by the roadmap-history rule.
 #
-# 3. Step and section numbers, in every file. A capitalised "Step" or "Steps" followed by a digit
+# Step and section numbers, in every file. A capitalised "Step" or "Steps" followed by a digit
 # ("Step 7.4", "Step 8a", "Steps 3-5") and a "§" followed by a digit, with or without a space
 # ("§ 46", "§8.1"). A lowercase "step 2" and a numbered list are not matched. "Step <digit>" is
 # allowed in the files in JOURNEY_FILES below, and only there: a journey's steps are the user's
@@ -75,9 +75,9 @@ done
 ROOT=$(cd "$REPO" && pwd)
 [ ${#PATHS[@]} -gt 0 ] || { PATHS=(commands agents context templates); DEFAULT=1; }
 
-# Rule 2: the files whose phases have names (c4's levels, research's stages).
+# The numbered-phase rule: the files whose phases have names (c4's levels, research's stages).
 PHASE_NAMED_FILES='commands/c4.md|context/c4-*|agents/c4-*|templates/c4-*|context/spec/research.md|context/evidence-brief-contract.md|agents/research-*|templates/deep-research-*|templates/options-analysis-template.md'
-# Rule 3: the files where "Step <digit>" is a journey's own step, not one of Sparkle's.
+# The step-number rule: the files where "Step <digit>" is a journey's own step, not one of Sparkle's.
 JOURNEY_FILES='
 context/acceptance-criteria-requirements.md
 context/spec/design-lenses/uiux.md

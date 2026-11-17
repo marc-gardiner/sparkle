@@ -495,7 +495,7 @@ t "evidence: the files left out of the reading are named on a note line"
 
 t "evidence: Scout dropping the verifier skips it"
   mk_crepo; change_a; mk_qtask '  verifier: skipped — docs only'; mk_q enforce
-  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  # The drop is approved where commit-guard's workers-dispatched check reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: g$/slug: g\ndropped: [verifier: docs only]/' "$T"
   keep_run 2,1 5,1
   run_qe --quality "$Q" "$T" -

@@ -220,7 +220,7 @@ t "a value the check judged by another quality.md is not covered, not refused"
 
 t "Scout dropped the standards step: skipped, as before, with no report"
   STEPS='  standards: skipped — docs only' mk_rrepo
-  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  # The drop is approved where commit-guard's workers-dispatched check reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: r$/slug: r\ndropped: [standards: docs only]/' "$T"
   run_r
   expect_exit 0

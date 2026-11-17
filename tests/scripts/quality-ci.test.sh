@@ -367,7 +367,7 @@ t "verdict job: the generator's last line names the pin and the secret it needs"
 # ---------------------------------------------------------------------------
 
 # ---------------------------------------------------------------------------
-# --summary: what the per-pr file checks, in plain lines, before ignite asks (Chronium, C1)
+# --summary: what the per-pr file checks, in plain lines, before ignite asks (Chronium)
 # ---------------------------------------------------------------------------
 
 t "summary: names each command, every enforced dimension with what it asks, and writes nothing"

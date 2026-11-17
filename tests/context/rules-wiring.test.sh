@@ -210,9 +210,9 @@ t "agent-rules-loading.md: rules arrive pasted, and it names each dispatch that 
   expect_no_out 'Nothing calls it yet'
   expect_no_out 'REQUIRED FOR ALL SUBAGENTS'
   expect_out 'the agent opens no rule file itself'
-  expect_out '| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § The Rules block` |'
+  expect_out '| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § Agent Rules` |'
   expect_out '| `build-tdd-agent`, every fix-loop re-entry (the verifier, the standards check, the adversarial check) |'
-  expect_out '| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § The Rules block` |'
+  expect_out '| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § Agent Rules` |'
   expect_out '| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch |'
 
 t "agent-rules-loading.md: the heading the agents point to is still there"
