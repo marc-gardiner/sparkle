@@ -30,7 +30,7 @@ measured() {
 # task <slug> <blocked_by> <files> <repo> [model] [est] — one well-formed entry
 # whose measured fields are the real ones. It keeps every step and drops none, with
 # spec kept. A case changes that with T_STEPS and T_DROPPED set in front of
-# the call: T_DROPPED='[spec: tiny]' T_STEPS='[...]' task ...
+# the call: T_DROPPED='[spec: tiny]' T_STEPS='[...]' task ... T_REPRO adds a `repro:` line.
 ALL_STEPS='spec, build, tests-first, verifier, standards, adversarial, verify, close'
 task() {
   local slug="$1" blocked="$2" files="$3" r="$4" model="${5:-sonnet}" est="${6:-50000}"
@@ -41,6 +41,7 @@ task() {
   printf '    steps: %s\n    dropped: %s\n' "${T_STEPS:-[$ALL_STEPS]}" "${T_DROPPED:-[]}"
   printf '    model: %s\n    effort: medium\n    est_context_tokens: %s\n    files: %s\n' "$model" "$est" "$files"
   printf '    measured_tokens: %s\n    dependents: %s\n    covering_tests: %s\n    design_questions: 0\n' "$t" "$d" "$c"
+  [ -z "${T_REPRO:-}" ] || printf '    repro: %s\n' "$T_REPRO"
 }
 
 # graph <repo> <body> — writes the feature file and prints its path. G_SC_BEFORE and G_SC_AFTER
@@ -744,6 +745,65 @@ run_guard --root "$r" "$f"
 expect_exit 0
 expect_out "DROPPED VERIFY  login-form  docs only"
 expect_no_out "DROPPED VERIFY  session-store"
+
+# --- G19: a failing test defines done (context/scout.md § Steps) ------------------------
+# A task drops spec when a test that fails today defines done. It names the test in `repro:`,
+# and keeps tests-first, whose failing-then-passing run commit-guard C10 checks. The 3-file
+# reason stays ungated, and a task that keeps spec may carry repro: too.
+
+REPRO_REASON='[spec: a failing test defines done, no open design question]'
+
+t "R1: a task that drops spec because a failing test defines done, naming the test, passes silently"
+f=$(one "$(T_STEPS="$(without spec)" T_DROPPED="$REPRO_REASON" T_REPRO='[tests/login.test.ts]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_out "approval  silent"
+expect_no_out "G19"
+
+t "R2: the same reason with no repro: fails, naming the field to write"
+f=$(one "$(T_STEPS="$(without spec)" T_DROPPED="$REPRO_REASON" task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "G19 repro        login-form: drops spec because a failing test defines done, but names no test"
+expect_no_out "approval"
+
+t "R3: the same reason with repro: [] fails -- an empty list names no test"
+f=$(one "$(T_STEPS="$(without spec)" T_DROPPED="$REPRO_REASON" T_REPRO='[]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "G19 repro        login-form: drops spec because a failing test defines done, but names no test"
+
+t "R4: the same reason with tests-first dropped fails -- C10 proves the test only when tests-first is kept"
+f=$(one "$(T_STEPS="$(without spec tests-first)" T_DROPPED='[spec: a failing test defines done; tests-first: the test exists]' T_REPRO='[tests/login.test.ts]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "G19 repro        login-form: drops spec because a failing test defines done, but drops tests-first"
+
+t "R5: a task that keeps spec may carry repro: anyway"
+f=$(one "$(T_REPRO='[tests/login.test.ts]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_no_out "G19"
+expect_no_out "unknown field"
+
+t "R6: the 3-file reason stays ungated: no repro: needed"
+f=$(one "$(T_STEPS="$(without spec)" T_DROPPED='[spec: touches at most 3 files, no open design question]' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 0
+expect_no_out "G19"
+
+t "R7: repro that is not an inline list fails G4"
+f=$(one "$(T_STEPS="$(without spec)" T_DROPPED="$REPRO_REASON" T_REPRO='tests/login.test.ts' task login-form '[]' '[src/login.ts]' "$r")")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "G4 values     login-form: repro must be an inline list"
+
+t "R8: an unknown field's message lists repro among the fields a task may carry"
+f=$(one "$(task login-form '[]' '[src/login.ts]' "$r")
+    complexity: 3")
+run_guard --root "$r" "$f"
+expect_exit 1
+expect_out "design_questions, repro"
 
 # --- G16: the project's quality topology (ROADMAP.md Phase 87, Wave 2 item 7) ------------
 # tests/quality/fixture-topologies.test.sh runs it on the Hello World fixture's two topologies.

@@ -354,9 +354,9 @@ requirement-priority scale, not this severity axis.
 ## `taxonomy://SCOUT_TASK_FIELDS` — The Fields of One Task in Scout's Graph
 
 Scout writes a feature's tasks as a `tasks:` list in the roadmap feature
-file's frontmatter. Every entry carries every field below; `scripts/scout-graph-check.sh` reads
-these blocks at run time and fails an entry with a missing field, an unknown field, or a value
-outside its set.
+file's frontmatter. Every entry carries every required field below and may carry an optional
+one; `scripts/scout-graph-check.sh` reads these blocks at run time and fails an entry with a
+missing field, an unknown field, or a value outside its set.
 
 ```
 REQUIRED FIELDS:
@@ -375,6 +375,11 @@ REQUIRED FIELDS:
   dependents           from scripts/scout-measure.sh
   covering_tests       from scripts/scout-measure.sh
   design_questions     how many open design questions Scout named for this task
+```
+
+```
+OPTIONAL FIELDS:
+  repro                inline list of existing tests that fail today and pass when the task is done; required when `spec` is dropped with the reason "a failing test defines done" (G19)
 ```
 
 There is no `route` field. Which command starts a task is read from `steps`: a task that keeps
