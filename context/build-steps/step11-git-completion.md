@@ -126,7 +126,7 @@ Task Branch: [task_branch]
 Commit: [commit id] "Phase [N]: [phase name]" ([pushed | not pushed])
 Phases done: [N/TOTAL]
 
-Next likely: /sparkle:build <slug>   (in a fresh session)
+Next likely: /sparkle:build <slug>   (in a fresh session: earlier steps' context adds cost)
 ```
 
 **Then go to the phase gate** (`commands/build.md` Step 12): it shows the Trust Ledger block and what is left for the human to judge, and asks the human to approve the phase. Never start the next phase in this run. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
@@ -145,7 +145,7 @@ Task Branch: [task_branch]
 Commit: [commit id] ([pushed | not pushed])
 Phases done: [N/N]
 
-Next likely: /sparkle:verify <slug>   (in a fresh session)
+Next likely: /sparkle:verify <slug>   (in a fresh session: earlier steps' context adds cost)
 ```
 
 **Then go to the phase gate** (`commands/build.md` Step 12) for this last phase. Do not run `/sparkle:verify` yourself. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.

@@ -389,7 +389,7 @@ Blocker findings detected.
 Report: .sparkle/e2e/e2e-<id>.md   (the build reads it)
 After the build, run /sparkle:verify again to check the fixes.
 
-Next likely: /sparkle:build <slug>   (in a fresh session)
+Next likely: /sparkle:build <slug>   (in a fresh session: earlier steps' context adds cost)
 ```
 
 **On PASS / PASS_WITH_MAJOR_FINDINGS**:
@@ -400,7 +400,7 @@ Counts: Blocker=0 Major=N Minor=N
 
 Report: .sparkle/e2e/e2e-<id>.md
 
-Next likely: /sparkle:close   (in a fresh session)
+Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)
 ```
 
 Do not start the next command yourself: the person runs it.

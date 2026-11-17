@@ -2,7 +2,7 @@
 # Tests that a run asks fewer questions and its lines say why: every "in a fresh session" in a
 # command's `Next likely:` line gives the same reason, the spec writer sorts its decisions and
 # returns only a short summary and the "needs the owner" list, and the admin-tip fallbacks name a
-# command Git Bash does not mangle. Paired with rows in tests/mutants/fewer-questions.tsv.
+# command to run on `origin/sparkle/admin`. Paired with rows in tests/mutants/fewer-questions.tsv.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -19,13 +19,15 @@ STATUS=0
 # flat <file> -- the file with line breaks turned into spaces, so a wrapped sentence reads as one.
 flat() { tr -d '\r' < "$1" | tr '\n' ' ' | tr -s ' '; }
 
-t "every 'fresh session' in a command's Next likely line carries the one reason"
+t "every 'fresh session' in a Next likely line carries the one reason"
   bad=""
-  for f in spec build close reflect; do
+  for f in commands/spec.md commands/build.md commands/close.md commands/reflect.md \
+           context/build-steps/step11-git-completion.md context/verify/e2e.md \
+           templates/e2e-report-template.md docs/user-guide.md; do
     while IFS= read -r line; do
       case "$line" in *"$REASON"*) ;; *) bad="$bad
-commands/$f.md: $line" ;; esac
-    done < <(tr -d '\r' < "$REPO_ROOT/commands/$f.md" | grep 'Next likely:.*fresh session')
+$f: $line" ;; esac
+    done < <(tr -d '\r' < "$REPO_ROOT/$f" | grep 'Next likely:.*fresh session')
   done
   if [ -z "$bad" ]; then _ok; else _no "a Next likely line has no or a different reason:$bad"; fi
 
@@ -57,7 +59,7 @@ t "a project's own rule on how to ask wins over rounds"
 
 t "the admin-tip fallbacks name a command"
   OUTPUT=$(flat "$SPEC")
-  expect_out 'the same `git grep` on `origin/sparkle/admin`'
+  expect_out 'fall back to the same command on `origin/sparkle/admin`'
   OUTPUT=$(flat "$BUILD")
-  expect_out 'the same `git grep` on `origin/sparkle/admin`'
+  expect_out 'falling back to the same command on `origin/sparkle/admin`'
   expect_out 'the same `show-at.sh` call on `origin/sparkle/admin`'

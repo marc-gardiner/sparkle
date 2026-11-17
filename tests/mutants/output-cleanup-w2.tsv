@@ -1,7 +1,7 @@
 # id	file	old	new	filter  -  see tests/mutants.sh. Output-cleanup W2 (D6): each row puts one retired footer phrase back; the footer lint in tests/context/prompt-hygiene.test.sh must go red.
 footer-recommended-next-step	commands/c4.md	Next likely: review .sparkle/c4/c4-context.md	Recommended next step: review .sparkle/c4/c4-context.md	tests/context/prompt-hygiene
 footer-next-steps	context/ignite/ignite-flow.md	Before you start:	Next steps:	tests/context/prompt-hygiene
-footer-next-step	templates/e2e-report-template.md	Next likely: /sparkle:close   (in a fresh session)	Next step: /sparkle:close   (in a fresh session)	tests/context/prompt-hygiene
+footer-next-step	templates/e2e-report-template.md	Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)	Next step: /sparkle:close   (in a fresh session: earlier steps' context adds cost)	tests/context/prompt-hygiene
 footer-bare-next	context/verify/ux-ingest.md	Next likely: open .sparkle/ux-patterns.md on that PR	Next: open .sparkle/ux-patterns.md on that PR	tests/context/prompt-hygiene
 footer-recommended-next-step-agents	agents/scout-agent.md	description: Scout's model half —	Recommended next step: Scout's model half —	tests/context/prompt-hygiene
 stop-fix-line-dropped-preflight	context/preflight.md	  Fix: run /sparkle:ignite to set up or update Sparkle in this project.	  run /sparkle:ignite to set up or update Sparkle in this project.	tests/context/prompt-hygiene

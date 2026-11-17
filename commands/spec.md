@@ -59,7 +59,7 @@ IF the first word is a slug (kebab-case, no spaces), RESOLVE it:
     ├─> task_match  = slug in the discovery index (in-flight <type>/<slug>)
     │                 OR bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/tasks/<slug>.md exists
     ├─> graph_match = git grep -l -F "  - slug: <slug>" <metadata_branch> -- .sparkle/roadmap/
-    │                 (fall back to the sparkle/admin tip: the same `git grep` on `origin/sparkle/admin`, which Git Bash does not mangle, where a graph waits until
+    │                 (fall back to the same command on `origin/sparkle/admin`, where a graph waits until
     │                 its admin PR merges — context/scout.md S6)
     └─> feat_match  = bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<slug>.md exists
                       (same fallback)

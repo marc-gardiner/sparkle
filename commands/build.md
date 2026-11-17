@@ -181,7 +181,7 @@ IF the argument is empty:
 
 IF the argument is a task slug in an approved graph:
     git grep -l -F "  - slug: <argument>" <metadata_branch> -- .sparkle/roadmap/
-    (falling back to the sparkle/admin tip: the same `git grep` on `origin/sparkle/admin`, which Git Bash does not mangle, where a graph waits until its
+    (falling back to the same command on `origin/sparkle/admin`, where a graph waits until its
     admin PR merges — context/scout.md S6)
     → Step 0.3 with that task's graph entry
 ELSE IF a task branch for <argument>, <type>/<argument> of any type, carries .sparkle/tasks/<argument>.md (a task started before Scout,
