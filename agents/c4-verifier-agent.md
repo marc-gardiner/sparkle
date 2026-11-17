@@ -86,7 +86,7 @@ The dispatcher provides:
 
 Execute these steps in order.
 
-### Step 1: Read the Manifest
+### Read the Manifest
 
 **Read** `.sparkle/c4/c4-manifest.md`. Parse the `## Code-Level Entries` table — each row gives a directory, hash strategy, content_hash, and doc path. If the manifest is missing or malformed, STOP and return:
 
@@ -95,13 +95,13 @@ C4-VERIFIER STATUS: ABORTED
 Reason: manifest missing or malformed at <path>
 ```
 
-### Step 2: Re-Discover Source Directories (coverage and full modes)
+### Re-Discover Source Directories (coverage and full modes)
 
 Use **Glob** with the supplied include patterns within the scope (or repo root). Apply exclusions verbatim from the manifest. Extract unique parent directories of matching files — same logic the orchestrator uses.
 
 **Skip this step in `drift`-only mode** — drift only iterates the existing manifest entries.
 
-### Step 3: Coverage Pass (coverage and full modes)
+### Coverage Pass (coverage and full modes)
 
 For each rediscovered directory:
 
@@ -119,7 +119,7 @@ For each manifest entry whose directory was NOT rediscovered (i.e., source dir i
 
 - record as `ORPHANED` with the manifest entry + doc path
 
-### Step 4: Drift Pass (drift and full modes)
+### Drift Pass (drift and full modes)
 
 For each manifest entry whose directory still exists:
 
@@ -130,7 +130,7 @@ For each manifest entry whose directory still exists:
   - Match → record as `OK`
   - Mismatch → record as `DRIFTED` with directory + manifest hash + recomputed hash
 
-### Step 4.4: USER-MANAGED Marker Integrity Check (full mode only)
+### USER-MANAGED Marker Integrity Check (full mode only)
 
 In `full` mode, after the IaC pass, scan every C4 file under `.sparkle/c4/` (master files + per-container detail files in `containers/` + per-component detail files in `components/`) for `<!-- USER-MANAGED-START: <id> -->` and `<!-- USER-MANAGED-END: <id> -->` markers AND for `<!-- AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` / `<!-- /AUTO-MANAGED: cross-component-lifecycle-conflicts-<entity-slug> -->` marker pairs. Verify:
 
@@ -143,7 +143,7 @@ For each violation, record `MARKER_INTEGRITY` in the report with file path, line
 
 `MARKER_INTEGRITY > 0` does not change the overall status priority — it's surfaced in the report as a warning. Recommendation: "USER-MANAGED markers are corrupted in <files>. Hand-fix the markers before the next /sparkle:c4 run, otherwise hand-authored content may be lost during regeneration."
 
-### Step 4.5: Pending Approvals Pass (full mode only)
+### Pending Approvals Pass (full mode only)
 
 Scan `.sparkle/c4/` for any files matching `*.proposed.md` or `*.pending-approval.md`. Each such pair represents a pending approval the user has not yet resolved. Report them in the verification doc:
 
@@ -153,15 +153,15 @@ Scan `.sparkle/c4/` for any files matching `*.proposed.md` or `*.pending-approva
 
 These are informational, not blockers. They do not change status priority but appear in the report.
 
-### Step 4.6: IaC Pass (iac and full modes)
+### IaC Pass (iac and full modes)
 
 This pass is the IaC-aware safety net. It re-walks the project's IaC files independently of the manifest and cross-checks against per-container docs.
 
-#### 4.6a: Load Adapter Rules
+#### Load Adapter Rules
 
 **Read** `${CLAUDE_PLUGIN_ROOT}/context/c4-iac-adapters.md`. Use the same recognition rules and resource taxonomies as the c4-container agent.
 
-#### 4.6b: Build Independent Inventory
+#### Build Independent Inventory
 
 Apply the adapter recognition order (CI files → Dockerfile → PaaS → K8s/Helm/Kustomize → SAM/CDK/CFN/Pulumi → Bicep → Terraform). For each match, classify as Compute / Stateful / Messaging / Boundary using the adapter rules. Emit an in-memory inventory list:
 
@@ -176,11 +176,11 @@ Apply the adapter recognition order (CI files → Dockerfile → PaaS → K8s/He
   image_trace: <Dockerfile-path | external (registry) | untraceable>
 ```
 
-If no IaC files are found at all, emit status `IaC_NOT_PRESENT` and skip to Step 5 (this is not a failure — the project may not have IaC yet).
+If no IaC files are found at all, emit status `IaC_NOT_PRESENT` and skip to Aggregate and Decide Recommendation (this is not a failure — the project may not have IaC yet).
 
 If you encounter a resource type not in the adapter file, record it as `UNCLASSIFIED_RESOURCE` and continue with the rest. Surface in the recommendation.
 
-#### 4.6c: Read Per-Container Docs
+#### Read Per-Container Docs
 
 Use **Glob** to enumerate `.sparkle/c4/containers/c4-container-*.md`. For each, **Read** the file and extract:
 - The `Infrastructure Resources` table — specifically the Primary row (one row marked `Role: Primary`)
@@ -189,7 +189,7 @@ Use **Glob** to enumerate `.sparkle/c4/containers/c4-container-*.md`. For each, 
 
 Build a map: `iac_resource_id → per-container-doc-path`.
 
-#### 4.6d: Cross-Check (the four error states)
+#### Cross-Check (the four error states)
 
 For each row in your independent inventory:
 - **Is the resource_id present in any per-container doc as Primary?**
@@ -211,7 +211,7 @@ For each compute container's image trace:
 - `traced` or `external` → continue
 - `untraceable` → record as `UNTRACEABLE_IMAGE`
 
-#### 4.6e: Manifest Inventory Sanity Check
+#### Manifest Inventory Sanity Check
 
 **Read** the manifest's `## Infrastructure Resources` section (when present). Compare row-by-row against your independent inventory:
 - Resource appears in your inventory but NOT in the manifest → record as `INVENTORY_DRIFT` (manifest is stale)
@@ -224,7 +224,7 @@ These are informational, not blockers — they tell the user a refresh is due.
 
 Independent confirmation that per-component `## Entity Lifecycles` sections are consistent with c4-code `Lifecycle Signals` AND with each other across components.
 
-**Step L1: Re-read all per-component Entity Lifecycles sections**
+**Re-read all per-component Entity Lifecycles sections**
 
 Use **Glob** to list `.sparkle/c4/components/c4-component-*.md`. **Read** each. Parse the `## Entity Lifecycles` section when present. For each entity entry, capture:
 
@@ -236,7 +236,7 @@ Use **Glob** to list `.sparkle/c4/components/c4-component-*.md`. **Read** each. 
 
 Build a `component_claims` map: `entity_name → list of { component, claim, constituent_doc_paths }`.
 
-**Step L2: Re-read all c4-code Lifecycle Signals subsections**
+**Re-read all c4-code Lifecycle Signals subsections**
 
 Use **Glob** to list `.sparkle/c4/code/c4-code-*.md`. **Read** each. For each entity's `**Lifecycle Signals**` block within its Entities section, capture:
 
@@ -249,7 +249,7 @@ Build:
 - `code_level_writers` map: `entity_name → set of {doc_paths with ≥ 1 mutation site}`
 - `code_level_readers` map: `entity_name → set of {doc_paths with ≥ 1 read-only site and 0 mutation sites}`
 
-**Step L3: Detect findings**
+**Detect findings**
 
 For each entity in the union of `code_level_writers` and `component_claims`:
 
@@ -259,7 +259,7 @@ For each entity in the union of `code_level_writers` and `component_claims`:
 
 3. **STATE_OWNERSHIP_LEAK** — for each `(component, claim=CONSUMES)` claim, if ANY of `constituent_doc_paths ∩ code_level_writers[entity]` is non-empty, the component's CONSUMES claim is wrong. Record the entity, the offending component, the claim, and the constituent doc paths that show writes.
 
-**Step L4: Aggregate lifecycle findings**
+**Aggregate lifecycle findings**
 
 Count each finding category. Add a `### Lifecycle Pass` section to the report.
 
@@ -277,7 +277,7 @@ Verifies that `.sparkle/c4/c4-glossary.md` is consistent with the source c4-code
 
 Skip the glossary pass when `.sparkle/c4/c4-glossary.md` does not exist (e.g., `--no-glossary` was used during the run).
 
-**Step G1: Read the glossary doc**
+**Read the glossary doc**
 
 Use **Read** on `.sparkle/c4/c4-glossary.md`. Parse:
 - Header fields (Status, Terms input hash, Input docs counts)
@@ -286,35 +286,35 @@ Use **Read** on `.sparkle/c4/c4-glossary.md`. Parse:
 - `## Bounded Contexts` table — capture each row's surface form, component, definition
 - `## Stoplist Applied` list — capture stop-listed terms
 
-**Step G2: Cross-check against source docs**
+**Cross-check against source docs**
 
-Glob `.sparkle/c4/code/c4-code-*.md` AND `.sparkle/c4/components/c4-component-*.md`. For each canonical and variant captured in Step G1, search the matching source docs (`## Terms` and `## Glossary (Bounded Context)` sections) for the surface form. Record findings:
+Glob `.sparkle/c4/code/c4-code-*.md` AND `.sparkle/c4/components/c4-component-*.md`. For each canonical and variant captured in the glossary doc read, search the matching source docs (`## Terms` and `## Glossary (Bounded Context)` sections) for the surface form. Record findings:
 
 - **GLOSSARY_VARIANT_UNTRACEABLE** — a canonical or variant declared in c4-glossary.md is NOT findable in ANY lower-level doc (suggests stale glossary content)
 
-**Step G3: Marker integrity**
+**Marker integrity**
 
 For each USER-MANAGED block in c4-glossary.md, verify:
 - Both `<!-- USER-MANAGED: ambiguity-<slug> -->` and `<!-- /USER-MANAGED: ambiguity-<slug> -->` markers exist with the same slug
 - No duplicate slugs across the file
 - Findings: **GLOSSARY_MARKER_ERROR**
 
-**Step G4: Decision well-formedness**
+**Decision well-formedness**
 
 For each ambiguity block, parse the `Decision:` line. It has either:
 - Zero filled checkboxes (`[ ]` only) — unfilled state, valid
 - Exactly one filled checkbox (`[x]` or `[X]`) — ratified state, valid
 - Otherwise (multiple checkboxes filled, malformed syntax): **GLOSSARY_DECISION_MALFORMED**
 
-**Step G5: Bounded-context source check**
+**Bounded-context source check**
 
 For each row in `## Bounded Contexts`, find the named component's c4-component-*.md doc. Verify a matching `bounded-context-exclusivity` entry exists for the surface form. Findings: **GLOSSARY_BOUNDED_CONTEXT_ORPHAN**.
 
-**Step G6: Stoplist sanity**
+**Stoplist sanity**
 
 For each term in `## Stoplist Applied`, verify it does NOT appear as a canonical in `## Canonical Terms`. Findings: **GLOSSARY_STOPLIST_CONFLICT** (heuristic bug — stop-listed term promoted to canonical).
 
-**Step G7: Aggregate glossary findings**
+**Aggregate glossary findings**
 
 Count each finding category. Add a `### Glossary Pass` section to the report. All glossary findings are **informational**; the pass does not raise the verifier's overall status. Severity mapping:
 
@@ -326,7 +326,7 @@ Count each finding category. Add a `### Glossary Pass` section to the report. Al
 | `GLOSSARY_BOUNDED_CONTEXT_ORPHAN` | informational |
 | `GLOSSARY_STOPLIST_CONFLICT` | informational |
 
-### Step 5: Aggregate and Decide Recommendation
+### Aggregate and Decide Recommendation
 
 Tally counts. Build the recommendation per these rules (apply the first that matches; severity decreases down the list):
 
@@ -345,7 +345,7 @@ Tally counts. Build the recommendation per these rules (apply the first that mat
 - `IaC_NOT_PRESENT` → "No IaC found in repo; iac mode skipped (not an error)."
 - All zero except `OK` → "C4 documentation is current. No action needed."
 
-### Step 6: Write the Verification Report
+### Write the Verification Report
 
 **Write** to the supplied output path (default `.sparkle/c4/c4-verification.md`):
 
@@ -409,7 +409,7 @@ Tally counts. Build the recommendation per these rules (apply the first that mat
 | STATE_OWNERSHIP_ORPHAN | N |
 | STATE_OWNERSHIP_LEAK | N |
 
-**Recommendation**: <recommendation text from Step 5>
+**Recommendation**: <recommendation text from Aggregate and Decide Recommendation>
 
 ## Missing — Source directories with no c4-code doc
 
@@ -561,7 +561,7 @@ OR
 | `Payment` | reporting-service | CONSUMES | code/c4-code-reporting-jobs.md |
 ```
 
-### Step 7: Emit Status Line
+### Emit Status Line
 
 Return a one-line status to the dispatcher:
 
@@ -635,7 +635,7 @@ Your return status line stays terse, structured, mechanical — per
 - [ ] Summary table is correct (counts sum to total entries verified)
 - [ ] Each non-OK row identifies the specific directory or doc path
 - [ ] Drifted rows include both manifest hash (prefix) and current hash (prefix)
-- [ ] Recommendation matches the rule in Step 5
+- [ ] Recommendation matches the rule in Aggregate and Decide Recommendation
 - [ ] Status line counts match the report's Summary table
 
 ## Completion

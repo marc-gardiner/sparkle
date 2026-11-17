@@ -29,7 +29,7 @@ Checks:
   - Each finding table names exactly the expected directory / doc, and the
     excluded directory is nowhere in the Missing table.
   - The status line: COVERAGE_GAP, Mode: coverage, the same five counts, the
-    recommendation the agent's Step 5 gives for MISSING, the output path.
+    recommendation the agent's Aggregate and Decide Recommendation gives for MISSING, the output path.
   - Read-only: every fixture file is byte-identical, and the only new file
     is .sparkle/c4/c4-verification.md.
   - A second dispatch gives a report that passes the same checks.
@@ -91,7 +91,9 @@ Input Context (as the /sparkle:c4 orchestrator would provide it):
 Begin work now. End your turn with the C4-VERIFIER STATUS summary your methodology specifies.
 """
 
-# Hand-computed from agents/c4-verifier-agent.md Steps 2, 3, 5 and 7, against the
+# Hand-computed from the Re-Discover Source Directories, Coverage Pass,
+# Aggregate and Decide Recommendation and Emit Status Line sections of
+# agents/c4-verifier-agent.md, against the
 # fixture. If the agent's wording changes, these must change with it, and
 # tests/python/test_c4_verifier_eval.py checks the recommendation against the agent file.
 EXPECTED_COUNTS = {"OK": 1, "MISSING": 1, "ORPHANED": 1, "DRIFTED": 0, "BROKEN_LINK": 1}
@@ -107,7 +109,7 @@ EXPECTED_DRIFTED: set = set()
 # The directory the manifest excludes; it holds a .py file the walk must skip.
 EXCLUDED_DIR = "node_modules"
 
-# The heading that opens each finding table in the report template (Step 6).
+# The heading that opens each finding table in the report template (Write the Verification Report).
 SECTION_HEADINGS = {
     "missing": r"^## Missing(?! Containers)",
     "orphaned": r"^## Orphaned",
