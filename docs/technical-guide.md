@@ -76,7 +76,7 @@ flowchart LR
     Scout --> Approve{"human approves the task graph<br/>(silent for one task that keeps<br/>every quality step and verify)"}
     Approve --> Keeps{"does the task keep spec?"}
 
-    Keeps -->|"no: at most 3 files,<br/>no open design question"| Task["/sparkle:build &lt;slug&gt;<br/>one pass: TDD, verifier, standards, adversarial (each unless dropped), commit"]
+    Keeps -->|"no: at most 3 files or a failing repro,<br/>no open design question"| Task["/sparkle:build &lt;slug&gt;<br/>one pass: TDD, verifier, standards, adversarial (each unless dropped), commit"]
     Keeps -->|"yes"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests;<br/>design options when a decision is open"]
     Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
     Build --> Approval{"phase approval<br/>human reviews the phase"}

@@ -7,6 +7,64 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.6.0] - 2026-11-16
+
+What one real run showed. Sparkle 24.4.0 ran on Chronium, a .NET booking API, on 2026-11-15, to
+fix eight bugs from a remediation document that already held a failing repro test for each. The
+owner stopped the process after task 1 of 6: too much process. This release removes and shortens.
+It adds no command, agent or mode, and no quality step is dropped. No `.sparkle/` file changes
+format, and every graph written before still passes the gate.
+
+### Added
+
+- **A second reason to drop `spec`: a failing test defines done.** A task with no open design
+  question skips the task spec when it names, in the new optional `repro:` field, an existing test
+  that fails today and will pass when the task is done. It keeps all four quality steps: on
+  Chronium the task specs found a no-op half of a fix that no repro would have caught.
+- **Scout's gate G19** refuses that reason when `repro:` names no test, or when the task drops
+  `tests-first`, whose failing-then-passing run is what `commit-guard.sh` C10 checks. A test
+  proves C10 takes an existing repro's failing run as the red run, with its twin refused.
+- **The TDD agent is handed the `repro:` tests** on a task that drops spec, and runs them first as
+  its failing run.
+- **A large-file mark.** `scout-measure.sh` flags a file that is more than half a multi-file task's
+  measured tokens, and Scout's approval table shows it, so you can lower the model there. On
+  Chronium a one-paragraph edit to a 300k-token OpenAPI file put a small task on Opus at high
+  effort.
+
+### Changed
+
+- **The TDD agent's own file says to run each test command on its own**, output sent to a log file,
+  never piped. On Chronium every run was piped into `tail` or `grep`, so none was recorded, and
+  C10 would have refused the commit after about 50 minutes of checks. The rule used to sit only in
+  the session's step file.
+- **Step 7's opt-in checks load only when they run.** The Story Complete spec check, SBOM, API
+  checks and evals each moved to their own page; the Step 7 page went from 29,317 to 22,660
+  characters.
+- **Argument hints show the usual call**: the main argument and at most two flags (`/sparkle:c4`
+  went from ten to two). Each command lists every flag on one `Flags:` line, which the
+  preflight's unknown-flag check reads and prints. An unlisted flag still stops the command.
+- **The spec writer sorts its decisions.** Only what needs the owner (a contract, scope, money, or a
+  ruling between fixes the tests accept equally) reaches you; its other choices stay in the task
+  file for review. On Chronium five task specs raised about 20 questions.
+- **Every "in a fresh session" line gives its reason**: earlier steps' context adds cost. After a
+  feature spec, the next-step line says what the task's spec run adds, so it no longer reads as
+  the same step again.
+- **A project's own rule on how to ask** (one question per turn, say) wins over spec's rounds.
+- Open rulings in a request go in one design-question task ahead of the fixes. A bug fix is
+  `type: fix`, with no other field. Scout says where the shape of `versions/next.md` is.
+
+### Fixed
+
+- The Scout agent finds `context/model-map.md` in the plugin, not in the project.
+- The "fall back to the sparkle/admin tip" lines name the command to run on
+  `origin/sparkle/admin`, so a session no longer writes its own `git show`, which Git Bash mangles.
+
+### Removed
+
+- **Step 7.0**, the session's own run of the affected tests before the verifier. The same tests ran
+  three times in a phase; the verifier's run is now the one run after the TDD agent. The fix loop
+  and its ceiling of 2 are unchanged.
+
 ## [24.5.0] - 2026-11-15
 
 What one Hello World smoke run cost, and what it wasted. The run cost $23.43 at API rates and

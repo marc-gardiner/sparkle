@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.5.0 (Claude Code plugin)
+**Covers:** Sparkle 24.6.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -75,7 +75,7 @@ You see the list as a table and approve it, or change it first. Each task lists 
 
 | The task | What it looks like | Process it gets |
 |---|---|---|
-| **Drops the specification** | A typo or small fix: at most 3 files, nothing to decide | A tested fix in one pass |
+| **Drops the specification** | Nothing to decide, and either a small change (at most 3 files) or a bug fix whose failing test already exists (Scout names it in `repro:`) | A tested fix in one pass |
 | **Keeps the specification** | Anything bigger, or anything that needs a decision | A specification first, then the build |
 
 You never guess the size. Scout measures it.
