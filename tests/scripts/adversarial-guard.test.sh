@@ -244,7 +244,7 @@ t "BUG-70 control: 'fail (unknown)' is still a placeholder kill description"
 # CHANGELOG.md; each case keeps the control beside it.
 
 # ---------------------------------------------------------------------------
-# BUG-34  scripts/adversarial-guard.sh:87-137 — FIXED, kept as a regression test
+# BUG-34  scripts/adversarial-guard.sh — FIXED, kept as a regression test
 #
 # check_block() used to open with `[ -n "$name" ] || return 0`. `name` is
 # whatever follows "CANDIDATE:" on the header line. A bare `CANDIDATE:` line
@@ -289,7 +289,7 @@ EOF
 AVG="$AGUARD"
 
 # ---------------------------------------------------------------------------
-# BUG-111  scripts/adversarial-guard.sh:84-94 (candidates) vs :141-158 (not-evasive)
+# BUG-111  scripts/adversarial-guard.sh (candidates, then not-evasive)
 #
 # not-evasive refuses a placeholder in any field of a candidate block, but the one line
 # that lets the verifier skip every block -- `NO CANDIDATES: <reason>` -- is

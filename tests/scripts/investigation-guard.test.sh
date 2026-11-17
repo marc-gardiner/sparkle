@@ -532,7 +532,7 @@ t "BUG-11 control: unpadded iteration numbers name the later log correctly"
 IVG="$IGUARD"
 
 # ---------------------------------------------------------------------------
-# BUG-115  scripts/investigation-guard.sh:157 (EVASIVE_RE)
+# BUG-115  scripts/investigation-guard.sh (EVASIVE_RE)
 #
 # not-evasive matches a placeholder only as the WHOLE value, `^(n/?a|none|unknown|tbd|...)$`.
 # The same placeholder with a trailing full stop -- `Root Cause: N/A.`,
