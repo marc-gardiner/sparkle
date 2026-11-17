@@ -35,4 +35,4 @@ Better still, avoid the problem: the benchmark harness runs `claude -p` headless
 
 Every Sparkle write reaches a protected branch via PR. If the PR CLI (`gh`) is missing or not signed in, Sparkle **halts before PR creation**, with the branch pushed and the URL printed. It never silently falls back to a direct commit. In CI, authenticate the CLI up front (`gh auth status` should pass), or expect every mutating command to stop at the PR step.
 
-Run `/sparkle:doctor` before a scripted run. It checks PR CLI sign-in (C4), the `sparkle:*` labels (C9). `/sparkle:doctor --normalize` creates the label set; it can be re-run safely.
+Run `/sparkle:doctor` before a scripted run. It checks PR CLI sign-in (`pr-cli`), the `sparkle:*` labels (`pr-labels`). `/sparkle:doctor --normalize` creates the label set; it can be re-run safely.

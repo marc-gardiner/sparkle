@@ -76,7 +76,7 @@ Concreteness is still worth having, since a vague doc is useless. But it belongs
 - Check agent return contracts for fixed sections that print "N/A" instead of being left out. That is the same defect in another shape.
 - For any claim about what a script does, grep for its key term across the repo. A key term is a check's letter or a flag. Each hit beyond the canonical source is a place the next refactor must remember to touch. It will not.
 - For any completion signal or count an agent reports, check it against that agent's stated principles. A number that rises when the agent does what it is told not to do is not a neutral metric.
-- Back a cut made by inspection with a durable check, or it regresses. `/sparkle:doctor`'s C13 turns a trim of a project's `CLAUDE.md` into an enforced ceiling (over 280 lines goes yellow). A reduction with no such gate is one edit away from coming back.
+- Back a cut made by inspection with a durable check, or it regresses. `/sparkle:doctor`'s `context-weight` check turns a trim of a project's `CLAUDE.md` into an enforced ceiling (over 280 lines goes yellow). A reduction with no such gate is one edit away from coming back.
 
 New prose states only what a competent reader would not already infer from the code or context. The reader is a human for a comment, and a capable model for an instruction. Restating it is a tax paid on every future read.
 
@@ -311,7 +311,7 @@ Some of that has moved since:
 - Scout's measurements and graph check (`scripts/scout-measure.sh`, `scripts/scout-graph-check.sh`) and the taxonomy lint are scripts.
 - `/sparkle:verify` runs the work the way a user would.
 - `scripts/outcome-git.sh` asks git whether a closed task was reverted or its files fixed again.
-- The commit hook now proves RED then GREEN from recorded test runs (`commit-guard.sh` C10). The proof no longer rests on the agent saying so.
+- The commit hook now proves RED then GREEN from recorded test runs (`commit-guard.sh`'s `tests-proven` check). The proof no longer rests on the agent saying so.
 
 The principle still applies to what is left: spec quality, and which learnings were right. A gate that infers where it could observe can be talked out of its verdict by the thing it judges.
 

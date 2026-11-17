@@ -226,7 +226,7 @@ Commands" and "Adding Agents" steps: the command-table rows (checked by
 ### Manifest
 
 `context/sparkle-manifest.md` lists the canonical `.sparkle/` directories, and drift is judged
-against it (`/sparkle:doctor` C8). `research/` is in it now. Add `archaeology/` in the same edit
+against it (`/sparkle:doctor`'s `naming-drift` check). `research/` is in it now. Add `archaeology/` in the same edit
 that adds the command.
 
 ### Related phases

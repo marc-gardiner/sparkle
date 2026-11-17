@@ -115,7 +115,7 @@ claude plugin list
 
 You want `sparkle@marc-gardiner-plugins` in the list, with a `Status` line that shows it is enabled ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#install-a-plugin)).
 
-**You also need these tools.** Python 3, the `gh` command-line tool signed in to GitHub (run `gh auth login`), `jq` and bash. `jq` reads the JSON that Claude Code sends to Sparkle's hooks. Without it, Sparkle blocks every `git commit` and `git push` from Claude Code until you install it. `/sparkle:doctor` check C20 tells you how.
+**You also need these tools.** Python 3, the `gh` command-line tool signed in to GitHub (run `gh auth login`), `jq` and bash. `jq` reads the JSON that Claude Code sends to Sparkle's hooks. Without it, Sparkle blocks every `git commit` and `git push` from Claude Code until you install it. `/sparkle:doctor` check `jq-installed` tells you how.
 
 **If either the add or the install fails with `git@github.com: Permission denied (publickey)`**, Claude Code is downloading over SSH with a key that cannot reach Sparkle's private repository. Your `gh auth login` works over HTTPS. Tell Claude Code to use HTTPS by adding this to `~/.claude/settings.json`, then re-run the failed step ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
 
@@ -624,14 +624,14 @@ Checks your git and Sparkle setup and gives a one-line fix for each problem. You
 ```
 SPARKLE DOCTOR
 
-  C1 sparkle-config validity .......... GREEN
-  C9 sparkle PR labels defined ........ YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
-  C20 jq installed ................... RED     jq: missing — install jq; until then git commit and git push from Claude Code are blocked
+  config-valid ........................ GREEN
+  pr-labels ........................... YELLOW  3 of 5 sparkle:* labels missing — run /sparkle:doctor --normalize
+  jq-installed ........................ RED     jq: missing — install jq; until then git commit and git push from Claude Code are blocked
 
 DOCTOR: 1 green, 1 yellow, 1 red
 ```
 
-The output above is cut short. The real report lists every check, C1 to C20. Green means fine. Yellow is a small problem with a fix. Red will cause trouble, so fix it before running other commands. Info means the check does not apply to your project.
+The output above is cut short. The real report lists every check. Green means fine. Yellow is a small problem with a fix. Red will cause trouble, so fix it before running other commands. Info means the check does not apply to your project.
 
 What to do next: fix each red line, then each yellow line, then run doctor again. For drift in file names or places, run `/sparkle:doctor --normalize`. It writes its fixes through the rolling admin PR and never rewrites your project silently. `--dry-run` shows what it would change.
 
@@ -744,7 +744,7 @@ You gave a `--` flag the command does not list. A misspelled flag would otherwis
 Your project's `.sparkle/` files are older than the oldest format this plugin reads (the format floor in `context/preflight.md`). Run `/sparkle:ignite` once in the project, then run your command again. A new plugin version stops a command only when it changed the format of `.sparkle/` files. If the message says `[SPARKLE VERSION UNKNOWN]`, the project has no version stamp yet, and ignite fixes that too. If a setup PR is already open, the `Fix:` line says to merge it first.
 
 **Git commits are blocked and the message mentions `jq`.**
-Install `jq`. Sparkle's guards read their input with it, and they block `git commit` and `git push` when it is missing. Run `/sparkle:doctor` to confirm: check C20 should turn green.
+Install `jq`. Sparkle's guards read their input with it, and they block `git commit` and `git push` when it is missing. Run `/sparkle:doctor` to confirm: check `jq-installed` should turn green.
 
 **A task turned out bigger than Scout said.**
 Sparkle stops and says so, rather than quietly growing the task. Re-split the feature with `/sparkle:roadmap feature scout <feat-slug>`. Finished tasks stay as they are, and you approve the new list.

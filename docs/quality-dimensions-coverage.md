@@ -183,7 +183,7 @@ Registry  ->  Topology  ->  Spec + plan  ->  Checkers  ->  Evidence lines  ->  P
 
 - **Registry** (`context/quality-registry.yaml`): every dimension, its question, checker, default mode, cadence and target.
 - **Topology** (`.sparkle/quality.md`, optional): this project's choice per dimension, `enforce`, `advise`, `off` or `n/a — <reason>`. `quality-topology-check.sh` refuses an unknown id, an `n/a` with no reason, and `enforce` on a dimension with no checker. A change is judged by the base branch's file, so a pull request cannot loosen its own bar.
-- **Spec + plan**: each dimension raised to `enforce` needs an acceptance criterion in the spec (`taxonomy-lint.sh`, rule T-005).
+- **Spec + plan**: each dimension raised to `enforce` needs an acceptance criterion in the spec (`taxonomy-lint.sh`, its `verification-method` rule).
 - **Checkers**: scripts, agent lenses, and (not yet) person-judged records. They run each phase (build), at `/sparkle:verify` on the running app, on each pull request in the generated CI, or nightly and weekly. A dimension whose cadence is nightly, weekly or release reads `skipped — runs <cadence>, not per phase` in build.
 - **Evidence lines**: one per dimension per phase, written by `quality-evidence.sh` into the task file. Scheduled readings go to the `sparkle-readings` branch.
 - **Profile and verdict**: `quality-profile.sh` shows each chosen dimension's latest reading. `--verdict` exits 1 when an enforced dimension is below target or has no fresh reading. There is no overall score.

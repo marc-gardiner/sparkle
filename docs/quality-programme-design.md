@@ -55,8 +55,8 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | The standards agent's lenses (2026-11-04) | One lens file per dimension under `context/lenses/`. Defaults rise so an unmodified project checks what it checked before. A script lists the lenses, the agent reads them (§ The standards agent's lenses) |
 | The generated CI, first part (2026-11-05) | `scripts/quality-ci.sh` writes one `per-pr` workflow that runs the verifier's commands. A job per dimension waits for 1b (§ The generated CI, first part) |
 | Ignite writes the CI (2026-11-05) | `/sparkle:ignite` shows a preview of the generated workflow and writes it only when the human says yes (§ Ignite writes the CI) |
-| Drift and CI parity (2026-11-05) | `/sparkle:doctor` C18 reports a CI file that has drifted from the topology. The verifier lists the workflow commands it did not run (§ Drift and CI parity) |
-| The lenses are pasted, and the paste is proven (2026-11-05) | The session pastes the loader's `--inject` output, the hook hashes what was sent, and commit-guard C7 refuses a phase whose last standards dispatch lacked a lens (§ The lenses are pasted) |
+| Drift and CI parity (2026-11-05) | `/sparkle:doctor` `generated-ci` reports a CI file that has drifted from the topology. The verifier lists the workflow commands it did not run (§ Drift and CI parity) |
+| The lenses are pasted, and the paste is proven (2026-11-05) | The session pastes the loader's `--inject` output, the hook hashes what was sent, and commit-guard `lenses-delivered` refuses a phase whose last standards dispatch lacked a lens (§ The lenses are pasted) |
 | Lenses decide their own n/a (2026-11-05) | The loader, not the agent, skips functional-completeness without a journey design and documentation-accuracy without an API surface (§ Lenses decide their own n/a) |
 | The sparkle profile, first part: the rows (2026-11-05) | `scripts/quality-profile.sh` works out the rows from the metadata branch and prints them as a text table. The radar and where it shows are 1b and 1c (§ The sparkle profile, first part) |
 | The sparkle profile, wired in (2026-11-05) | The trust package pastes the profile's table, with the task being closed laid on top, and `/sparkle:go status` pastes it for the whole project; a failure is shown in its place, never hidden |
@@ -68,32 +68,32 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | The metadata branch's name comes from origin/HEAD (2026-11-06) | `metadata_branch:` is read from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never from the commit under check; with no `origin/HEAD`, no config there or no key, every reader fails closed and prints `git remote set-head origin --auto` (§ The metadata branch's name comes from origin/HEAD) |
 | The verdict in the generated CI (2026-11-06) | With no evidence line on the metadata branch or in `--task`, `--verdict` exits 0, "nothing measured yet — verdict not applied". The CI step itself waits on how Sparkle's scripts reach a runner (§ The verdict in the generated CI) |
 | Licence compliance, read from the SBOM (2026-11-06) | `scripts/licence-scan.sh` counts dependencies whose CycloneDX licence the `quality.md` allow-list does not allow, per phase when a dependency file changed; the verifier builds the SBOM. Ignite now recommends every off-by-default dimension that has a checker, a target and a per-phase reading, and fits (§ Licence compliance, read from the SBOM) |
-| The standards report check (2026-11-06) | `scripts/standards-report-check.sh` holds the rules of § The standards report is kept over the kept report; the standards check runs it when the agent returns (one re-dispatch, then the human), and commit-guard C8 on the phase's last standards report. It also runs `glossary-lint.sh`, closing the gap in § Naming-glossary is read from the script (§ The standards report check) |
+| The standards report check (2026-11-06) | `scripts/standards-report-check.sh` holds the rules of § The standards report is kept over the kept report; the standards check runs it when the agent returns (one re-dispatch, then the human), and commit-guard `report-agrees` on the phase's last standards report. It also runs `glossary-lint.sh`, closing the gap in § Naming-glossary is read from the script (§ The standards report check) |
 | Structure readings per phase (2026-11-06) | `quality-evidence.sh` runs `structure-scan.sh --per-file` itself and records how many changed source files the phase took over the line or import limit, or grew while over; the agent's readability count is no longer a reading (§ Structure readings per phase) |
-| Sparkle on the CI runner, and the verdict step (2026-11-06) | The generated workflow's `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` secret, and runs `--verdict` with the pull request's task file; every release is tagged on its merge to main, and `--check` gains QC8 (the job) and QC9 (a stale pin) (§ Sparkle on the CI runner, and the verdict step) |
+| Sparkle on the CI runner, and the verdict step (2026-11-06) | The generated workflow's `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote it, with the `SPARKLE_TOKEN` secret, and runs `--verdict` with the pull request's task file; every release is tagged on its merge to main, and `--check` gains quality-ci's `verdict` check (the job) and quality-ci's `pin` check (a stale pin) (§ Sparkle on the CI runner, and the verdict step) |
 | Latency, read from a declared command (2026-11-06) | The verifier runs `scripts/latency-apdex.sh` on an API phase: the command `profile.md` § Commands § Latency declares prints response times, the script scores them by Apdex 1.1 with T from latency's standard, and the Sparkle-files update recomputes the score from the run's record. A UI-only phase reads `skipped` until Wave 4 measures Core Web Vitals (§ Latency, read from a declared command) |
 | Diff coverage per phase (2026-11-06) | With `diff-coverage` on, the verifier's test command is the project's coverage command, run through `scripts/diff-coverage.sh`, which reads its LCOV or Cobertura report against the phase's changed lines and keeps the reading; the evidence line reads it from there. A ratio, default 0.8, off by default (§ Diff coverage per phase) |
 | One setting for naming (2026-11-06) | `glossary_enforcement` is gone from `sparkle-config.md`; naming-glossary's mode in `quality.md` is its one setting, `advise` by default, so with no `quality.md` a RENAME is reported and blocks nothing (§ One setting for naming) |
-| The dependency audit, nightly (2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; QT11 refused `enforce` on a scheduled dimension until § Scheduled readings get a home gave its readings a home (§ The dependency audit, nightly) |
-| Scout's context budget comes from origin/HEAD (2026-11-06) | G8 and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops G8 with `git remote set-head origin --auto` (§ Scout's context budget comes from origin/HEAD) |
+| The dependency audit, nightly (2026-11-06) | `scripts/dependency-audit.sh` runs OSV-Scanner once over the lockfiles: supply-chain counts vulnerability groups at or above `min-severity=` (high), tech-debt-freshness the npm and NuGet packages a major version behind deps.dev's default. It prints evidence lines and stores nothing; quality-topology-check's `scheduled` check refused `enforce` on a scheduled dimension until § Scheduled readings get a home gave its readings a home (§ The dependency audit, nightly) |
+| Scout's context budget comes from origin/HEAD (2026-11-06) | Scout's `budget` check and `scout-misses.sh` read `context_budget_<model>` from the `.sparkle/sparkle-config.md` on `origin/HEAD`, never the working tree's; `--config` is gone. No config there, or no `origin` remote, is the default 400000; an `origin` remote with no `origin/HEAD` stops Scout's `budget` check with `git remote set-head origin --auto` (§ Scout's context budget comes from origin/HEAD) |
 | .NET in the SBOM table (2026-11-06) | `context/licence-sbom-tools.md` gains a .NET row, CycloneDX's .NET tool over the root solution, and its dependency files are name patterns (`*.csproj`); the probe lists them, so ignite proposes licence-compliance for a .NET repo. Bun stays uncovered: no tool builds a CycloneDX SBOM from `bun.lock` (§ .NET in the SBOM table; reversed by § Bun is read: cdxgen does) |
-| Lens values are read from the kept report (2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as C8 finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ Lens values are read from the kept report) |
-| A change is judged by the base's quality rules (2026-11-07, 19.23.0) | The CI verdict reads the base branch's `quality.md` and commit-guard C7 and the standards report check read the metadata branch's (`origin/HEAD`'s when its config names none), never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ A change is judged by the base's quality rules) |
+| Lens values are read from the kept report (2026-11-06) | `quality-evidence.sh` reads each lens dimension's value from the `Lens results:` line of the phase's last kept standards report, found as `report-agrees` finds it and only once `standards-report-check.sh` passes it; the session's hand copy into the ledger is gone, and no report, a failing one or a missing key reads `not covered` (§ Lens values are read from the kept report) |
+| A change is judged by the base's quality rules (2026-11-07, 19.23.0) | The CI verdict reads the base branch's `quality.md` and commit-guard `lenses-delivered` and the standards report check read the metadata branch's (`origin/HEAD`'s when its config names none), never the change's own copy; a project with no `origin` remote reads its working tree's, as before (§ A change is judged by the base's quality rules) |
 | Every ecosystem in the repo is read (2026-11-07) | `scripts/licence-scan.sh` reads one CycloneDX SBOM per folder of each ecosystem it finds, not one from a "primary" manifest; a missing, stale or unreadable SBOM makes the whole reading `not covered`, and a package in two SBOMs counts once (§ Every ecosystem in the repo is read) |
 | Documentation accuracy, read from the docs (2026-11-07) | `scripts/doc-accuracy.sh` counts the paths, links, anchors and package scripts a project's README, CONTRIBUTING and `docs/` name that the change leaves unresolved; that count is the evidence line, and the lens keeps only what a script cannot judge (§ Documentation accuracy, read from the docs) |
 | API design conformance: Spectral, oasdiff, and the project's own ruleset (2026-11-07) | On an API phase, Spectral lints the OpenAPI documents against the project's own `.spectral.yaml` (interoperability) and oasdiff counts breaking changes (api-compatibility); no tool, document or ruleset reads `not covered` (§ API design conformance) |
-| Scheduled readings get a home (2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); QT11 allows `enforce` once the workflow exists and `--check` passes (§ Scheduled readings get a home) |
+| Scheduled readings get a home (2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); quality-topology-check's `scheduled` check allows `enforce` once the workflow exists and `--check` passes (§ Scheduled readings get a home) |
 | Agent rules picked by a script (2026-11-08) | `scripts/agent-rules-select.sh` picks the rules a dispatch carries from the index, by glob, path and the task's topics, refuses a missing or stale index, and `--inject` prints them in a hashed block that `hooks/dispatch-record.sh` logs as `rules=`; wiring it into the dispatches and a commit-guard check are item 56b (§ Agent rules picked by a script) |
 | The git outcome questions (2026-11-08, 19.24.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ The git outcome questions) |
-| Scout's G16 reads `quality.md` from origin/HEAD (2026-11-08) | G16 checks the `.sparkle/quality.md` on the metadata branch (`origin/HEAD`'s when its config names none), through the same reader as commit-guard C7, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as C7 does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ Scout's G16 reads) |
+| Scout's G16 reads `quality.md` from origin/HEAD (2026-11-08) | Scout's `quality` check checks the `.sparkle/quality.md` on the metadata branch (`origin/HEAD`'s when its config names none), through the same reader as commit-guard `lenses-delivered`, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as `lenses-delivered` does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ Scout's G16 reads) |
 | A full licence read names its ecosystems (2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ A full licence read names its ecosystems) |
 | Flake detection, nightly (2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `profile.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ Flake detection, nightly) |
 | The tech-debt trend, nightly (2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ The tech-debt trend, nightly) |
-| One recorded install, for the per-pr and the nightly workflow (2026-11-08, 19.25.0) | The install is the `### Install` block of `profile.md` § Commands, read by `scripts/lib/profile.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; QC12 checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ One recorded install) |
+| One recorded install, for the per-pr and the nightly workflow (2026-11-08, 19.25.0) | The install is the `### Install` block of `profile.md` § Commands, read by `scripts/lib/profile.sh`. `quality-ci.sh` writes it into the per-pr `install` step (`--setup` is gone; quality-ci's `install` check checks it); the nightly file runs `scripts/recorded-install.sh` before `flake-scan.sh --install`, refusing while the two differ. A failed install is `not covered` (§ One recorded install) |
 | A failed scheduled run opens an issue (2026-11-08, 19.25.0) | The scheduled workflow gains `issues: write` and a last step, `scripts/scheduled-issues.sh`, run with `if: ${{ !cancelled() }}`: an enforced reading that fails or is not covered, or a dimension with no readable line, opens an issue titled `sparkle quality: <id> failing on its scheduled run`, a repeat comments on it, and a pass closes it. No label; advise never opens one; a `gh` failure fails the step (§ A failed scheduled run opens an issue) |
 | The rules index proves itself current by hash (2026-11-08, 19.25.0) | `scripts/rules-index.sh` writes a `Freshness:` line under `Generated:`: the hashes of every rule file it read, of its own scripts and of the index's text. `scripts/agent-rules-select.sh` and `rules-index.sh --check` recompute them instead of rebuilding the index; no line, a malformed one or any difference is stale (exit 1). The preflight's freshness check uses `--check` instead of file times (§ The rules index proves itself current by hash) |
 | Agent rules pasted into the dispatch (2026-11-08, 19.25.0) | Every TDD and standards dispatch pastes `scripts/agent-rules-select.sh --inject`'s output: the TDD agent's first dispatch is given Scout's planned `files`, a fix-loop re-entry the phase's changed files, the standards dispatch the Lenses block's files. A refusal rebuilds the index once, then stops the step. The agents open no rule file (§ Agent rules pasted into the dispatch) |
-| The rules a dispatch carried are checked at the commit (2026-11-08) | commit-guard C9: the last TDD and standards dispatch of the phase, where C6 demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ The rules a dispatch carried) |
+| The rules a dispatch carried are checked at the commit (2026-11-08) | commit-guard `rules-delivered`: the last TDD and standards dispatch of the phase, where `workers-dispatched` demands them, carried every rule `scripts/agent-rules-select.sh` selects now, at its file's hash, marked `:ok` (and the standards dispatch nothing else); no `rules=` field fails, `rules=none` passes only when nothing is selected, a refusing selector fails (§ The rules a dispatch carried) |
 | Repairing a failing pull-request check, capped at three (2026-11-08, 19.26.0) | `go` offers `/sparkle:task <slug> --ci-repair` on `checks: failing:`; `context/ci-repair.md` is the verifier's fix loop reading the failing log; `scripts/ci-repair-gate.sh` holds the cap in git (a `Sparkle-CI-Repair:` trailer per attempt), recognises outside-repo failures, and checks the commit is a plain push |
 | The weekly mutation sweep (2026-11-08, 19.26.0) | `scripts/mutation-sweep.sh` mutation-tests one suspect module a week (the most `fix:` commits in 28 days) with StrykerJS, Stryker.NET or mutmut; `.sparkle/mutation.md` holds the exclusions, a reason on each, and turns it on. Its test-effectiveness line is always advise, so it never gates; its counts and module ride the `sparkle-readings` line as the trend; its report is uploaded as a CI artifact, never committed (§ The weekly mutation sweep) |
 | The release rollup (2026-11-08, 19.26.0) | `scripts/release-rollup.sh --ref <metadata_branch> <version>`: one markdown table of a version's closed tasks per dimension (met, missed, skipped, not covered, no evidence, missed by), read from the metadata branch only; `/sparkle:roadmap` prints it on `view <version>` and `version release`, and it never blocks (§ The release rollup) |
@@ -106,7 +106,7 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | The OWASP Top 10 for Agentic Applications (2026), for `llm-security` (2026-11-08, 19.27.0) | The ten risks, read from the PDF, mapped to the LLM rows: one missing, nine partly covered. Seven new rows (ASI03, ASI05 to ASI10) and four sharpened LLM rows; no new script, report key or dimension |
 | The OWASP Top 10:2025 in `code-security` (2026-11-08, 19.27.0) | The lens pins ASVS 5.0.0 and now names the Top 10:2025 (the edition the official site serves as current) as a second standard: 36 new checklist rows tagged with both ids, and a table giving each of the ten categories a verdict (six covered, three partly covered, A06 Insecure Design not checked, with its reason) and naming what other lenses own. The registry names it too (§ The OWASP Top 10:2025 in) |
 | Core Web Vitals, read from the browser walk (2026-11-08, 19.28.0) | latency's UI half: the E2E walker runs `context/verify/web-vitals.js` on each page and keeps its sealed lines; `scripts/web-vitals.sh` judges LCP, INP and CLS at the nearest-rank p75 against web.dev's good thresholds (worst page under four loads, marked) and reads the share of the three that are good; a UI phase's latency line is `pending` at the Sparkle-files update and the verify capture fills it (`quality-evidence.sh --web-vitals`); a bad seal, an unsupported metric, no line or no sample is `not covered`; no live walk was run (§ Core Web Vitals, read from the browser walk) |
-| One project profile (2026-11-11) | `.sparkle/profile.md`: sections fixed by the questions their readers ask, each marked `value`, `derived` (a digest of a project doc, with its path and git blob id), `owner`, `gap` or `none` in a `## Sources` table. `scripts/lib/profile.sh` is the one reader of `## Commands`; `scripts/profile-check.sh` is the one check (P1 to P9, `--print`, `--provenance`) and replaces `placeholder-scan.sh`. `quality-ci.sh` reads Full Suite, Build, Lint and Type Check from it and drops `--test`, `--build` and `--lint` (§ One project profile) |
+| One project profile (2026-11-11) | `.sparkle/profile.md`: sections fixed by the questions their readers ask, each marked `value`, `derived` (a digest of a project doc, with its path and git blob id), `owner`, `gap` or `none` in a `## Sources` table. `scripts/lib/profile.sh` is the one reader of `## Commands`; `scripts/profile-check.sh` is the one check (its nine checks, `--print`, `--provenance`) and replaces `placeholder-scan.sh`. `quality-ci.sh` reads Full Suite, Build, Lint and Type Check from it and drops `--test`, `--build` and `--lint` (§ One project profile) |
 | Ignite sorts what is missing; readability becomes context cost; testability gets a checker (2026-11-12) | Ignite's proposal sorts what is missing into three buckets (ready, needs setup, cannot check yet) and a config file the probe found no longer removes its dimension. `readability-complexity` is read as context cost, and `testability` gets a checker, `scripts/testability-scan.sh` (§ Ignite sorts what is missing) |
 
 ---
@@ -134,7 +134,7 @@ dimension target can state the same number in two places, and the two drift apar
 - No new file type for criteria.
 
 **What it changes:** Wave 2 item 5 writes `enforce` dimensions into the task file as criteria
-that name a dimension id. Plan lint (T-005, generalized) checks the id exists in the topology.
+that name a dimension id. Plan lint (`verification-method`, generalized) checks the id exists in the topology.
 
 ## The dimension list
 
@@ -291,7 +291,7 @@ All four recommendations accepted:
   dependency. Scoped to the seam the phase added.
 - **D3:** the `characterization` row lands now, as a documented no-op keyed on Phase 60's
   `Technology` type.
-- **D4:** no AV7 check yet. `techniques_run` in the return contract and the Trust Ledger makes a
+- **D4:** no check for it yet. `techniques_run` in the return contract and the Trust Ledger makes a
   skipped technique visible; gating it is its own later change.
 
 ## The NFR record's open decisions
@@ -344,7 +344,7 @@ scratch.
 | Fault injection | The adversarial check, when `TECHNIQUES` names it | `build-adversarial-verifier-agent` | `adversarial-guard.sh` (`Technique:` field) | 1a |
 | Contract | The adversarial check, when `TECHNIQUES` names it | `build-adversarial-verifier-agent` | `adversarial-guard.sh` | 1a |
 | Characterization | The adversarial check on `Technology` tasks; integration level in CI | `build-adversarial-verifier-agent` | `adversarial-guard.sh` | 1a (no-op until Phase 60) |
-| Property-based | Generates the adversarial check's candidates when the stack already has a framework. Not a pass of its own | `build-adversarial-verifier-agent` | Same proof as any candidate (AV3/AV4) | 1a |
+| Property-based | Generates the adversarial check's candidates when the stack already has a framework. Not a pass of its own | `build-adversarial-verifier-agent` | Same proof as any candidate (adversarial-guard's `kept-clean`/`kept-variant`) | 1a |
 | Diff coverage | Beside the verifier, or a Tier 0 script gate | `build-verifier-agent` or a script | Trust Ledger evidence line | 3a |
 | Flake detection | Nightly CI (it re-runs the suite many times) | CI job | The § The CI generator GitHub issue | 3a |
 
@@ -410,13 +410,13 @@ needed four more decisions. Marc took the recommendation on each. Built in 18.12
   CLS in the 'good' band at the 75th percentile", citing [web.dev](https://web.dev/articles/vitals),
   which defines both. The registry already pins the standard, so no schema change is needed and
   no number enters the task file. It is written for UI work only while `latency` is `enforce`
-  or `advise`. `latency` has no checker yet, so it can only be `advise` (QT8), and its
+  or `advise`. `latency` has no checker yet, so it can only be `advise` (quality-topology-check's `enforce` check), and its
   `Verified by` says it is not measured until `/sparkle:verify` reads Core Web Vitals (§ The NFR record's open decisions, D2,
   Wave 4).
 - **`product.md`'s `[Uptime targets]` and `[Latency targets]` placeholders are gone.** One line
   points at `quality.md`'s `availability-slo` and `latency`, so each number is written once.
 
-**The check:** `scripts/taxonomy-lint.sh` T-005, generalized. It reads every dimension's mode
+**The check:** `scripts/taxonomy-lint.sh` `verification-method`, generalized. It reads every dimension's mode
 from `scripts/quality-topology-check.sh --effective`, which gains a sixth column, the
 registry's default mode, so the defaults and the overrides are still merged in one script. It
 fails a spec with no criterion for a raised dimension, and a criterion that names an unknown,
@@ -486,7 +486,7 @@ recommendation on each.
 - **The `fallback:` field stays unset.** The loader decides a surface with a fact script, not
   by which registry entry owns a file's path, so nothing reads a fallback yet. The first item
   that routes files by path ownership settles it (likely Wave 3b's generated CI); until then
-  Q8 still allows at most one.
+  quality-registry-check's `fallback` check still allows at most one.
 
 The loader now takes `--task <task-file>` and the changed files, and hands both to the surface
 scripts. A lens loads when any of its dimension's surfaces says yes, and is skipped when every
@@ -519,7 +519,7 @@ not settle:
   message Major.
 - **My call; flagged.** The two advise lenses' findings stay Major in either mode, like
   process-integrity's change scope: their sections never blocked, so `enforce` adds no Blocker,
-  only T-005's criterion. Their ledger value is a count of findings, against threshold `"0"`.
+  only the criterion taxonomy-lint's `verification-method` check wants. Their ledger value is a count of findings, against threshold `"0"`.
 - **My call; flagged.** The four always-applying enforce lenses (`resource-use`,
   `fault-tolerance`, `operability`, `structure-drift`) refuse `n/a` in the ledger, as
   `code-security` does; `functional-completeness` (no journey design) and
@@ -543,17 +543,17 @@ default run stages none, so it stays comparable with the baseline (7b's cost che
 did not settle:
 
 - **My call; flagged.** "Fails at plan time" is Scout's gate: `scripts/scout-graph-check.sh`
-  G16 runs the project's `quality.md` through `quality-topology-check.sh`, whose QT8 is the
-  rule, and fails the graph on any problem it reports. Before G16, only T-005 at
+  `quality` runs the project's `quality.md` through `quality-topology-check.sh`, whose `enforce` is the
+  rule, and fails the graph on any problem it reports. Before Scout's `quality` check, only taxonomy-lint's `verification-method` check at
   `/sparkle:spec` refused such a topology, so a task that drops `spec`, Hello World's among
   them, met it only after its code was written, when `quality-evidence.sh` refused to write the
   evidence lines. A project with no `quality.md` is checked as before.
-- **My call; flagged.** G16 reads `<root>/.sparkle/quality.md` from the working tree, as
-  `/sparkle:doctor` does, and Scout's call in `context/scout.md` S4 passes no `--quality`.
+- **My call; flagged.** Scout's `quality` check reads `<root>/.sparkle/quality.md` from the working tree, as
+  `/sparkle:doctor` does, and Scout's call in `context/scout.md § Write the graph and gate it` passes no `--quality`.
   `/sparkle:spec` passes the `<metadata_branch>` copy instead. The two are one file in solo
-  mode; if a team's ever differ, S4 can pass that copy with `--quality`. Changed in § Scout's G16 reads: G16
+  mode; if a team's ever differ, that step can pass that copy with `--quality`. Changed in § Scout's G16 reads: `quality`
   reads `origin/HEAD`'s copy, and `--quality` is gone.
-- **My call; flagged.** A G16 failure is not Scout's to fix. S4 tells it to print the lines and
+- **My call; flagged.** A Scout's `quality` check failure is not Scout's to fix. The graph-writing step tells it to print the lines and
   stop, never to edit `quality.md`: the topology is the project's decision, not the planner's.
 - **My call; flagged.** "Not covered" is the wording `quality-evidence.sh` already writes for a
   named `off` dimension (`not covered — off in quality.md`, § Evidence lines), and the trust package's Not
@@ -563,7 +563,7 @@ did not settle:
   default run copies is unchanged byte for byte. The UI-plus-API topology is applied to the same
   one-file CLI, so on a real run its UI and API lenses find no surface: it exercises the
   topology, not those lenses. A fixture with a real UI and API is Phase 15's.
-- **My call; flagged.** Each entry's reason is a YAML comment above it. QT4 refuses a reason on
+- **My call; flagged.** Each entry's reason is a YAML comment above it. quality-topology-check's `mode` check refuses a reason on
   any mode but `n/a`, and the reasons are for the human reading the file, not for a script.
 
 **Item 7b (run 2026-11-04, recorded in 18.14.0).** Item 7's last sentence, and both topologies
@@ -592,7 +592,7 @@ passed on its own SUT: the tests exit 0, and production and test lines both grew
   shows is the item's claim, that the default topology costs no more. The plan kept a fifth
   run for a delta over +15% or a failed run; neither happened, so it was not used.
 - **Both topologies plan.** Scout's graph check passed on each (`VERDICT: PASS`,
-  `approval  silent  one task, every quality step kept`), so G16 lets a valid topology
+  `approval  silent  one task, every quality step kept`), so Scout's `quality` check lets a valid topology
   through.
 - **`off` reads "not covered".** On `small-cli` the evidence line is
   `platform-support | off | none | - | - | not covered — off in quality.md`, and the trust
@@ -618,19 +618,19 @@ Found on the runs, not fixed here:
   prompt rather than ask the agent to read them.
 - **An enforced dimension can go unmeasured.** On `ui-api`, `accessibility` is `enforce` and
   reads `not covered — no per-phase reading is recorded for it yet`: the fixture has no UI, so
-  verify ran the command and no browser walk. QT8 passes because the dimension has a checker.
+  verify ran the command and no browser walk. quality-topology-check's `enforce` check passes because the dimension has a checker.
   This is the fixture, not the rule; a real UI is Phase 15's. **Decided 2026-11-05 (Marc,
-  option 1): keep the rule and the entry.** QT8 asks only that a checker exist, and that
+  option 1): keep the rule and the entry.** quality-topology-check's `enforce` check asks only that a checker exist, and that
   stays. `ui-api.quality.md` keeps `accessibility` at `enforce`, with a comment by the entry
   saying why: the run then keeps showing the line a project gets when it enforces a dimension
   nothing measured, instead of hiding it by turning the entry down.
-- **G10 at close.** On `ui-api` the close session re-ran `scout-graph-check.sh` on the finished
-  graph, and G10 failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
+- **Scout's `measured` check at close.** On `ui-api` the close session re-ran `scout-graph-check.sh` on the finished
+  graph, and Scout's `measured` check failed (`dependents is 6, but scout-measure.sh reports 8`), because the task
   had grown the files Scout measured. The plan-time check had passed and the close finished.
   Nothing told close to run it: the session did so after editing the feature file. Fixed in
   18.14.1: `commands/close.md`'s status step says not to run the gate and to leave the measured
-  numbers alone, `context/scout.md` S4 says the gate runs only when Scout writes `tasks:`, and
-  `tests/scripts/scout-graph-check.test.sh` W1-W3 hold both. G10 itself is unchanged.
+  numbers alone, `context/scout.md § Write the graph and gate it` says the gate runs only when Scout writes `tasks:`, and
+  `tests/scripts/scout-graph-check.test.sh` holds both. The `measured` check itself is unchanged.
 
 ## The generated CI, first part (2026-11-05)
 
@@ -668,7 +668,7 @@ not covered. Nothing writes the file yet (1c, § Ignite writes the CI), so no pr
   changes a registry default then marks the file stale too, which is when it should be
   regenerated.
 - **My call; flagged.** A second hash, `body-sha256`, covers every line below the header. The
-  validator can then tell a hand edit (QC3) from a topology that moved (QC4). Carriage returns
+  validator can then tell a hand edit (quality-ci's `edited` check) from a topology that moved (quality-ci's `stale` check). Carriage returns
   are taken off before hashing, so a Windows checkout with `core.autocrlf` still passes.
 - **My call; flagged.** `--effective` gains a seventh column, the effective cadence, so a
   `quality.md` cadence override is merged in one script, as the modes and thresholds are.
@@ -678,10 +678,10 @@ not covered. Nothing writes the file yet (1c, § Ignite writes the CI), so no pr
   own workflows do.
 
 The validator, `quality-ci.sh --check`, fails on: a missing per-pr file, or another
-`sparkle-quality-*.yml` (QC1); no generated header (QC2); a hand edit (QC3); a stale topology
-(QC4); a checker the registry does not list (QC5); a CI dimension, or one of its checkers,
-missing from the file (QC6); and a `project-checks` job that is missing or runs nothing (QC7).
-`/sparkle:doctor` reports it as C18 (§ Drift and CI parity).
+`sparkle-quality-*.yml` (quality-ci's `files` check); no generated header (quality-ci's `header` check); a hand edit (quality-ci's `edited` check); a stale topology
+(quality-ci's `stale` check); a checker the registry does not list (quality-ci's `unknown` check); a CI dimension, or one of its checkers,
+missing from the file (quality-ci's `missing` check); and a `project-checks` job that is missing or runs nothing (quality-ci's `job` check).
+`/sparkle:doctor` reports it as `generated-ci` (§ Drift and CI parity).
 
 **Decided 2026-11-05 (Marc): 1b deferred.** 28 dimensions have a CI cadence in
 `context/quality-registry.yaml` (10 `per-pr`, 5 `nightly`, 1 `weekly`, 12 `release`). All 28
@@ -706,7 +706,7 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
 - **My call; flagged.** It runs every time the topology step runs, whatever the human answered
   there, not only when `quality.md` changed. One place then covers setup, a topology ignite just
   changed, a `quality.md` edited by hand, and a Sparkle upgrade that moved a registry default
-  (QC4). A workflow that is already current asks nothing, so a repeat run costs one check.
+  (quality-ci's `stale` check). A workflow that is already current asks nothing, so a repeat run costs one check.
 - **My call; flagged.** The preview is the script writing into a temporary folder (`--out`), and
   a yes runs it again into `.github/workflows/`. No `--dry-run` flag was added: the script stays
   the only writer, and it is deterministic, so the preview is the file.
@@ -726,7 +726,7 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
   run) is handled the same way: nothing written, setup goes on.
 - **My call; flagged.** A "no" writes nothing and is not remembered: the next `/sparkle:ignite`
   asks again, and that is the way to run it later (§ The CI generator: no new command). `edit` changes the
-  commands, never the generated file, since `--check` fails a hand edit (QC3).
+  commands, never the generated file, since `--check` fails a hand edit (quality-ci's `edited` check).
 - **My call; flagged.** The workflow is project code, so it must reach `pr_target`. It joins the
   init commit only when `pr_target` is `metadata_branch` (the default, single-branch case), or on
   the unprotected path's direct commit. When they differ it is left uncommitted, and the summary
@@ -743,8 +743,8 @@ compares whatever files the script writes, so 1b's job-per-dimension shape chang
 
 Two gaps between what a phase checks and what a pull request checks. **Drift:** the generated
 CI file (§ The generated CI, first part) can fall behind the topology, or be edited by hand, and nothing said so.
-`/sparkle:doctor` C18 now runs `scripts/quality-ci.sh --check` and reports each QC failure
-with a one-line fix, as C11 did for `sparkle-metadata-sync.yml` (removed in 19.0.0). **Parity:** build's verifier
+`/sparkle:doctor` `generated-ci` now runs `scripts/quality-ci.sh --check` and reports each QC failure
+with a one-line fix, as doctor's old metadata-sync check did for `sparkle-metadata-sync.yml` (removed in 19.0.0). **Parity:** build's verifier
 takes its commands from `standards.md`, `technology.md` and config files and never reads
 `.github/workflows/`, so a phase can pass in the session and fail on the pull request.
 `scripts/ci-parity.sh` lists the `run:` commands in the project's workflows that the verifier did
@@ -752,13 +752,13 @@ not run; the verifier returns them as a `ci:` line and a `ci_not_run:` list, and
 sees them at the phase gate. ROADMAP.md Phase 93 handles a check that fails after the pull
 request is open; this names the most common cause before it is.
 
-- **My call; flagged.** No `sparkle-quality-*.yml` file is not drift: C18 reads ℹ INFO. `/sparkle:ignite`
+- **My call; flagged.** No `sparkle-quality-*.yml` file is not drift: doctor's `generated-ci` check reads ℹ INFO. `/sparkle:ignite`
   writes the file only after a human says yes (§ Ignite writes the CI), and a no is a valid answer that is not
   remembered, so a missing file is a normal state. That holds even when `quality.md` sends a
   dimension to CI.
-- **My call; flagged.** C18 calls `--check` and reads its exit code and `FAIL` lines; it does
-  not know QC1-QC7's meaning or item 1b's file shape. When 1b changes what `--check` expects,
-  C18 needs no edit.
+- **My call; flagged.** doctor's `generated-ci` check calls `--check` and reads its exit code and `FAIL` lines; it does
+  not know the meaning of the file checks or item 1b's file shape. When 1b changes what `--check` expects,
+  doctor's `generated-ci` check needs no edit.
 - **My call; flagged.** A drifted CI file is YELLOW, not RED. Doctor's RED means a Sparkle
   command will misbehave, and none reads this file: the pull request runs stale checks, and
   that is worth fixing, not stopping for. `--normalize` does not regenerate it, because the
@@ -812,15 +812,15 @@ instruction to read cannot be checked, so the read is gone. This is the proof ha
 - **The hook records what was sent.** `hooks/dispatch-record.sh` already sees the prompt of
   every dispatch that ran. It re-hashes each block and adds a fifth field,
   `lenses=<id>:<hash>:ok`, or `:altered` when the text no longer matches its header.
-- **C7 lenses-delivered.** Where C6 demands the standards agent, `scripts/commit-guard.sh` runs
+- **`lenses-delivered`.** Where `workers-dispatched` demands the standards agent, `scripts/commit-guard.sh` runs
   the loader itself on the commit's files and task file, and refuses the commit unless the
   last standards dispatch of the phase carried every `load` lens at the hash of the lens file
   on disk. The last one, because its verdict is the one that stands. With no standards
-  dispatch at all C7 adds nothing: C6 already refuses.
+  dispatch at all `lenses-delivered` adds nothing: `workers-dispatched` already refuses.
 - **An undelivered lens is not a pass.** `scripts/quality-evidence.sh` turns a lens dimension's
   `pass` into `not covered — lens not delivered to the agent` (measured `-`) when that record
   does not carry the lens at its file's hash. This is the existing `not covered — <reason>`
-  form from § Evidence lines, so `--render` and QE4 need no change. A `fail` is kept: a finding the agent raised
+  form from § Evidence lines, so `--render` and quality-evidence's `result` check need no change. A `fail` is kept: a finding the agent raised
   stands whether or not it had the lens text. `skipped` is kept too; since § Lenses decide their own n/a, a lens's
   `skipped` is the loader's answer, not the agent's.
 
@@ -854,14 +854,14 @@ three times, a third of the session's output. The rules block was pasted the sam
   denied unless the hook also returned `"allow"`.
 - **The proof is unchanged.** `hooks/dispatch-record.sh` reads that `PostToolUse` prompt, so it
   re-hashes the blocks the hook put in exactly as it re-hashes pasted ones, and writes the same
-  `lenses=` and `rules=` fields. C7, C9 and `scripts/quality-evidence.sh` are not changed. A block
+  `lenses=` and `rules=` fields. `lenses-delivered`, `rules-delivered` and `scripts/quality-evidence.sh` are not changed. A block
   pasted by hand still works, and one changed line still records as `:altered`.
 - **No shell, and a refusal is a stop.** The words go to the loader as separate arguments. A
   line holding any character a path here does not use, a word starting with `-`, an unknown key
   or a missing directory is refused, and so is a loader that fails: the hook denies the dispatch
   with the reason, so the session hears at once. A path with a space cannot be written on the
   line, and is pasted by hand. If the hook cannot run at all, the dispatch goes out with the line
-  in it: that dispatch carries no lens block, so C7 refuses the commit, and the agent's lenses step
+  in it: that dispatch carries no lens block, so `lenses-delivered` refuses the commit, and the agent's lenses step
   stops on the line. The hook does not set `onFailure: block`, so a crash does not stop every
   Agent call in every project.
 - **Only Sparkle's dispatches.** The hook acts on an Agent call to a `sparkle:` agent, and only on
@@ -894,7 +894,7 @@ loader meanwhile printed "applies always" for both. Now a script makes the call.
   agent raised under it still fails, and a value that is not a reading is still refused. For a
   lens the loader loaded that the agent answered `n/a`, the line reads `not covered — the agent
   answered n/a for a lens that applies (<the loader's reason>)`.
-- **C7 needed no change.** It already runs the loader on the commit's own files and task file
+- **`lenses-delivered` needed no change.** It already runs the loader on the commit's own files and task file
   and demands only the `load` lenses, so a lens the loader ruled out is never owed, and its
   evidence line can never read `not delivered`. `tests/scripts/commit-guard.test.sh` pins it.
 
@@ -941,7 +941,7 @@ Decisions the record did not settle:
   With no task at all, the two conditional lenses skip by § When applies_when misfires, which is right, so the old
   no-argument run could no longer prove they load where they apply.
 
-Found with it (the investigation's Q5, 2026-11-05):
+Found with it (the investigation of 2026-11-05):
 
 - **Fixed.** `quality-evidence.sh` named `context/observability-checklist.md` and
   `agents/build-standards-agent.md` as the checkers of observability and code-security; both
@@ -1007,7 +1007,7 @@ Decided 2026-11-05 (Marc):
   anywhere records who attested (not the registry, `quality.md`, nor the evidence line). The
   attestation record is its own later item. *Why:* drawing an attester the data does not hold
   would be a model's say-so. That item is parked in ROADMAP.md Phase 87 Wave 4 (2026-11-05): every
-  human-attested dimension has no checker, so QT8 bars `enforce` and D4 does not count `advise`,
+  human-attested dimension has no checker, so quality-topology-check's `enforce` check bars `enforce` and D4 does not count `advise`,
   and a record could only show a name, never count or block anything.
 - **D8. Output and display.** The table goes to stdout; 1b writes the SVGs to a folder argument,
   by default `.sparkle/.local/profile/` (gitignored). The trust package and `/sparkle:go` paste
@@ -1030,7 +1030,7 @@ Flags are a comma list of `advise`, `human-attested`, `overridden:<registry defa
 places, so `1.00` always means met. Without `--rows` the same rows print as two markdown tables
 (families, then dimensions, the flags in words) and a "Does not apply" list. Same input, same
 bytes: no dates, no timestamps, `LC_ALL=C`. Exit 0 printed, 1 a task file's evidence lines (run
-through `scripts/quality-evidence.sh --render`, QE1-QE5) or the topology fail their check, 2
+through `scripts/quality-evidence.sh --render`, whose checks are `shape`, `id`, `mode`, `result` and `once`) or the topology fail their check, 2
 usage. No override flag, and no row counts, ranks or averages anything.
 
 Decisions the record did not settle:
@@ -1072,7 +1072,7 @@ Decisions the record did not settle:
 
 ## The sparkle profile, wired in (2026-11-05)
 
-*Update, 2026-11-15: the profile left the task PR. The trust package no longer carries `### Sparkle profile`, its run, or its exit-code rules: it was a third copy of what the Quality lines already say about this task, and it cost close about 6 s plus 0.75 s per task file. `/sparkle:go status` is where the project-wide table lives. No "dimensions this task moved" view was built. The `/sparkle:go` half below stands. B4 never required the subsection, so `scripts/pr-body-guard.sh` did not change for this.*
+*Update, 2026-11-15: the profile left the task PR. The trust package no longer carries `### Sparkle profile`, its run, or its exit-code rules: it was a third copy of what the Quality lines already say about this task, and it cost close about 6 s plus 0.75 s per task file. `/sparkle:go status` is where the project-wide table lives. No "dimensions this task moved" view was built. The `/sparkle:go` half below stands. pr-body-guard's `trust-package` check never required the subsection, so `scripts/pr-body-guard.sh` did not change for this.*
 
 1c pastes 1a's text table into two places, word for word, as the trust package already does
 for `quality-evidence.sh --render` (§ The sparkle profile, first part, D8): `context/close/trust-package.md`, run with `--task`
@@ -1088,8 +1088,8 @@ on the task being closed, and `commands/go.md`'s status, run over the whole proj
 - **My call; flagged.** In the trust package the table sits in its own `### Sparkle profile`
   subsection after `### Not covered`, folded in a `<details>` block. The package is bound to one
   screen and the table runs to about 30 lines; folding keeps the bound and keeps the table a click away. It
-  comes after `### Not covered` so `scripts/pr-body-guard.sh` B4, which reads `### Not covered`
-  up to the next `###` heading, is unchanged; a test runs B4 over a body with the real table
+  comes after `### Not covered` so `scripts/pr-body-guard.sh`'s `trust-package` check, which reads `### Not covered`
+  up to the next `###` heading, is unchanged; a test runs pr-body-guard's `trust-package` check over a body with the real table
   pasted in.
 - **My call; flagged.** Exit 1 (a task file's evidence lines, or the topology, fail their check)
   and exit 2 (it could not run) never block the close and are never hidden. The trust package
@@ -1213,10 +1213,10 @@ Decided 2026-11-05 (Marc):
   attestation record yet, or a nightly, weekly or release cadence with no scheduled readings
   file yet), with its reason shown. `advise` is never counted (§ The sparkle profile, first part, D4); `off` and `n/a` are not
   chosen. *Why:* "at target and fresh" means what it says; a spoke the data cannot fill is not
-  met. Today QT8 refuses `enforce` on every dimension with no checker, and every human-attested
+  met. Today quality-topology-check's `enforce` check refuses `enforce` on every dimension with no checker, and every human-attested
   and every scheduled dimension in the registry has none, so the only way to meet this case
   now is a `cadence:` override on an enforced per-phase dimension. *Since 19.17.0* supply-chain
-  and tech-debt-freshness have a checker (§ The dependency audit, nightly), and QT11 refuses `enforce` on any dimension the
+  and tech-debt-freshness have a checker (§ The dependency audit, nightly), and quality-topology-check's `scheduled` check refuses `enforce` on any dimension the
   registry schedules, so the same still holds until Wave 3b item 1b gives scheduled readings a home.
 - **D3. What it prints.** Only its own lines, never the table. One line per counted dimension
   that fails, in registry order, tab-separated: `FAIL`, family, id, state, distance, note. Then
@@ -1246,8 +1246,7 @@ Further calls, not on the list above:
   not apply lately), the verdict is 0, and its closing line says nothing was counted rather
   than that every target is met. A project with no evidence line at all is a different case,
   with its own line (§ The verdict in the generated CI).
-- **Tested in a real repo,** the same fixture as the one in § The sparkle profile, first part: `tests/scripts/quality-profile.test.sh`
-  V1-V13. `tests/mutants/quality-verdict.tsv` breaks each rule above.
+- **Tested in a real repo,** the same fixture as the one in § The sparkle profile, first part: `tests/scripts/quality-profile.test.sh`'s verdict cases. `tests/mutants/quality-verdict.tsv` breaks each rule above.
 
 ## The baseline: what a project already covers (2026-11-05)
 
@@ -1371,7 +1370,7 @@ Decided 2026-11-05 (Marc):
   to "fix the field" (§ Lenses decide their own n/a).
 - **D3. The line, and no new QE rule.** The checker is `scripts/glossary-lint.sh` (the registry
   lists it), measured is the count or `-`, the threshold is the topology's:
-  `naming-glossary | enforce | scripts/glossary-lint.sh | 1 | 0 | fail`. QE1-QE5 already accept
+  `naming-glossary | enforce | scripts/glossary-lint.sh | 1 | 0 | fail`. `scripts/quality-evidence.sh`'s checks already accept
   every form. `warn` and `block` give the same reading: the key sets a finding's severity in the
   agent's review, not the count. Folding `glossary_enforcement` into quality.md's mode is a
   separate ROADMAP item (done 2026-11-06, § One setting for naming). The lint runs even when Scout dropped the standards step: nothing in it
@@ -1383,7 +1382,7 @@ Decided 2026-11-05 (Marc):
   the agent running the lens's glossary check. When it does not, nothing blocks, but the evidence line now reads
   `fail`, and the human sees it at the phase gate. Comparing the agent's report with what the
   scripts found is ROADMAP.md Phase 87 Wave 3a's open item "A standards report agrees with
-  itself". Closed by § The standards report check (SR9): the report check runs the lint itself.
+  itself". Closed by § The standards report check (`naming`): the report check runs the lint itself.
 - **D5. Mutants.** `tests/mutants/naming-from-script.tsv` breaks each rule above;
   `tests/scripts/quality-evidence-naming.test.sh` is the test that must go red.
 
@@ -1496,7 +1495,7 @@ the threshold as any count is: a lens that found something reads `fail`, which a
 never blocks on. It refuses `pass` or `blocking-<N>` there.
 
 **The second part, for the record** (built in 19.8.0, § The standards report check). A script holds the rules. `scripts/commit-guard.sh`
-runs it as C8 on the last standards report of the phase, and the session runs it when the agent
+runs it as `report-agrees` on the last standards report of the phase, and the session runs it when the agent
 returns, with one re-dispatch before escalating.
 
 - An enforce lens's N must equal its Blockers, and `pass` means none.
@@ -1535,7 +1534,7 @@ The 2026-11-06 bug hunt's fix for BUG-104 stopped Scout's approved graph being r
 commit under check's own tree. It left one hole open: the *name* of the branch the graph is read
 from. `scripts/lib/metadata-branch.sh`'s `mb_name` read `metadata_branch:` from the checked
 commit's `.sparkle/sparkle-config.md`. A task commit could set it to its own branch, or to one it
-had made, holding a graph that drops `build` or `verify`. Commit-guard C6, `step-dropped.sh` and
+had made, holding a graph that drops `build` or `verify`. Commit-guard `workers-dispatched`, `step-dropped.sh` and
 `task-model.sh` would then read that graph as the approved one. `quality-evidence.sh` reads
 naming-glossary's glossary the same way (§ Naming-glossary is read from the script, D2), so a phase commit could also choose which
 glossary it was linted against.
@@ -1562,7 +1561,7 @@ What "fail closed" is for each reader:
 
 | Reader | No name now means |
 |---|---|
-| commit-guard C6 (no-spec task with a `feature:`) | Nothing is excused: the graph is not read, and the task file's `dropped:` copy is not read either, since the commit under check wrote it. All four workers are owed. When one is missing, C6 adds a line saying the graph was not read, with the fix. A task with no `feature:` is unchanged: it has no graph, and its own `dropped:` line is still the fallback |
+| commit-guard `workers-dispatched` (no-spec task with a `feature:`) | Nothing is excused: the graph is not read, and the task file's `dropped:` copy is not read either, since the commit under check wrote it. All four workers are owed. When one is missing, `workers-dispatched` adds a line saying the graph was not read, with the fix. A task with no `feature:` is unchanged: it has no graph, and its own `dropped:` line is still the fallback |
 | `scripts/step-dropped.sh` | Exit 1: the step is owed. A `step-dropped:` line on stderr says why, with the fix |
 | `scripts/task-model.sh` | Exit 1: the agents run at their frontmatter. A `warning:` line says why, with the fix; the commands already print every `warning:` line |
 | `scripts/quality-evidence.sh` (naming-glossary) | `not covered — no glossary was read: <why, with the fix>`, as it was for a missing key |
@@ -1577,12 +1576,12 @@ What "fail closed" is for each reader:
 Further calls, not on the list above:
 
 - **My call; flagged.** With no name, `ag_approved_field` does not read the `sparkle/admin`
-  tip on its own either. It exits 2, which C6, `step-dropped.sh` and `task-model.sh` treat as
+  tip on its own either. It exits 2, which `workers-dispatched`, `step-dropped.sh` and `task-model.sh` treat as
   above. The metadata branch is read before the admin tip so that a merged re-scout wins over an
   older graph still on the admin branch; reading only the admin tip would let that older graph
   answer. The one exception is `scout-misses.sh`, whose `--ref` is the metadata branch: it was
   read first, so the order still holds.
-- **My call; flagged.** C6 does not refuse the commit just because `origin/HEAD` is missing. It
+- **My call; flagged.** `workers-dispatched` does not refuse the commit just because `origin/HEAD` is missing. It
   excuses nothing, so a phase that dispatched all four workers still passes. Refusing would block
   a correct commit; demanding all four is the same answer a task with no graph entry gets.
 - **My call; flagged.** The test helper `set_origin_head` (`tests/lib/assert.sh`) points
@@ -1596,7 +1595,7 @@ Further calls, not on the list above:
 
 Not fixed here:
 
-- **The same hole, another key.** `scripts/scout-graph-check.sh` G8 reads the context budget
+- **The same hole, another key.** `scripts/scout-graph-check.sh` `budget` reads the context budget
   from the working tree's `sparkle-config.md`, so a task branch could raise its own budget the
   same way. It is a different key and a different reader, so it is a ROADMAP.md item of its own.
   Fixed in § Scout's context budget comes from origin/HEAD.
@@ -1640,8 +1639,7 @@ Further calls:
   that one line.
 - **My call; flagged.** A topology that fails its check, or a malformed evidence line, still
   exits 1 before the verdict is reached (§ The sparkle verdict, D1). The rule only applies to evidence that passes.
-- **Tested in a real repo**, the same fixture as the one in § The sparkle verdict: `tests/scripts/quality-profile.test.sh`
-  V14-V17 (an empty branch; task files with no lines, under an enforced nightly dimension; a
+- **Tested in a real repo**, the same fixture as the one in § The sparkle verdict: `tests/scripts/quality-profile.test.sh`'s further verdict cases (an empty branch; task files with no lines, under an enforced nightly dimension; a
   `--task` file's line counts; a `skipped` line counts). `tests/mutants/quality-verdict.tsv`
   breaks each.
 
@@ -1671,7 +1669,7 @@ awk parsers in `scripts/lib/`, `context/quality-registry.yaml` and
 Recommendation: A. It is the shape ROADMAP.md already plans for Wave 3b item 1b ("Sparkle at the
 pinned version on the runner"), so both items would share one answer, and it keeps one copy of
 the code. Its cost is the secret, which C removes. Until this is settled, nothing here changes
-the generated file, `--check` (QC1-QC7) or `/sparkle:doctor` C18.
+the generated file, `--check` (its file checks) or `/sparkle:doctor`'s `generated-ci` check.
 
 Decided 2026-11-06 (Marc): **A**, a pinned second checkout with a token, which also answers
 Wave 3b item 1b. The step itself is a separate ROADMAP item.
@@ -1700,7 +1698,7 @@ Decided 2026-11-06 (Marc):
   (`docs/guiding-principles.md § Context Economy`), and the reading is a number no model wrote.
 - **D2. The allow-list is licence-compliance's `standard:` in `quality.md`.**
   `standard: "allow-list: MIT, Apache-2.0"`. `scripts/quality-topology-check.sh` checks it (new
-  QT9) when the dimension is enforce or advise: each entry has SPDX's idstring shape (letters,
+  `allow-list`) when the dimension is enforce or advise: each entry has SPDX's idstring shape (letters,
   digits, `-` and `.`, SPDX 2.3.1 Annex D.1,
   [spec](https://spdx.github.io/spdx-spec/v2.3.1/SPDX-license-expressions/)), and the list names
   at least one. The scan reads it through the check's new `--standard <id>`, so the file's
@@ -1715,7 +1713,7 @@ Decided 2026-11-06 (Marc):
   `direction: lower`). `scripts/quality-evidence.sh` runs the scan itself and records its count,
   as it runs `glossary-lint.sh` for naming-glossary (§ Naming-glossary is read from the script). No SBOM, an SBOM older than a changed
   dependency file, no jq, or no usable allow-list reads `not covered — <why>`, never a pass. The
-  registry lists the script as the checker, so QT8 now allows `enforce`. The default mode stays
+  registry lists the script as the checker, so quality-topology-check's `enforce` check now allows `enforce`. The default mode stays
   `off`: an unmodified project gets no new line and no SBOM step.
 - **D6. Mutants.** `tests/mutants/licence-scan.tsv` breaks each rule; the test that must go red
   is `tests/scripts/licence-scan.test.sh`.
@@ -1726,7 +1724,7 @@ Further calls, not on the list above:
   each: `allow-list: MIT, Apache-2.0; except left-pad@1.3.0 — vendored, MIT text in the repo`.
   `<package>` is matched exactly against the component's `name`, `group/name`, `name@version` or
   `group/name@version`, so `@acme/kit` covers every version and `@acme/kit@3.1.0` one. The reason
-  is required. QT9 refuses a clause that is not this shape.
+  is required. quality-topology-check's `allow-list` check refuses a clause that is not this shape.
 - **My call; flagged.** SPDX expressions: `A OR B` passes when either side does, `A AND B` only
   when both do, AND binds tighter than OR and parentheses group (Annex D.4.5). `A WITH E` passes
   when the allow-list holds `A WITH E` or `A`, since an exception only adds permissions. Ids
@@ -1774,7 +1772,7 @@ checker. Decided 2026-11-06 (Marc), in the same PR:
   on by default, enforce or advise, is not proposed again. Nothing is written without the human's
   yes (`context/ignite/quality-topology.md`). Today that is licence-compliance (with
   `dependencies`).
-- **R2. licence-compliance's proposal carries an empty allow-list to fill**, and QT9 refuses
+- **R2. licence-compliance's proposal carries an empty allow-list to fill**, and quality-topology-check's `allow-list` check refuses
   the empty list under enforce or advise, so a yes that leaves it blank is caught.
 
 Further calls:
@@ -1789,7 +1787,7 @@ Further calls:
   surface when it gets a checker.
 - **My call; flagged.** The empty allow-list is the registry's `default_standard`,
   `"allow-list:"`, so `--propose` prints it like any other default standard, and an entry that
-  names no standard falls back to it and fails QT9 the same way. The only line specific to it
+  names no standard falls back to it and fails quality-topology-check's `allow-list` check the same way. The only line specific to it
   is the comment asking the human to fill it in.
 - **My call; flagged.** `--propose ""` (no surface) is now legal and still recommends the
   `always` dimensions; ignite calls it that way when it detects no surface. `--covered` alone,
@@ -1811,33 +1809,33 @@ Further calls:
 
 This is the second part of § The standards report is kept. The hook keeps the standards agent's report; this section is the script that
 reads it. `scripts/standards-report-check.sh <worktree> <slug> [<ref>]` finds the last
-build-standards-agent dispatch of the phase in the dispatch log (as C7 finds it, through
+build-standards-agent dispatch of the phase in the dispatch log (as `lenses-delivered` finds it, through
 `scripts/lib/lens-block.sh`, which gains `lens_last_report` for its `report=` field), reads
 `<git common dir>/sparkle-reports/<slug>/<id>.md`, and holds the rules of § The standards report is kept. Three places run it:
 
 - **Build's standards check, when the agent returns**, before the session reads the verdict. Exit 1: one
   re-dispatch of the standards agent with the failure lines pasted in, the check again, and on a
   second exit 1 the session stops and shows the human. The re-dispatch is not a fix iteration:
-  no code changed, so I9's ceiling does not count it.
-- **The no-spec path**, at the same point, wherever C6 owes the standards agent.
-- **`scripts/commit-guard.sh` C8**, on the phase commit, wherever C7 runs (C6 owes the standards
-  agent and a standards dispatch is logged in the phase). With no standards dispatch C8 adds
-  nothing: C6 already refuses. Each failure line becomes a `C8 report-agrees:` line.
+  no code changed, so the `ceiling` check does not count it.
+- **The no-spec path**, at the same point, wherever `workers-dispatched` owes the standards agent.
+- **`scripts/commit-guard.sh` `report-agrees`**, on the phase commit, wherever `lenses-delivered` runs (`workers-dispatched` owes the standards
+  agent and a standards dispatch is logged in the phase). With no standards dispatch `report-agrees` adds
+  nothing: `workers-dispatched` already refuses. Each failure line becomes a `report-agrees:` line.
 
 The rules, each a failure line of its own:
 
 | Rule | What fails |
 |---|---|
-| SR1 readable | No standards dispatch in the phase, no `report=` on it, no report file or an empty one, the loader unable to give the modes, a carried lens with no mode, or `glossary-lint.sh` unable to count. Fails closed |
-| SR2 parse | No `Lens results:` line, more than one, a line that is not `{key: value, ...}`, a key given twice, or a value that is not `pass`, `blocking-<N>`, a whole number or `n/a` |
-| SR3 heading | A line starting `### ` whose first word is Blocker, Major or Minor, in any case, that does not match the strict regex of § The standards report is kept |
-| SR4 tag | A finding tagged with a lens the dispatch did not carry; `agent-rules` and `other` are allowed |
-| SR5 keys | A carried lens with no key, or a key for no carried lens |
-| SR6 enforce | `pass` with a Blocker under the lens, `blocking-<N>` with a different number of Blockers, or a count |
-| SR7 advise | A Blocker under an advise lens, or a value other than its number of findings, of any severity |
-| SR8 count | readability-complexity, code-smells, process-integrity or naming-glossary giving anything but its number of findings, in either mode; observability's or naming-glossary's `n/a` over a finding of its own |
-| SR9 naming | The lint finds more RENAMEs than there are naming-glossary findings, or the agent answered `n/a` where the metadata branch has a glossary |
-| SR10 reads | A file of the phase that can be read as text (not under `.sparkle/`, not deleted, not binary) that the agent did not open with its Read tool. The hook lists the agent's Reads from its own transcript when it stops and files the list beside the report; a Grep, a Glob or a shell command does not count, and a missing list fails closed |
+| `readable` | No standards dispatch in the phase, no `report=` on it, no report file or an empty one, the loader unable to give the modes, a carried lens with no mode, or `glossary-lint.sh` unable to count. Fails closed |
+| `parse` | No `Lens results:` line, more than one, a line that is not `{key: value, ...}`, a key given twice, or a value that is not `pass`, `blocking-<N>`, a whole number or `n/a` |
+| `heading` | A line starting `### ` whose first word is Blocker, Major or Minor, in any case, that does not match the strict regex of § The standards report is kept |
+| `tag` | A finding tagged with a lens the dispatch did not carry; `agent-rules` and `other` are allowed |
+| `keys` | A carried lens with no key, or a key for no carried lens |
+| `enforce` | `pass` with a Blocker under the lens, `blocking-<N>` with a different number of Blockers, or a count |
+| `advise` | A Blocker under an advise lens, or a value other than its number of findings, of any severity |
+| `count` | readability-complexity, code-smells, process-integrity or naming-glossary giving anything but its number of findings, in either mode; observability's or naming-glossary's `n/a` over a finding of its own |
+| `naming` | The lint finds more RENAMEs than there are naming-glossary findings, or the agent answered `n/a` where the metadata branch has a glossary |
+| `reads` | A file of the phase that can be read as text (not under `.sparkle/`, not deleted, not binary) that the agent did not open with its Read tool. The hook lists the agent's Reads from its own transcript when it stops and files the list beside the report; a Grep, a Glob or a shell command does not count, and a missing list fails closed |
 
 Calls, not settled by § The standards report is kept:
 
@@ -1845,44 +1843,44 @@ Calls, not settled by § The standards report is kept:
   `lenses=` field, which the hook re-hashed from the prompt that was sent. A lens's **mode** is
   not in the log. The hook saw the loader's `load` lines in the prompt but records only ids and
   hashes, so the check recomputes the modes with `scripts/quality-lenses.sh`, run from the
-  worktree as C7 runs it. A mode is the effective topology's, so the files make no difference to
+  worktree as `lenses-delivered` runs it. A mode is the effective topology's, so the files make no difference to
   it. The other way was a mode field in the hook's record. That would change a log format three
   readers parse, to carry a value the loader gives again for the cost of one run. A carried lens
   the loader now lists as off or `n/a`, or not at all, has no mode to be judged by and fails
-  closed (SR1): the topology changed after the dispatch, so dispatching again is the fix.
-- **My call; flagged.** C8 runs the loader a second time (C7 runs it once). The check is one
-  script that both the session and the guard call; passing C7's output in would give it a second
+  closed (standards-report-check's `readable` check): the topology changed after the dispatch, so dispatching again is the fix.
+- **My call; flagged.** `report-agrees` runs the loader a second time (`lenses-delivered` runs it once). The check is one
+  script that both the session and the guard call; passing `lenses-delivered`'s output in would give it a second
   input form for the guard alone. The cost is a few seconds per commit.
 - **My call; flagged.** The free-text summary is not read. The live run's report says "Major
   Changes: 1" over two Major headings, and the check passes it once its `Lens results:` value is
   fixed. § The standards report is kept made the headings the record so that no second list could drift from it; checking
   the summary would make the prose a second record. Its counts are for the human.
-- **My call; flagged.** `blocking-0` is refused (SR2). § The standards report is kept says `pass` means none, so a zero
+- **My call; flagged.** `blocking-0` is refused (standards-report-check's `parse` check). § The standards report is kept says `pass` means none, so a zero
   count of Blockers has one spelling. The live run wrote `blocking-0 -> pass (1 Major finding)`;
-  SR2 names the value as given.
+  standards-report-check's `parse` check names the value as given.
 - **My call; flagged.** A count lens under `enforce` may carry Blockers (only advise forbids
-  them, SR7). The lens files say readability-complexity, code-smells and process-integrity never
+  them, standards-report-check's `advise` check). The lens files say readability-complexity, code-smells and process-integrity never
   raise one, but § The standards report is kept does not make that a rule, and naming-glossary's RENAMEs are Blockers when
   its mode is `enforce` (§ One setting for naming).
 - **My call; flagged.** A severity word is detected case-insensitively, after any leading `*` or
-  `_`, so `### **Minor** · …` and `### major · …` fail SR3 rather than vanish from the count. A
+  `_`, so `### **Minor** · …` and `### major · …` fail standards-report-check's `heading` check rather than vanish from the count. A
   `### ` heading whose first word is not a severity word (`### Security Review`) is not a
   finding. Code fences are not skipped: the report format has none around a finding heading.
-- **The known gap in § Naming-glossary is read from the script, closed (SR9).** Under `enforce`, whether a RENAME blocks relied on the agent
+- **The known gap in § Naming-glossary is read from the script, closed (standards-report-check's `naming` check).** Under `enforce`, whether a RENAME blocks relied on the agent
   running the naming lens's glossary check. Now the check runs `glossary-lint.sh` itself, the way
   `quality-evidence.sh` does (the glossary from the metadata branch named in `origin/HEAD`'s
   `sparkle-config.md`, § The metadata branch's name comes from origin/HEAD, the phase's files less `.sparkle/` and files that are gone), and fails a
   report with fewer naming-glossary findings than RENAMEs, or with `n/a` where a glossary exists.
-  An agent that skipped the glossary check is sent back, then escalated. **My call; flagged.** SR9 checks
+  An agent that skipped the glossary check is sent back, then escalated. **My call; flagged.** standards-report-check's `naming` check checks
   that the RENAMEs are filed, not their severity. Their severity follows the lens's own rule,
-  its mode (§ One setting for naming), so the check does not read it. An `off` mode never loads the lens, so SR9
+  its mode (§ One setting for naming), so the check does not read it. An `off` mode never loads the lens, so standards-report-check's `naming` check
   never sees it; a `glossary_enforcement` key left in an old config is not read (it was, until
   § One setting for naming landed).
 - **My call; flagged.** With no name for the metadata branch (no `origin/HEAD`, or no
-  `metadata_branch` there, § The metadata branch's name comes from origin/HEAD), or one that does not resolve, SR9 does not run and `n/a` stands: no glossary can be read, which is the lens's own reason for `n/a`. A lint
-  that cannot count (exit 2, or an exit code that contradicts its count) fails closed (SR1).
+  `metadata_branch` there, § The metadata branch's name comes from origin/HEAD), or one that does not resolve, standards-report-check's `naming` check does not run and `n/a` stands: no glossary can be read, which is the lens's own reason for `n/a`. A lint
+  that cannot count (exit 2, or an exit code that contradicts its count) fails closed (standards-report-check's `readable` check).
 - **My call; flagged.** The lint reads the files from the worktree, as `quality-evidence.sh`
-  does. With a `<ref>`, the files are that commit's, and C1 has already refused a tree that
+  does. With a `<ref>`, the files are that commit's, and `clean-tree` has already refused a tree that
   differs from it, so the worktree holds the commit's content.
 - **My call; flagged.** `tests/quality/default-gates.tsv` pins the check as a process-integrity
   gate: invoked at the standards check, named on the no-spec page and in `commit-guard.sh`. It checks that a
@@ -1891,7 +1889,7 @@ Calls, not settled by § The standards report is kept:
 **The live run.** The report from the live auto-mode probe, 2026-11-06, plugin 19.7.0, is
 `tests/fixtures/standards-report/step0-live-2026-11-06.md`. The check fails it on one line,
 `structure_drift: blocking-0 -> pass (1 Major finding)`, and on nothing else.
-`tests/mutants/standards-report-check.tsv` breaks each rule and C8's wiring;
+`tests/mutants/standards-report-check.tsv` breaks each rule and `report-agrees`'s wiring;
 `tests/scripts/standards-report-check.test.sh` and `tests/scripts/commit-guard.test.sh` are the
 tests that must go red.
 
@@ -1928,7 +1926,7 @@ Decided 2026-11-06 (Marc):
 - **D4. The scanner's `HEALTH` and `PENALTIES` lines are untouched.** Removing that composite is a
   separate, later PR.
   *Removed in 19.16.0:* the scanner prints neither line, the ledger has no `Health` column and no
-  T4 (the health-slide threshold), and it knows a scan output by its `SCAN_DATE=` line.
+  health-slide threshold, and it knows a scan output by its `SCAN_DATE=` line.
 - **D5. readability-complexity stays `advise` by default.** An advise line never blocks, so
   `tests/quality/default-gates.tsv` has no row for it and does not change.
 
@@ -1992,8 +1990,8 @@ Decided 2026-11-06 (Marc):
   So the token comes from a repository secret. *Why:* one copy of Sparkle's code, at a version a
   reader can name, and the same answer Wave 3b item 1b needs (D3).
 - **D2. Every release gets a git tag, and a stale pin fails `--check`.** A file generated by
-  Sparkle 19.8.0 pins `v19.8.0`; once the project runs a later Sparkle, `--check` says so (QC9),
-  and `/sparkle:doctor` C18 with it.
+  Sparkle 19.8.0 pins `v19.8.0`; once the project runs a later Sparkle, `--check` says so (quality-ci's `pin` check),
+  and `/sparkle:doctor` `generated-ci` with it.
 - **D3. This is also Wave 3b item 1b's answer** to "Sparkle at the pinned version on the
   runner". 1b stays deferred (§ The generated CI, first part); when it reopens, its jobs check Sparkle out the same way.
 
@@ -2029,11 +2027,11 @@ The job the file gains, beside `project-checks` (from a project whose metadata b
         run: bash .sparkle-plugin/scripts/quality-ci-verdict.sh --ref main --base "$BASE_REF"
 ```
 
-`--check` gains two rules. **QC8 verdict:** the job is there, its project checkout has
+`--check` gains two rules. **`verdict`:** the job is there, its project checkout has
 `fetch-depth: 0`, it checks the secret before using it, it checks Sparkle out from
 `marc-gardiner/sparkle` with the secret as its token, and it runs the verdict on the metadata
-branch `.sparkle/sparkle-config.md` names today. **QC9 pin:** its `ref:` is `v<this Sparkle's
-version>`. QC3 already fails a hand edit; these two catch what keeps a valid body hash: a file
+branch `.sparkle/sparkle-config.md` names today. **`pin`:** its `ref:` is `v<this Sparkle's
+version>`. quality-ci's `edited` check already fails a hand edit; these two catch what keeps a valid body hash: a file
 an older Sparkle wrote (no job, or an older pin), and a metadata branch renamed since.
 
 Further calls:
@@ -2096,8 +2094,8 @@ Further calls:
   `mb_config_key`, inside one function, `metadata_branch` in `scripts/quality-ci.sh`. The working
   tree, not HEAD: `/sparkle:ignite` generates the file before its init commit, and the generator
   reads `quality.md` from the working tree too. With no plain branch name there, both modes exit 2
-  (doctor C18 reads that as "could not run", never a pass). It is written into the step as
-  `--ref <branch>`, and QC8 compares it with the config each time.
+  (doctor `generated-ci` reads that as "could not run", never a pass). It is written into the step as
+  `--ref <branch>`, and quality-ci's `verdict` check compares it with the config each time.
 - **My call; flagged.** On the runner both branches are resolved to commit ids with
   `mb_commit` (`origin/<branch>` first) before the profile runs. A `pull_request` run "checks out
   in detached HEAD mode" ([actions/checkout](https://github.com/actions/checkout)) with no local
@@ -2107,7 +2105,7 @@ Further calls:
   set-head`.
 - **My call; flagged.** The verdict is a second job, not more steps in `project-checks`. A pull
   request then shows "the project's checks" and "the sparkle verdict" as two results, a missing
-  secret never hides a failing test, and QC7 reads `project-checks` as before.
+  secret never hides a failing test, and quality-ci's `job` check reads `project-checks` as before.
 - **My call; flagged.** `scripts/ci-parity.sh` skips the generated file's `sparkle-verdict` job. It
   is Sparkle's own step, which the verifier never runs, so listing it would put the same five lines in
   front of the human at every phase gate. A job of that name in a workflow the project wrote is
@@ -2125,7 +2123,7 @@ Further calls:
   would fail every pull request of a project that has not yet closed a measured task, as § The sparkle verdict, D4
   warned. That rule shipped first, in 19.8.0, so such a project's job passes with the line
   `nothing measured yet — verdict not applied`.
-- **Tested in a real repo**: `tests/scripts/quality-ci.test.sh` (the job, QC8 and QC9),
+- **Tested in a real repo**: `tests/scripts/quality-ci.test.sh` (the job, `verdict` and `pin`),
   `tests/scripts/quality-ci-verdict.test.sh` (a detached clone with no local branch, as a
   `pull_request` run has it), `tests/github/release-tag.test.sh` (a bare origin),
   `tests/scripts/ci-parity.test.sh` and `tests/context/ignite-ci.test.sh`.
@@ -2140,7 +2138,7 @@ its version. If that run fails or Actions is off, tag the release commit yoursel
 
 The last third of Wave 3a's "Readings per phase": the budget command § The NFR record's open decisions, D2 placed in the verifier
 ("backend Apdex is one more command `build-verifier-agent` runs in the verifier"). Until now
-`latency` had a pinned standard, a unit (ratio) and a threshold (0.85), and no checker, so QT8
+`latency` had a pinned standard, a unit (ratio) and a threshold (0.85), and no checker, so quality-topology-check's `enforce` check
 refused `enforce` and its evidence line could only read `not covered`.
 
 Decided 2026-11-06 (Marc):
@@ -2152,7 +2150,7 @@ Decided 2026-11-06 (Marc):
 - **D2. Declared in `.sparkle/technology.md`.** A new subsection, § Development Commands §
   Latency, beside the build and lint commands the verifier already takes from that file; the template
   carries it. The target T lives in latency's `standard:` in `quality.md`, as `T=<n>ms`
-  (`standard: "Apdex T=300ms"`), and QT10 refuses an enforce or advise latency whose effective
+  (`standard: "Apdex T=300ms"`), and quality-topology-check's `apdex-target` check refuses an enforce or advise latency whose effective
   standard does not name it. *Why:* the command is how the project is run; the target is a
   quality choice, and quality choices live in the topology (§ Where acceptance criteria live).
 - **D3. The command prints one response time in milliseconds per line.** The new Tier 0 script
@@ -2170,7 +2168,7 @@ Decided 2026-11-06 (Marc):
   the project can.
 - **D5. Run in the verifier, read in the Sparkle-files update.** The verifier runs the script after build and lint,
   report-only: its `latency:` line never changes the verdict, like `ci:` and `spec:`. The
-  registry's `checker:` is `[scripts/latency-apdex.sh]`, so QT8 allows `enforce`; latency stays
+  registry's `checker:` is `[scripts/latency-apdex.sh]`, so quality-topology-check's `enforce` check allows `enforce`; latency stays
   `off` by default, so an unmodified project runs nothing new.
 
 Further calls, not on the list above:
@@ -2196,11 +2194,11 @@ Further calls, not on the list above:
   reading; its UI half is not on the line. No UI fact script exists yet; that list is the one
   rule here, printed with the file that matched it.
 - **My call; flagged.** T is parsed as exactly one `T=<whole number>ms`, above 0, with no word
-  character on either side, by `scripts/lib/apdex.sh`, which QT10 and the script share. The
+  character on either side, by `scripts/lib/apdex.sh`, which quality-topology-check's `apdex-target` check and the script share. The
   registry's default standard ("Apdex Technical Specification 1.1 (service, T=300ms); ...")
   reads 300, so `mode: enforce` alone works. Seconds (`T=0.3s`) are refused: the command prints
   milliseconds. The spec's § 3.3 asks for no more than two significant digits of T; that is not
-  enforced, so `T=250ms` is allowed. QT10 is the next number after the licence branch's QT9.
+  enforced, so `T=250ms` is allowed. The `apdex-target` check follows the licence branch's `allow-list` check.
 - **My call; flagged.** The score is reported as § 5.1 says: two decimals, rounded half up
   (0.995 is 1.00), with T in seconds in brackets and § 5.2's asterisk under 100 samples:
   `latency: 0.92 [0.3]* Apdex, T=300ms, 40 sample(s): 35 satisfied, 3 tolerating, 2 frustrated`.
@@ -2223,7 +2221,7 @@ Further calls, not on the list above:
 - **My call; flagged (at the rebase onto § Licence compliance, read from the SBOM).** The two `--standard`s did merge as one. Under
   the propose rule of § Licence compliance, read from the SBOM (a checker, a unit, a per-phase cadence) latency qualifies, so ignite
   recommends it, `enforce`, to every API project. Its reading needs a command in `technology.md`,
-  which QT10 cannot see, so a yes with no command would read `not covered` on every API phase
+  which quality-topology-check's `apdex-target` check cannot see, so a yes with no command would read `not covered` on every API phase
   and fail the verdict. `context/ignite/quality-topology.md` now asks the human for the command
   with the yes, and leaves latency out when there is none, the way licence-compliance's empty
   allow-list is filled in before it is written.
@@ -2364,7 +2362,7 @@ Further calls, not settled by the item:
   does: the lens loads (as advise) and the lint runs. The test now accepts a row for an advised
   dimension; only the enforced ones must each have a gate.
 - **My call; flagged.** A project that sets naming-glossary to `enforce` has raised it above its
-  default, so T-005 (§ A declaration that bites) now wants a spec criterion naming it. That is the rule for any raised
+  default, so taxonomy-lint's `verification-method` check (§ A declaration that bites) now wants a spec criterion naming it. That is the rule for any raised
   dimension, so it is kept, not special-cased.
 - **My call; flagged.** The `<REVERT>` rows in `tests/mutants/naming-one-setting.tsv` need
   `--base 4980c0d` (main before this change). The registry's default line reads the same as fourteen others, so one line
@@ -2427,19 +2425,19 @@ Decided 2026-11-06 (Marc):
 Further calls, not on the list above:
 
 - **My call; flagged.** Two checker paths, not one. The registry allows one dimension per
-  checker path (§ The registry entry; `quality-registry-check.sh` Q7), so the script cannot be both dimensions'
+  checker path (§ The registry entry; `quality-registry-check.sh`'s `shared` check), so the script cannot be both dimensions'
   checker. It is supply-chain's; tech-debt-freshness names `scripts/lib/deps-dev.sh`, the file
   that holds the deps.dev call and the major-version rule, which the script sources. Two scripts
   would have run OSV-Scanner twice for one package list.
-- **My call; flagged.** The scheduled-reading trap is closed by a new rule, QT11: a dimension
+- **My call; flagged.** The scheduled-reading trap is closed by a new rule, quality-topology-check's `scheduled` check: a dimension
   the *registry* runs `nightly`, `weekly` or `release` may not be `enforce`d, whatever cadence
-  `quality.md` gives it. Without it, QT8 would now allow `enforce` (both have a checker), the
+  `quality.md` gives it. Without it, quality-topology-check's `enforce` check would now allow `enforce` (both have a checker), the
   profile would count the dimension hollow ("no scheduled readings file yet", § The sparkle profile, first part), and
   `--verdict` would fail every run until 1b lands. `advise` is allowed: it is drawn, never
   counted (§ The sparkle profile, first part, D4) and never blocks (§ Does advise ever block). The registry's cadence, not the effective one, so a
   `cadence: per-phase` override does not get round it: nothing reads these per phase either.
   A per-phase dimension a project moves to `nightly` is still allowed, as § The sparkle verdict, D2 already
-  accepted. 1b removes QT11.
+  accepted. 1b removes quality-topology-check's `scheduled` check.
 - **My call; flagged.** Off or `n/a` runs nothing. With both off, no lockfile's package list goes
   to OSV or deps.dev; a project sends it only once it turns a dimension on.
 - **My call; flagged.** `-r <repo>` rather than one `-L` per lockfile. OSV-Scanner then decides
@@ -2492,22 +2490,22 @@ Further calls, not on the list above:
   when one fails, 2 when one that is on is not covered, or on a usage error, as
   `licence-scan.sh` does.
 - **My call; flagged.** supply-chain's `min-severity=` is checked by the script, not by a new QT
-  rule: a standard that names none, or names it twice, reads `not covered`. QT11 already stops
+  rule: a standard that names none, or names it twice, reads `not covered`. quality-topology-check's `scheduled` check already stops
   `enforce`, so a bad standard only ever reports.
 - **Not done.** `context/licence-sbom-tools.md` has no .NET or Bun row; that is a separate PR, and
   nothing here reads an SBOM. supply-chain's `applies_when` stays `[always]`; § Licence compliance, read from the SBOM suggested the
   `dependencies` surface, which can wait for 1b, when the dimension is first proposed.
 - **Tests and mutants.** `tests/scripts/dependency-audit.test.sh` (stubbed OSV-Scanner output in
   the output page's shape for a Bun project and a NuGet `packages.lock.json` project, stubbed
-  deps.dev answers, the not-covered cases, QT11 and `--propose`);
+  deps.dev answers, the not-covered cases, quality-topology-check's `scheduled` check and `--propose`);
   `tests/mutants/dependency-audit.tsv` breaks each rule above.
 
 ## Scout's context budget comes from origin/HEAD (2026-11-06)
 
 § The metadata branch's name comes from origin/HEAD closed the hole in the metadata branch's name and named the same hole in another key.
-`scripts/scout-graph-check.sh` G8 read `context_budget_<model>` from the working tree's
+`scripts/scout-graph-check.sh` `budget` read `context_budget_<model>` from the working tree's
 `.sparkle/sparkle-config.md`, or from any file handed to it with `--config`. A task branch could
-raise its own budget there, and G8 would pass a task the project's budget refuses.
+raise its own budget there, and Scout's `budget` check would pass a task the project's budget refuses.
 `scripts/scout-misses.sh` read the same key from its `--ref` (the metadata branch), and the two
 must agree (BUG-202), so both move.
 
@@ -2516,20 +2514,20 @@ must agree (BUG-202), so both move.
   `.sparkle/sparkle-config.md` on `origin/HEAD`, resolved to a commit id first, as § The metadata branch's name comes from origin/HEAD, D1 does
   for `metadata_branch:` (the resolution is now one function, `mb_origin_head`, which `mb_name`
   uses too). The value is still parsed by `mb_config_count`, so `200,000` and a quoted
-  `"200000"` read as before. G8 and `scout-misses.sh` both call `mb_budget`, so they cannot
+  `"200000"` read as before. Scout's `budget` check and `scout-misses.sh` both call `mb_budget`, so they cannot
   disagree. The working tree and the commit under check are never read. *Why:* changing the
   default branch's config takes a merged PR, as in § The metadata branch's name comes from origin/HEAD.
 - **D2. `--config` is gone.** No command or context file passes it; only tests did. A caller
   that passed the working tree's file would reopen the hole, and the gate's rule is that it has
   no flag a caller can use to waive it. `--config` is now an unknown flag (exit 2). The tests
   commit their config on a branch and point `origin/HEAD` at it with `set_origin_head`.
-- **D3. The gate says where its budgets came from.** G8 prints one line, `budgets   <where>`,
+- **D3. The gate says where its budgets came from.** Scout's `budget` check prints one line, `budgets   <where>`,
   on a pass and on a fail: `read from origin/HEAD (<id>)'s .sparkle/sparkle-config.md`, or the
   default and why. A human whose working-tree edit seems ignored can see that it is.
 
 What each case is now:
 
-| Case | G8 (`scout-graph-check.sh`) | `scout-misses.sh` |
+| Case | Scout's `budget` check (`scout-graph-check.sh`) | `scout-misses.sh` |
 |---|---|---|
 | `origin/HEAD`'s config sets the key | That value | That value |
 | `origin/HEAD`'s config does not set the key | The default, 400000 | The default |
@@ -2556,27 +2554,27 @@ Further calls, not settled by the item:
   remote's default branch may set a budget lower than 400000, and the default would loosen it.
   It is also the setup every § The metadata branch's name comes from origin/HEAD reader already needs, with the same one-line fix. A remote
   added by hand can lack it ([docs](https://git-scm.com/docs/git-remote): `set-head`, "not
-  required"). `context/scout.md` S4 now says what exit 2 means: print the line and stop; the fix
+  required"). `context/scout.md § Write the graph and gate it` now says what exit 2 means: print the line and stop; the fix
   is the human's to run.
 - **My call; flagged.** The working tree cannot *lower* the budget either. Taking the lower of the
   two would keep a second source, and the gate's answer would then change with an edit nobody
   committed. A lower budget is merged to the default branch, like a higher one.
 - **My call; flagged.** `scout-misses.sh` no longer reads the budget from its `--ref`. When the
   metadata branch is not the default branch (a `dev` setup), a budget merged to `dev` but not yet
-  to `main` stops counting there too. Agreeing with G8 is the rule (BUG-202), and G8 can only read
+  to `main` stops counting there too. Agreeing with Scout's `budget` check is the rule (BUG-202), and Scout's `budget` check can only read
   `origin/HEAD`. Close-outs and graphs are still read from `--ref`.
 - **My call; flagged.** With an `origin` remote but no `origin/HEAD`, the scouting report says
-  nothing beyond `budget=-` in a row. The report goes into Scout's prompt, and the same run's G8
+  nothing beyond `budget=-` in a row. The report goes into Scout's prompt, and the same run's `budget`
   stops with the fix anyway.
 - **My call; flagged.** `--drift` reads no budget, so it is unchanged.
 
 Not fixed here:
 
-- **G16 reads `quality.md` from the working tree.** `scout-graph-check.sh` G16 checks
-  `<root>/.sparkle/quality.md`, so a branch's own topology is what G16 sees. Whether that is the
+- **Scout's `quality` check reads `quality.md` from the working tree.** `scout-graph-check.sh` `quality` checks
+  `<root>/.sparkle/quality.md`, so a branch's own topology is what Scout's `quality` check sees. Whether that is the
   same hole depends on which copy of the topology a task should be held to, which is the question of § Where the topology lives
   and not this item's. Marc, 2026-11-07: treat it as the same hole; it is a ROADMAP.md
-  Phase 87 Wave 3a item. Now fixed: G16 reads `origin/HEAD`'s `quality.md` (§ Scout's G16 reads).
+  Phase 87 Wave 3a item. Now fixed: Scout's `quality` check reads `origin/HEAD`'s `quality.md` (§ Scout's G16 reads).
 
 ## .NET in the SBOM table (2026-11-06)
 
@@ -2681,9 +2679,9 @@ readability.
   `security`). Their values are read as before (§ Evidence lines, § Lenses decide their own n/a and § The standards report is kept). naming-glossary,
   readability-complexity, licence-compliance, latency and diff-coverage keep their script
   readings; process-integrity keeps commit-guard's.
-- **Which report: C8's.** The last build-standards-agent dispatch logged for the task's slug
+- **Which report: `report-agrees`'s.** The last build-standards-agent dispatch logged for the task's slug
   (the task file's name) since HEAD's committer time, through `lens_last_standards` and
-  `lens_last_report`, then `<git common dir>/sparkle-reports/<slug>/<id>.md`. That is how C8,
+  `lens_last_report`, then `<git common dir>/sparkle-reports/<slug>/<id>.md`. That is how `report-agrees`,
   through `scripts/standards-report-check.sh`, finds it, and how the evidence script already
   found the dispatch for the delivery check of § The lenses are pasted. No second way.
 - **Only a report the check passes.** The evidence script runs
@@ -2704,15 +2702,15 @@ The missing cases follow § Naming-glossary is read from the script, D2, and non
 - A report file missing or empty: `not covered — no standards report: the one kept for the last
   standards dispatch is missing or empty`.
 - The check fails: `not covered — the standards report fails scripts/standards-report-check.sh
-  (<its rules>)`, for example `(SR6 enforce)`. The check cannot run: `not covered —
+  (<its rules>)`, for example `(`enforce`)`. The check cannot run: `not covered —
   scripts/standards-report-check.sh could not run (exit <n>): <its last line>`.
 - A key the report does not give: `not covered — lens not delivered to the agent` when the
   dispatch did not carry the lens (the reason of § The lenses are pasted, as before), else `not covered — the standards
   report gives no <key>`. The second is a backstop: a carried lens with no key fails the check
-  (SR5), so a report that passed it cannot reach that line.
+  (standards-report-check's `keys` check), so a report that passed it cannot reach that line.
 - Scout dropped the standards step: `skipped — standards dropped: <reason>`, read from the
   ledger's `standards: skipped — <reason>` line as before, and no report is looked for. Since
-  19.23.0 that line counts only where the approved graph dropped the step, read as C6 reads it
+  19.23.0 that line counts only where the approved graph dropped the step, read as `workers-dispatched` reads it
   (`ag_excused`, `scripts/lib/approved-graph.sh`); otherwise every dimension the step measures
   reads `not covered — standards was not run and Scout did not drop it` (bug hunt 2026-11-07,
   BUG-270).
@@ -2741,18 +2739,18 @@ Further calls, not settled by the item:
   loader run and, with a glossary, a `glossary-lint.sh` run, a few seconds. Trusting the standards check's
   run would read a line no script had checked at the time of reading.
 - **My call; flagged.** `observability: n/a` reads `skipped — the change touches no service
-  code`. The report allows a bare `n/a` only (SR2), so an agent's own reason no longer reaches
+  code`. The report allows a bare `n/a` only (standards-report-check's `parse` check), so an agent's own reason no longer reaches
   the line.
 - **The lens files say so.** Eleven of them closed with "the build session copies it into the
   Trust Ledger as `standards.<key>`" (and code-security's Report section named
   `standards.security`); each now says `scripts/quality-evidence.sh` reads the value from the
   report the hook keeps. llm-security still names `standards.llm_surface`, which the session
-  does copy. Lens text is hashed for C7 (§ The lenses are pasted), but the hook hashes what was sent and no test
+  does copy. Lens text is hashed for `lenses-delivered` (§ The lenses are pasted), but the hook hashes what was sent and no test
   pins a lens file's hash, so the change needs nothing else.
 - **My call; flagged.** A standards dispatch that carried no lens block (its `lenses=` field
   empty) is judged against what it carried, which is nothing: `Lens results: {}` with no lens
-  tag passes the check, and any key fails SR5 and any lens tag SR4, as for a lens not carried.
-  Whether carrying none was right is C7's question. Until this landed the check read such a
+  tag passes the check, and any key fails standards-report-check's `keys` check and any lens tag standards-report-check's `tag` check, as for a lens not carried.
+  Whether carrying none was right is `lenses-delivered`'s question. Until this landed the check read such a
   report as its own lens list (an empty first file makes awk's `FNR == NR` true on the second)
   and failed it with "no `Lens results:` line"; both of its two-file awks now test the file name.
   `scripts/diff-coverage.sh`'s join makes the same `FNR == NR` test, and is left as it is: its
@@ -2769,10 +2767,10 @@ kept report; `tests/scripts/quality-evidence.test.sh` now delivers a report with
 § The metadata branch's name comes from origin/HEAD and § Scout's context budget comes from origin/HEAD stopped the commit under check from naming its own metadata branch and raising its
 own context budget. Two more readers took `.sparkle/quality.md` from the change itself: the CI
 verdict (`scripts/quality-ci-verdict.sh` into `scripts/quality-profile.sh --verdict`, BUG-271) and
-the lens loader that commit-guard C7 and `scripts/standards-report-check.sh` run (CR-1). A pull
+the lens loader that commit-guard `lenses-delivered` and `scripts/standards-report-check.sh` run (CR-1). A pull
 request that set every enforced dimension to `advise` sparkled with a code-security reading of 2
 Blockers on the metadata branch; a phase that set code-security `off` in its own copy owed one lens
-fewer at C7.
+fewer at `lenses-delivered`.
 
 - **D1. The CI verdict reads the base branch's `quality.md`.** `quality-ci-verdict.sh` writes the
   `--base` commit's `.sparkle/quality.md` to a temp file (`mb_quality_at`,
@@ -2781,22 +2779,22 @@ fewer at C7.
   default. The step prints which it read. A change to `quality.md` takes effect from the next pull
   request, once it is merged. *Why:* Marc's ruling (2026-11-07): judged by the base's rules, not
   refused until a human approves the quality change on its own.
-- **D2. C7 and the standards report check read `origin/HEAD`'s `quality.md`.** Both now call
+- **D2. `lenses-delivered` and the standards report check read `origin/HEAD`'s `quality.md`.** Both now call
   `mb_base_quality`, which reads it from `origin/HEAD` the way `mb_budget` reads the budgets (§ Scout's context budget comes from origin/HEAD),
   and hand it to `scripts/quality-lenses.sh --quality`.
 
-| Case | C7 and `standards-report-check.sh` |
+| Case | `lenses-delivered` and `standards-report-check.sh` |
 |---|---|
 | `origin/HEAD` has a `quality.md` | Its modes |
 | `origin/HEAD` has none | The registry defaults |
 | No `origin` remote at all | The working tree's `quality.md`, as before |
-| An `origin` remote, but `origin/HEAD` is not set | C7 fails, SR1 fails: `origin/HEAD is not set ... -- run: git remote set-head origin --auto` |
+| An `origin` remote, but `origin/HEAD` is not set | `lenses-delivered` fails, standards-report-check's `readable` check fails: `origin/HEAD is not set ... -- run: git remote set-head origin --auto` |
 | The working tree or the task branch edits `quality.md` | Not read (with a remote) |
 
 *Changed 2026-11-13 (BUG-520).* The copy is the metadata branch's, not `origin/HEAD`'s: the branch
 `origin/HEAD`'s `sparkle-config.md` names, read at `origin/<name>` first. Where that config names
-none, `origin/HEAD`'s copy is read, as in the table. In a dev/main layout the two differ, and C7,
-the standards report check and G16 each used a different copy, so every phase commit was refused.
+none, `origin/HEAD`'s copy is read, as in the table. In a dev/main layout the two differ, and `lenses-delivered`,
+the standards report check and Scout's `quality` check each used a different copy, so every phase commit was refused.
 They now share `mb_base_quality`, and the prose steps that build a Lenses block or write evidence
 lines get the same file from `scripts/judged-quality.sh` and pass it with `--quality`.
 
@@ -2807,7 +2805,7 @@ lines get the same file from `scripts/judged-quality.sh` and pass it with `--qua
 - **My call; flagged.** `quality-evidence.sh` is unchanged: its callers already hand it the
   metadata branch's copy with `--quality` (`context/build-steps/spec-dropped.md`), and the standards
   report check it runs now reads `origin/HEAD`'s.
-- **Not changed here:** Scout's G16 (`scout-graph-check.sh`) still reads the working tree's
+- **Not changed here:** Scout's `quality` (`scout-graph-check.sh`) still reads the working tree's
   `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item. Fixed in § Scout's G16 reads.
 
 `tests/scripts/quality-ci-verdict.test.sh`, `tests/scripts/commit-guard.test.sh` and
@@ -2970,9 +2968,6 @@ Further calls, not settled by the decision:
 ## Documentation accuracy, read from the docs (2026-11-07)
 
 *Update, 2026-11-10: Phase 91's API linter is built (§ API design conformance) under interoperability and api-compatibility, and so is the "covers X.Y.Z" stamp (§ A "covers X.Y.Z" stamp). Citation staleness over a project's docs (Phase 82's check) and API spec against code as this dimension's checker are still open (ROADMAP.md Phase 87, Wave 4).*
-
-> **Numbering.** Written as § Documentation accuracy, read from the docs, the next number after the highest on main (§ Lens values are read from the kept report). Other open
-> branches have also claimed § Documentation accuracy, read from the docs; Marc renumbers at rebase.
 
 ROADMAP.md Phase 87 Wave 4's "Documentation accuracy (family 7), `per-pr`". documentation-accuracy
 was enforced by default with one checker, its lens, and the lens only loads on API work. So on
@@ -3157,8 +3152,8 @@ and `api-breaking`, oasdiff built with `go install github.com/oasdiff/oasdiff@v1
 `origin/<base>`, which the step fetches by name one commit deep, so the default shallow checkout
 is enough. advise adds `continue-on-error: true`, which "Prevents a job from failing when a step
 fails" ([workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
-The documents and the ruleset are read when the file is written; **QC10** reads them again on
-`--check` (doctor C18), so a document added, moved or deleted since makes the file stale. With no
+The documents and the ruleset are read when the file is written; **quality-ci's `api` check** reads them again on
+`--check` (doctor `generated-ci`), so a document added, moved or deleted since makes the file stale. With no
 document or no ruleset, the step is a `# ... not covered — <why>` comment, never a step that
 passes. The versions are pinned in `scripts/lib/api-spec.sh`; the verifier runs whatever the project
 installed.
@@ -3188,7 +3183,7 @@ ROADMAP.md Phase 87 Wave 3b item 1b: "a job per dimension, a file per cadence". 
 reading lives in its task file, which reaches the metadata branch by pull request. A nightly or
 weekly reading comes from a scheduled CI run that has no task, so until now it had nowhere to
 go: `scripts/dependency-audit.sh` (§ The dependency audit, nightly) printed supply-chain's and tech-debt-freshness's lines
-and stored nothing, the profile drew every scheduled dimension hollow, and QT11 refused
+and stored nothing, the profile drew every scheduled dimension hollow, and quality-topology-check's `scheduled` check refused
 `enforce` on them. Marc's options paper (2026-11-07, kept outside the repo) compared five homes:
 a daily PR into the metadata branch, a separate readings branch, Actions artifacts, git notes,
 and commit statuses. Built in 19.23.0.
@@ -3211,9 +3206,9 @@ Decided 2026-11-07 (Marc):
   commit date (its author sets it) and never the machine's clock read inside a script. The date
   is printed in the output, so the same inputs give the same bytes, and a past verdict can be
   replayed by passing a past date.
-- **D3. QT11 narrows; it is not removed.** `enforce` on a dimension the registry runs nightly,
+- **D3. quality-topology-check's `scheduled` check narrows; it is not removed.** `enforce` on a dimension the registry runs nightly,
   weekly or at release is allowed only when the generated scheduled workflow that runs it exists
-  and `scripts/quality-ci.sh --check` passes. Otherwise QT11 still refuses, and says why. `advise`
+  and `scripts/quality-ci.sh --check` passes. Otherwise quality-topology-check's `scheduled` check still refuses, and says why. `advise`
   is always allowed. *Why:* a project with no scheduler, or a dimension nothing can run on a
   schedule, would be hollow every few days and fail every verdict.
 
@@ -3237,7 +3232,7 @@ workflow run", [contexts](https://docs.github.com/en/actions/reference/workflows
 or any name made of letters, digits, `.`, `-` and `_` when a person records by hand; `commit` the
 full id of the project commit the run measured (HEAD of its checkout); the rest the evidence line
 word for word. The format, the branch name and the reader of the stale limits are in one sourced
-file, `scripts/lib/readings.sh`, which the record step, the profile and Q10 all use.
+file, `scripts/lib/readings.sh`, which the record step, the profile and quality-registry-check's `stale` check all use.
 
 - **My call; flagged.** It builds the commit with a temporary index (`git read-tree`,
   `update-index`, `write-tree`, `commit-tree`) and pushes `<commit>:refs/heads/sparkle-readings`,
@@ -3259,7 +3254,7 @@ file, `scripts/lib/readings.sh`, which the record step, the profile and Q10 all 
 
 **The scheduled workflow.** `scripts/quality-ci.sh` writes it beside the per-pr file, rather than
 a second generator: it already holds the effective topology, the pin, the secret check and the
-hashes, and `/sparkle:ignite` and `/sparkle:doctor` C18 already run it. One file per cadence,
+hashes, and `/sparkle:ignite` and `/sparkle:doctor` `generated-ci` already run it. One file per cadence,
 `sparkle-quality-nightly.yml` and `sparkle-quality-weekly.yml`, written only when an enforce or
 advise dimension at that effective cadence has a script that can run unattended, and removed
 when none does. Its code is one section of the script (`scheduled_runner` to `sched_check`),
@@ -3350,14 +3345,14 @@ jobs:
   (tech-debt-freshness's registry checker is `scripts/lib/deps-dev.sh`, a sourced file, so the
   registry's checker cannot be called directly). A nightly or weekly dimension it does not name
   stays "not covered" in the per-pr file. A registry field would have been one more field for
-  Q2 to check and every reader to skip, for two rows.
+  quality-registry-check's `fields` check to check and every reader to skip, for two rows.
 - **Release.** No release-cadence dimension has a checker, so no release file is generated.
 
-**`--check`** gains QC11 for each scheduled file, and QC1 learns the scheduled files. Nothing in a
+**`--check`** gains quality-ci's `scheduled` check for each scheduled file, and quality-ci's `files` check learns the scheduled files. Nothing in a
 scheduled file comes from the project's commands, so its whole body can be compared with what
-this Sparkle generates now, not only its parts: QC11 fails on any difference (a different pin is
-reported as QC9), after QC2's header, QC3's hand edit and QC4's stale topology. QC1 fails on a
-scheduled file the topology asks for that is missing, and on one it does not ask for. QC8 now
+this Sparkle generates now, not only its parts: quality-ci's `scheduled` check fails on any difference (a different pin is
+reported as quality-ci's `pin` check), after `header`'s header, `edited`'s hand edit and `stale`'s stale topology. quality-ci's `files` check fails on a
+scheduled file the topology asks for that is missing, and on one it does not ask for. quality-ci's `verdict` check now
 also wants the verdict step's `--as-of`.
 
 **`--as-of` in CI.** The verdict step runs `quality-ci-verdict.sh ... --as-of "$(date -u
@@ -3388,21 +3383,21 @@ block in `context/quality-registry.yaml`, one row per scheduled cadence, the sam
 project. nightly `2 days`, weekly `14 days` ("twice the cadence" in § The sparkle profile, first part, D2), release
 `2 releases`. Not in the topology: a project could otherwise loosen its own freshness and pass a
 verdict on old readings, the reason § Scout's context budget comes from origin/HEAD reads budgets from `origin/HEAD`.
-`quality-registry-check.sh` Q10 holds the block: each of nightly, weekly and release once,
+`quality-registry-check.sh` `stale` holds the block: each of nightly, weekly and release once,
 `<n> days` or `<n> releases` with n from 1, nothing else. Release is defined, not judged:
 counting releases needs the project's release tags, and no release-cadence dimension has a
 checker, so a chosen release dimension reads hollow, "no release reading". A day is counted
 inclusively: a nightly reading taken on the 5th still counts on the 7th, and is stale on the 8th.
 
-**QT11, narrowed.** For each `enforce` dimension the registry runs nightly, weekly or at release:
+**quality-topology-check's `scheduled` check, narrowed.** For each `enforce` dimension the registry runs nightly, weekly or at release:
 its effective cadence must be nightly or weekly; `.github/workflows/sparkle-quality-<cadence>.yml`
 must exist under the current directory and list it (`#   runs: <id> (`); and `quality-ci.sh
 --check` must pass. Each failure is its own message, ending in "set it to advise ... or off". The
 registry's cadence still decides whether the rule applies, so a `cadence: per-phase` override is
-still refused (no job is generated for it). QT11 runs `quality-ci.sh --check`, and `--check` reads
+still refused (no job is generated for it). quality-topology-check's `scheduled` check runs `quality-ci.sh --check`, and `--check` reads
 the topology, so `quality-ci.sh` asks for a mode of its own, `--ci-rows`: the `--effective` rows
-with every rule but QT11. The generator needs it anyway: writing the scheduled file is what makes
-QT11 pass, so it cannot wait for QT11. Every other reader still asks `--effective`, where QT11
+with every rule but quality-topology-check's `scheduled` check. The generator needs it anyway: writing the scheduled file is what makes
+quality-topology-check's `scheduled` check pass, so it cannot wait for quality-topology-check's `scheduled` check. Every other reader still asks `--effective`, where quality-topology-check's `scheduled` check
 holds.
 
 **Fixed: the count.** ROADMAP.md and § The generated CI, first part said 28 dimensions have a CI cadence, 5 of them
@@ -3429,7 +3424,7 @@ Waves 3a and 4); and judging release readings.
 **Tested in real repos with a bare origin**: `tests/scripts/readings-record.test.sh` (append,
 orphan branch, exit codes, refusals, a push race through a pre-push hook) and
 `tests/scripts/readings-branch.test.sh` (`--as-of`, fresh and stale per cadence, replay, same
-bytes, a bad line, QT11, the scheduled file and QC1, QC8, QC9 and QC11, the verdict, Q10).
+bytes, a bad line, quality-topology-check's `scheduled` check, the scheduled file and quality-ci's `files`, `verdict`, `pin` and `scheduled`, the verdict, quality-registry-check's `stale` check).
 `tests/mutants/readings-branch.tsv` breaks each rule.
 
 ## Agent rules picked by a script (2026-11-08)
@@ -3578,24 +3573,24 @@ fix on another file as a control. `tests/mutants/outcome-git.tsv` breaks each ru
 column.
 ## Scout's G16 reads `quality.md` from origin/HEAD (2026-11-08)
 
-§ Scout's context budget comes from origin/HEAD moved G8's context budgets to `origin/HEAD` and named the same hole in G16 ("Not fixed
-here"). `scripts/scout-graph-check.sh` G16 ran `quality-topology-check.sh` over
+§ Scout's context budget comes from origin/HEAD moved `budget`'s context budgets to `origin/HEAD` and named the same hole in Scout's `quality` check ("Not fixed
+here"). `scripts/scout-graph-check.sh` `quality` ran `quality-topology-check.sh` over
 `<root>/.sparkle/quality.md`, the working tree's copy. Take a default branch whose `quality.md`
-enforces a dimension nothing checks (QT8 refuses it). A task branch that set that dimension to
-`off` in its own copy, or deleted the file, got its graph past G16, and the plan went ahead under
+enforces a dimension nothing checks (quality-topology-check's `enforce` check refuses it). A task branch that set that dimension to
+`off` in its own copy, or deleted the file, got its graph past Scout's `quality` check, and the plan went ahead under
 a topology nobody had merged. Marc decided 2026-11-07 to read it from `origin/HEAD`, as the
 budget is read.
 
-- **D1. G16 checks `origin/HEAD`'s `quality.md`.** A new function in the gate, `g16_topology`,
+- **D1. Scout's `quality` check checks `origin/HEAD`'s `quality.md`.** A new function in the gate, `g16_topology`,
   calls `mb_base_quality` (`scripts/lib/metadata-branch.sh`, § A change is judged by the base's quality rules, D2). That function writes the
   `.sparkle/quality.md` on the metadata branch (`origin/HEAD` when its config names none; § A change is judged by the base's quality rules,
   changed 2026-11-13) to a temp file (`mktemp`, removed by an `EXIT` trap), and
-  G16 hands that file to `quality-topology-check.sh`. commit-guard C7 and the standards report
+  Scout's `quality` check hands that file to `quality-topology-check.sh`. commit-guard `lenses-delivered` and the standards report
   check already read through `mb_base_quality`, so the three cannot disagree about which copy is
-  the project's. The G16 lines name it `origin/HEAD (<id>)'s .sparkle/quality.md`, not the temp
+  the project's. The Scout's `quality` check lines name it `origin/HEAD (<id>)'s .sparkle/quality.md`, not the temp
   path. *Why:* changing the default branch's `quality.md` takes a merged PR, as in § The metadata branch's name comes from origin/HEAD and § Scout's context budget comes from origin/HEAD.
 - **D2. `--quality` is gone.** It let a caller check any file in place of the project's. No
-  command or context file passed it (`context/scout.md` S4 runs the gate with no flag); only
+  command or context file passed it (`context/scout.md § Write the graph and gate it` runs the gate with no flag); only
   `tests/scripts/scout-graph-check.test.sh` and `tests/quality/fixture-topologies.test.sh` did. A
   caller that passed the working tree's file, or one of its own, would reopen the hole, so it goes
   the way of `--config` (§ Scout's context budget comes from origin/HEAD, D2): an unknown flag, exit 2. The tests now commit their topology
@@ -3607,7 +3602,7 @@ budget is read.
 
 What each case is now:
 
-| Case | G16 |
+| Case | Scout's `quality` check |
 |---|---|
 | `origin/HEAD` has a `quality.md` | That copy is checked |
 | `origin/HEAD` has none | Nothing to check, whatever the branch's copy says |
@@ -3619,34 +3614,34 @@ What each case is now:
 Further calls, not settled by the item:
 
 - **My call; flagged.** No `origin` remote reads the working tree's `quality.md`, where the budget of § Scout's context budget comes from origin/HEAD
-  takes its default. That is the call of § A change is judged by the base's quality rules for the same file (C7 and the standards report
-  check), and G16 reads through the same function, so the three agree. The budget's default is a
-  cap a branch cannot lift; "no topology" is not a cap: it would stop G16 checking a topology the
+  takes its default. That is the call of § A change is judged by the base's quality rules for the same file (`lenses-delivered` and the standards report
+  check), and Scout's `quality` check reads through the same function, so the three agree. The budget's default is a
+  cap a branch cannot lift; "no topology" is not a cap: it would stop Scout's `quality` check checking a topology the
   project wrote, in the one setup that has no other copy. A remote is set in `.git/config`, which
   no commit carries, so a task branch cannot remove one to get its working tree read.
 - **My call; flagged.** No `quality.md` on `origin/HEAD` is nothing to check, as the item said,
   not a check of the registry defaults. `mb_base_quality` writes an empty `dimensions:` file in
-  that case, which C7 needs (it must know each lens's mode); G16 has nothing to ask of the
+  that case, which `lenses-delivered` needs (it must know each lens's mode); Scout's `quality` check has nothing to ask of the
   defaults, so it looks whether `origin/HEAD` has the file and skips the check when it does not.
 - **My call; flagged.** `--quality` is removed, not kept. Keeping it would leave the gate a flag
   that swaps the file it judges, which § Scout's context budget comes from origin/HEAD, D2 ruled out for the budgets. It had no caller outside
   the tests. `tests/mutants/fixture-topologies.tsv`'s `g16-missing-quality-file-passes` broke the
   check on that flag's file; it is replaced by `g16-quality-flag-accepted`.
-- **My call; flagged.** An `origin` remote with no `origin/HEAD` is exit 2 from G16 as from G8. In
-  most graphs G8 stops first with the same fix; a graph whose model G8 does not know reaches G16,
+- **My call; flagged.** An `origin` remote with no `origin/HEAD` is exit 2 from Scout's `quality` check as from Scout's `budget` check. In
+  most graphs Scout's `budget` check stops first with the same fix; a graph whose model Scout's `budget` check does not know reaches Scout's `quality` check,
   which then stops on its own.
 
 Not fixed here:
 
-- **QT11 reads the workflow files from the current directory.** `quality-topology-check.sh` QT11
+- **quality-topology-check's `scheduled` check reads the workflow files from the current directory.** `quality-topology-check.sh` `scheduled`
   looks for `.github/workflows/sparkle-quality-<cadence>.yml` under the directory the gate is run
-  from, which is the working tree. A branch cannot switch a dimension off through it (QT11 only
+  from, which is the working tree. A branch cannot switch a dimension off through it (quality-topology-check's `scheduled` check only
   refuses an `enforce`), but it could add a workflow file that lets an enforced scheduled
-  dimension past G16 before that workflow is merged. It matters only once a default-branch
+  dimension past Scout's `quality` check before that workflow is merged. It matters only once a default-branch
   topology enforces a scheduled dimension the default branch has no workflow for.
 
 `tests/scripts/scout-graph-check.test.sh` holds the cases (search `§ Scout's G16 reads`), one of them in a real
-clone of a bare origin, and `tests/mutants/g16-origin-head.tsv` breaks each rule; the G16 rows in
+clone of a bare origin, and `tests/mutants/g16-origin-head.tsv` breaks each rule; the Scout's `quality` check rows in
 `tests/mutants/fixture-topologies.tsv` now name the new lines.
 ## A full licence read names its ecosystems (2026-11-08)
 
@@ -3677,10 +3672,10 @@ Calls made while building:
 - **My call; flagged. The list goes in the checker field.** The evidence line has six fields and
   none was free. `measured` must stay a number: `scripts/quality-profile.sh` computes a distance
   from it, and `--render` prints it as `<measured> vs <threshold>`. `result` must stay exactly
-  `pass` or `fail`: QE4 and the profile read only those. A `quality_note:` line, as diff-coverage
+  `pass` or `fail`: quality-evidence's `result` check and the profile read only those. A `quality_note:` line, as diff-coverage
   uses, sits outside the six fields, and `--render` and the profile never read it, so the trust
   package would not show the list. The checker field is read by nothing that parses it: the
-  profile skips it, QE1-QE5 do not check it, and `--render` prints it as it is, so the trust
+  profile skips it, `scripts/quality-evidence.sh`'s checks do not check it, and `--render` prints it as it is, so the trust
   package now reads
   `` `licence-compliance` (enforce) — scripts/licence-scan.sh — read: node, dotnet — 0 vs 0: pass ``.
   The cost: `--render` prints the checker of a dimension's last phase, so
@@ -3736,7 +3731,7 @@ Calls made while building it:
   takes the per-pr file's `--test` (`context/ignite/quality-topology.md` § Offer the CI workflow), so no new config
   key. The per-pr file gets its commands as `--test`, `--build` and `--lint` arguments when it is
   generated; the scheduled file could not take them the same way, because § Scheduled readings get a home compares a
-  scheduled file's *whole* body with what `--check` generates (QC11), and `--check` takes no
+  scheduled file's *whole* body with what `--check` generates (quality-ci's `scheduled` check), and `--check` takes no
   commands. Reading the command at run time keeps "nothing in a scheduled file comes from the
   project's commands" true. The parse is `latency-apdex.sh`'s (§ Latency, read from a declared command): fences tracked everywhere,
   lines that are blank, a `#` comment or a `[placeholder]` left out, except that a placeholder is
@@ -3778,18 +3773,18 @@ Calls made while building it:
   `scripts/flake-scan.sh` for `flake-detection`. It needs no setup step of its own, so the step is
   `bash ../.sparkle-plugin/scripts/flake-scan.sh . > ../flake-scan.out || true`, then the record
   step reads `--from ../flake-scan.out`. With supply-chain on too, one nightly file runs both
-  scripts and records both. QC1 and QC11 are unchanged and pass over it.
-- **`stale_after`.** Nightly is `2 days` (§ Scheduled readings get a home), the same for every nightly dimension; Q10 is
+  scripts and records both. quality-ci's `files` and `scheduled` are unchanged and pass over it.
+- **`stale_after`.** Nightly is `2 days` (§ Scheduled readings get a home), the same for every nightly dimension; quality-registry-check's `stale` check is
   unchanged. As § Scheduled readings get a home counts it, a reading taken on the 5th still counts on the 7th and is stale on
   the 8th.
 - **`--propose` still does not recommend it.** Its rule (§ Licence compliance, read from the SBOM) wants a checker, a unit and a
   `per-phase` cadence; flake-detection is nightly, so it is listed under "Not yet checkable", as
-  supply-chain is. Nothing in `quality-topology-check.sh` changed. QT11 now lets a project
+  supply-chain is. Nothing in `quality-topology-check.sh` changed. `scheduled` now lets a project
   `enforce` it once the generated nightly file runs it and `--check` passes; before that it is
   refused, as § Scheduled readings get a home says.
 
 **Not done; flagged.** The nightly runner has no install step. The per-pr file runs `--setup`
-(`npm ci` and the like) before the tests; the scheduled file cannot (the same QC11 reason), and
+(`npm ci` and the like) before the tests; the scheduled file cannot (the same quality-ci's `scheduled` check reason), and
 no section of `standards.md` or `technology.md` records an install command for a script to read.
 A Full Suite command that needs dependencies installed first therefore fails all 5 runs on a
 fresh runner and reads 0, with the red-suite line saying to check the command installs what it
@@ -3806,9 +3801,9 @@ red-suite line now says whether anything was installed.
 **Tests and mutants.** `tests/scripts/flake-scan.test.sh` (a fake suite that exits by a counter
 file: 5/0, 0/5, 4/1, 1/4, 3/2, 2/3, mixed non-zero codes, the threshold override, a hung run, a
 missing and an unexecutable command, no `standards.md`, the placeholder, a two-line command, the
-evidence line `readings-record.sh` parses, the registry row, QT11 and `--propose`);
+evidence line `readings-record.sh` parses, the registry row, quality-topology-check's `scheduled` check and `--propose`);
 `tests/scripts/quality-ci.test.sh` (the nightly file's step and record line, no setup step, the
-per-pr file, `--check`, QC11 over an edited step, both scripts in one file, QT11 with the file).
+per-pr file, `--check`, quality-ci's `scheduled` check over an edited step, both scripts in one file, quality-topology-check's `scheduled` check with the file).
 `tests/mutants/flake-detection.tsv` breaks each rule.
 ## The tech-debt trend, nightly (2026-11-08)
 
@@ -3895,7 +3890,7 @@ network beyond the git remote.
   with no remote), the local `sparkle-readings` branch is read.
 
 **Where the code goes.** `scripts/lib/debt-trend.sh`, a sourced file like `lib/deps-dev.sh`, and
-the dimension's second checker in the registry: Q7 allows one dimension per checker path, and
+the dimension's second checker in the registry: quality-registry-check's `shared` check allows one dimension per checker path, and
 `structure-scan.sh` is readability-complexity's (§ Structure readings per phase). `dependency-audit.sh` was already the
 scheduled runner for tech-debt-freshness in `quality-ci.sh`'s `scheduled_runner` table, so that
 table does not change.
@@ -3907,7 +3902,7 @@ table does not change.
   table, which another builder is extending in parallel. The audit and record steps each read
   the UTC date; a run that crosses midnight between them stores a reading dated a day after the
   date it counted back from, which moves nothing that matters. A nightly file generated by
-  19.23.0 fails `--check` (QC9, its pin) until the generator is run again, as every release's
+  19.23.0 fails `--check` (quality-ci's `pin` check, its pin) until the generator is run again, as every release's
   does.
 - **My call; flagged.** No `--as-of` makes the trend half not covered, not a usage error, so a
   hand run without it still prints supply-chain's reading. A malformed `--as-of` is a usage error
@@ -3940,7 +3935,7 @@ each rule.
 ## One recorded install, for the per-pr and the nightly workflow (2026-11-08, 19.25.0)
 
 § Flake detection, nightly left this open. The per-pr file ran an install (`npm ci` and the like) that `/sparkle:ignite`
-passed as `--setup`; the scheduled file had none, because the QC11 check of § Scheduled readings get a home compares a scheduled
+passed as `--setup`; the scheduled file had none, because quality-ci's `scheduled` check (§ Scheduled readings get a home) compares a scheduled
 file's whole body with what `--check` generates, and `--check` took no commands. So
 `scripts/flake-scan.sh` ran a suite that needs installed dependencies 5 times on a bare runner and
 read 0 flakes, with a "suite is red" line. `dotnet test` restores its own packages ("You don't have
@@ -3973,25 +3968,25 @@ read.**
   would make `scripts/ci-parity.sh` (§ Drift and CI parity) list every line of it as "not run" in every phase. So
   `quality-ci.sh` writes the block into an `install` step (named for the heading; it was `setup`),
   or a `# install: none` comment when none is recorded, and ignite passes no install at all.
-  Nothing else called `--setup`: `commands/doctor.md` C18's fix text, ignite's CI step (`context/ignite/quality-topology.md` § Offer the CI workflow) and two test
+  Nothing else called `--setup`: `commands/doctor.md` `generated-ci`'s fix text, ignite's CI step (`context/ignite/quality-topology.md` § Offer the CI workflow) and two test
   files are updated. Marc is the only user, so the flag is simply unknown now, with no hint.
 - **My call; flagged. The nightly reads the block at run time**, as the brief asked, with
-  `scripts/recorded-install.sh`, run from the Sparkle checkout as every scheduled script is. QC11
+  `scripts/recorded-install.sh`, run from the Sparkle checkout as every scheduled script is. quality-ci's `scheduled` check
   is unchanged: nothing in the scheduled file comes from the project. (Once `quality-ci.sh` reads
   the block itself, `--check` could compare a baked-in nightly command too; that would have let
   both files bake it in. Not done, because the brief said run time, and a run-time read needs no
   regeneration after an edit.)
 - **My call; flagged. How the two cannot disagree.** The per-pr copy can go stale when the block is
   edited and the file is not regenerated. Two checks close that:
-  - **QC12** (`quality-ci.sh --check`): the per-pr file's install step, read back by
+  - **quality-ci's `install` check** (`quality-ci.sh --check`): the per-pr file's install step, read back by
     `lib/test-commands.sh`'s `perpr_install_lines`, must be the block the working tree records
-    today, or both empty. `/sparkle:doctor` C18 reports it like the rest (QC1-QC12), and ignite's
+    today, or both empty. `/sparkle:doctor`'s `generated-ci` check reports it like the rest (each of its checks), and ignite's
     "current" test (§ Ignite writes the CI) already compared the preview with the file.
   - **`recorded-install.sh` refuses while they differ.** When the checkout has the per-pr file and
     its install step is not the recorded block, it runs nothing and reads `install: failed`, so
     flake detection reads `not covered` until the generator runs again. A nightly reading is then
     never taken under a different install from the one pull requests get. No per-pr file: the
-    block alone decides (QC1 already fails that state).
+    block alone decides (quality-ci's `files` check already fails that state).
 - **My call; flagged. The nightly install step runs once, just before the first runner that needs
   it, not before every runner.** Only `flake-scan.sh` needs it: it runs the project's tests.
   `dependency-audit.sh` reads lockfiles through OSV-Scanner, and the debt trend reads
@@ -4040,9 +4035,9 @@ failed, missing, an unprefixed result line, none, a hand run with and without a 
 the root with no input, a failing line stopping the rest, a hang, the per-pr file disagreeing and
 its control, two round trips through `flake-scan.sh`, usage); `tests/scripts/quality-ci.test.sh`
 (`--setup` refused; the install step from the block, comments and placeholders left out; none
-writes a comment; QC12 after a change, an addition and a removal, and its control; the nightly
+writes a comment; quality-ci's `install` check after a change, an addition and a removal, and its control; the nightly
 install step's place and argument; supply-chain alone has none; no install command in the
-scheduled file, so QC11 still passes); `tests/context/ignite-ci.test.sh` (the CI step in `context/ignite/quality-topology.md` records the install
+scheduled file, so quality-ci's `scheduled` check still passes); `tests/context/ignite-ci.test.sh` (the CI step in `context/ignite/quality-topology.md` records the install
 in the block, not as a flag). `tests/mutants/recorded-install.tsv` breaks each rule; rows in
 `flake-detection.tsv`, `ci-verdict-step.tsv` and `ignite-ci.tsv` follow the moved lines.
 ## A failed scheduled run opens an issue (2026-11-08, 19.25.0)
@@ -4137,7 +4132,7 @@ Calls made while building it:
 
 - **My call; flagged. A script, not YAML.** All the logic lives in the script, run from the
   pinned Sparkle checkout like the other scheduled steps, so it can be tested with a stub `gh`.
-  The workflow step is one line, and QC11 compares it with the rest of the body.
+  The workflow step is one line, and quality-ci's `scheduled` check compares it with the rest of the body.
 - **My call; flagged. An issue is found again by its exact title, and by nothing else:**
   `sparkle quality: <id> failing on its scheduled run`. There is no label, because a label has to
   exist before an issue can carry it. Creating one would change the repository beyond the issues
@@ -4205,9 +4200,9 @@ Calls made while building it:
 - The step and the record step each read the UTC date. A run that crosses midnight between them
   dates its issue a day after its reading, as § The tech-debt trend, nightly notes for the audit.
 
-**`--check`.** No new QC rule. QC11 already compares a scheduled file's whole body with what this
+**`--check`.** No new QC rule. quality-ci's `scheduled` check already compares a scheduled file's whole body with what this
 Sparkle generates (§ Scheduled readings get a home), so a file without the step, or with `issues: write` taken out, fails it.
-A file written by 19.24.0 has an older pin, so it fails as QC9 until it is regenerated, as each
+A file written by 19.24.0 has an older pin, so it fails as quality-ci's `pin` check until it is regenerated, as each
 release's does. `/sparkle:ignite`'s preview text (`context/ignite/quality-topology.md` § Offer the CI workflow) now
 says the workflow opens issues.
 
@@ -4231,7 +4226,7 @@ failing dimensions open two issues; one failing and one passing; enforce `not co
 lines and a malformed line; `gh` failing to list, to create (the other id still handled), to
 comment and to close; and the usage refusals, with no `gh` call. `tests/scripts/quality-ci.test.sh`
 covers the permissions, the step and its `if:`, its place after the record step, `--check`
-passing, QC11 on a removed step and on a removed permission, and the weekly file's `--cadence`.
+passing, quality-ci's `scheduled` check on a removed step and on a removed permission, and the weekly file's `--cadence`.
 `tests/scripts/readings-branch.test.sh` covers the permissions block.
 `tests/mutants/scheduled-issues.tsv` breaks each rule.
 ## The rules index proves itself current by hash (2026-11-08, 19.25.0)
@@ -4398,22 +4393,22 @@ which ones it did carry, as a `rules=` field. Nothing read that field, so a disp
 no rules, or the wrong ones, still passed. This is 56b's check; pasting the block into the TDD and
 standards dispatches is 56b's other half, built beside it.
 
-**What was built.** `scripts/commit-guard.sh` C9 rules-delivered. Wherever C6 demands the TDD or
-the standards agent and a dispatch of it is recorded in the phase, C9 runs
+**What was built.** `scripts/commit-guard.sh` `rules-delivered`. Wherever `workers-dispatched` demands the TDD or
+the standards agent and a dispatch of it is recorded in the phase, `rules-delivered` runs
 `scripts/agent-rules-select.sh` once, from the worktree, with the task file and the commit's
-changed files that C7 hands `scripts/quality-lenses.sh`, and compares its list with the `rules=`
+changed files that `lenses-delivered` hands `scripts/quality-lenses.sh`, and compares its list with the `rules=`
 field of the LAST dispatch of each of the two agents. Each selected rule must be there, at the
 hash of `.sparkle/agent-rules/<rule>` on disk (`lens_hash_file`, the hash the block carries), and
 marked `:ok`.
 
 **The decisions.**
 
-- **Named C9.** The next free number in the guard's own list (C4 stays reserved; `/sparkle:doctor`
-  has its own C numbers, which are a different list).
+- **Named `rules-delivered`.** It sits beside `lenses-delivered`: one check on what a dispatch carried, one per kind (a
+  characterization check stays reserved; `/sparkle:doctor`'s checks are a separate list).
 - **Both agents, the last dispatch of each.** **My call; flagged.** The TDD and standards agents
-  are the two that load rules today. C9 judges each one only where C6 demands it (a spec task
+  are the two that load rules today. `rules-delivered` judges each one only where `workers-dispatched` demands it (a spec task
   always; a no-spec task for `tests-first` and `standards` when kept), and only when a dispatch of
-  it is recorded in the phase: with none, C6 already refuses. It judges the last dispatch, as C7
+  it is recorded in the phase: with none, `workers-dispatched` already refuses. It judges the last dispatch, as `lenses-delivered`
   does, for two reasons. The last TDD pass and the last standards verdict are what the commit
   holds. And the log only grows: if every dispatch were judged, one early dispatch without the
   block could never be repaired except by starting a new phase, while judging the last one lets
@@ -4423,27 +4418,27 @@ marked `:ok`.
   combining with § Agent rules pasted into the dispatch). The standards dispatch is given exactly the phase's changed files, so an
   extra rule there means the block was made for other files or another task. The TDD agent's
   first dispatch is given Scout's planned `files` for the whole task (§ Agent rules pasted into the dispatch), a superset of what one
-  phase changes: judged strictly, every phase of a multi-phase task with no fix loop would fail C9
+  phase changes: judged strictly, every phase of a multi-phase task with no fix loop would fail `rules-delivered`
   for rules it was handed and did not need. An extra rule costs the agent some reading and no
   correctness, so it passes there; a missing one still fails on both dispatches, which is the
   defect the check exists for.
 - **`:altered` fails even when the pasted text's hash equals the file's.** **My call; flagged.**
-  C7 accepts any record whose hash matches the lens file; C9 also wants `:ok`, as the ROADMAP item
+  `lenses-delivered` accepts any record whose hash matches the lens file; `rules-delivered` also wants `:ok`, as the ROADMAP item
   asked. An altered mark with the right hash means the block's header was edited, which is not
   the selector's output either.
 - **A dispatch with no `rules=` field fails, even in a project with no agent rules.** **My call;
   flagged.** With no rule files the selector selects nothing and exits 0 (§ Agent rules picked by a script), so the dispatch
   owes the empty block, `rules=none`. Letting a project with no rules pass without a block would
-  make C9 vanish on every such project, and the session that skipped the selector would not be
+  make `rules-delivered` vanish on every such project, and the session that skipped the selector would not be
   caught until the first rule was learned. The empty block is two lines, and the selector's
   `--inject` prints it.
-- **The selector refusing fails C9, once.** Exit 1 (index missing or stale) fails with "run
+- **The selector refusing fails `rules-delivered`, once.** Exit 1 (index missing or stale) fails with "run
   /sparkle:rules-index, amend the phase commit with the new index, then run the guard again";
   exit 2 fails with the selector's own last line. The refusal is reported once, not once per
   agent. There is no override.
-- **The working tree's rules are read, not origin/HEAD's.** **My call; flagged.** C7 reads
+- **The working tree's rules are read, not origin/HEAD's.** **My call; flagged.** `lenses-delivered` reads
   `quality.md` from origin/HEAD so the phase cannot lower what it owes (CR-1). Rules are read
-  from the worktree, which C1 holds equal to the commit, because the dispatch was given the
+  from the worktree, which `clean-tree` holds equal to the commit, because the dispatch was given the
   worktree's rules and their hashes have to match those files. A phase that deletes or edits a
   rule file to shrink what it owes shows that in its own diff; reading the base instead is the
   fix if that is ever seen.
@@ -4451,7 +4446,7 @@ marked `:ok`.
 **Not built here.** The paste into the TDD and standards dispatches and the removal of the
 agents' own rule-loading steps (56b's other half, built beside this).
 
-**Tested**: the C9 cases in `tests/scripts/commit-guard.test.sh` (real rule files and a real
+**Tested**: the `rules-delivered` cases in `tests/scripts/commit-guard.test.sh` (real rule files and a real
 index from `scripts/rules-index.sh`: every rule carried, one missing, a rule changed after the
 dispatch, `:altered`, `rules=none` with and without a rule selected, no field, an extra rule, a
 stale index, no rules at all, the last dispatch, a repair, no TDD or standards dispatch, an
@@ -4465,12 +4460,12 @@ task's open pull request's checks say in column 11, and `commands/go.md` prints 
 <value>`. What was left was the repair. After this section `go` offers one when the value is
 `failing:`, and the repair is the verifier's fix loop reading a failing CI log instead of a failing
 test run. Built in 19.26.0 as `context/ci-repair.md`, `scripts/ci-repair-gate.sh`, a third
-ceiling in `scripts/investigation-guard.sh` I9, and a `--ci-repair` flag on `/sparkle:task`.
+ceiling in `scripts/investigation-guard.sh`'s `ceiling` check, and a `--ci-repair` flag on `/sparkle:task`.
 
 Marc chose 2026-11-08:
 
 - **D1: the repair re-enters the verifier's existing fix loop.** The same Iron Law discipline
-  (`context/iron-law.md`), the same `scripts/investigation-guard.sh` and its I9 fix ceiling, with
+  (`context/iron-law.md`), the same `scripts/investigation-guard.sh` and its fix `ceiling`, with
   the failing check's name and its log as the failure to investigate. No new step.
 - **D2: CI attempts are not counted against a budget yet**, because Phase 43 (the spend circuit
   breaker) is not built. ROADMAP.md Phase 43 now says repair attempts go in the same ledger when
@@ -4497,19 +4492,19 @@ local cache that a fresh clone or another worktree starts empty. Each repair com
 `Sparkle-CI-Repair: attempt <n> of 3 (<check names>)`; the count is the commits in
 `<base>..<branch>` carrying one (`ci-repair-gate.sh`, `trailers_in`). The gate refuses the fourth
 before it asks GitHub anything, so the refusal needs no network. The cap is a script and not an
-instruction. `investigation-guard.sh` I9 gets the same ceiling in the logs (`Trigger: CI repair
+instruction. `investigation-guard.sh`'s `ceiling` check gets the same ceiling in the logs (`Trigger: CI repair
 ...`, 3 fixes) so one run cannot loop past it either, but it only sees logs in its own checkout;
 the trailer is what holds across sessions. **Consequence, named:** an attempt that ends without a
 commit (the agent escalates, the local proof never passes) is not counted, because no trailer
 exists. That is intended: the cap counts pushes to the pull request, which is what costs the human
-a CI run, and the Iron Law's own escalation signals and I8/I9 bound a run that never reaches a
+a CI run, and the Iron Law's own escalation signals and investigation-guard's `same-failure`/`ceiling` bound a run that never reaches a
 commit.
 
 **The gate's second half.** **My call; flagged.** `--after <sha-before>` runs between the commit
 and the push and checks three things a script can know about "never force-push, never rewrite the
-pull request's history": the old tip is an ancestor of HEAD and HEAD is not it (A1); there is
-exactly one new trailer, numbered one more than before and not over the cap (A2); and
-`origin/<branch>` is an ancestor of HEAD, so a plain `git push` works (A3). The condition judged by
+pull request's history": the old tip is an ancestor of HEAD and HEAD is not it (ci-repair-gate's `grew` check); there is
+exactly one new trailer, numbered one more than before and not over the cap (ci-repair-gate's `trailer` check); and
+`origin/<branch>` is an ancestor of HEAD, so a plain `git push` works (ci-repair-gate's `pushable` check). The condition judged by
 the model, not the script, is **"the fix would need a destructive step"** (deleting data, history
 or a branch, migrating a datastore, changing a secret or a permission, editing files outside the
 repository). `context/ci-repair.md` tells the session to stop before acting and hand it to the
@@ -4564,7 +4559,7 @@ that runs: the cap at 2 and 3 used, a prose mention that is not a trailer, exter
 other-repository checks, runner and credential signatures, a log naming no tracked file, a runner
 path matched by its tail, a mixed set, one run fetched once, red-on-base, no log, no PR, a merged
 PR, a stale head, nothing failed, cancelled, gh not logged in, no override flag, and the `--after`
-checks A1-A3 with their controls); the I9 CI repair cases in
+checks `grew`, `trailer` and `pushable` with their controls); the `ceiling` check's CI repair cases in
 `tests/scripts/investigation-guard.test.sh`; `tests/context/ci-repair-wiring.test.sh` (go offers the
 repair on `failing:` only and runs nothing; `task --ci-repair` diverts to the one procedure; the
 procedure's steps, blocks and out-of-scope list). `tests/mutants/ci-repair.tsv` breaks each.
@@ -4656,7 +4651,7 @@ list, so no tool's glob rules come into it:
   the weekly file when test-effectiveness is `enforce` or `advise` (it is `enforce` by default)
   and `.sparkle/mutation.md` exists in the working tree. Without the file nothing changes for any
   project, which keeps the rule of § The dimension list that an unmodified project sees no change. A file of comments
-  alone is enough. QC1 reads the same condition, so adding or removing the file without
+  alone is enough. quality-ci's `files` check reads the same condition, so adding or removing the file without
   regenerating fails `--check`.
 
 **Never a standing gate: the line is always `advise`. My call; flagged.** The evidence line is
@@ -4678,7 +4673,7 @@ Compile and runtime errors, ignored and excluded mutants are not valid. It is cu
 up, to two decimals, so 59.9% is never 0.60. **The target is 0.6. My call; flagged.**
 Stryker.NET's default `thresholds` `low` is 60
 ([configuration](https://stryker-mutator.io/docs/stryker-net/configuration/)), and
-test-effectiveness's own threshold is `yes`, which a ratio cannot be compared with (QT6 would
+test-effectiveness's own threshold is `yes`, which a ratio cannot be compared with (quality-topology-check's `threshold` check would
 refuse a ratio there). Valid 0 is not covered. mutmut's states come from its
 `status_by_exit_code` (3.8.1 `src/mutmut/stats.py`): killed and "caught by type check" count as
 killed, "no tests" as no coverage, "timeout" as timeout, "skipped", "not checked" and
@@ -4738,7 +4733,7 @@ the tests, so `runner_installs` names it), the sweep's step (`runner_args`: `--a
 upload step (a new `runner_after`), then the record and issue steps with
 `--from ../mutation-sweep.out test-effectiveness`. Its `runs:` line reads
 `test-effectiveness (<mode>, per-phase; swept weekly, its line advise) with scripts/mutation-sweep.sh`.
-QC11 compares the whole body as before, so a file without the upload step fails it. With a
+quality-ci's `scheduled` check compares the whole body as before, so a file without the upload step fails it. With a
 weekly supply-chain, one file runs both.
 
 **Not confirmed; flagged.**
@@ -4774,8 +4769,8 @@ no `package.json`, no report, a bad report, the cap); the recorded install and t
 install; the report; Stryker.NET (its arguments, two solutions); mutmut (`only_mutate`, its
 states, the survivor, `setup.cfg` put back, a project's own `[tool.mutmut]`, a line exclusion);
 and the lines `lib/readings.sh` parses. `tests/scripts/quality-ci.test.sh` covers the weekly
-file: the `runs:` line, the steps and their order, the per-pr file, `--check`, QC11 on a removed
-upload step, QC1 both ways, and the controls (no config, test-effectiveness off, cadence weekly,
+file: the `runs:` line, the steps and their order, the per-pr file, `--check`, quality-ci's `scheduled` check on a removed
+upload step, quality-ci's `files` check both ways, and the controls (no config, test-effectiveness off, cadence weekly,
 advise with supply-chain). `tests/mutants/mutation-sweep.tsv` breaks each rule.
 
 ## The release rollup (2026-11-08, 19.26.0)
@@ -4792,7 +4787,7 @@ fail wins, a later phase beating an earlier; otherwise an unskipped line is "not
 otherwise all-skipped is "skipped"; no line is "no evidence"). It prints a table with the columns
 Dimension, Met, Missed, Skipped, Not covered, No evidence, Missed by. Read-only, stores nothing,
 reads no clock, no override flag. Each task file first passes `quality-evidence.sh --render`
-(QE1-QE5); one bad file exits 1.
+(its five checks); one bad file exits 1.
 
 **Judgement calls.**
 
@@ -4962,7 +4957,7 @@ kind.
   not anything a script or a diff can read. Two caveats: it is organisation-wide, so the
   `release` cadence fits and per-phase would not; and pinning it changes nothing a user sees
   while the attestation record stays parked (§ The sparkle profile, first part, D7: a human-attested dimension is always
-  hollow; QT8 refuses `enforce` with no checker).
+  hollow; quality-topology-check's `enforce` check refuses `enforce` with no checker).
 
 **3. CycloneDX ML-BOM.** The format exists and fits; "extending Phase 71's SBOM" does not.
 
@@ -5244,14 +5239,13 @@ Further calls:
 - **No composite score.** No place in the order gets a number, and no cost is summed or compared
   across dimensions; the rungs are kinds of work, the findings are the reading's own count.
 
-**Tested.** `tests/scripts/quality-profile.test.sh` G0-G14, over a real git fixture with two or
+**Tested.** `tests/scripts/quality-profile.test.sh`, over a real git fixture with two or
 more dimensions on every rung: the whole order; one case per rung (`rerun`, `fix` with a count
 over an overridden target and with a yes/no, `raise`, `build` by no checker and by release
 cadence); the three tie-breaks (fewer findings beat a higher distance; on equal findings the
 nearer target first; then id); met and not-applied controls; byte-identical rows; the text table
 in the same order; and controls that `--verdict` keeps exit 1 with its FAIL lines in registry
-order, and exit 0 when the only gaps are advise. `tests/scripts/quality-profile-svg.test.sh`
-G1-G2: gap rows change no picture, and a bad cost, state, mode, field count or distance is
+order, and exit 0 when the only gaps are advise. `tests/scripts/quality-profile-svg.test.sh`: gap rows change no picture, and a bad cost, state, mode, field count or distance is
 refused. `tests/mutants/gaps-by-cost.tsv` breaks each rung, each tie-break, the findings count,
 the gap rows' printing, and each of the drawing script's gap checks.
 
@@ -5290,7 +5284,7 @@ them than § The AI-specific family, design pass quoted.
 - **Two readings from one run.** `output-accuracy-evals`: passing cases over all cases.
   `grounding`: passing cases tagged `grounding` over cases tagged `grounding`, counted by
   `scripts/lib/eval-grounding.sh`, which the runner sources and the registry names as grounding's
-  checker (one path, one dimension: Q7). No case tagged grounding is `not covered`.
+  checker (one path, one dimension: quality-registry-check's `shared` check). No case tagged grounding is `not covered`.
 - **Read at the Sparkle-files update.** `scripts/quality-evidence.sh` runs `eval-run.sh --read <dimension>`,
   which recomputes the ratio from the kept lines when the record is for HEAD; a dropped verifier
   step reads `skipped`, one owed and not run `not covered` (BUG-270's rule), as for latency. The
@@ -5352,7 +5346,7 @@ them than § The AI-specific family, design pass quoted.
 (`grounding-ish` and `grounding=1` do not count), the floor, the token sum, fields, every
 malformed shape, no lines, a non-zero exit with and without lines, the timeout, the placeholder
 and two command lines, stdout only, stdin closed, the checkout root, both dimensions off, one on,
-no LLM surface, an SDK import found from another working directory, every `--read` path, QT8,
+no LLM surface, an SDK import found from another working directory, every `--read` path, quality-topology-check's `enforce` check,
 `--effective`, `--propose`, and the evidence lines (pass at the threshold, fail under it, no run,
 no surface, a dropped verifier, a skipped one not dropped, a raised threshold). The eval command
 is a stub that prints lines: no model and no network. `tests/mutants/eval-runner.tsv` breaks each
@@ -5760,7 +5754,7 @@ description).
   names it in latency's standard ("Core Web Vitals LCP/INP/CLS as of 2024 (UI)"), latency's
   `applies_when` is `[ui, api]`, and § Latency, read from a declared command split the dimension by surface. A new id would change the
   closed set of 53 (`canonical-taxonomy.md`) for a reading the registry already owns. So latency now
-  has two checkers, `[scripts/latency-apdex.sh, scripts/web-vitals.sh]`, one path each (Q7), and one
+  has two checkers, `[scripts/latency-apdex.sh, scripts/web-vitals.sh]`, one path each (quality-registry-check's `shared` check), and one
   unit and threshold: ratio, 0.85, higher is better.
 - **My call; flagged. The measured value is the share of the three metrics that are good at p75**,
   cut to two places (1.00, 0.66, 0.33, 0.00), compared against latency's threshold like the Apdex
@@ -5770,7 +5764,7 @@ description).
   the line.
 - **My call; flagged. A UI phase's line is written `pending` at the Sparkle-files update, and the verify capture
   fills it.** The walk happens after the build, so the Sparkle-files update cannot read it. `pending` is the shape
-  `process-integrity` already uses (written at the Sparkle-files update, filled at the phase gate), QE4 already allows it,
+  `process-integrity` already uses (written at the Sparkle-files update, filled at the phase gate), quality-evidence's `result` check already allows it,
   and the profile already counts a task with only pending lines as a miss. `--web-vitals` fills
   every pending latency line in the task file with the same reading: one walk measures the finished
   task, which holds every UI phase's change. A line is filled once; a second run changes nothing.
@@ -5858,10 +5852,10 @@ one file, `.sparkle/profile.md`, of at most 250 lines.
   `latency-apdex.sh` use it; three copies of the same awk are gone. `profile_docs` is the one list of
   the project's docs (tracked files only, so a gitignored folder never counts) that the probe's
   `DOCS ===` section and the provenance scan share.
-- **One check.** `scripts/profile-check.sh` holds nine rules: P1 shape, P2 every question has one row,
-  P3 states, P4 a section exists if and only if its state gives it one (with the right marker line),
-  P5 sources exist and stale ones are named, P6 every gap is tracked, P7 commands shape, P8 no
-  template filler, P9 size. `--print <id>...` prints sections for a dispatch to carry, and
+- **One check.** `scripts/profile-check.sh` holds nine checks: `shape`, `questions` (every question has one row),
+  `states`, `sections` (a section exists if and only if its state gives it one, with the right marker line),
+  `sources` (sources exist and stale ones are named), `gaps` (every gap is tracked), `commands` (commands shape), `filler` (no
+  template filler) and `size`. `--print <id>...` prints sections for a dispatch to carry, and
   `--provenance` reports how much of a profile is still template text and how much copies a doc with
   no pointer (8-word runs; a section over 30% is a finding). Both numbers are judgment, and the tests
   pin them.
@@ -5873,7 +5867,7 @@ one file, `.sparkle/profile.md`, of at most 250 lines.
   groups and the Observability block. A later reader can add a question with a named reader.
 - **The Hello World fixture** carries a `profile.md` in place of its four files.
 
-**Tests.** `tests/scripts/profile-check.test.sh` (each of P1 to P9, `--print`, `--provenance`, stale
+**Tests.** `tests/scripts/profile-check.test.sh` (each of its nine checks, `--print`, `--provenance`, stale
 against failed), `tests/scripts/profile-lib.test.sh` (the `## Commands` scope, the doc list), the
 probe's DOCS cases, and the six readers' own tests moved to the new file.
 `tests/mutants/profile.tsv` breaks each rule.
@@ -5897,7 +5891,7 @@ landed.
   `<id> — needs <X> first — would catch: <the registry's asks>`. `<X>` is an allow-list, a coverage,
   eval or latency command, a Spectral ruleset, a `/sparkle:verify` browser walk, or, for a nightly
   or weekly dimension, the scheduled CI workflow that runs and records it. `--have <id>` moves it to
-  ready. A scheduled entry is always `advise`: QT11 refuses `enforce` until its workflow exists and
+  ready. A scheduled entry is always `advise`: quality-topology-check's `scheduled` check refuses `enforce` until its workflow exists and
   has recorded a reading, and the workflow is written after the proposal.
 - **Cannot check yet**: no checker or no target. One counted line, not a list. That list is Sparkle's
   own backlog and the project cannot act on it.

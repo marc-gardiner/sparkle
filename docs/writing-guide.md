@@ -72,7 +72,7 @@ Every command gets a short block like this one in the user guide:
 ````markdown
 ```
 /sparkle:doctor
-yellow  C8  sparkle-config.md has no worktree_root   fix: add the line ...
+yellow  config-valid  sparkle-config.md has no worktree_root   fix: add the line ...
 ```
 
 Yellow is a small problem with a one-line fix. Fix it, then run the command again.
