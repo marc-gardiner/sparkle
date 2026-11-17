@@ -19,7 +19,7 @@ are not yours; the standards agent and human phase approval own those. Nor are l
 type checkers, `semgrep` or CodeQL: the verifier and the standards agent run them. Your question
 is the one they cannot answer: *are these tests any good?*
 
-This is `docs/guiding-principles.md` Lens 4 (*Prove*: settle a claim before a human reads
+This is `docs/guiding-principles.md` § Reviewer Load (*Prove*: settle a claim before a human reads
 it) applied to the review gate, the same shape as `agents/research-challenge-agent.md`.
 
 ## Input Context

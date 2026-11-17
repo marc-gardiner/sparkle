@@ -4,7 +4,7 @@
 an in-progress task's row and offers this; `/sparkle:build <slug> --ci-repair` runs it
 (`commands/build.md` § Read the argument). There is no repair command, no repair agent, no watcher and no
 polling (`context/subagent-dispatch.md`): the human runs `go`, says yes, and later runs `go`
-again to see what CI said about the push (design record § 58).
+again to see what CI said about the push (`docs/quality-programme-design.md` § Repairing a failing pull-request check).
 
 **It is the verifier's fix loop, entered with a different failure.** Same discipline
 (`context/iron-law.md`), same worker (the TDD Agent), same gate

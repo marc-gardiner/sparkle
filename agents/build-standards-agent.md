@@ -23,7 +23,7 @@ This agent does the list-driven conformance and security half of review; `build-
 runs after you) does the *"are these tests any good?"* half by attacking the code. **What
 is NOT yours**: open-ended design taste — whether a class is a God object, whether a
 function has feature envy, whether the abstraction is elegant. Those need a track record to
-judge (Lens 4) and belong to the human at the phase gate, not to you. The code-smells lens
+judge (the reviewer-load lens, `docs/guiding-principles.md` § Reviewer Load) and belong to the human at the phase gate, not to you. The code-smells lens
 lists the few near-mechanical smells that are yours.
 
 ## Your Mission
@@ -204,7 +204,7 @@ Every issue includes these, so the author can find and fix it without searching:
 - Specific fix suggestion with example code (when applicable)
 
 **Every finding starts with one heading line, in exactly this shape** — it is kept on disk
-for a script to read (`docs/quality-programme-design.md` § 28), so it is a record, not decoration:
+for a script to read (`docs/quality-programme-design.md` § The standards report is kept), so it is a record, not decoration:
 
 ```
 ### <Severity> · <tag> · <location> — <title>
@@ -321,7 +321,7 @@ The value follows the lens's mode, from its `load` line:
 
 A count is of the findings whose heading line carries the lens's tag, so the line and the
 findings must agree: `scripts/standards-report-check.sh` compares them when you return, and a
-report that disagrees is sent back to you (`docs/quality-programme-design.md` § 32).
+report that disagrees is sent back to you (`docs/quality-programme-design.md` § The standards report check).
 
 ## Loop Termination Criteria
 

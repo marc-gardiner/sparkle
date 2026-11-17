@@ -7,7 +7,7 @@ report it carries. You never do the child's step yourself while it runs.
 
 ## This is the named vendor-coupling seam
 
-This file is `docs/guiding-principles.md` Lens 3's positive example (§ Isolate): the one place a
+This file is the vendor-neutrality lens's positive example (`docs/guiding-principles.md` § Vendor Neutrality, Isolate): the one place a
 Claude-Code-specific behaviour — how the Agent tool schedules a subagent and hands its result
 back — is written down as a dependency instead of assumed. A port to another harness starts here.
 `benchmark/harness.py`'s external-driver design — shelling out to the CLI per phase from outside

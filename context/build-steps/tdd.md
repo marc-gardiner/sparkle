@@ -2,7 +2,7 @@
 
 **Purpose**: Write ALL tests for the current phase (RED), confirm they fail, then
 implement minimal code to make them pass (GREEN) — in ONE warm context. This
-replaces the former separate Test Writer and Coding Agent (P1-1).
+replaces the former separate Test Writer and Coding Agent.
 
 **Task tool call** (wait for its completion notification — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`):
 ```
@@ -81,7 +81,7 @@ every file the phase has changed so far, the list the standards check hands the 
 output into the prompt's `## Agent Rules` section, unedited: a summary, an excerpt or "read
 .sparkle/agent-rules/x.md" does not count, and `=== RULES 0 ===` is pasted too.
 `hooks/dispatch-record.sh` re-hashes each `=== RULE` block in the prompt you send and logs it as
-`rules=` (`docs/quality-programme-design.md` §§ 47, 56).
+`rules=` (`docs/quality-programme-design.md` § Agent rules picked by a script and § Agent rules pasted into the dispatch).
 
 When the TDD agent writes a test file that Scout's `files` did not list, C9 may select a rule the
 tests-first dispatch did not carry and refuse the commit; the fix is to dispatch the TDD agent again with

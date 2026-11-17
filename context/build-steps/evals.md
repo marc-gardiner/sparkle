@@ -1,7 +1,7 @@
 ### Evals (report-only)
 
 A project that turns `output-accuracy-evals` or `grounding` on (enforce or advise in
-`quality.md`) has its eval suite read here (`docs/quality-programme-design.md` §§ 62 and 64).
+`quality.md`) has its eval suite read here (`docs/quality-programme-design.md` § The AI-specific family, design pass and § The eval runner).
 The verifier gets the quality file and the task file, and after build
 and lint runs `scripts/eval-run.sh --tag phase`, which decides everything: whether either dimension is on,
 whether the phase is LLM work (`scripts/llm-surface.sh`), the command (`profile.md` §

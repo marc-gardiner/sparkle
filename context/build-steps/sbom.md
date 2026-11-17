@@ -3,7 +3,7 @@
 A project that turns licence-compliance on (enforce or advise in `quality.md`), with its cadence
 `per-phase` (the verifier runs only a check whose effective cadence is `per-phase`), has its
 dependencies' licences read against its allow-list when you update Sparkle's files, from the CycloneDX SBOMs this step
-builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42).
+builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` § Licence compliance, read from the SBOM and § A change is judged by the base's quality rules).
 The verifier gets the quality file `integration-verification.md` § The optional checks
 names. It runs
 `scripts/licence-scan.sh --needs-sbom`, which says whether SBOMs are needed (the dimension is on

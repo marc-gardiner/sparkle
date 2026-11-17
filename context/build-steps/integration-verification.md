@@ -83,7 +83,7 @@ before, however old it looks. A `known_now_passing:` entry means the row is stal
 human, and remove the row in the same commit when they agree.
 
 **With `diff-coverage` on, the coverage command is the test command** (one run, not two;
-`docs/quality-programme-design.md` § 36). Before dispatching, read the dimension's mode:
+`docs/quality-programme-design.md` § Diff coverage per phase). Before dispatching, read the dimension's mode:
 
 ```bash
 Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
@@ -109,7 +109,7 @@ dimension off, or no coverage command recorded, run the plain test command as be
 3. Dispatch the verifier again, on the suite this phase runs (§ The verifier)
 5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
-**Build ∥ Lint run CONCURRENTLY (P1-2):** the build check and the lint check are
+**Build ∥ Lint run CONCURRENTLY:** the build check and the lint check are
 independent — only the test run precedes them. Run them in parallel as two
 concurrent **bash** invocations with PID-based management (build and lint are
 shell commands, not subagents). BOTH must pass; do not serialize lint behind build.
@@ -249,7 +249,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 
 The verifier runs these on every dispatch, and each one's script decides whether its check
 applies, so you pass the same two files every phase. The spec config: you materialize it
-(invariant 6 — config is read from the metadata branch tip, never the working tree) and pass its
+(config is read from the metadata branch tip, never the working tree) and pass its
 path to the verifier.
 
 ```bash
@@ -289,7 +289,8 @@ Latency is not measured in build. Its cadence is `verify`: a backend's Apdex
 and a UI's Core Web Vitals are read at `/sparkle:verify`, against the app it starts, where there is a
 running service to measure instead of a phase's half-built one. The verifier runs no latency step
 and returns no latency line; the Sparkle-files update writes latency's evidence line `pending`, and the verify capture
-fills it (`docs/quality-programme-design.md` §§ 35 and 69).
+fills it (`docs/quality-programme-design.md` § Latency, read from a declared command and
+§ Core Web Vitals, read from the browser walk).
 
 #### The acceptance criteria check (a task with a spec)
 

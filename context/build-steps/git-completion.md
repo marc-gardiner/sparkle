@@ -1,6 +1,6 @@
 ### The phase commit
 
-**Purpose**: Commit phase changes to the **active task branch** (`<type>/<slug>`). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:close`, not by the build.
+**Purpose**: Commit phase changes to the **active task branch** (`<type>/<slug>`). No phase branches or PRs - one commit per phase — the PR to `pr_target` is opened by `/sparkle:close`, not by the build.
 
 #### Commit the phase's changes
 

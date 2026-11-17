@@ -13,7 +13,7 @@ Phase gates are **hard blocks** that prevent a command from proceeding without p
 
 ## How to Use This File
 
-Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/...` (invariant 6 — never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
+Each command loads this file at its Phase Gate step and executes ONLY the section relevant to that **invocation**. Checks on Sparkle state read from branch tips via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/...` (never from a local working-tree copy); use **Glob** and **Read** only for files outside that source of truth (plugin context files, working-tree artifacts).
 
 `<branch>` below means the task's routed branch from discovery: `<type>/<slug>`, the one branch every task uses. `<metadata_branch>` comes from `.sparkle/sparkle-config.md`.
 
@@ -132,9 +132,9 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      **STOP** — do not proceed.
 
 4. **Every phase already built has its evidence and a human's approval** *(HARD — a script)*
-   - Use the task file materialized for check 0:
+   - Use the task file materialized for the taxonomy check:
      ```bash
-     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$LINT"   # the path check 0's mktemp printed
+     bash ${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh "$LINT"   # the path the taxonomy check's mktemp printed
      ```
    - It fails when a ticked phase has no `## Trust Ledger` block (no record that its
      verifier, standards and adversarial steps ran), or when a block's `phase_gate` is
@@ -171,7 +171,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - A task that dropped `spec` has no Implementation Roadmap, so the script passes it and says so.
      For such a task, the evidence that its change was made is a commit on the branch
      that touches something outside `.sparkle/` (the same test as the benchmark's
-     smoke check E3):
+     smoke check):
      ```bash
      git log --format= --name-only origin/<pr_target>..<branch> -- . ':(exclude).sparkle'
      ```

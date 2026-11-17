@@ -130,7 +130,7 @@ block has the same shape. Two things differ: `phase` is `-`, and `phase_gate` is
 skipped has its field read `skipped — <reason>`, for example `adversarial: skipped — a rename,
 nothing to mutate`. No lens value is copied: the script reads each lens dimension's value from the
 standards report the hook kept, once `scripts/standards-report-check.sh` passes it
-(`docs/quality-programme-design.md` § 41).
+(`docs/quality-programme-design.md` § Lens values are read from the kept report).
 Then add the evidence lines with the script, never by hand. It appends them to this block, one
 per quality dimension, and reads every other measured value from those fields. It tells this case
 from a phase by the block's `phase: -`; its phase argument is `-`, not a flag:

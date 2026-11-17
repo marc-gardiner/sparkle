@@ -97,7 +97,7 @@ field; it is not an edit of a prior phase's block.
 
 `Trust Ledger` is a `taxonomy://TASK_SECTIONS` heading, so `taxonomy-lint.sh` T-009 accepts
 it. Every field traces to a process that ran — grounded evidence, not a self-report
-(`docs/guiding-principles.md` Lens 6). `scripts/phase-approval-check.sh` reads it before the
+(`docs/guiding-principles.md` § Compounding). `scripts/phase-approval-check.sh` reads it before the
 next phase starts.
 
 #### The evidence lines
@@ -120,7 +120,7 @@ dimension's effective cadence (`scripts/quality-topology-check.sh --effective`, 
 
 | Cadence | The line's result |
 |---|---|
-| `per-phase`, `per-pr`, `per-push` | measured now (nothing stores a per-pr or per-push reading anywhere else yet, and a skip would tell the profile the dimension did not apply): every value is read from a field above, through the script's fixed table (`docs/quality-programme-design.md` § 14), so the fields must be filled from the workers' returns first |
+| `per-phase`, `per-pr`, `per-push` | measured now (nothing stores a per-pr or per-push reading anywhere else yet, and a skip would tell the profile the dimension did not apply): every value is read from a field above, through the script's fixed table (`docs/quality-programme-design.md` § Evidence lines), so the fields must be filled from the workers' returns first |
 | `verify` | `pending`: `/sparkle:verify`'s capture fills it (`quality-evidence.sh --verify`) from the running app. Latency is one by default |
 | `nightly`, `weekly`, `release` | `skipped — runs <cadence>, not per phase`: its reading comes from the scheduled run, on the `sparkle-readings` branch, not this phase |
 

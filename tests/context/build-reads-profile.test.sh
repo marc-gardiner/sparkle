@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the build and verify readers of .sparkle/profile.md (ROADMAP.md Phase 69, Track C):
 #
-#   - build's SYSTEM PATTERNS block (P3) is the output of
+#   - build's SYSTEM PATTERNS block is the output of
 #     `profile-check.sh --print principles,testing,layout --ref <metadata_branch>`, a script copy
 #     rather than a model trim
 #   - the verifier step, the verifier agent and /sparkle:verify read the commands from profile.md § Commands and the
@@ -29,7 +29,7 @@ flat() { tr -d '\r' < "$1" | tr '\n' ' ' | tr -s ' \t' ' '; }
 
 t "build's SYSTEM PATTERNS block is the output of profile-check.sh --print, read from the metadata branch"
   OUTPUT=$(flat "$BUILD")
-  expect_out '### SYSTEM PATTERNS (P3)'
+  expect_out '### SYSTEM PATTERNS'
   expect_out 'scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>'
   expect_out 'The script copies the three sections verbatim, so you do not trim or reword them.'
 

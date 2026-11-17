@@ -1,6 +1,6 @@
 # Building a reproduction loop
 
-Loaded from `context/iron-law.md` phase 1 when no command re-triggers the failure yet, when
+Loaded from `context/iron-law.md`'s Reproduce step when no command re-triggers the failure yet, when
 the one you have fails only sometimes, or when the defect is a slowdown rather than an
 error. Everything else in the investigation is mechanical once the loop exists, so spend
 the effort here. The target is a **tight loop**: one command, a pass/fail signal, the same
@@ -26,8 +26,8 @@ reach the defect. Whichever rung you land on, its command is what the record's
 4. **Headless-browser script** — Playwright or Puppeteer driving the one interaction that
    fails, asserting on the DOM or the console.
 5. **Replayed capture** — a recorded request, event, or trace, saved to disk and fed through
-   the implicated code path on its own. Redact it before it is saved (`context/iron-law.md`
-   phase 1).
+   the implicated code path on its own. Redact it before it is saved (`context/iron-law.md`,
+   Reproduce).
 6. **Throwaway harness** — a scratch script that calls the implicated code directly, its
    dependencies stubbed. Keep it outside the source tree, so the commit carries the fix and
    its test only.
@@ -36,7 +36,7 @@ reach the defect. Whichever rung you land on, its command is what the record's
 8. **Bisection harness** — a script that exits 0 on a good revision and 1 on a bad one, run
    by [`git bisect run`](https://git-scm.com/docs/git-bisect#_bisect_run) between a
    known-good commit and the failing one. For a regression: the commit it lands on is
-   evidence for phase 2, not the root cause itself.
+   evidence for Investigate the cause, not the root cause itself.
 9. **Differential loop** — the same input through two versions or two configurations, outputs
    diffed. The first point where they diverge is where to look.
 10. **Human-in-the-loop script** — last resort, for a failure only a person can trigger or
@@ -66,4 +66,4 @@ read, and added logging moves the timing you are measuring. Take a **baseline** 
 known-good revision instead — a timing harness, a profiler, a query plan — repeated enough
 times that run-to-run noise is known. Then bisect (rung 8), with a threshold above that noise
 as the pass/fail line. The commit it lands on and the profiler's hotspot in that commit
-together are phase 2's starting evidence.
+together are the starting evidence for Investigate the cause.

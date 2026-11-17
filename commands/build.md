@@ -81,7 +81,7 @@ the phase tick and the phase gate: § A task that drops spec: one pass runs its 
    task file and Sparkle files with a sensible senior-engineer default: ask with
    **AskUserQuestion** (the question, 2–4 options, your recommended default first). Do not
    guess and do not abort.
-7. **Protected branches.** Route per invariant 5 (`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`);
+7. **Protected branches.** Route per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`;
    every build commits to `<type>/<slug>`, never to a branch in `protected_branches`.
    `hooks/protected-branch-guard.sh` blocks a violation regardless.
 8. **Security by design.** All code is written to prevent the common vulnerabilities (XSS,
@@ -144,7 +144,7 @@ slug resolution and § The worktree as its checkout. Deltas:
 
 - **Discovery** may serve from the short-TTL cache (`discovery.md` § Async / Cached
   Discovery); `--fresh` forces a fetch, and **the live branch tip is re-validated before any
-  write regardless of cache** (P2-3). The index supplies the in-flight slugs the routing step's
+  write regardless of cache**. The index supplies the in-flight slugs the routing step's
   collision check needs (§ Slug collisions).
 - **Slug resolution** is those first three steps: the argument may be a request, not a slug, and a task
   that drops `spec` has no branch until its first build. Intake is where its work item comes
@@ -155,8 +155,8 @@ slug resolution and § The worktree as its checkout. Deltas:
 - **The phase gate** (called the entry gate here, to tell it from § The phase gate at the end)
   executes the **Phase Gate: /sparkle:build** section of `phase-gates.md`,
   for both routes: a clean taxonomy, a populated Implementation Roadmap (a task that drops
-  `spec` has none, and check 1 lets it through), required design decisions complete, a
-  universe for a project that opted in, every built phase approved (check 4, the backstop
+  `spec` has none, and the plan check lets it through), required design decisions complete, a
+  universe for a project that opted in, every built phase approved (the phase-approvals check, the backstop
   for § Earlier phases are approved), and fail-fast on broken references
   (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/reference-integrity.md`). For a task that keeps
   `spec`, the earlier-phases check runs just before it. For a task that drops `spec`, it runs
@@ -171,7 +171,7 @@ The order after routing:
 
 `metadata_branch`, `protected_branches` and `pr_target` come from
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md`. The worktree root does not: it is
-`scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree** (invariant 6): Scout's graph from
+`scripts/worktree-root.sh`'s answer (`context/git-operations.md` § Worktree Location). **Reads come from branches, not the working tree**: Scout's graph from
 `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (falling back to the same `show-at.sh` call on
 `origin/sparkle/admin`), the task file and design docs from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> …`, baseline
 docs (`profile.md`, `c4/c4-glossary.md`, agent rules) from
@@ -461,7 +461,7 @@ with a reason.
 
 **No `## Implementation Roadmap`.** A task that drops `spec` has no phases, and having none,
 with `spec` in the graph's `dropped`, is what marks its record as the one-pass kind: the
-phase gate (check 1), `scripts/phase-approval-check.sh`, C6 and `scripts/quality-evidence.sh`
+phase gate's plan check, `scripts/phase-approval-check.sh`, C6 and `scripts/quality-evidence.sh`
 all read it so. Nothing else goes in the file when it is created. The one block added later is
 its single `## Trust Ledger` block, whose `phase` is `-`, written by
 `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md`. `/sparkle:reflect`'s phase gate lets
@@ -550,11 +550,11 @@ Run `${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md`. For this command:
 - **New terms**: every worker's return for the run, shown at the phase gate (or, for a task that
   drops `spec`, with the result before `Next likely`).
 
-### SYSTEM PATTERNS (P3)
+### SYSTEM PATTERNS
 
 Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>`
 once and paste its output as the block. It reads the profile from the metadata branch, like every
-other baseline doc (invariant 6), not from the working tree. The script copies the three sections
+other baseline doc, not from the working tree. The script copies the three sections
 verbatim, so you do not trim or reword them. A `STALE <question> <path>` line comes first when a
 digest's source doc has changed since ignite; keep it in the block (a warning, never a stop). If
 the profile does not exist (exit 2), or prints nothing, log

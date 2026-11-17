@@ -63,12 +63,12 @@ you do.**
 4. **Hypothesise, then try to break it.** State the cause, name an observation that would
    prove it **wrong**, and **make that observation before editing anything** — read the
    implicated code, run a narrower case, print the value at the boundary. If it fires,
-   the hypothesis is dead: record it with what you observed, and return to phase 2. No
+   the hypothesis is dead: record it with what you observed, and return to Investigate the cause. No
    source file has been touched.
 
 Implementation happens only once an observation has failed to falsify the cause. The fix
 is then constrained by the diagnosis: if the change you are about to make is not the one
-the root cause predicts, you are back in phase 2.
+the root cause predicts, you are back at Investigate the cause.
 
 **A hypothesis is eliminated by an observation, never by a failed patch.** Discarding a
 patch tells you one edit didn't work; discarding a hypothesis tells you where the defect
@@ -108,7 +108,7 @@ than spending the remaining iterations.
 Append this to your loop's on-disk iteration log at the end of **every** iteration, and
 print the same block as your per-iteration console line. Your own methodology names the
 log path. Output quoted into any field from a captured artifact is redacted first, per
-phase 1.
+Reproduce.
 
 An iteration that applied a fix:
 
@@ -131,7 +131,7 @@ Fix Applied: no
 **When `Fix Applied: no`, omit the four fields entirely.** "N/A" is a violation, not
 neutral filler: a block that always renders trains the reader to skip the heading,
 including on the instance that carried a real diagnosis
-(`docs/guiding-principles.md` Lens 4). `Hypotheses Eliminated` is omitted when empty for
+(`docs/guiding-principles.md` § Reviewer Load). `Hypotheses Eliminated` is omitted when empty for
 the same reason.
 
 ## The check

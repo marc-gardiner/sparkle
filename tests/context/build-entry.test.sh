@@ -115,7 +115,7 @@ t "--ci-repair diverts to the one procedure and nothing after § Read the argume
 # The build phase gate lets a task that drops spec through
 # ---------------------------------------------------------------------------
 
-t "build check 1 reads the approved graph through step-dropped.sh before it refuses"
+t "build's plan check reads the approved graph through step-dropped.sh before it refuses"
   OUTPUT=$(section "$GATES" '^1[.] [*][*]Task has a populated plan' '^2[.] ' | flat)
   expect_out "bash $ROOT/scripts/step-dropped.sh"
   expect_out '<slug> spec'
