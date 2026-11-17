@@ -9,11 +9,11 @@
 #   Exit 2  usage error. The caller loads the lens anyway (fail closed, below)
 #
 # The answer is a fact about the task file and the changed files' names, never the agent's
-# judgment (ROADMAP.md Phase 87, Wave 2 item 6b; docs/quality-programme-design.md § 16). Three
+# judgment (ROADMAP.md Phase 87, Wave 2 item 6b; docs/quality-programme-design.md § The standards agent's lenses). Three
 # kinds of signal, any one is enough:
 #
 #   flag       the task file says `REST API: Yes` or `GraphQL API: Yes` (context/stages/spec.md
-#              § 6), above its `## Trust Ledger` (or `## Guard & Recovery
+#              § API analysis), above its `## Trust Ledger` (or `## Guard & Recovery
 #              Log`): below that is the record of earlier runs
 #   schema     a changed file is an interface schema: openapi*, swagger* or asyncapi* (.yaml,
 #              .yml, .json), .proto, .graphql, .graphqls or .gql. Matched by name, so a deleted
@@ -23,7 +23,7 @@
 #              looked for under --root (default: the current directory)
 #   uncertain  the task file named by --task could not be read. API security is a security
 #              dimension, and those fail closed: when the surface is uncertain, the check runs
-#              (docs/quality-programme-design.md § 7)
+#              (docs/quality-programme-design.md § When applies_when misfires)
 #
 # Both patterns live in scripts/lib/api-patterns.sh, which scripts/adversarial-techniques.sh's
 # contract trigger reads too. Known miss: a change to a route handler, with no schema change and

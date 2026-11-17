@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Tests for the lens dimensions' evidence lines, which scripts/quality-evidence.sh reads from the
 # standards report hooks/dispatch-record.sh kept (ROADMAP.md Phase 87 Wave 3a;
-# docs/quality-programme-design.md § 41). They used to be read from the Trust Ledger, where the
+# docs/quality-programme-design.md § Lens values are read from the kept report). They used to be read from the Trust Ledger, where the
 # build session copied them by hand from the agent's `Lens results:` line.
 #
-# The report is the one commit-guard C8 checks: the LAST build-standards-agent dispatch logged
+# The report is the one commit-guard's `report-agrees` check checks: the LAST build-standards-agent dispatch logged
 # for the task's slug since HEAD, its `report=<id>` field, and
 # <git common dir>/sparkle-reports/<slug>/<id>.md. It is read only once
 # scripts/standards-report-check.sh passes it. Each case is a fresh repo R whose base commit is
@@ -22,7 +22,7 @@ QE="$REPO_ROOT/scripts/quality-evidence.sh"
 
 gc() { git -C "$1" -c user.name=t -c user.email=t@example.com "${@:2}"; }
 
-# The ledger's standards line, with no lens field: what Step 8a notes now.
+# The ledger's standards line, with no lens field: what the standards check notes now.
 LEDGER_STD='  standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}'
 # Every loaded lens's key, all clean: what the agent's `Lens results:` line gives.
 CLEAN='code_security: pass, observability: n/a, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, naming_glossary: 0, process_integrity: 0'
@@ -57,7 +57,7 @@ carried() {
   printf 'lenses=%s' "$out"
 }
 
-# findings <severity> <tag> <n> -- <n> finding headings, in the shape § 28 fixes.
+# findings <severity> <tag> <n> -- <n> finding headings, in the shape docs/quality-programme-design.md § The standards report is kept fixes.
 findings() {
   local i=1
   while [ "$i" -le "$3" ]; do printf '### %s · %s · src/a.py:%s — finding %s\n\nDetails.\n\n' "$1" "$2" "$i" "$i"; i=$((i + 1)); done
@@ -77,7 +77,7 @@ dispatch() {
   fi
   { printf '## Standards Review\n\n%s\n' "${2:-}"
     printf -- '- Lens results: {%s}\n' "$1"; } > "$R/.git/sparkle-reports/r/$id.md"
-  # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  # ...and the list of files the agent opened, every file the repo holds (standards-report-check's `reads` check).
   git -C "$R" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$R" rev-parse --show-toplevel)/#" \
     > "$R/.git/sparkle-reports/r/$id.reads"
   printf '%s\tbuild-standards-agent\tr\t\t%s\treport=%s\n' "${AT:-$(date +%s)}" "$field" "$id" >> "$R/.git/sparkle-dispatches.log"
@@ -127,7 +127,7 @@ t "a ledger with no lens field reads every lens from the report"
   expect_line observability 'enforce | context/lenses/observability.md | - | 0 | skipped — the change touches no service code'
 
 t "control: the readings scripts make are not the report's"
-  # readability-complexity and naming-glossary keep their script readings (§§ 27, 33).
+  # readability-complexity and naming-glossary keep their script readings (docs/quality-programme-design.md § Naming-glossary is read from the script and § Structure readings per phase).
   expect_line readability-complexity 'advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
   OUTPUT=$(line naming-glossary)
   expect_out "naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read"
@@ -141,7 +141,7 @@ t "an advise lens's count is read from the report"
   expect_line fault-tolerance 'advise | context/lenses/fault-tolerance.md | 2 | 0 | fail'
 
 # ---------------------------------------------------------------------------
-# Which report: the one C8 checks
+# Which report: the one commit-guard's `report-agrees` check reads
 # ---------------------------------------------------------------------------
 
 t "only the LAST standards dispatch's report is read"
@@ -189,8 +189,8 @@ t "a report the check fails is not read: every lens that applies is not covered,
   dispatch "$CLEAN" "$(findings Blocker fault-tolerance 1)"
   run_r
   expect_exit 0
-  expect_line fault-tolerance 'enforce | context/lenses/fault-tolerance.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (SR6 enforce)'
-  expect_line resource-use 'enforce | context/lenses/resource-use.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (SR6 enforce)'
+  expect_line fault-tolerance 'enforce | context/lenses/fault-tolerance.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (enforce)'
+  expect_line resource-use 'enforce | context/lenses/resource-use.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (enforce)'
   expect_line api-security "$AS_SKIP"
 
 t "control: the same report with its Blocker counted passes the check and is read"
@@ -209,7 +209,7 @@ t "a lens the dispatch did not carry has no key, and reads not delivered"
 
 t "a value the check judged by another quality.md is not covered, not refused"
   # R has no .sparkle/quality.md, so the check judged fault-tolerance as enforce; --quality
-  # says advise, where pass is not a reading (§ 28).
+  # says advise, where pass is not a reading (docs/quality-programme-design.md § The standards report is kept).
   mk_rrepo
   Q="$TEST_TMP/q-$RANDOM.md"
   printf '# Quality\n\n## Topology\n\n```yaml\ndimensions:\n  - id: fault-tolerance\n    mode: advise\n```\n' > "$Q"

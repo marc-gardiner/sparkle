@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # One evidence line per quality dimension per phase (ROADMAP.md Phase 87, Wave 2 item 4;
-# docs/quality-programme-design.md § 14).
+# docs/quality-programme-design.md § Evidence lines).
 #
 # A phase's Trust Ledger block holds what the verifier and the adversarial guard returned (its
 # test count, the guard's result). The standards agent's lens results are read from its report,
-# kept on disk by hooks/dispatch-record.sh (below, § 41), and documentation-accuracy, naming-glossary,
+# kept on disk by hooks/dispatch-record.sh (below, docs/quality-programme-design.md § Lens values are read from the kept report), and documentation-accuracy, naming-glossary,
 # readability-complexity, testability, licence-compliance, latency, diff-coverage, output-accuracy-evals and
 # grounding are scripts this one runs or reads. It turns them into one line per dimension the
 # project chose, so the trust package and
@@ -13,27 +13,27 @@
 #   dimension | mode | checker | measured | threshold | result
 #
 #   result is pass or fail (measured against threshold), pending (process-integrity, until
-#   Step 12 fills it; a dimension whose cadence is `verify`, until /sparkle:verify's capture
+#   the phase gate fills it; a dimension whose cadence is `verify`, until /sparkle:verify's capture
 #   fills it), `skipped — <reason>` (n/a, a step Scout dropped, or a dimension whose cadence is
 #   not per-phase), or
 #   `not covered — <reason>` (off, no reading recorded, no checker that reports per phase, or a
 #   step the task file calls skipped that Scout's approved graph did not drop — BUG-270).
-#   A lens's `pass` also needs the lens to have reached the agent (§ 20): when the last standards
+#   A lens's `pass` also needs the lens to have reached the agent (docs/quality-programme-design.md § The lenses are pasted): when the last standards
 #   dispatch the hook logged since HEAD (the phase's base commit; this runs before the phase is
 #   committed) did not carry the lens at its file's hash, the line reads
 #   `not covered — lens not delivered to the agent`. A fail is kept: it is a finding either way.
-#   Whether a lens applies at all is scripts/quality-lenses.sh's answer, not the agent's (§ 21):
+#   Whether a lens applies at all is scripts/quality-lenses.sh's answer, not the agent's (docs/quality-programme-design.md § Lenses decide their own n/a):
 #   it is run once, on the task file and the files changed since HEAD (tracked and untracked),
 #   and a lens it lists as `skip` reads `skipped — <its reason>` when the report has no value
 #   for it, or a pass, or no report could be read. A finding the agent raised under it is still
 #   a fail.
 #   A pass-or-blocking lens whose dimension is advise reads a whole number, its count of findings,
-#   against the threshold like any count; `pass` or `blocking-<N>` there is not a reading (§ 28).
-#   The lens dimensions are read from the standards report, not the ledger (§ 41): the report
+#   against the threshold like any count; `pass` or `blocking-<N>` there is not a reading (docs/quality-programme-design.md § The standards report is kept).
+#   The lens dimensions are read from the standards report, not the ledger (docs/quality-programme-design.md § Lens values are read from the kept report): the report
 #   hooks/dispatch-record.sh kept for the LAST build-standards-agent dispatch logged for the
-#   task's slug since HEAD, found as scripts/commit-guard.sh C8 finds it (lens_last_standards and
+#   task's slug since HEAD, found as scripts/commit-guard.sh's `report-agrees` check finds it (lens_last_standards and
 #   lens_last_report over the dispatch log, then <git common dir>/sparkle-reports/<slug>/<id>.md),
-#   and read only once scripts/standards-report-check.sh passes it, run as build Step 8a runs it.
+#   and read only once scripts/standards-report-check.sh passes it, run as build's standards check runs it.
 #   A dimension's value is its key on the report's `Lens results:` line (its id, `-` as `_`).
 #   No dispatch, no kept report, a report the check fails or a check that cannot run reads
 #   `not covered — <why>` (a lens the loader skips still reads `skipped — <its reason>`). A key
@@ -41,24 +41,24 @@
 #   dispatch did not carry the lens. A value that is not a reading here is `not covered` too,
 #   never a refusal: no field is left for a model to fix. A ledger that still carries the
 #   copied fields is not refused; they are not read.
-#   naming-glossary is read here, not from the ledger (§ 27): this script runs
+#   naming-glossary is read here, not from the ledger (docs/quality-programme-design.md § Naming-glossary is read from the script): this script runs
 #   scripts/glossary-lint.sh itself over the same changed files (less .sparkle/ and deleted
 #   ones), with the glossary read from the metadata branch (`metadata_branch:` in origin/HEAD's
 #   .sparkle/sparkle-config.md, never the phase commit's own, which could steer the lint to a
-#   glossary it wrote -- § 29; origin/<it> first). The reading is the RENAME count; AMBIGUOUS
-#   never counts. Its one setting is its mode in the topology, like every dimension's (§ 37): off
+#   glossary it wrote -- docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD; origin/<it> first). The reading is the RENAME count; AMBIGUOUS
+#   never counts. Its one setting is its mode in the topology, like every dimension's (docs/quality-programme-design.md § One setting for naming): off
 #   or n/a never runs the lint. No glossary on the branch, or no file to check, is
 #   `skipped — <why>`; no metadata branch (origin/HEAD not set or naming none, with the fix in
 #   the line), or a lint that could not run or contradicts itself, is `not covered — <why>`.
 #   Never a refusal.
-#   licence-compliance is read the same way (§ 31): this script runs scripts/licence-scan.sh
+#   licence-compliance is read the same way (docs/quality-programme-design.md § Licence compliance, read from the SBOM): this script runs scripts/licence-scan.sh
 #   over the task file's repo, and the reading is its violation count. Its `skipped — <why>`
 #   (no dependency change) and `not covered — <why>` (no fresh SBOM, no usable allow-list, ...)
 #   are copied as they are; an exit code that disagrees with its last line is `not covered`.
-#   A full read's count line names the ecosystems it read (§ 50), and the checker field carries
+#   A full read's count line names the ecosystems it read (docs/quality-programme-design.md § A full licence read names its ecosystems), and the checker field carries
 #   them: `scripts/licence-scan.sh — read: node, dotnet`. A count line without that list, or with
 #   one that is not ids joined by `, `, is not a reading: `not covered`, never a pass.
-#   readability-complexity is read here too, not from the ledger (§ 33): this script runs
+#   readability-complexity is read here too, not from the ledger (docs/quality-programme-design.md § Structure readings per phase): this script runs
 #   scripts/structure-scan.sh --per-file HEAD itself over the same files. The reading is its
 #   COUNTED_FILES: the changed source files the phase took over the line or import limit, or
 #   grew while already over. No changed source file is `skipped — <why>`; a scan that could not
@@ -68,30 +68,30 @@
 #   whole-word stem match scripts/scout-measure.sh uses for its tests column). No changed source
 #   file is `skipped — <why>`; a scan that could not run or whose exit code disagrees with its
 #   count is `not covered — <why>`. Never a refusal.
-#   latency is read the same way (§ 35): this script runs `scripts/latency-apdex.sh --read`,
-#   which recomputes the Apdex score from the samples its own Step 7 run kept for HEAD (the
+#   latency is read the same way (docs/quality-programme-design.md § Latency, read from a declared command): this script runs `scripts/latency-apdex.sh --read`,
+#   which recomputes the Apdex score from the samples its own verifier run kept for HEAD (the
 #   verifier ran it; no model copied the number). Its `skipped — <why>` and `not covered — <why>`
 #   are copied as they are; the score is compared higher-is-better (ratio_compare), and a
 #   dropped verifier step reads `skipped`, as for the other verifier readings. Latency's cadence is
 #   `verify` (Phase 111), so by default it is not read here at all: the line is written `pending`
-#   (below) and --verify fills it, from /sparkle:verify's browser run (Core Web Vitals, § 69)
-#   and from the Apdex run verify makes against the running app (§ 35). A project that sets its
+#   (below) and --verify fills it, from /sparkle:verify's browser run (Core Web Vitals, docs/quality-programme-design.md § Core Web Vitals, read from the browser walk)
+#   and from the Apdex run verify makes against the running app (docs/quality-programme-design.md § Latency, read from a declared command). A project that sets its
 #   cadence to per-phase gets this per-phase read as before.
-#   output-accuracy-evals and grounding are read the same way as latency (§ 64): this script runs
+#   output-accuracy-evals and grounding are read the same way as latency (docs/quality-programme-design.md § The eval runner): this script runs
 #   `scripts/eval-run.sh --read <id>`, which recomputes the dimension's ratio from the case lines
-#   its own Step 7 run kept for HEAD (all cases, or the cases tagged grounding, which
+#   its own verifier run kept for HEAD (all cases, or the cases tagged grounding, which
 #   scripts/lib/eval-grounding.sh counts). Its skipped and not-covered lines are copied as they
 #   are; the ratio is compared higher-is-better, and a dropped verifier step reads `skipped`.
-#   diff-coverage is read the same way (§ 36): `scripts/diff-coverage.sh --kept` on the task
-#   file's repo prints the reading Step 7's coverage run kept for this HEAD. A ratio is
+#   diff-coverage is read the same way (docs/quality-programme-design.md § Diff coverage per phase): `scripts/diff-coverage.sh --kept` on the task
+#   file's repo prints the reading the verifier's coverage run kept for this HEAD. A ratio is
 #   compared higher-is-better; its skipped and not-covered lines are copied as they are; the
 #   changed source files its report left out are named on one `quality_note:` line after
 #   `quality_off_by_default:`. Scout dropping the verifier skips it.
-#   documentation-accuracy is read the same way (§ 44): this script runs scripts/doc-accuracy.sh
+#   documentation-accuracy is read the same way (docs/quality-programme-design.md § Documentation accuracy, read from the docs): this script runs scripts/doc-accuracy.sh
 #   over the task file's repo, and the reading is its count of doc references the change leaves
 #   unresolved. Its skipped and not-covered lines are copied as they are; an exit code that
 #   disagrees with its count is `not covered`. The lens's value on the report is not the reading.
-#   interoperability and api-compatibility are read the same way as licence-compliance (§ 45):
+#   interoperability and api-compatibility are read the same way as licence-compliance (docs/quality-programme-design.md § API design conformance):
 #   this script runs scripts/api-spec-lint.sh (Spectral's error count) or scripts/api-breaking.sh
 #   (oasdiff's breaking-change count) itself; their skipped and not-covered lines are copied.
 #
@@ -116,7 +116,7 @@
 #
 # Usage:
 #   quality-evidence.sh [--quality <quality.md>] <task-file> <phase>
-#       Build Step 10: insert phase <phase>'s lines into its Trust Ledger block, just above
+#       Build's Sparkle-files update: insert phase <phase>'s lines into its Trust Ledger block, just above
 #       its phase_gate line. <phase> is `-` for a task that drops `spec`: it has no phases and
 #       one Trust Ledger block, `- phase: -`, written by build's spec-dropped pass
 #       (context/build-steps/spec-dropped.md). --quality is the project's quality.md (left out: the topology
@@ -126,7 +126,7 @@
 #       Print the dimensions THE TABLE has a row for, one per line, and exit 0.
 #   quality-evidence.sh --guard-exit <0|1> <task-file> <phase|->
 #       Fill process-integrity from scripts/commit-guard.sh's exit code: 0 is yes, 1 is no.
-#       Build Step 12 runs it in the commit that records the phase gate.
+#       Build's phase gate runs it in the commit that records its verdict.
 #   quality-evidence.sh --verify [--quality <quality.md>] <task-file> [<run-dir>]
 #       /sparkle:verify's capture (context/verify/capture.md): fill every `pending` line of a
 #       dimension that has a reading to take at verify (today latency; process-integrity, which
@@ -148,18 +148,18 @@
 #       better. A line is filled once: with no pending line there is nothing to do.
 #   quality-evidence.sh --render <task-file>
 #       Print the trust package's Quality bullet and its Not covered lines from every phase's
-#       evidence lines, checking each line first (QE1-QE5). It transcribes; the grouping of
+#       evidence lines, checking each line first (the evidence-line checks). It transcribes; the grouping of
 #       alike phases is the only thing it does to them, and the one fold: dimensions that did
 #       not apply to the change, in every phase, become one line that still names them ("5 did
 #       not apply to this change: ..."). A skip caused by a dropped step, one read on a
 #       schedule, and test-effectiveness's skip keep their own line (did_not_apply).
 #
 # QE checks on --render (any one fails it; all are reported):
-#   QE1 shape   a line has six ` | `-separated fields
-#   QE2 id      the dimension is in taxonomy://QUALITY_DIMENSIONS
-#   QE3 mode    enforce, advise, off or n/a
-#   QE4 result  pass, fail, pending, `skipped — <reason>` or `not covered — <reason>`
-#   QE5 once    a dimension appears once per phase
+#   shape       a line has six ` | `-separated fields
+#   id          the dimension is in taxonomy://QUALITY_DIMENSIONS
+#   mode        enforce, advise, off or n/a
+#   result      pass, fail, pending, `skipped — <reason>` or `not covered — <reason>`
+#   once        a dimension appears once per phase
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = written / printed, 1 = FAIL (nothing is written), 2 = usage/error.
@@ -239,7 +239,7 @@ function kv(line, key,   s) {
   if (!match(line, "[{ ,]" key ":[[:space:]]*[^,}]*")) return "\001"
   s = substr(line, RSTART + 1, RLENGTH - 1)
   sub("^" key ":[[:space:]]*", "", s)
-  sub(/[[:space:]]+#.*$/, "", s)   # a trailing YAML comment, as step10-memory.md draws one (BUG-150)
+  sub(/[[:space:]]+#.*$/, "", s)   # a trailing YAML comment, as update-sparkle-files.md draws one (BUG-150)
   sub(/[[:space:]]+$/, "", s)
   return s
 }
@@ -296,7 +296,7 @@ done < <( [ "$ACTION" = render ] || [ "$ACTION" = verify ] || awk -v want="$want
 
 # A `<step>: skipped — <why>` line is written by the build session, a model. It counts as a drop
 # only where Scout's approved graph dropped that step (or `build`) with a reason, read as
-# commit-guard C6 reads it (ag_excused, scripts/lib/approved-graph.sh). Any other skipped line
+# commit-guard's `workers-dispatched` check reads it (ag_excused, scripts/lib/approved-graph.sh). Any other skipped line
 # is a step owed and not run: its dimensions read `not covered`, never `skipped`, and the
 # model's reason is not copied. It used to be taken at its word, so `- standards: skipped — I
 # would rather not` turned every enforced standards dimension into a skip the profile and the CI
@@ -312,7 +312,7 @@ fi
 need_block() {
   if [ -z "$START" ]; then
     if [ "$WHERE" = - ]; then fail_now "no Trust Ledger block with phase: - in $TASK — write it first (context/build-steps/spec-dropped.md)"; fi
-    fail_now "no Trust Ledger block for phase $WHERE in $TASK — write it first (build Step 10)"
+    fail_now "no Trust Ledger block for phase $WHERE in $TASK — write it first (build's Sparkle-files update)"
   fi
 }
 
@@ -339,7 +339,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     interoperability) C=scripts/api-spec-lint.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     api-compatibility) C=scripts/api-breaking.sh; api_spec_reading; [ -n "$R" ] || compare "$thr"; return 0 ;;
     latency|diff-coverage|output-accuracy-evals|grounding)
-      # All four are read from what Step 7's verifier run kept for HEAD (§ 35, § 36, § 64).
+      # All four are read from what the verifier run kept for HEAD (docs/quality-programme-design.md § Latency, read from a declared command; § Diff coverage per phase and § The eval runner).
       case "$id" in
         latency) C=scripts/latency-apdex.sh ;;
         diff-coverage) C=scripts/diff-coverage.sh ;;
@@ -363,7 +363,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
   if [ -n "${DROP[$step]+x}" ]; then R="skipped — $step dropped: ${DROP[$step]}"; return 0; fi
   if [ -n "${NODROP[$step]+x}" ]; then R="not covered — $step was not run and Scout did not drop it"; return 0; fi
   if [ "$step" = standards ]; then
-    # From the kept standards report, never the ledger (§ 41). A lens the loader skips was owed
+    # From the kept standards report, never the ledger (docs/quality-programme-design.md § Lens values are read from the kept report). A lens the loader skips was owed
     # nothing, so it reads skipped whatever became of the report.
     key="${id//-/_}"
     report_values
@@ -372,8 +372,8 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
       return 0
     fi
     if [ -z "${RPT[$key]+x}" ]; then
-      # The agent leaves out the result of a lens it was not handed (§ 21). A lens it was handed
-      # has a key, or the check fails the report (SR5), so the last reason is a backstop.
+      # The agent leaves out the result of a lens it was not handed (docs/quality-programme-design.md § Lenses decide their own n/a). A lens it was handed
+      # has a key, or the check fails the report (the `keys` check), so the last reason is a backstop.
       if loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi
       if ! lens_given "$C"; then R="not covered — lens not delivered to the agent"
       else R="not covered — the standards report gives no $key"; fi
@@ -397,11 +397,11 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
       else M="$fails"; fi ;;
     observability|code-security|api-security|llm-security|functional-completeness|resource-use|fault-tolerance|operability|structure-drift)
       # The report passed scripts/standards-report-check.sh, which judged each value by its
-      # lens's mode (§ 32): an enforce lens gives pass or blocking-<N>, an advise lens the number
-      # of findings it raised (`pass` would hide them, § 28), and only observability may give
+      # lens's mode (docs/quality-programme-design.md § The standards report check): an enforce lens gives pass or blocking-<N>, an advise lens the number
+      # of findings it raised (`pass` would hide them, docs/quality-programme-design.md § The standards report is kept), and only observability may give
       # n/a. A value that is not a reading here was judged by another mode than this one, from
       # another quality.md than --quality's: not covered, never a refusal, since no field is
-      # left for a model to fix (§ 41).
+      # left for a model to fix (docs/quality-programme-design.md § Lens values are read from the kept report).
       if [ "$id" = observability ] && [ "$v" = n/a ]; then R="skipped — the change touches no service code"; return 0; fi
       if [ "$mode" = advise ] && [[ "$v" =~ ^[0-9]+$ ]]; then M="$v"
       elif [ "$mode" != advise ] && [ "$v" = pass ]; then M=0
@@ -442,7 +442,7 @@ ratio_compare() {
   if awk -v m="$M" -v t="$1" 'BEGIN { exit !(m + 0 >= t + 0) }'; then R=pass; else R=fail; fi
 }
 
-# latency_reading -- latency's reading, from scripts/latency-apdex.sh --read (§ 35), over the
+# latency_reading -- latency's reading, from scripts/latency-apdex.sh --read (docs/quality-programme-design.md § Latency, read from a declared command), over the
 # task file's repo with the same --quality. Sets M to the Apdex score and leaves R empty, or sets
 # R to its `skipped — …` / `not covered — …`. An exit code that disagrees with its line is
 # `not covered`.
@@ -465,7 +465,7 @@ latency_reading() {
 }
 
 # evals_reading <output-accuracy-evals|grounding> -- the dimension's reading, from
-# scripts/eval-run.sh --read (§ 64), over the task file's repo with the same --quality. Sets M to
+# scripts/eval-run.sh --read (docs/quality-programme-design.md § The eval runner), over the task file's repo with the same --quality. Sets M to
 # the ratio and leaves R empty, or sets R to its `skipped — …` / `not covered — …`. An exit code
 # that disagrees with its line is `not covered`.
 evals_reading() {
@@ -485,7 +485,7 @@ evals_reading() {
   M="$v"
 }
 
-# naming_reading -- naming-glossary's reading, from scripts/glossary-lint.sh run here (§ 27).
+# naming_reading -- naming-glossary's reading, from scripts/glossary-lint.sh run here (docs/quality-programme-design.md § Naming-glossary is read from the script).
 # Sets M to the RENAME count and leaves R empty, or sets R to `skipped — …` / `not covered — …`.
 # The agent's own naming findings are never counted: its prose judgment stays in its report.
 # Scout dropping the standards step does not skip it: nothing here depends on the agent.
@@ -522,9 +522,9 @@ naming_reading() {
   M="$n"
 }
 
-# licence_reading -- licence-compliance's reading, from scripts/licence-scan.sh run here (§ 31),
+# licence_reading -- licence-compliance's reading, from scripts/licence-scan.sh run here (docs/quality-programme-design.md § Licence compliance, read from the SBOM),
 # over the task file's repo with the same --quality. Sets M to its violation count and C to the
-# checker with the ecosystems the scan read (§ 50), and leaves R empty, or sets R to its
+# checker with the ecosystems the scan read (docs/quality-programme-design.md § A full licence read names its ecosystems), and leaves R empty, or sets R to its
 # `skipped — …` / `not covered — …`. Like naming-glossary, nothing here is copied from the
 # ledger, and a dropped step does not skip it: the scan reads the SBOM file.
 # The full-read count line, in its one form: the ecosystem ids in the table's order, `, ` between.
@@ -546,7 +546,7 @@ licence_reading() {
   M="$n" C="scripts/licence-scan.sh — read: $ecos"
 }
 
-# api_spec_reading -- interoperability's or api-compatibility's reading (§ 45): $C
+# api_spec_reading -- interoperability's or api-compatibility's reading (docs/quality-programme-design.md § API design conformance): $C
 # (scripts/api-spec-lint.sh or scripts/api-breaking.sh) run here over the task file's repo with
 # the same --quality, as licence_reading runs its scan. Sets M to its error or breaking-change
 # count and leaves R empty, or sets R to its `skipped — …` / `not covered — …`. An exit code
@@ -570,7 +570,7 @@ api_spec_reading() {
 }
 
 # structure_reading -- readability-complexity's reading, from scripts/structure-scan.sh run here
-# (§ 33). Sets M to its COUNTED_FILES over the phase's files (phase_kept), measured at HEAD and
+# (docs/quality-programme-design.md § Structure readings per phase). Sets M to its COUNTED_FILES over the phase's files (phase_kept), measured at HEAD and
 # on disk, and leaves R empty, or sets R to `skipped — …` / `not covered — …`. The standards
 # agent's own readability count is never read: its findings stay in its report. Like the naming
 # reading, Scout dropping the standards step does not skip it.
@@ -620,7 +620,7 @@ testability_reading() {
 }
 
 # docs_reading -- documentation-accuracy's reading, from scripts/doc-accuracy.sh run here over the
-# task file's repo (§ 44): its count of doc references this change leaves unresolved. Sets M and
+# task file's repo (docs/quality-programme-design.md § Documentation accuracy, read from the docs): its count of doc references this change leaves unresolved. Sets M and
 # leaves R empty, or sets R to its `skipped — …` / `not covered — …`. The lens's own value on the
 # standards report is not read: its findings stay in the report. Like the naming reading, Scout
 # dropping the standards step does not skip it.
@@ -642,7 +642,7 @@ docs_reading() {
 }
 
 # phase_kept -- PHASE_KEPT: phase_files less .sparkle/ and files deleted since HEAD, relative to
-# PHASE_ROOT. What the naming and structure readings measure (§ 27, § 33). `.sparkle/` holds the
+# PHASE_ROOT. What the naming and structure readings measure (docs/quality-programme-design.md § Naming-glossary is read from the script and § Structure readings per phase). `.sparkle/` holds the
 # task file and, after a /sparkle:c4 rerun, the glossary, which lists every variant by design.
 PHASE_KEPT=() PHASE_KEPT_READ=0
 phase_kept() {
@@ -656,8 +656,8 @@ phase_kept() {
   done
 }
 
-# coverage_reading -- diff-coverage's reading, from what scripts/diff-coverage.sh --run kept at
-# Step 7 for this HEAD (§ 36). Sets M to the ratio and leaves R empty, or sets R to `skipped — …` /
+# coverage_reading -- diff-coverage's reading, from what scripts/diff-coverage.sh --run kept in
+# the verifier for this HEAD (docs/quality-programme-design.md § Diff coverage per phase). Sets M to the ratio and leaves R empty, or sets R to `skipped — …` /
 # `not covered — …`. DC_NOTE names the changed source files the report left out.
 DC_NOTE=""
 coverage_reading() {
@@ -692,7 +692,7 @@ phase_files() {
   PHASE_READ=1
   dir=$(cd "$(dirname "$TASK")" && pwd)
   PHASE_ROOT=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { PHASE_ROOT=""; return 0; }
-  # NUL-separated, as commit-guard C7 reads them: with git's default core.quotePath a
+  # NUL-separated, as commit-guard's `lenses-delivered` check reads them: with git's default core.quotePath a
   # non-ASCII name comes back quoted and octal-escaped, and names no file (BUG-153).
   while IFS= read -r -d '' f; do
     [ -n "$f" ] && PHASE_REL+=("$f")
@@ -702,7 +702,7 @@ phase_files() {
 
 # dispatch_log -- LOG_COMMON (the task file's repo's git common dir, empty outside a repo),
 # LOG_SINCE (HEAD's committer time: the phase began there) and LOG_SLUG (the task file's name).
-# What lens_given and report_values read the hook's dispatch log with, as C7 and C8 read it.
+# What lens_given and report_values read the hook's dispatch log with, as commit-guard's `lenses-delivered` and `report-agrees` checks read it.
 LOG_COMMON="" LOG_SINCE=0 LOG_SLUG="" LOG_READ=0
 dispatch_log() {
   local dir
@@ -717,11 +717,11 @@ dispatch_log() {
 }
 
 # report_values -- RPT[<key>]=<value> from the `Lens results:` line of the standards report the
-# hook kept for the LAST build-standards-agent dispatch logged for this task since HEAD (§ 41),
-# found as commit-guard C8 finds it: lens_last_standards, lens_last_report, then
+# hook kept for the LAST build-standards-agent dispatch logged for this task since HEAD (docs/quality-programme-design.md § Lens values are read from the kept report),
+# found as commit-guard's `report-agrees` check finds it: lens_last_standards, lens_last_report, then
 # <git common dir>/sparkle-reports/<slug>/<id>.md. Read only after
-# scripts/standards-report-check.sh <repo> <slug> passes it, as build Step 8a runs it, so the
-# line agrees with the report's findings (§ 32). Otherwise RPT_WHY says why nothing was read.
+# scripts/standards-report-check.sh <repo> <slug> passes it, as build's standards check runs it, so the
+# line agrees with the report's findings (docs/quality-programme-design.md § The standards report check). Otherwise RPT_WHY says why nothing was read.
 # Read once.
 declare -A RPT=()
 RPT_READ=0 RPT_WHY=""
@@ -750,11 +750,11 @@ report_values() {
   out=$(printf '%s\n' "$out" | tr -d '\r')
   case "$rc" in
     0) ;;
-    1) rules=$(printf '%s\n' "$out" | sed -n 's/^  - \(SR[0-9][0-9]* [a-z]*\):.*$/\1/p' | awk '!seen[$0]++ { printf "%s%s", (n++ ? ", " : ""), $0 }')
+    1) rules=$(printf '%s\n' "$out" | sed -n 's/^  - \([a-z][a-z-]*\):.*$/\1/p' | awk '!seen[$0]++ { printf "%s%s", (n++ ? ", " : ""), $0 }')
        RPT_WHY="the standards report fails scripts/standards-report-check.sh (${rules:-no rule named})"; return 0 ;;
     *) RPT_WHY="scripts/standards-report-check.sh could not run (exit $rc): $(printf '%s\n' "$out" | grep . | tail -n 1 | cut -c1-160)"; return 0 ;;
   esac
-  # The check passed, so there is one such line, shaped {key: value, ...} (SR2).
+  # The check passed, so there is one such line, shaped {key: value, ...} (the `parse` check).
   line=$(tr -d '\r' < "$file" | grep -E '^[[:space:]]*([-*][[:space:]]*)?(\*\*)?Lens results:' | head -n 1)
   body=$(printf '%s' "$line" | sed -e 's/^.*Lens results:\(\*\*\)\{0,1\}[[:space:]]*{//' -e 's/}[[:space:]]*$//')
   while IFS= read -r e; do
@@ -766,7 +766,7 @@ report_values() {
 }
 
 # lens_given <checkers> -- 0 when none of <checkers> is a lens, or the last standards dispatch
-# logged for this task since HEAD carried that lens at its file's hash (§ 20). The record is
+# logged for this task since HEAD carried that lens at its file's hash (docs/quality-programme-design.md § The lenses are pasted). The record is
 # read once: the log is <git common dir>/sparkle-dispatches.log of the task file's repo, the
 # slug is the task file's name.
 LENS_REC="" LENS_REC_READ=0
@@ -787,10 +787,10 @@ lens_given() {
 }
 
 # loader_skips <lens path> -- 0 when scripts/quality-lenses.sh lists the lens as `skip` for this
-# task (§ 21); LENS_WHY is then its reason, and otherwise the reason it loads. The loader runs
+# task (docs/quality-programme-design.md § Lenses decide their own n/a); LENS_WHY is then its reason, and otherwise the reason it loads. The loader runs
 # once, from the current directory like the topology check above, with the same --quality, the
 # task file, and every file changed since HEAD in the task file's repo, tracked or untracked
-# (phase_files), as the phase commit scripts/commit-guard.sh C7 checks will hold them.
+# (phase_files), as the phase commit that scripts/commit-guard.sh's `lenses-delivered` check checks will hold them.
 LENS_LIST="" LENS_LIST_READ=0 LENS_WHY=""
 loader_skips() {
   local f out rc kind path why
@@ -843,8 +843,8 @@ split_line() {
 case "$ACTION" in
 write)
   need_block
-  [ "$HASQ" = 0 ] || fail_now "$PLACE already has evidence lines — the ledger is append-only; they are written once, at Step 10"
-  [ -n "$GATE" ] || fail_now "$PLACE has no phase_gate line — the lines go just above it (build Step 10's block shape)"
+  [ "$HASQ" = 0 ] || fail_now "$PLACE already has evidence lines — the ledger is append-only; they are written once, at the Sparkle-files update"
+  [ -n "$GATE" ] || fail_now "$PLACE has no phase_gate line — the lines go just above it (the block shape build's Sparkle-files update writes)"
 
   eff=$(bash "$TOPO" --effective ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
   if [ "$rc" -ne 0 ]; then
@@ -889,7 +889,7 @@ write)
   fi
 
   # The changed source files diff-coverage's report did not list: left out of its reading and
-  # named here, beside the lines, where the human reads the block (§ 36).
+  # named here, beside the lines, where the human reads the block (docs/quality-programme-design.md § Diff coverage per phase).
   NOTE=""
   [ -z "$DC_NOTE" ] || NOTE="quality_note: diff-coverage — not in the coverage report, so not counted: $DC_NOTE"
   ins=$(mktemp "${TMPDIR:-/tmp}/qe-ins.XXXXXX") || die "cannot make a temp file"
@@ -931,7 +931,7 @@ guard)
 verify)
   # Every `pending` line of a dimension that has a reading to take at verify, in any Trust Ledger
   # block: a phase's, or the task's. Latency is the one today. process-integrity also reads
-  # pending, and is filled by --guard-exit at Step 12, so it is not listed here and not touched.
+  # pending, and is filled by --guard-exit at the phase gate, so it is not listed here and not touched.
   VERIFY_READERS=" latency "
   AT=() DIMS=()
   while IFS=$'\t' read -r n id; do
@@ -1095,7 +1095,7 @@ esac
 . "$SCRIPT_DIR/lib/taxonomy-sets.sh"
 taxonomy_load_quality "$TAXONOMY" "quality-evidence" || exit 2
 
-# The evidence-line reader is shared with scripts/quality-profile.sh (§ 22).
+# The evidence-line reader is shared with scripts/quality-profile.sh (docs/quality-programme-design.md § The sparkle profile, first part).
 RENDER_AWK="$SCRIPT_DIR/lib/evidence-lines.awk"
 
 FAILS=()
@@ -1111,17 +1111,17 @@ while IFS=$'\t' read -r kind ph rest; do
   esac
   w=$(where_of "$ph")
   if ! split_line "$rest"; then
-    FAILS+=("QE1 shape     $w: '$rest' — expected six fields: dimension | mode | checker | measured | threshold | result"); continue
+    FAILS+=("shape     $w: '$rest' — expected six fields: dimension | mode | checker | measured | threshold | result"); continue
   fi
   ok=1
-  taxonomy_in_list "$D_ID" QUALITY_IDS || { FAILS+=("QE2 id        $w: unknown dimension '$D_ID' — the ids are taxonomy://QUALITY_DIMENSIONS"); ok=0; }
-  case "$D_MODE" in enforce|advise|off|n/a) ;; *) FAILS+=("QE3 mode      $w: $D_ID: unknown mode '$D_MODE' — expected enforce, advise, off or n/a"); ok=0 ;; esac
+  taxonomy_in_list "$D_ID" QUALITY_IDS || { FAILS+=("id        $w: unknown dimension '$D_ID' — the ids are taxonomy://QUALITY_DIMENSIONS"); ok=0; }
+  case "$D_MODE" in enforce|advise|off|n/a) ;; *) FAILS+=("mode      $w: $D_ID: unknown mode '$D_MODE' — expected enforce, advise, off or n/a"); ok=0 ;; esac
   case "$D_R" in
     pass|fail|pending) ;;
     "skipped — "?*|"not covered — "?*) ;;
-    *) FAILS+=("QE4 result    $w: $D_ID: result '$D_R' — expected pass, fail, pending, 'skipped — <reason>' or 'not covered — <reason>'"); ok=0 ;;
+    *) FAILS+=("result    $w: $D_ID: result '$D_R' — expected pass, fail, pending, 'skipped — <reason>' or 'not covered — <reason>'"); ok=0 ;;
   esac
-  if [ -n "${SEEN[$ph:$D_ID]+x}" ]; then FAILS+=("QE5 once      $w: $D_ID appears twice"); ok=0; fi
+  if [ -n "${SEEN[$ph:$D_ID]+x}" ]; then FAILS+=("once      $w: $D_ID appears twice"); ok=0; fi
   SEEN[$ph:$D_ID]=1
   [ "$ok" = 1 ] || continue
 
@@ -1138,7 +1138,7 @@ while IFS=$'\t' read -r kind ph rest; do
   case "$D_R" in
     "not covered — "*) reason="${D_R#not covered — }" ;;
     pending)
-      # process-integrity waits for the commit guard (Step 12); any other pending line is a
+      # process-integrity waits for the commit guard (the phase gate); any other pending line is a
       # verify-cadence dimension, owed by /sparkle:verify's capture (quality-evidence.sh --verify).
       if [ "$D_ID" = process-integrity ]; then reason="still pending: never filled from the commit guard"
       else reason="still pending: never filled at /sparkle:verify"; fi ;;

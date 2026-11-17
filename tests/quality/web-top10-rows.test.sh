@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Pins the OWASP Top 10:2025 rows in the code-security lens (ROADMAP.md Phase 87, Wave 4,
-# docs/quality-programme-design.md § 68).
+# docs/quality-programme-design.md § The OWASP Top 10:2025 in).
 #
 # context/lenses/code-security.md pins OWASP ASVS 5.0.0 and names the OWASP Top 10:2025 as a
-# second standard. It holds two things the Top 10 adds: a `### 7.` checklist of rows a reviewer
+# second standard. It holds two things the Top 10 adds: a `### OWASP Top 10:2025 rows` checklist of rows a reviewer
 # can apply to a diff, each tagged with the Top 10 id and the ASVS requirement it matches, and a
 # table that gives each of the ten categories a verdict (covered, partly covered, not checked)
 # and says where it is checked. No script reads either, so this file is what stops a category
@@ -95,12 +95,12 @@ check_refs() {
   done
 }
 
-# rows7 <file> -- the checklist rows of section 7, one per line: a row opens with `□ ` and may
+# rows7 <file> -- the checklist rows of § OWASP Top 10:2025 rows, one per line: a row opens with `□ ` and may
 # run on over indented lines (the tag sits on the last), so the lines are joined and runs of
 # spaces collapsed.
 rows7() {
   tr -d '\r' < "$1" | awk '
-    /^### 7\. / { on = 1; next }
+    /^### OWASP Top 10:2025 rows/ { on = 1; next }
     /^##+ /     { if (row != "") print row; row = ""; on = 0 }
     !on         { next }
     /^□ /       { if (row != "") print row; row = $0; next }
@@ -110,7 +110,7 @@ rows7() {
 }
 
 # check_why <file> <NN> -- a category whose verdict is not checked says why in cell 5 (more
-# than a word), and one that is covered or partly covered has at least one § 7 or § 3 row
+# than a word), and one that is covered or partly covered has at least one row of the lens's § OWASP Top 10:2025 rows or § Authentication/Authorization
 # tagged with its id.
 check_why() {
   local row v
@@ -124,12 +124,12 @@ check_why() {
   fi
 }
 
-# check_section7 <file> -- every checklist row in § 7 ends in a tag that names a Top 10 id and a
+# check_section7 <file> -- every checklist row in the lens's § OWASP Top 10:2025 rows ends in a tag that names a Top 10 id and a
 # source: an ASVS requirement and level, or `Sparkle`. Silent and 0, or the first untagged line.
 check_section7() {
   local bad n
   n=$(rows7 "$1" | wc -l | tr -d ' ')
-  [ "$n" -ge 20 ] || { echo "section 7 has only $n rows"; return 1; }
+  [ "$n" -ge 20 ] || { echo "the OWASP Top 10:2025 rows section has only $n rows"; return 1; }
   bad=$(rows7 "$1" |
     grep -vE '\[A(0[1-9]|10):2025(, A(0[1-9]|10):2025)*; ([0-9]+\.[0-9]+\.[0-9]+ L[123](, )?)+\]$|\[A(0[1-9]|10):2025(, A(0[1-9]|10):2025)*; Sparkle\]$' | head -n 1)
   [ -z "$bad" ] || { echo "row without a Top 10 id and a source: $bad"; return 1; }
@@ -157,7 +157,7 @@ t "the table holds exactly ten rows"
   OUTPUT=$(table_rows "$LENS" | wc -l | tr -d ' '); STATUS=0
   expect_out "10"
 
-t "every row in section 7 cites a Top 10 id and a source"
+t "every row in the OWASP Top 10:2025 rows section cites a Top 10 id and a source"
   OUTPUT=$(check_section7 "$LENS"); STATUS=$?
   expect_exit 0
 
@@ -259,7 +259,7 @@ t "control: a category with no tagged checklist row is reported"
   expect_exit 1
   expect_out "no checklist row is tagged"
 
-t "control: a section 7 row without a source is reported"
+t "control: an OWASP Top 10:2025 rows row without a source is reported"
   f=$(break_copy nosource 's/\[A04:2025; 11\.5\.1 L2\]$//')
   OUTPUT=$(check_section7 "$f"); STATUS=$?
   expect_exit 1

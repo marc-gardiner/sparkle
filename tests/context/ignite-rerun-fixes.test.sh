@@ -154,12 +154,12 @@ printf '%s\n' 'jobs:' '  t:' '    runs-on: ubuntu-latest' '    steps:' '      - 
 t "ci-parity with one command as the only one run: found in CI is N < M"
   OUTPUT=$(cd "$proj" && bash "$PARITY" --ran "pytest -q" 2>&1); STATUS=$?
   expect_exit 0
-  expect_out 'ci: 1 of 2 workflow command(s) not run by Step 7'
+  expect_out 'ci: 1 of 2 workflow command(s) not run by the verifier'
 
 t "ci-parity with one command CI does not run is N = M"
   OUTPUT=$(cd "$proj" && bash "$PARITY" --ran "npm test" 2>&1); STATUS=$?
   expect_exit 0
-  expect_out 'ci: 2 of 2 workflow command(s) not run by Step 7'
+  expect_out 'ci: 2 of 2 workflow command(s) not run by the verifier'
 
 t "ci-parity with no workflow directory reads n/a"
   empty=$(mktemp -d "$TEST_TMP/empty.XXXXXX")

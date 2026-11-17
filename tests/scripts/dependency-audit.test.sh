@@ -3,7 +3,7 @@
 # § The dependency audit, nightly): scripts/dependency-audit.sh, which runs OSV-Scanner once over the project's lockfiles
 # and reads two dimensions from that run: supply-chain (the vulnerability groups at or above the
 # standard's min-severity) and tech-debt-freshness (npm and NuGet packages a major version or
-# more behind deps.dev's default version, through scripts/lib/deps-dev.sh); the topology check's `scheduled` rule, which keeps a
+# more behind deps.dev's default version, through scripts/lib/deps-dev.sh); the `scheduled` check, which keeps a
 # scheduled dimension from being enforced while its readings have no home; and --propose, which
 # must not recommend either.
 #
@@ -651,10 +651,9 @@ t "scheduled: a dimension the registry schedules cannot be enforced while its re
   mk_q enforce enforce
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "FAIL  scheduled "
-  expect_out "supply-chain"
-  expect_out "tech-debt-freshness"
-  expect_no_out "FAIL  enforce "
+  expect_out "scheduled supply-chain"
+  expect_out "scheduled tech-debt-freshness"
+  expect_no_out "enforce   "
   mk_q advise advise
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
@@ -664,8 +663,7 @@ t "scheduled: moving it to per-phase does not get round it (nothing reads it per
   printf '# Q\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n    cadence: per-phase\n```\n' > "$Q"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "FAIL  scheduled "
-  expect_out "supply-chain"
+  expect_out "scheduled supply-chain"
 
 t "scheduled control: a per-phase dimension a project moves to nightly may still be enforced"
   Q=$(mktemp "$TEST_TMP/quality.XXXXXX")

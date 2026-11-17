@@ -38,7 +38,7 @@ bg-status-not-read	hooks/lib/hook-common.sh	(.status // "" | tostring)	(.statusX
 bg-last-message-not-read	hooks/lib/hook-common.sh	.last_assistant_message // ""	.last_message // ""	tests/hooks/dispatch-record
 bg-c6-launched-passes	scripts/commit-guard.sh	      add_fail "workers-dispatched: $w was launched for $slug (agent $pend)	      : "workers-dispatched: $w was launched for $slug (agent $pend)	tests/scripts/commit-guard
 bg-launched-never-named	scripts/lib/lens-block.sh	END { exit !(NR >= 2 && ok) }	END { exit 1 }	tests/scripts/commit-guard
-bg-sr1-launched-passes	scripts/standards-report-check.sh	    add_fail "SR1 readable: a build-standards-agent dispatch was launched	    : "SR1 readable: a build-standards-agent dispatch was launched	tests/scripts/standards-report-check
+bg-sr1-launched-passes	scripts/standards-report-check.sh	    add_fail "readable: a build-standards-agent dispatch was launched	    : "readable: a build-standards-agent dispatch was launched	tests/scripts/standards-report-check
 bg-finish-matcher-misses	hooks/hooks.json	"matcher": "^sparkle:",	"matcher": "^sparkle-x:",	tests/hooks/dispatch-record
 tdd-run-rule-gone	agents/build-tdd-agent.md	Run each test command on its own: nothing piped after it (no `| tail`, `| grep` or `| tee`), no	Run the tests however suits you, piping as you like (`| tail`, `| grep` or `| tee`), no	tests/hooks/test-run-record
 tdd-run-example-piped	agents/build-tdd-agent.md	dotnet test [WORKTREE_PATH]/App.Tests.csproj > [WORKTREE_PATH]/.claude-logs/tdd-red-1.log 2>&1	dotnet test [WORKTREE_PATH]/App.Tests.csproj 2>&1 | tee [WORKTREE_PATH]/.claude-logs/tdd-red-1.log	tests/hooks/test-run-record

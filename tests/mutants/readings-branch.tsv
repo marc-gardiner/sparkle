@@ -35,10 +35,10 @@ sched-not-taken	scripts/quality-ci.sh	  sched_take "$id" "$mode" "$cad" && conti
 sched-no-runs-lines	scripts/quality-ci.sh	  while IFS= read -r l; do printf '#   runs: %s\n' "$l"; done <<< "${SC_RUNS[$cad]}"	<EMPTY>	tests/scripts/readings-branch
 sched-wider-permission	scripts/quality-ci.sh	  contents: write	  contents: write-all	tests/scripts/readings-branch
 qc10-ignored	scripts/quality-ci.sh	    [ "$got" != "$want" ] || continue	    continue	tests/scripts/readings-branch
-qc1-sched-missing-ok	scripts/quality-ci.sh	      fail "QC1 files     $f not found:	      true "QC1 files     $f not found:	tests/scripts/readings-branch
-qc1-sched-stray-ok	scripts/quality-ci.sh	      [ ! -f "$f" ] || fail "QC1 files     $f: no enforce or advise	      [ ! -f "$f" ] || true "QC1 files     $f: no enforce or advise	tests/scripts/readings-branch
-qc1-other-cadence-ok	scripts/quality-ci.sh	  fail "QC1 files     $g: Sparkle generates no file	  true "QC1 files     $g: Sparkle generates no file	tests/scripts/readings-branch
-qc8-as-of-unchecked	scripts/quality-ci.sh	      || fail "QC8 verdict   the sparkle-verdict job does not pass --as-of	      || true "QC8 verdict   the sparkle-verdict job does not pass --as-of	tests/scripts/readings-branch
+qc1-sched-missing-ok	scripts/quality-ci.sh	      fail "files     $f not found:	      true "files     $f not found:	tests/scripts/readings-branch
+qc1-sched-stray-ok	scripts/quality-ci.sh	      [ ! -f "$f" ] || fail "files     $f: no enforce or advise	      [ ! -f "$f" ] || true "files     $f: no enforce or advise	tests/scripts/readings-branch
+qc1-other-cadence-ok	scripts/quality-ci.sh	  fail "files     $g: Sparkle generates no file	  true "files     $g: Sparkle generates no file	tests/scripts/readings-branch
+qc8-as-of-unchecked	scripts/quality-ci.sh	      || fail "verdict   the sparkle-verdict job does not pass --as-of	      || true "verdict   the sparkle-verdict job does not pass --as-of	tests/scripts/readings-branch
 gen-verdict-no-as-of	scripts/quality-ci.sh	--base "\$BASE_REF" --as-of "\$(date -u +%Y-%m-%d)"	--base "\$BASE_REF"	tests/scripts/readings-branch
 verdict-as-of-optional	scripts/quality-ci-verdict.sh	[ -n "$REF" ] && [ -n "$BASE" ] && [ -n "$AS_OF" ] || die "$USAGE"	[ -n "$REF" ] && [ -n "$BASE" ] || die "$USAGE"	tests/scripts/quality-ci-verdict
 verdict-bad-as-of-ok	scripts/quality-ci-verdict.sh	readings_date_ok "$AS_OF" || die "--as-of	true || die "--as-of	tests/scripts/quality-ci-verdict

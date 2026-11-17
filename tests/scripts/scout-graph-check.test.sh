@@ -851,8 +851,7 @@ t "quality: a dimension enforced with no checker fails the plan, with the topolo
   run_guard --root "$RQ" "$GQ"
   expect_exit 1
   expect_out "FAIL  quality         origin/HEAD ("
-  expect_out "'s .sparkle/quality.md: enforce "
-  expect_out "availability-slo"
+  expect_out "'s .sparkle/quality.md: enforce   availability-slo"
   expect_out "not the graph"
 
 t "quality: every problem in quality.md is its own quality line"
@@ -869,8 +868,7 @@ t "origin/HEAD's quality.md: a task branch that switches an enforced dimension o
   qyaml "$OFF" > "$RQ/.sparkle/quality.md"
   run_guard --root "$RQ" "$GQ"
   expect_exit 1
-  expect_out "quality.md: enforce "
-  expect_out "availability-slo"
+  expect_out "quality.md: enforce   availability-slo"
   expect_out "quality   read from origin/HEAD ("
   expect_no_out "VERDICT: PASS"
 
@@ -898,8 +896,7 @@ t "origin/HEAD's quality.md: with no origin remote, the working tree's quality.m
   run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
 ")"
   expect_exit 1
-  expect_out "FAIL  quality         $r2/.sparkle/quality.md: enforce "
-  expect_out "availability-slo"
+  expect_out "FAIL  quality         $r2/.sparkle/quality.md: enforce   availability-slo"
   expect_out "quality   the working tree's $r2/.sparkle/quality.md: there is no origin remote"
 
 t "origin/HEAD's quality.md: with no origin remote and no quality.md, there is nothing to check"
@@ -945,8 +942,7 @@ t "origin/HEAD's quality.md: a real clone of a bare origin: origin/HEAD's copy i
   run_guard --root "$rcl" "$(graph "$rcl" "$(task login-form '[]' '[src/login.ts]' "$rcl")
 ")"
   expect_exit 1
-  expect_out "quality.md: enforce "
-  expect_out "availability-slo"
+  expect_out "quality.md: enforce   availability-slo"
   expect_out "quality   read from origin/HEAD ("
 
 t "origin/HEAD's quality.md: the temp file origin/HEAD's quality.md is written to is removed when the gate exits"
@@ -954,8 +950,7 @@ t "origin/HEAD's quality.md: the temp file origin/HEAD's quality.md is written t
   qtmp=$(mktemp -d "$TEST_TMP/qtmp.XXXXXX")
   run_cmd env TMPDIR="$qtmp" bash "$GUARD" --root "$RQ" "$GQ"
   expect_exit 1
-  expect_out "quality.md: enforce "
-  expect_out "availability-slo"
+  expect_out "quality.md: enforce   availability-slo"
   OUTPUT=$(ls -A "$qtmp"); STATUS=0
   expect_no_out "scout-graph-quality"
 

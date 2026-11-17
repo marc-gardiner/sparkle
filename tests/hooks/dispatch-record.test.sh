@@ -726,11 +726,11 @@ t "foreground, no hand-back: the finish comes first, the Agent call writes one l
   expect_no_out "2|"
   OUTPUT="[$(ls -A "$repo/.git/sparkle-launches" 2>/dev/null)$(ls -A "$repo/.git/sparkle-reports/.pending" 2>/dev/null)]"; STATUS=0
   expect_out "[]"
-# --- what the standards agent read (reads) ---------------------------------------------
+# --- what the standards agent read (standards-report-check's `reads` check) ----------------------
 #
 # When the standards agent stops, the hook lists the files it opened with Read from the agent's own
 # transcript (SubagentStop's `agent_transcript_path`) and files the list beside its report, for
-# scripts/standards-report-check.sh's reads check. Shape from a probe on Claude Code 2.1.325: one JSON line
+# scripts/standards-report-check.sh's `reads` check. Shape from a probe on Claude Code 2.1.325: one JSON line
 # per message; a tool call is a `tool_use` block (name, id, input) in an assistant line and its
 # result a `tool_result` block (tool_use_id, optional is_error) in the next user line.
 
@@ -808,7 +808,7 @@ t "reads: a transcript with no Read gives an empty list, which is not the same a
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
   [ -f "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && [ ! -s "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && _ok || _no "empty list" "expected an empty a1b2c3.reads"
 
-t "reads: no transcript path in the payload writes no list (standards-report-check's reads then fails closed)"
+t "reads: no transcript path in the payload writes no list (the reads check then fails closed)"
   repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(stop sparkle:build-standards-agent a1b2c3)"
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"

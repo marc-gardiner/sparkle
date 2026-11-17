@@ -1,8 +1,8 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0 (docs/quality-programme-design.md § 32): scripts/standards-report-check.sh holds § 28's rules over the standards report the hook kept (SR1-SR9), commit-guard C8 runs it on the phase's last standards report, and build Step 8a runs it when the agent returns. Each break switches off one rule or one piece of that wiring.
-sr1-no-dispatch-passes	scripts/standards-report-check.sh	  add_fail "SR1 readable: no build-standards-agent dispatch is logged	  : "SR1 readable: no build-standards-agent dispatch is logged	tests/scripts/standards-report-check
-sr1-no-report-passes	scripts/standards-report-check.sh	  add_fail "SR1 readable: the last standards dispatch for $SLUG kept no report	  : "SR1 readable: the last standards dispatch for $SLUG kept no report	tests/scripts/standards-report-check
+sr1-no-dispatch-passes	scripts/standards-report-check.sh	  add_fail "readable: no build-standards-agent dispatch is logged	  : "readable: no build-standards-agent dispatch is logged	tests/scripts/standards-report-check
+sr1-no-report-passes	scripts/standards-report-check.sh	  add_fail "readable: the last standards dispatch for $SLUG kept no report	  : "readable: the last standards dispatch for $SLUG kept no report	tests/scripts/standards-report-check
 sr1-empty-report-read	scripts/standards-report-check.sh	if [ ! -s "$REPORT" ]; then	if [ ! -e "$REPORT" ]; then	tests/scripts/standards-report-check
-sr1-loader-failure-passes	scripts/standards-report-check.sh	  add_fail "SR1 readable: scripts/quality-lenses.sh could not give	  : "SR1 readable: scripts/quality-lenses.sh could not give	tests/scripts/commit-guard
+sr1-loader-failure-passes	scripts/standards-report-check.sh	  add_fail "readable: scripts/quality-lenses.sh could not give	  : "readable: scripts/quality-lenses.sh could not give	tests/scripts/commit-guard
 sr1-no-mode-judged	scripts/standards-report-check.sh	  if (m != "enforce" && m != "advise") {	  if (0) {	tests/scripts/standards-report-check
 sr1-since-is-the-commit	scripts/standards-report-check.sh	  SINCE=$(git -C "$WT" log -1 --format=%ct "$REF^1" 2>/dev/null) || SINCE=0	  SINCE=$(git -C "$WT" log -1 --format=%ct "$REF" 2>/dev/null) || SINCE=0	tests/scripts/standards-report-check
 sr1-first-report-judged	scripts/lib/lens-block.sh	{ seen = 1; r = ""; for	{ if (seen) next; seen = 1; r = ""; for	tests/scripts/standards-report-check
@@ -18,13 +18,13 @@ sr5-missing-key-accepted	scripts/standards-report-check.sh	if (!(k in val)) { fa
 sr5-extra-key-accepted	scripts/standards-report-check.sh	if (!(k in idof)) fail(	if (0) fail(	tests/scripts/standards-report-check
 sr6-pass-over-blocker	scripts/standards-report-check.sh	if (v == "pass") { if (b > 0)	if (v == "pass") { if (0)	tests/scripts/standards-report-check
 sr6-blocking-count-unchecked	scripts/standards-report-check.sh	if (nn != b) fail(	if (0) fail(	tests/scripts/standards-report-check
-sr6-count-accepted	scripts/standards-report-check.sh	else fail("SR6 enforce: "	else if (0) fail("SR6 enforce: "	tests/scripts/standards-report-check
+sr6-count-accepted	scripts/standards-report-check.sh	else fail("enforce: "	else if (0) fail("enforce: "	tests/scripts/standards-report-check
 sr7-advise-blocker-allowed	scripts/standards-report-check.sh	if (m == "advise" && b > 0) fail(	if (0) fail(	tests/scripts/standards-report-check
-sr7-advise-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("SR7 advise:	if (0) fail("SR7 advise:	tests/scripts/standards-report-check
-sr7-advise-count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("SR7 advise:	else if (0) fail("SR7 advise:	tests/scripts/standards-report-check
+sr7-advise-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("advise:	if (0) fail("advise:	tests/scripts/standards-report-check
+sr7-advise-count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("advise:	else if (0) fail("advise:	tests/scripts/standards-report-check
 sr7-advise-judged-as-enforce	scripts/standards-report-check.sh	  if (m == "advise") {	  if (0) {	tests/scripts/standards-report-check
-sr8-count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("SR8 count:	else if (0) fail("SR8 count:	tests/scripts/standards-report-check
-sr8-count-lens-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("SR8 count:	if (0) fail("SR8 count:	tests/scripts/standards-report-check
+sr8-count-unchecked	scripts/standards-report-check.sh	else if (v + 0 != f) fail("count:	else if (0) fail("count:	tests/scripts/standards-report-check
+sr8-count-lens-pass-accepted	scripts/standards-report-check.sh	if (!isnum(v)) fail("count:	if (0) fail("count:	tests/scripts/standards-report-check
 sr8-process-integrity-by-mode	scripts/standards-report-check.sh	cl["process-integrity"]; 	<EMPTY>	tests/scripts/standards-report-check
 sr8-na-over-finding	scripts/standards-report-check.sh	if (f > 0) fail(	if (0) fail(	tests/scripts/standards-report-check
 sr8-na-for-any-lens	scripts/standards-report-check.sh	if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	if (v == "n/a") {	tests/scripts/standards-report-check

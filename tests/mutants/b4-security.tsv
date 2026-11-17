@@ -1,6 +1,6 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4 security: each break switches off one piece of the generated workflows' hardening: the commit-SHA pins (QC13, lib/pins.sh), the OSV-Scanner pin, and the scheduled file's split into a read-only readings job and a record job that alone holds write rights.
-qc13-per-pr-off	scripts/quality-ci.sh	  [ -z "$bad" ] || fail "QC13 pins      $F has an action	  true || fail "QC13 pins      $F has an action	tests/scripts/quality-ci.test
-qc13-scheduled-off	scripts/quality-ci.sh	    [ -z "$bad" ] || fail "QC13 pins      $f has an action	    true || fail "QC13 pins      $f has an action	tests/scripts/quality-ci.test
+qc13-per-pr-off	scripts/quality-ci.sh	  [ -z "$bad" ] || fail "pins      $F has an action	  true || fail "pins      $F has an action	tests/scripts/quality-ci.test
+qc13-scheduled-off	scripts/quality-ci.sh	    [ -z "$bad" ] || fail "pins      $f has an action	    true || fail "pins      $f has an action	tests/scripts/quality-ci.test
 readings-job-keeps-credentials	scripts/quality-ci.sh	          path: project\n          persist-credentials: %s\n' "$PIN_CHECKOUT" false	          path: project\n          persist-credentials: %s\n' "$PIN_CHECKOUT" true	tests/scripts/quality-ci.test
 record-job-needs-readings	scripts/quality-ci.sh	    needs: readings	    needs: []	tests/scripts/quality-ci.test
 record-job-no-issues-write	scripts/quality-ci.sh	      issues: write	      issues: read	tests/scripts/quality-ci.test

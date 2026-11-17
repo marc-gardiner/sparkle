@@ -636,7 +636,7 @@ std_report() {
   printf 'report=%s' "$rid"
 }
 # write_reads <repo> <slug> <id> -- the list hooks/dispatch-record.sh files beside a report: every
-# file the repo holds, opened (standards-report-check reads). Its own rule has its own tests.
+# file the repo holds, opened (standards-report-check's `reads` check). Its own rule has its own tests.
 write_reads() {
   git -C "$1" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$1" rev-parse --show-toplevel)/#" \
     > "$1/.git/sparkle-reports/$2/$3.reads"

@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests for scripts/judged-quality.sh, the quality.md a change is judged by, and the prose that
 # hands it to the quality scripts as --quality. It wraps scripts/lib/metadata-branch.sh's
-# mb_base_quality, the reader commit-guard C7, scripts/standards-report-check.sh and Scout's G16
+# mb_base_quality, the reader commit-guard's `lenses-delivered` check, scripts/standards-report-check.sh and Scout's `quality` check
 # use, so the Lenses block a session builds and the checks that judge the dispatch agree.
 #
-# Bug hunt 2026-11-13, BUG-520: the 8a Lenses block read the worktree's quality.md, the report
-# check and C7 read origin/HEAD's, and Steps 7 and 10 read the metadata branch's. In a dev/main
+# Bug hunt 2026-11-13, BUG-520: the standards check's Lenses block read the worktree's quality.md, the report
+# check and commit-guard's `lenses-delivered` check read origin/HEAD's, and the verifier and the Sparkle-files update read the metadata branch's. In a dev/main
 # layout every phase commit was refused. The ruling: the metadata branch's copy, through one
 # helper.
 
@@ -129,11 +129,11 @@ t "no origin remote and no quality.md: an empty list, the registry defaults"
   expect_out "observability	enforce	default"
 
 # ---------------------------------------------------------------------------
-# BUG-520: the 8a Lenses block, built as the prose says, passes the report check
+# BUG-520: the standards check's Lenses block, built as the prose says, passes the report check
 # ---------------------------------------------------------------------------
 
-t "BUG-520: step 8a builds the Lenses block from judged-quality.sh's file"
-  OUTPUT=$(cat "$REPO_ROOT/context/build-steps/step8a-standards-check.md"); STATUS=0
+t "BUG-520: the standards check builds the Lenses block from judged-quality.sh's file"
+  OUTPUT=$(cat "$REPO_ROOT/context/build-steps/standards-check.md"); STATUS=0
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --quality "$Q" --task .sparkle/tasks/<slug>.md'
 
@@ -150,11 +150,11 @@ task_repo() {
   set_origin_head "$R" main
 }
 
-# session_dispatch -- what step 8a says: judged-quality.sh, then quality-lenses.sh with its file,
+# session_dispatch -- what the standards check says: judged-quality.sh, then quality-lenses.sh with its file,
 # from the worktree; then a standards dispatch that carried exactly those lenses and a report
 # whose Lens results give each lens the value its listed mode asks for.
 session_dispatch() {
-  local listed id mode k v lf="" lr="" q="$TEST_TMP/q-8a-$RANDOM.md"
+  local listed id mode k v lf="" lr="" q="$TEST_TMP/q-standards-$RANDOM.md"
   (cd "$R" && bash "$JQ_SH" . "$q" > /dev/null)
   listed=$(cd "$R" && bash "$LENSES" --quality "$q" --task .sparkle/tasks/demo.md hello.py 2>/dev/null)
   while IFS=$'\t' read -r kind _ id mode _; do
@@ -169,14 +169,14 @@ session_dispatch() {
   mkdir -p "$R/.git/sparkle-reports/demo"
   printf 'STANDARDS CHECK: PASS\n\nSummary:\n- Files Reviewed: 1\n\nNo findings.\n\nSTANDARDS AGENT COMPLETE: PASS\n\nStandards Summary:\n- Lens results: {%s}\n' "$lr" \
     > "$R/.git/sparkle-reports/demo/agent1.md"
-  # ...with the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  # ...with the list of files the agent opened, every file the repo holds (standards-report-check's `reads` check).
   git -C "$R" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$R" rev-parse --show-toplevel)/#" \
     > "$R/.git/sparkle-reports/demo/agent1.reads"
   printf '%s\tbuild-standards-agent\tdemo\tsess\tlenses=%s\treport=agent1\n' "$(date +%s)" "$lf" \
     >> "$R/.git/sparkle-dispatches.log"
 }
 
-t "BUG-520: dev/main layout, the 8a Lenses block as written passes the report check"
+t "BUG-520: dev/main layout, the standards check's Lenses block as written passes the report check"
   task_repo dev
   git -C "$R" checkout -q -b dev
   printf '%s\n' "$QADV" > "$R/.sparkle/quality.md"
@@ -198,7 +198,7 @@ t "BUG-520: a task that edits its own quality.md is still judged by the metadata
   OUTPUT=$(cd "$R" && bash "$JQ_SH" . "$TEST_TMP/q-own.md" 2>&1; cat "$TEST_TMP/q-own.md"); STATUS=0
   expect_no_out "mode: advise"
 
-t "BUG-520 control: single-branch project, the 8a Lenses block passes the report check"
+t "BUG-520 control: single-branch project, the standards check's Lenses block passes the report check"
   task_repo main
   git -C "$R" checkout -q -b feat/demo
   printf 'def greet():\n    return "hello"\n' > "$R/hello.py"
@@ -220,9 +220,9 @@ invocations() {
     | grep -v "/context/ignite/"
 }
 
-t "ratchet: the invocation finder sees the prose (8a's lenses call is found)"
+t "ratchet: the invocation finder sees the prose (the standards check's lenses call is found)"
   OUTPUT=$(invocations 'quality-lenses\.sh'); STATUS=0
-  expect_out "step8a-standards-check.md"
+  expect_out "standards-check.md"
 
 t "ratchet: no prose step fills a quality file by git show of the metadata branch"
   OUTPUT=$(grep -rn -E '(git show <metadata_branch>:|show-at\.sh" <metadata_branch> )\.sparkle/quality\.md >' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0

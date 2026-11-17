@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
 # Tests for naming-glossary's evidence line, which scripts/quality-evidence.sh reads by running
 # scripts/glossary-lint.sh itself (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 27). It used to copy the standards agent's `Naming findings:` count, and on the Item 7b
+# § Naming-glossary is read from the script). It used to copy the standards agent's `Naming findings:` count, and on the Item 7b
 # branch-default run the agent never ran the script and the line still read `0 | pass`.
 #
 # Each case is a fresh repo G, laid out as a real project: origin/HEAD is G's first branch, whose
 # .sparkle/sparkle-config.md names the metadata branch (`meta`), and that branch holds the
-# glossary (§ 29: the name is read from origin/HEAD). HEAD itself has no glossary, so a reading
+# glossary (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD: the name is read from origin/HEAD). HEAD itself has no glossary, so a reading
 # only appears when the script read the branch. The task is a task that drops spec in G/.sparkle/tasks/,
 # and G has no dispatch log at all: the reading needs no lens delivery.
 #
-# naming-glossary has one setting, quality.md's mode (§ 37). The default is advise, so with no
+# naming-glossary has one setting, quality.md's mode (docs/quality-programme-design.md § One setting for naming). The default is advise, so with no
 # quality.md a RENAME is reported and fails no enforced dimension. The old sparkle-config.md key,
 # glossary_enforcement, is not read at all: no case here reads it, and one checks that no shipped
 # plugin file names it.
@@ -91,7 +91,7 @@ got:  $NG
 $OUTPUT"
 }
 
-# The default mode is advise (§ 37): with no quality.md, a RENAME is a reading, never an
+# The default mode is advise (docs/quality-programme-design.md § One setting for naming): with no quality.md, a RENAME is a reading, never an
 # enforced fail.
 NG_PASS='    - naming-glossary | advise | scripts/glossary-lint.sh | 0 | 0 | pass'
 NG_FAIL1='    - naming-glossary | advise | scripts/glossary-lint.sh | 1 | 0 | fail'
@@ -164,7 +164,7 @@ t "a standards step Scout dropped does not skip it: the reading needs no agent"
   expect_out "skipped — standards dropped: docs only"
 
 # ---------------------------------------------------------------------------
-# One setting: quality.md's mode (§ 37)
+# One setting: quality.md's mode (docs/quality-programme-design.md § One setting for naming)
 # ---------------------------------------------------------------------------
 
 t "enforce in quality.md: a RENAME fails an enforced dimension"
@@ -228,14 +228,14 @@ t "no metadata_branch in origin/HEAD's config is not covered"
   expect_exit 0
   expect_ng "    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD's .sparkle/sparkle-config.md has no metadata_branch key, so the metadata branch cannot be named -- run: git remote set-head origin --auto, or merge a config that names it"
 
-t "§ 29: no origin/HEAD is not covered, and the line gives the fix"
+t "docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD: no origin/HEAD is not covered, and the line gives the fix"
   NOORIGIN=1 mk_grepo
   printf 'p = Patron()\n' > "$G/app.py"
   run_g
   expect_exit 0
   expect_ng '    - naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read: origin/HEAD is not set, so the metadata branch cannot be named -- run: git remote set-head origin --auto'
 
-t "§ 29: a phase commit that points metadata_branch at a branch it made does not steer the glossary"
+t "docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD: a phase commit that points metadata_branch at a branch it made does not steer the glossary"
   mk_grepo
   base=$(gc "$G" symbolic-ref --short HEAD)
   gc "$G" checkout -q -b evil
