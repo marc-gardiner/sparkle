@@ -9,8 +9,8 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 C4="$REPO_ROOT/commands/c4.md"
-STEP5="$REPO_ROOT/context/c4-steps/step5-container.md"
-STEP6="$REPO_ROOT/context/c4-steps/step6-context.md"
+CONTAINER_STEP="$REPO_ROOT/context/c4-steps/container.md"
+CONTEXT_STEP="$REPO_ROOT/context/c4-steps/context-level.md"
 EXTERNAL="$REPO_ROOT/context/c4-external-integrations.md"
 
 # section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
@@ -50,11 +50,11 @@ t "the context step is skipped only while profile.md's hash is unchanged"
   expect_out '`profile.md` content hash unchanged from manifest tracked-inputs'
 
 t "the context step reads profile sections with profile-check --print"
-  OUTPUT=$(flat < "$STEP6")
+  OUTPUT=$(flat < "$CONTEXT_STEP")
   expect_out 'scripts/profile-check.sh --print purpose,personas,external-systems,architecture,stack,layout'
 
 t "the container dispatch pastes profile sections with profile-check --print"
-  OUTPUT=$(flat < "$STEP5")
+  OUTPUT=$(flat < "$CONTAINER_STEP")
   expect_out 'scripts/profile-check.sh --print architecture,layout,commands,personas,external-systems,stack'
 
 t "external-integration discovery starts from the profile's External systems section"

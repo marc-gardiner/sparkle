@@ -13,7 +13,7 @@ OPTIONS="$REPO_ROOT/context/spec/design-options.md"
 LENSES="$REPO_ROOT/context/spec/design-lenses"
 TAXONOMY="$REPO_ROOT/context/canonical-taxonomy.md"
 C4="$REPO_ROOT/commands/c4.md"
-STEP6="$REPO_ROOT/context/c4-steps/step6-context.md"
+CONTEXT_STEP="$REPO_ROOT/context/c4-steps/context-level.md"
 
 # section <file> <start-pattern> <stop-pattern> -- the lines from the first match of start up
 # to, not including, the next line matching stop. Carriage returns are taken off.
@@ -90,7 +90,7 @@ done
 
 t "c4 step 6 reads the context step file and dispatches no agent"
   OUTPUT=$(section "$C4" '^### Step 6:' '^### Step 7:' | flat)
-  expect_out "$ROOT/context/c4-steps/step6-context.md"
+  expect_out "$ROOT/context/c4-steps/context-level.md"
   expect_no_out 'subagent_type'
 
 t "c4 step 6 keeps its skip rule on the profile hash"
@@ -98,15 +98,15 @@ t "c4 step 6 keeps its skip rule on the profile hash"
   expect_out '`profile.md` content hash unchanged from manifest tracked-inputs'
 
 t "the context step still runs the approval gate on c4-context.md"
-  OUTPUT=$(flat < "$STEP6")
+  OUTPUT=$(flat < "$CONTEXT_STEP")
   expect_out 'No removals and no material alterations'
   expect_out '`--reject-all`'
   expect_out 'c4-context.md.pending-approval.md'
 
 t "the context step keeps the no-tech rule"
-  OUTPUT=$(flat < "$STEP6")
+  OUTPUT=$(flat < "$CONTEXT_STEP")
   expect_out '**No tech.**'
 
 t "the context step reads no source code"
-  OUTPUT=$(flat < "$STEP6")
+  OUTPUT=$(flat < "$CONTEXT_STEP")
   expect_out 'Source code is not read here'

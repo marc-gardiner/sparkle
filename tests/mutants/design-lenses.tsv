@@ -4,5 +4,5 @@ taxonomy-points-at-agent	context/canonical-taxonomy.md	UI/UX            → cont
 design-dispatch-back	context/spec/design-options.md	### Step 4: Design each pending decision	### Step 4: Dispatch each pending decision (subagent_type: "sparkle:design-architecture-agent")	tests/context/design-lenses
 lens-has-no-decision	context/spec/design-lenses/user-journey.md	**Chosen**: Option [N] - [Name]	**Picked**: Option [N] - [Name]	tests/context/design-lenses
 c4-context-agent-back	commands/c4.md	Otherwise write the context level yourself; no agent runs it. Read	Otherwise dispatch ONE agent (subagent_type: "sparkle:c4-context-agent"). Read	tests/context/design-lenses
-c4-context-gate-dropped	context/c4-steps/step6-context.md	No removals and no material alterations: put	Always: put	tests/context/design-lenses
-c4-context-no-tech-dropped	context/c4-steps/step6-context.md	**No tech.** This is	**Some tech.** This is	tests/context/design-lenses
+c4-context-gate-dropped	context/c4-steps/context-level.md	No removals and no material alterations: put	Always: put	tests/context/design-lenses
+c4-context-no-tech-dropped	context/c4-steps/context-level.md	**No tech.** This is	**Some tech.** This is	tests/context/design-lenses
