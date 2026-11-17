@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/release-rollup.sh, the per-version rollup of per-task quality evidence
-# (ROADMAP.md Phase 87, Wave 4; docs/quality-programme-design.md § 60).
+# (ROADMAP.md Phase 87, Wave 4; docs/quality-programme-design.md § The release rollup).
 #
 # Every case runs in a REAL throwaway git repo (tests/lib/assert.sh's mk_repo) with the version,
 # feature, task and close-out files committed to a real `dev` branch (the metadata branch) and

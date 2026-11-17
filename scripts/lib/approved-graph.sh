@@ -13,7 +13,7 @@
 #        callers pass that branch), so its tree IS the approved graph's home and is read first.
 #
 # The metadata branch's name comes from scripts/lib/metadata-branch.sh, sourced below: its
-# mb_name reads it from origin/HEAD, never from REF (docs/quality-programme-design.md § 29).
+# mb_name reads it from origin/HEAD, never from REF (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
 
 # shellcheck source=metadata-branch.sh
 . "$(dirname "${BASH_SOURCE[0]}")/metadata-branch.sh"
@@ -97,7 +97,7 @@ ag_graph_field() {
 # through the admin PR, context/scout.md), so a copy there is one the commit under check
 # wrote itself. Read first, it let one phase commit rewrite its own entry to drop `build`
 # (C6 then demanded no worker) or `verify` (bug hunt 2026-11-06, BUG-104). Nor under a name
-# that commit wrote: the name came from its own sparkle-config.md until § 29, so a commit could
+# that commit wrote: the name came from its own sparkle-config.md before docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD fixed it, so a commit could
 # point it at a branch holding a graph of its own making.
 # Exit 2 is fail-closed: with no name, the admin tip is not read on its own either, because the
 # metadata branch is read before it so that a merged re-scout wins over an older admin graph.
@@ -144,7 +144,7 @@ _ag_field_at() {
 #      so it is the fallback and never the first choice.
 #   3. neither: nothing was dropped.
 # When the task names a feature but the metadata branch cannot be named (ag_approved_field exit
-# 2), the graph was not read, so 2 is skipped too and nothing is excused (fail closed, § 29).
+# 2), the graph was not read, so 2 is skipped too and nothing is excused (fail closed, docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
 # scripts/commit-guard.sh C6 and scripts/quality-evidence.sh both ask this, so the step C6
 # demands and the step an evidence line reads as skipped cannot disagree (bug hunt 2026-11-07,
 # BUG-270: the evidence script took a `- standards: skipped — <any words>` line at its word).

@@ -4,7 +4,7 @@
 # It reads numbers already recorded and adds no telemetry path: the usage lines
 # scripts/closeout-usage.sh put in a close-out's ## Metadata, the task's `model` in Scout's
 # graph, and context_budget_<model> in the sparkle-config.md on origin/HEAD, read as
-# scripts/scout-graph-check.sh's G8 reads it (docs/quality-programme-design.md § 39). No model
+# scripts/scout-graph-check.sh's G8 reads it (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD). No model
 # decides anything here.
 #
 # Two modes, one decision:
@@ -50,7 +50,7 @@
 # newest 30 task close-outs, newest first by the commit that added the file. A close-out counts
 # when its `- Feature:` graph lists its task, which leaves out phase close-outs and tasks a
 # re-scout removed. It is context for Scout's estimate: not a rule, a gate, or a change to
-# `model`, `effort` or context/model-map.md (docs/guiding-principles.md Lens 6, Label).
+# `model`, `effort` or context/model-map.md (docs/guiding-principles.md § Label).
 #
 # A session that ran more than one Sparkle command. The peak is the largest context any agent
 # reached, so a session that ran this task's close after other commands has a peak that holds
@@ -275,7 +275,7 @@ done < <(git -C "$ROOT" log --format= --name-only --diff-filter=A "$REF" -- .spa
 [ "$missed" -gt 0 ] || exit 0
 
 printf 'SCOUTING REPORT: earlier tasks in this repository whose peak context missed their budget or the estimate. Numbers from close-outs, written by scripts/scout-misses.sh.\n'
-printf 'Weigh it when you estimate each task's context use. It is context for the estimate: your number still comes from tracing this request, and it says nothing about model or effort.\n'
+printf 'Weigh it when you estimate each task'\''s context use. It is context for the estimate: your number still comes from tracing this request, and it says nothing about model or effort.\n'
 printf '%s\n' "$LIMITS"
 printf 'Close-outs read %s: within limits %s, missed %s, could not be judged %s. Newest %s misses:\n' \
   "$read_count" "$within" "$missed" "$unreadable" "${#rows[@]}"

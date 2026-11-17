@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # The dependency audit: two readings from one OSV-Scanner run over the project's lockfiles
-# (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 38). Both dimensions are
+# (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § The dependency audit, nightly). Both dimensions are
 # `nightly` in context/quality-registry.yaml, so nothing runs this per phase: the nightly workflow
 # scripts/quality-ci.sh generates runs it, and scripts/readings-record.sh stores its lines on the
-# sparkle-readings branch (docs/quality-programme-design.md § 46). It prints; it writes nothing.
+# sparkle-readings branch (docs/quality-programme-design.md § Scheduled readings get a home). It prints; it writes nothing.
 #
 #   supply-chain         the vulnerability groups at or above the min-severity its standard
 #                        names (min-severity=high by default, CVSS 7.0), among every package
 #                        OSV-Scanner found
-#   tech-debt-freshness  two halves, one line (docs/quality-programme-design.md § 52): the npm
+#   tech-debt-freshness  two halves, one line (docs/quality-programme-design.md § The tech-debt trend, nightly): the npm
 #                        and NuGet packages whose major version is below that of deps.dev's
 #                        default version (scripts/lib/deps-dev.sh), and whether the debt count
 #                        (TODO/FIXME/HACK/XXX markers plus source files over the line limit,
@@ -35,7 +35,7 @@
 # Rules:
 #   - Off or n/a reads `not covered — off ...` or `skipped — <reason>`, and runs nothing: no
 #     project's package list goes to OSV or deps.dev until the project turns a dimension on.
-#   - A group with no CVSS score is counted (security fails closed, § 7).
+#   - A group with no CVSS score is counted (security fails closed, docs/quality-programme-design.md § When applies_when misfires).
 #   - One group in one package@version that several lockfiles list is counted once.
 #   - OSV-Scanner reads lockfiles, not manifests. A tracked or unignored .csproj, .fsproj or
 #     .vbproj with no packages.lock.json or packages.config beside it, or a package.json with no
@@ -66,7 +66,7 @@
 #       Prints `vulnerability:`, `behind:`, `not counted:` and `debt:` lines, one summary line per
 #       dimension read, `tech-debt-freshness counts: debt=<n> todo=<n> large=<n>[ behind=<n>]`
 #       when the debt was counted (scripts/readings-record.sh stores it on the reading's line),
-#       then the two evidence lines (docs/quality-programme-design.md § 14), supply-chain first:
+#       then the two evidence lines (docs/quality-programme-design.md § Evidence lines), supply-chain first:
 #         <id> | <mode> | <checker> | <measured> | <threshold> | <result>
 #       Exit 0 when every line read passes (or none is on), 1 when one fails, 2 when one that is
 #       on is not covered, or on a usage error.
@@ -134,7 +134,7 @@ measured() {
 }
 
 # trend_join -- tech-debt-freshness's line from both halves: the dependency half's line as the
-# freshness section left it, and the debt trend's growth or reason (§ 52).
+# freshness section left it, and the debt trend's growth or reason (docs/quality-programme-design.md § The tech-debt trend, nightly).
 trend_join() {
   local id=tech-debt-freshness add
   [ -n "${LINE[$id]+x}" ] || nc "$id" "the dependency half was not read"
@@ -172,7 +172,7 @@ finish() {
 
 [ "${#ON[@]}" -gt 0 ] || finish
 
-# --- the debt trend: tech-debt-freshness's second half (§ 52) -------------------------------
+# --- the debt trend: tech-debt-freshness's second half (docs/quality-programme-design.md § The tech-debt trend, nightly) -------------------------------
 # Read before OSV-Scanner runs, so a night that cannot read the dependencies still counts the
 # debt, and the record step stores the count for a later night to compare with.
 TREND_WHY="" TREND_GROWTH="" TREND_MSG=() DEPS_BEHIND="" DT_DEBT=""

@@ -2,12 +2,12 @@
 # Reads a project's metadata branch. Sourced, not run.
 # Shared by scripts/lib/approved-graph.sh (where Scout's graph is) and
 # scripts/quality-evidence.sh (the glossary behind naming-glossary's reading,
-# docs/quality-programme-design.md § 27), so they cannot disagree about which branch it
+# docs/quality-programme-design.md § Naming-glossary is read from the script), so they cannot disagree about which branch it
 # is or how a file is read from it. scripts/scout-graph-check.sh and scripts/scout-misses.sh
-# read their context budgets with mb_budget, from the same origin/HEAD config (§ 39).
+# read their context budgets with mb_budget, from the same origin/HEAD config (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 
 # mb_name <checkout> -- the `metadata_branch:` value in the .sparkle/sparkle-config.md on
-# origin/HEAD, the remote's default branch (docs/quality-programme-design.md § 29). Never the
+# origin/HEAD, the remote's default branch (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD). Never the
 # commit under check's own copy: a task commit could point it at a branch the commit wrote
 # itself, and the approved graph and the glossary would then be read from there. Changing
 # origin/HEAD's copy takes a merged PR. The key is read by mb_config_key below, so a quoted
@@ -55,7 +55,7 @@ mb_origin_head() {
 
 # mb_budget <checkout> <model> <default> -- context_budget_<model> from the
 # .sparkle/sparkle-config.md on origin/HEAD, never the commit under check's own copy: a task
-# branch could raise its own budget there and pass G8 (docs/quality-programme-design.md § 39).
+# branch could raise its own budget there and pass G8 (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 # Sets MB_BUDGET and MB_BUDGET_FROM (where it came from: the gate prints it as its `budgets` line) and
 # exits 0; or sets MB_WHY and exits 1 when origin/HEAD's value is set but is not a whole number
 # (BUG-202), or 2 when there is an `origin` remote but origin/HEAD is not set. Run it in the
@@ -64,7 +64,7 @@ mb_origin_head() {
 #   origin/HEAD has no config       <default>: nothing on the default branch sets a budget
 #   no origin remote at all         <default>: a new project with no remote has no default
 #                                   branch to read, and the default is the documented cap
-#   origin remote, no origin/HEAD   exit 2 with the fix, the § 29 way: a remote exists, so its
+#   origin remote, no origin/HEAD   exit 2 with the fix, the fail-closed way: a remote exists, so its
 #                                   config may set a lower budget the default would loosen
 # scripts/scout-graph-check.sh (G8) and scripts/scout-misses.sh both read through it, so they
 # agree (BUG-202).
@@ -113,14 +113,14 @@ mb_quality_at() {
 # layout the standards prompt's Lenses block and the check of its report disagreed and every
 # phase commit was refused (bug hunt 2026-11-13, BUG-520). A change that edits quality.md is not
 # judged by its own edit (bug hunt 2026-11-07, CR-1); the edit takes effect once it is merged.
-# The metadata branch is named by origin/HEAD's config (mb_name, § 29) and read at origin/<name>
+# The metadata branch is named by origin/HEAD's config (mb_name, docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD) and read at origin/<name>
 # first (mb_commit). When origin/HEAD has no config or the config names no metadata branch, the
 # default branch holds the project's state, and origin/HEAD's copy is read.
 #   exit 0  written; sets MB_QUALITY_FROM (what was read) and MB_QUALITY_AT (the commit id)
 #   exit 1  no origin remote at all: a project with no remote has no pull request and no shared
 #           branch, and the caller reads the working tree's quality.md, as before
 #   exit 2  sets MB_WHY: an origin remote but no origin/HEAD, a metadata_branch value that is not
-#           a branch name, or a metadata branch that is not there (fail closed, the § 29 way)
+#           a branch name, or a metadata branch that is not there (fail closed)
 # Run it in the caller's shell, not in $( ), or the variables are lost.
 # shellcheck disable=SC2034  # MB_QUALITY_FROM and MB_QUALITY_AT are read by the scripts that source this
 mb_base_quality() {

@@ -47,7 +47,7 @@ IMPORT_LIMIT=15           # max imports on one file before it reads as a God obj
 HOTSPOT_STREAK=3          # same file touched in this many consecutive close-outs
 
 # One column per component and no composite: ROADMAP.md Phase 87 rules out a health score,
-# grade or any other number that sums them (docs/quality-programme-design.md § 33 D4).
+# grade or any other number that sums them (docs/quality-programme-design.md § Structure readings per phase).
 HEADER_1='| Date | Task | Large | MaxLines | MaxImports | Test% | TODOs | Hotspots |'
 HEADER_2='|------|------|------:|---------:|-----------:|------:|------:|----------|'
 
@@ -195,7 +195,7 @@ if [ "${l_imports:-0}" -gt "$IMPORT_LIMIT" ]; then
 fi
 
 # There is no T4. It fired when the health score fell 10 points across 5 close-outs, and
-# the score is gone (docs/quality-programme-design.md § 33 D4). T1, T2, T3 and T5 each read
+# the score is gone (docs/quality-programme-design.md § Structure readings per phase). T1, T2, T3 and T5 each read
 # one component.
 
 # T5 — the same production file in K consecutive close-outs. Three PRs each adding a

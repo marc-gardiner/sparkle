@@ -185,7 +185,7 @@ t "B3: a body making no breaking claim never runs the check"
 t "B3: REGRESSION — incidental prose mentioning 'breaking' does not trip the check"
   # A Story beat describing risk/breaking status as "a pure function of the
   # diff" is not a claim that THIS PR is breaking. Only the bolded callout
-  # § 1.2 specifies ("**Breaking**: ...") should trigger B3.
+  # the PR body section specifies ("**Breaking**: ...") should trigger B3.
   b=$( { good_body; printf '\n- breaking status is a pure function of the diff\n'; } | mk_body "$ADD_REPO" b3d.md)
   run_pr_guard "$ADD_REPO" "$b" "$ADD_BASE"
   expect_no_out "B3"
@@ -269,7 +269,7 @@ t "B4: the flag is not an override — B1 still fails a body missing Verificatio
   expect_exit 1
   expect_out "B1"
 
-# --- B1 and B4 with a pointer-only Verification (context/pr-conventions.md § 2.2) ---
+# --- B1 and B4 with a pointer-only Verification (context/pr-conventions.md § Beats that gain a link or citation) ---
 #
 # On a Sparkle PR the trust package states the evidence once, and Verification is a pointer to it.
 # B1 wants Verification non-empty, and a pointer is non-empty: it passes. What keeps the pointer
@@ -480,7 +480,7 @@ t "REGRESSION: a CRLF body does not false-fail every check"
 #
 # The template's placeholders are prose in square brackets, which the guard is
 # indifferent to — it checks structure, not content. What this pins is that the
-# structure is the § 1.2 structure, so the pre-Phase-1b shape (What this changes
+# structure is the PR body structure, so the pre-Phase-1b shape (What this changes
 # / Summary / Implementation Phases / Risk Class) cannot come back unnoticed.
 
 REPO_ROOT=$(cd "$(dirname "$ASSERT")/../.." && pwd)
@@ -514,7 +514,7 @@ t "close-out template: PASSES with --require-trust-package (the flag close actua
   expect_exit 0
   expect_out "ok    B4"
 
-t "close-out template: carries § 2.1's Where it deviated beat"
+t "close-out template: carries the Where it deviated beat"
   OUTPUT=$(extract_closeout_template); STATUS=0
   expect_out "## Where it deviated"
 
@@ -748,7 +748,7 @@ PRG="$PR_GUARD"
 #
 # B3 fires only on the literal `**breaking**` (case-insensitive). The
 # convention asks for "one bolded sentence" saying the change is breaking
-# (context/pr-conventions.md § 1.2), and the common bold spellings
+# (context/pr-conventions.md § The PR body), and the common bold spellings
 # `**Breaking:** ...` (colon inside the bold) and `**Breaking change**: ...`
 # do not contain `**breaking**`, so a breaking claim with no version bump PASSES.
 # ---------------------------------------------------------------------------
@@ -795,7 +795,7 @@ t "BUG-110 control: prose that says a change is not breaking passes"
   expect_exit 0
 
 # BUG-502 (bug hunt 2026-11-13): BUG-110's fix covered three spellings, not the shape. A bold
-# span that starts with the word counts wherever it closes, so the whole bolded sentence § 1.2
+# span that starts with the word counts wherever it closes, so the whole bolded sentence the PR body section
 # asks for, and Markdown's other bold (`__`), are breaking claims too.
 
 t "BUG-502: a whole bolded breaking sentence with no version bump fails B3"
@@ -1142,7 +1142,7 @@ t "B6 control: editing a reference document the base already has needs no naming
   expect_exit 0
   expect_no_out "B6"
 
-# --- the rolling admin PR body (context/pr-conventions.md § 2.4) ---------------------------------
+# --- the rolling admin PR body (context/pr-conventions.md § The rolling admin PR) ---------------------------------
 # The admin body has the full shape: Intent, Story, then the running `## Changes` list, then
 # Verification. The old shape (only the Changes list) is no longer an exception.
 

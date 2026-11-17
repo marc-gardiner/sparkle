@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the dependency audit (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 38): scripts/dependency-audit.sh, which runs OSV-Scanner once over the project's lockfiles
+# § The dependency audit, nightly): scripts/dependency-audit.sh, which runs OSV-Scanner once over the project's lockfiles
 # and reads two dimensions from that run: supply-chain (the vulnerability groups at or above the
 # standard's min-severity) and tech-debt-freshness (npm and NuGet packages a major version or
 # more behind deps.dev's default version, through scripts/lib/deps-dev.sh); QT11, which keeps a
@@ -15,7 +15,7 @@
 # results[].packages[] with package {name, version, ecosystem} and groups[] {ids, aliases,
 # max_severity}.
 #
-# The debt trend (§ 52), tech-debt-freshness's second half, runs scripts/structure-scan.sh for
+# The debt trend (docs/quality-programme-design.md § The tech-debt trend, nightly), tech-debt-freshness's second half, runs scripts/structure-scan.sh for
 # real and reads real sparkle-readings branches: a bare origin whose branch the real record step
 # (scripts/readings-record.sh) wrote, or a local branch when there is no origin. Every date comes
 # from --as-of; nothing reads the clock.
@@ -138,7 +138,7 @@ rec_line() {
 }
 # stored <date> <counts or -> [<date> <counts or ->...] -- origin's sparkle-readings branch gets
 # one tech-debt-freshness line per pair, written by the real record step; `-` records a line
-# with no counts (the shape before § 52).
+# with no counts (the shape before docs/quality-programme-design.md § The tech-debt trend, nightly).
 stored() {
   local f
   while [ $# -ge 2 ]; do
@@ -468,7 +468,7 @@ t "freshness: nothing could be checked: not covered"
   expect_out "tech-debt-freshness | advise | scripts/lib/deps-dev.sh | - | 0 | not covered — no package could be checked (2 not counted)"
 
 # ---------------------------------------------------------------------------
-# tech-debt-freshness's second half: the debt trend (§ 52), 30 days back from --as-of
+# tech-debt-freshness's second half: the debt trend (docs/quality-programme-design.md § The tech-debt trend, nightly), 30 days back from --as-of
 # ---------------------------------------------------------------------------
 
 t "trend: debt lower than the reading 31 days old: down, pass; the counts line carries both halves"

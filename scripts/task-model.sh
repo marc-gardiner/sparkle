@@ -42,7 +42,7 @@ taxonomy_load "$SCRIPT_DIR/../context/canonical-taxonomy.md" task-model SCOUT_MO
 feature=$(ag_task_feature "$slug") || exit 1
 fields=$(ag_approved_field "$slug" "$feature" model effort); rc=$?
 if [ "$rc" -eq 2 ]; then
-  # Fail closed: no graph is read, so the agents run at their frontmatter (docs/quality-programme-design.md § 29).
+  # Fail closed: no graph is read, so the agents run at their frontmatter (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
   echo "warning: Scout's graph was not read for $slug, so the agents run at their frontmatter: $(mb_why "$WT")"
   exit 1
 fi

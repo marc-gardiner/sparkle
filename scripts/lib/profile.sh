@@ -7,7 +7,7 @@
 # scripts/eval-run.sh and scripts/eval-nightly.sh (Evals) and scripts/latency-apdex.sh (Latency)
 # all read their command with profile_command, so a block is read the same way everywhere. The
 # per-pr workflow's install step and the scheduled run's install are the same block, read the same
-# way (docs/quality-programme-design.md §§ 51 and 53).
+# way (docs/quality-programme-design.md § Flake detection, nightly and § One recorded install).
 #
 # Docs: scripts/profile-check.sh --provenance and templates/sparkle-probe.sh's DOCS section both
 # use profile_docs, so what the probe lists and what the provenance scan compares are one list.

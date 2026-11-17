@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.26.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md § 61): scripts/doc-accuracy.sh also reads a "Covers ... X.Y.Z" stamp in a project doc against the released version. Each break undoes one rule; the named test must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.26.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md § A "covers X.Y.Z" stamp): scripts/doc-accuracy.sh also reads a "Covers ... X.Y.Z" stamp in a project doc against the released version. Each break undoes one rule; the named test must go red.
 stamp-never-compared	scripts/doc-accuracy.sh	  [ "$v" = "$REL" ] && return 0	  return 0	tests/scripts/doc-accuracy
 stamp-newer-passes	scripts/doc-accuracy.sh	  [ "$v" = "$REL" ] && return 0	  { [ "$v" = "$REL" ] || [[ "$v" > "$REL" ]]; } && return 0	tests/scripts/doc-accuracy
 stamp-no-version-passes	scripts/doc-accuracy.sh	    [ "$where" = now ] && nc "$doc says it covers	    [ "$where" = now ] && false && nc "$doc says it covers	tests/scripts/doc-accuracy

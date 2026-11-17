@@ -36,7 +36,7 @@
 #
 # The window. --days N (default 14: two weeks is long enough for a follow-up fix to land after
 # a release or a sprint review, and short enough that ordinary later work on the same files is
-# not counted as a fix of this one; docs/quality-programme-design.md § 48). Days are UTC days
+# not counted as a fix of this one; docs/quality-programme-design.md § The git outcome questions). Days are UTC days
 # of git's committer date. The window runs from the landing day to the landing day + N,
 # inclusive. --as-of <date> means the end of that UTC day: a commit dated after it is not seen,
 # so the same repository and date give the same answer however many commits arrive later. The

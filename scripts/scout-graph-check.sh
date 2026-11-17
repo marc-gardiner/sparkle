@@ -44,7 +44,7 @@
 #                    https://platform.claude.com/docs/en/about-claude/models/overview).
 #                    Never the working tree's or the branch's own copy: a task branch
 #                    could raise its own budget there (docs/quality-programme-design.md
-#                    § 39). No config on origin/HEAD, or no origin remote at all, is the
+#                    § Scout's context budget comes from origin/HEAD). No config on origin/HEAD, or no origin remote at all, is the
 #                    default. An origin remote with no origin/HEAD is exit 2, with the
 #                    fix `git remote set-head origin --auto`. A budget that is set but
 #                    is not a whole number is exit 2. The `budgets` line says where the
@@ -87,9 +87,9 @@
 #                    mb_base_quality into a temp file, the one reader every quality.md
 #                    consumer uses. Never the working tree's or the branch's own copy: a task
 #                    branch could switch a dimension off there and be checked against its
-#                    own edit (docs/quality-programme-design.md § 49). No quality.md
+#                    own edit (docs/quality-programme-design.md § Scout's G16 reads). No quality.md
 #                    there is nothing to check. No origin remote at all reads the
-#                    working tree's quality.md, as commit-guard C7 does (§ 42): a project
+#                    working tree's quality.md, as commit-guard C7 does (docs/quality-programme-design.md § A change is judged by the base's quality rules): a project
 #                    with no remote has no default branch. An origin remote with no
 #                    origin/HEAD is exit 2, with the fix `git remote set-head origin
 #                    --auto`. There is no --quality flag: a caller could hand G16 a file
@@ -253,14 +253,14 @@ slug_of() { printf '%s' "${VAL[$1:slug]:-task $1}"; }
 # sparkle-config.md, read by lib/metadata-branch.sh's mb_budget (the template's
 # `- **key**: value` or a plain `key: value`; quotes, a comment and `,`/`_` separators
 # allowed), and BUDGETS_FROM to where it came from. Dies (exit 2) when it is set but is not
-# a whole number (BUG-202), or when there is an origin remote but no origin/HEAD (§ 39).
+# a whole number (BUG-202), or when there is an origin remote but no origin/HEAD (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 BUDGETS_FROM=""
 config_budget() {
   mb_budget "$ROOT" "$1" "$DEFAULT_BUDGET" || die "$MB_WHY"
   BUDGETS_FROM=$MB_BUDGET_FROM
 }
 
-# g16_topology -- which quality.md G16 checks (docs/quality-programme-design.md § 49):
+# g16_topology -- which quality.md G16 checks (docs/quality-programme-design.md § Scout's G16 reads):
 # the metadata branch's, written to a temp file by lib/metadata-branch.sh's mb_base_quality, the
 # reader commit-guard C7 and the standards report check use, so they cannot disagree. Sets
 # QUALITY (the file to check; empty when there is none), QLABEL (what the G16 lines call it) and

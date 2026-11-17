@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/taxonomy-lint.sh T-005's dimension half (ROADMAP.md Phase 87, Wave 2 item 5;
-# docs/quality-programme-design.md § 15): a dimension the project's quality.md raises to enforce
+# docs/quality-programme-design.md § A declaration that bites): a dimension the project's quality.md raises to enforce
 # needs a criterion in every spec. Kept apart from taxonomy-lint.test.sh so a mutant run over
 # this check (tests/mutants/declaration-bites.tsv) runs these cases, not the whole lint suite.
 #
@@ -70,7 +70,7 @@ SPEC
 }
 # --- T-005, generalized: a raised dimension needs a criterion (ERROR) -----------
 #
-# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md § 15. A project's
+# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md § A declaration that bites. A project's
 # quality.md may raise a dimension to enforce above its registry default; then every spec must
 # carry an AC block naming it (**Dimension**) and what checks it (**Verified by**). Every case
 # names its quality.md with --quality, or runs in an empty directory, so the result never

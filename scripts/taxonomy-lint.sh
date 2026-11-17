@@ -403,13 +403,13 @@ fi
 
 # --- pass 5: T-005, every raised dimension has a criterion saying what checks it (ERROR) --
 #
-# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md §§ 1 and 15. A
+# ROADMAP.md Phase 87, Wave 2 item 5; docs/quality-programme-design.md § Where acceptance criteria live and § A declaration that bites. A
 # project's .sparkle/quality.md may raise a dimension to `enforce` above its registry default
 # (accessibility, say). That declaration bites here: the spec must carry, for each raised
 # dimension, an AC block naming it (`**Dimension**: <id>`) and what checks it
 # (`**Verified by**: <checker or command>`, or `n/a — <reason>` when the task does not touch
 # it). The fourteen dimensions enforced by default need none: the build checks them every phase
-# and records an evidence line for each. A criterion never restates its threshold (§ 1); the
+# and records an evidence line for each. A criterion never restates its threshold (docs/quality-programme-design.md § Where acceptance criteria live); the
 # checker reads it from the topology.
 #
 # Every dimension's mode, and which ones are raised, come from

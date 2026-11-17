@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for scripts/ci-repair-gate.sh (ROADMAP.md Phase 93; docs/quality-programme-design.md § 58):
+# Tests for scripts/ci-repair-gate.sh (ROADMAP.md Phase 93; docs/quality-programme-design.md § Repairing a failing pull-request check):
 # may a failing pull-request check be repaired, and was the repair commit one Sparkle may push.
 #
 # Nothing here reaches GitHub. `gh` is a stub first on PATH, and the first case proves it is the

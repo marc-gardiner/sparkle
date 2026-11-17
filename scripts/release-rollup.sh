@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The release rollup: one markdown table per version, from the per-task quality evidence
-# (ROADMAP.md Phase 87, Wave 4; docs/quality-programme-design.md § 60). Kept apart from Phase
+# (ROADMAP.md Phase 87, Wave 4; docs/quality-programme-design.md § The release rollup). Kept apart from Phase
 # 29's structural report: this reads evidence lines only, never the code.
 #
 # A "version boundary" is a version file: .sparkle/roadmap/versions/<version>.md on the metadata
@@ -10,7 +10,7 @@
 # Everything is read with `git show` / `git ls-tree` from <ref>, never the working tree.
 #
 # For each closed task and each dimension, the task's lines are folded as quality-profile.sh
-# folds them (§ 22 D2): the last pass or fail line wins (a later phase beats an earlier one);
+# folds them (docs/quality-programme-design.md § The sparkle profile, first part): the last pass or fail line wins (a later phase beats an earlier one);
 # otherwise a line that is not skipped means "not covered"; otherwise all lines skipped means
 # "skipped"; no line at all means "no evidence". A task with no evidence line anywhere (no task
 # file, or no lines in it) is "no evidence" in every row and is also named on its own line: it is

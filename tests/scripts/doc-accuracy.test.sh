@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/doc-accuracy.sh, documentation-accuracy's reading (ROADMAP.md Phase 87 Wave 4;
-# docs/quality-programme-design.md § 44): the references in a project's README, CONTRIBUTING and
+# docs/quality-programme-design.md § Documentation accuracy, read from the docs): the references in a project's README, CONTRIBUTING and
 # docs/ Markdown that do not resolve after a change.
 #
 # Each case is a fresh repo D: files written with put, committed as the base with base, then

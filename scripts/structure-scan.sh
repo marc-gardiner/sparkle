@@ -42,7 +42,7 @@
 # Output is KEY=VALUE lines on stdout, one per line, stable key order. Exit 0 = a
 # measurement was produced, 2 = usage/error. There is no exit 1: nothing here fails.
 #
-# PER-FILE MODE (docs/quality-programme-design.md § 33). scripts/quality-evidence.sh runs it on
+# PER-FILE MODE (docs/quality-programme-design.md § Structure readings per phase). scripts/quality-evidence.sh runs it on
 # a phase's changed files, with <ref> = HEAD, for readability-complexity's evidence line. A
 # source file that is not a test (the same is_source and is_test as below) and still exists is
 # measured twice, at <ref> (0 lines and 0 imports when it is new) and on disk. It COUNTS when
@@ -305,7 +305,7 @@ fi
 
 # There is no composite. A health score summed these components until 19.16.0; ROADMAP.md
 # Phase 87 rules out any health score, grade or ranking, and a sum cannot say which
-# dimension moved (docs/quality-programme-design.md § 33 D4). Each component prints alone.
+# dimension moved (docs/quality-programme-design.md § Structure readings per phase). Each component prints alone.
 
 # --- hotspots: the files THIS task touched -------------------------------------------
 # Recorded so a later reading can ask "has the same file shown up in K consecutive

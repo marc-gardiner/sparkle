@@ -364,7 +364,7 @@ paths: ["src/"]'
   OUTPUT=$([ "$first" = "$second" ] && echo STABLE || printf '%s\n' "--- first ---" "$first" "--- second ---" "$second")
   expect_out "STABLE"
 
-# --- the Freshness line and --check (docs/quality-programme-design.md § 55) ---------
+# --- the Freshness line and --check (docs/quality-programme-design.md § The rules index proves itself current by hash) ---------
 
 # The selector proves an index current by recomputing these hashes, not by rebuilding it, so the
 # line has to be there, in one exact form, on every index the indexer writes.

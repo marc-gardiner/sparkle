@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for latency's UI half, Core Web Vitals (ROADMAP.md Phase 87 Wave 4;
-# docs/quality-programme-design.md § 69): scripts/web-vitals.sh reads the sealed lines the E2E
+# docs/quality-programme-design.md § Core Web Vitals, read from the browser walk): scripts/web-vitals.sh reads the sealed lines the E2E
 # runner copied from context/verify/web-vitals.js into its runner-<section>.json, and
 # scripts/quality-evidence.sh --verify turns that reading into latency's pending evidence lines.
 #

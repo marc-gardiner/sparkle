@@ -1,4 +1,4 @@
-# The health score's removal (19.16.0, docs/quality-programme-design.md § 33 D4).
+# The health score's removal (19.16.0, docs/quality-programme-design.md § Structure readings per phase).
 # The scanner prints no composite, and the futures ledger neither needs nor records one.
 # Scanner: a HEALTH= or PENALTIES= line put back is caught.
 scan-prints-health	scripts/structure-scan.sh	echo "TODO_MARKERS=$todo_count"	echo "TODO_MARKERS=$todo_count"; echo "HEALTH=100"	tests/scripts/structure-scan

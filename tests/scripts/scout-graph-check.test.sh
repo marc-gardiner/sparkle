@@ -198,7 +198,7 @@ run_guard --root "$r" "$f"
 expect_exit 0
 
 # origin_cfg <repo> <config-line>... -- commits a .sparkle/sparkle-config.md holding the lines on
-# the checked-out branch and makes that branch origin/HEAD, where G8 reads its budgets (§ 39).
+# the checked-out branch and makes that branch origin/HEAD, where G8 reads its budgets (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 origin_cfg() {
   local r="$1"; shift
   mkdir -p "$r/.sparkle"
@@ -808,7 +808,7 @@ expect_out "design_questions, repro"
 # --- G16: the project's quality topology (ROADMAP.md Phase 87, Wave 2 item 7) ------------
 # tests/quality/fixture-topologies.test.sh runs it on the Hello World fixture's two topologies.
 # G16 reads the quality.md on origin/HEAD, never the working tree's or the task branch's own
-# copy (docs/quality-programme-design.md § 49), as G8 reads the budgets (§ 39).
+# copy (docs/quality-programme-design.md § Scout's G16 reads), as G8 reads the budgets (§ Scout's context budget comes from origin/HEAD).
 
 # qyaml <entries> -- a quality.md's text holding <entries> under `dimensions:`.
 qyaml() { printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1"; }
@@ -862,7 +862,7 @@ t "G16: every problem in quality.md is its own G16 line"
   expect_exit 1
   expect_out "VERDICT: FAIL (2 problem(s))"
 
-t "§ 49: a task branch that switches an enforced dimension off is judged by origin/HEAD's copy"
+t "origin/HEAD's quality.md: a task branch that switches an enforced dimension off is judged by origin/HEAD's copy"
   g16_repo "$ENF"
   branch_quality "$RQ" "$OFF"
   qyaml "$OFF" > "$RQ/.sparkle/quality.md"
@@ -872,7 +872,7 @@ t "§ 49: a task branch that switches an enforced dimension off is judged by ori
   expect_out "quality   read from origin/HEAD ("
   expect_no_out "VERDICT: PASS"
 
-t "§ 49 control: the working tree's failing quality.md is not read when origin/HEAD's passes"
+t "origin/HEAD's quality.md, control: the working tree's failing quality.md is not read when origin/HEAD's passes"
   g16_repo "$OFF"
   branch_quality "$RQ" "$ENF"
   qyaml "$ENF" > "$RQ/.sparkle/quality.md"
@@ -881,7 +881,7 @@ t "§ 49 control: the working tree's failing quality.md is not read when origin/
   expect_no_out "G16"
   expect_out "VERDICT: PASS"
 
-t "§ 49: no quality.md on origin/HEAD is nothing to check, whatever the branch's copy says"
+t "origin/HEAD's quality.md: no quality.md on origin/HEAD is nothing to check, whatever the branch's copy says"
   g16_repo -
   branch_quality "$RQ" "$ENF"
   run_guard --root "$RQ" "$GQ"
@@ -890,7 +890,7 @@ t "§ 49: no quality.md on origin/HEAD is nothing to check, whatever the branch'
   expect_out "quality   none: origin/HEAD ("
   expect_out "has no .sparkle/quality.md, so G16 has nothing to check"
 
-t "§ 49: with no origin remote, the working tree's quality.md is read, as commit-guard C7 does"
+t "origin/HEAD's quality.md: with no origin remote, the working tree's quality.md is read, as commit-guard C7 does"
   r2=$(mk_project)
   qyaml "$ENF" > "$r2/.sparkle/quality.md"
   run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
@@ -899,7 +899,7 @@ t "§ 49: with no origin remote, the working tree's quality.md is read, as commi
   expect_out "G16 quality   $r2/.sparkle/quality.md: QT8 enforce   availability-slo"
   expect_out "quality   the working tree's $r2/.sparkle/quality.md: there is no origin remote"
 
-t "§ 49: with no origin remote and no quality.md, there is nothing to check"
+t "origin/HEAD's quality.md: with no origin remote and no quality.md, there is nothing to check"
   r2=$(mk_project)
   run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
 ")"
@@ -914,7 +914,7 @@ qyaml "$OFF" > "$rnh/.sparkle/quality.md"
 GNH=$(graph "$rnh" "$(task login-form '[]' '[src/login.ts]' "$rnh" gpt)
 ")
 
-t "§ 49: an origin remote with no origin/HEAD stops G16 with exit 2 and the fix"
+t "origin/HEAD's quality.md: an origin remote with no origin/HEAD stops G16 with exit 2 and the fix"
   run_guard --root "$rnh" "$GNH"
   expect_exit 2
   expect_out "origin/HEAD is not set, so the quality rules cannot be read from the default branch"
@@ -927,7 +927,7 @@ t "G16: drift mode does not read the topology"
   expect_no_out "G16"
   expect_no_out "quality   "
 
-t "§ 49: a real clone of a bare origin: origin/HEAD's copy is read, not the working tree's"
+t "origin/HEAD's quality.md: a real clone of a bare origin: origin/HEAD's copy is read, not the working tree's"
   rsrc=$(mk_project)
   qyaml "$ENF" > "$rsrc/.sparkle/quality.md"
   git -C "$rsrc" add .sparkle/quality.md && git -C "$rsrc" commit -qm "quality"
@@ -945,7 +945,7 @@ t "§ 49: a real clone of a bare origin: origin/HEAD's copy is read, not the wor
   expect_out "QT8 enforce   availability-slo"
   expect_out "quality   read from origin/HEAD ("
 
-t "§ 49: the temp file origin/HEAD's quality.md is written to is removed when the gate exits"
+t "origin/HEAD's quality.md: the temp file origin/HEAD's quality.md is written to is removed when the gate exits"
   g16_repo "$ENF"
   qtmp=$(mktemp -d "$TEST_TMP/qtmp.XXXXXX")
   run_cmd env TMPDIR="$qtmp" bash "$GUARD" --root "$RQ" "$GQ"
@@ -954,7 +954,7 @@ t "§ 49: the temp file origin/HEAD's quality.md is written to is removed when t
   OUTPUT=$(ls -A "$qtmp"); STATUS=0
   expect_no_out "scout-graph-quality"
 
-t "§ 49: --quality is gone, so a caller cannot hand G16 a file of its own"
+t "origin/HEAD's quality.md: --quality is gone, so a caller cannot hand G16 a file of its own"
   g16_repo "$ENF"
   qyaml "$OFF" > "$TEST_TMP/quality-own.md"
   run_guard --root "$RQ" --quality "$TEST_TMP/quality-own.md" "$GQ"
@@ -1072,7 +1072,7 @@ t "BUG-200: a directory in files fails G10 as a measurement that could not be ma
 # BUG-202: config_budget kept the value only when it was all digits and otherwise fell back
 # to the 400000 default without a word, so `200,000` or a quoted "200000" let a 300000-token
 # sonnet task through a gate set to 200000. A set budget is now read (quotes, comment and
-# digit separators allowed) or refused with exit 2. The budget is origin/HEAD's (§ 39), so
+# digit separators allowed) or refused with exit 2. The budget is origin/HEAD's (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD), so
 # each case commits its config there.
 r202=$(bh_project)
 read -r t202 d202 c202 < <(measured "$r202" src/auth/login.ts)
@@ -1108,10 +1108,10 @@ t "BUG-202 control: no budget line means the 400000 default, and the task passes
   run_guard --root "$r202" "$g202"
   expect_exit 0
 
-# --- § 39: the budget comes from origin/HEAD ----------------------------------------------
+# --- origin/HEAD sets the budget: the budget comes from origin/HEAD ----------------------------------------------
 # G8 read context_budget_<model> from the working tree's sparkle-config.md, so a task branch
 # could raise its own budget and pass a graph the project's budget refuses. It now reads the
-# config on origin/HEAD, the remote's default branch (docs/quality-programme-design.md § 39).
+# config on origin/HEAD, the remote's default branch (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 
 # b38 <est> -- a fresh project and a one-task sonnet graph estimated at <est>. Sets R38, G38.
 b38() {
@@ -1121,7 +1121,7 @@ b38() {
   G38=$(bh_graph "$R38" '[src/auth/login.ts]' "$t" "$d" "$c" sonnet "$1")
 }
 
-t "§ 39: a task branch that raises its own budget does not raise it"
+t "origin/HEAD sets the budget: a task branch that raises its own budget does not raise it"
   b38 300000
   origin_cfg "$R38" '- **context_budget_sonnet**: 200000'
   git -C "$R38" checkout -qb feat/login
@@ -1135,7 +1135,7 @@ t "§ 39: a task branch that raises its own budget does not raise it"
   expect_no_out "900000"
   expect_no_out "950000"
 
-t "§ 39: with no config on origin/HEAD, a branch's raised budget is still the default"
+t "origin/HEAD sets the budget: with no config on origin/HEAD, a branch's raised budget is still the default"
   b38 500000
   set_origin_head "$R38" "$(git -C "$R38" symbolic-ref --short HEAD)"
   git -C "$R38" checkout -qb feat/login
@@ -1148,14 +1148,14 @@ t "§ 39: with no config on origin/HEAD, a branch's raised budget is still the d
   expect_out "budgets   the default 400000: origin/HEAD ("
   expect_out "has no .sparkle/sparkle-config.md"
 
-t "§ 39: origin/HEAD's budget is used, one token over fails"
+t "origin/HEAD sets the budget: origin/HEAD's budget is used, one token over fails"
   b38 250001
   origin_cfg "$R38" 'context_budget_sonnet: 250000'
   run_guard --root "$R38" "$G38"
   expect_exit 1
   expect_out "over the sonnet budget of 250000"
 
-t "§ 39 control: origin/HEAD's budget is used, exactly on it passes"
+t "origin/HEAD sets the budget, control: origin/HEAD's budget is used, exactly on it passes"
   b38 250000
   origin_cfg "$R38" 'context_budget_sonnet: 250000'
   run_guard --root "$R38" "$G38"
@@ -1163,14 +1163,14 @@ t "§ 39 control: origin/HEAD's budget is used, exactly on it passes"
   expect_out "budgets   read from origin/HEAD ("
   expect_out "VERDICT: PASS"
 
-t "§ 39: a key origin/HEAD's config does not set is the default"
+t "origin/HEAD sets the budget: a key origin/HEAD's config does not set is the default"
   b38 400001
   origin_cfg "$R38" 'context_budget_opus: 900000'
   run_guard --root "$R38" "$G38"
   expect_exit 1
   expect_out "over the sonnet budget of 400000"
 
-t "§ 39: the working tree cannot lower the budget either; only origin/HEAD sets it"
+t "origin/HEAD sets the budget: the working tree cannot lower the budget either; only origin/HEAD sets it"
   b38 150000
   origin_cfg "$R38" 'pr_target: main'
   printf -- 'context_budget_sonnet: 100000\n' > "$R38/.sparkle/sparkle-config.md"
@@ -1178,17 +1178,17 @@ t "§ 39: the working tree cannot lower the budget either; only origin/HEAD sets
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "§ 39: an origin remote with no origin/HEAD is exit 2, with the fix"
+t "origin/HEAD sets the budget: an origin remote with no origin/HEAD is exit 2, with the fix"
   b38 50000
   git -C "$R38" remote add origin "https://example.invalid/project.git"
   run_guard --root "$R38" "$G38"
   expect_exit 2
-  # G8's own words: since § 49 G16 also stops with exit 2 here, so exit 2 alone is not G8's.
+  # G8's own words: since docs/quality-programme-design.md § Scout's G16 reads G16 also stops with exit 2 here, so exit 2 alone is not G8's.
   expect_out "origin/HEAD is not set, so the context budgets cannot be read from the default branch"
   expect_out "git remote set-head origin --auto"
   expect_no_out "VERDICT"
 
-t "§ 39: no origin remote at all is the default budget, and the gate says so"
+t "origin/HEAD sets the budget: no origin remote at all is the default budget, and the gate says so"
   b38 400000
   run_guard --root "$R38" "$G38"
   expect_exit 0
@@ -1198,7 +1198,7 @@ t "§ 39: no origin remote at all is the default budget, and the gate says so"
   expect_exit 1
   expect_out "over the sonnet budget of 400000"
 
-t "§ 39: --config is gone, so a caller cannot hand the gate the working tree's file"
+t "origin/HEAD sets the budget: --config is gone, so a caller cannot hand the gate the working tree's file"
   b38 50000
   printf -- 'context_budget_sonnet: 900000\n' > "$TEST_TMP/cfg-wt.md"
   run_guard --root "$R38" --config "$TEST_TMP/cfg-wt.md" "$G38"

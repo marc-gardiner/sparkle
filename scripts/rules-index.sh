@@ -4,8 +4,8 @@
 # Every step of this was prose in the old rules-index command, executed by a model on
 # every invocation: scan the directory, parse frontmatter, count lines, classify
 # auto_generated, generate the index, print a summary. All of it is mechanical, so
-# all of it belongs here — scripts/guiding-principles.md Lens 2 §4, "checks a
-# script can answer run as a script", pointed at a build step rather than a check.
+# all of it belongs here — the rule in docs/guiding-principles.md § Checks a script can answer run as a
+# script, pointed at a build step rather than a check.
 #
 # Safety validation was already a script (rules-safety-guard.sh) and is invoked
 # per rule; its exit code is the verdict, never re-judged here.
@@ -25,7 +25,7 @@
 # the hash of every rule file it read, of this indexer's own scripts, and of the index's own
 # text (scripts/lib/rules-freshness.sh says exactly what each covers). A reader proves the index
 # is what this script would write now by recomputing them, in well under a second, instead of
-# rebuilding it (docs/quality-programme-design.md § 55).
+# rebuilding it (docs/quality-programme-design.md § The rules index proves itself current by hash).
 #
 # Usage: rules-index.sh [sparkle-root]           (default: ./.sparkle)
 #        rules-index.sh --check [sparkle-root]   is the index current? writes nothing

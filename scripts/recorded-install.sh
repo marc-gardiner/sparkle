@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The recorded install, run once at the start of a scheduled workflow
-# (docs/quality-programme-design.md § 53).
+# (docs/quality-programme-design.md § One recorded install).
 #
 # A scheduled run starts on a fresh runner with nothing installed, so a test suite that needs its
 # dependencies (npm test, bun test, pytest; dotnet test restores its own) fails every run there.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The gate on repairing a failing pull-request check (ROADMAP.md Phase 93;
-# docs/quality-programme-design.md § 58). Tier 0: it reads git and GitHub, runs no model, and has
+# docs/quality-programme-design.md § Repairing a failing pull-request check). Tier 0: it reads git and GitHub, runs no model, and has
 # no override flag. context/ci-repair.md is the procedure that calls it; /sparkle:go is what
 # offers that procedure when the plan view shows `checks: failing`.
 #
@@ -16,7 +16,7 @@
 # record. The cap is 3 attempts per PR. A fourth is refused here, before anything is fetched.
 # CI attempts are NOT counted against a spend budget: Phase 43 (the spend circuit breaker) is
 # not built; when it is, repair attempts go in the same ledger (docs/quality-programme-design.md
-# § 58, D2).
+# § Repairing a failing pull-request check).
 #
 # Usage:
 #   ci-repair-gate.sh --base <ref> [--branch <name>] [--root <dir>] [--out <dir>]

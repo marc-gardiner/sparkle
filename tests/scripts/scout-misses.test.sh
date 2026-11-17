@@ -40,7 +40,7 @@ closeout() {
 save() { git -C "$1" add -A && git -C "$1" commit -qm "${2:-save}"; }
 
 # oh <repo> -- makes the checked-out branch origin/HEAD. The budgets are read from the
-# sparkle-config.md there, as G8 reads them (docs/quality-programme-design.md § 39).
+# sparkle-config.md there, as G8 reads them (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 oh() { set_origin_head "$1" "$(git -C "$1" symbolic-ref --short HEAD)"; }
 
 # warn <peak> <estimate> [<not-found>] -- a fresh repo; runs the warning mode on task `t1`.
@@ -248,7 +248,7 @@ for cfg_line in 'context_budget_sonnet: 200,000' 'context_budget_sonnet: "200000
   expect_out "is 1 over the 200000 budget"
 done
 
-# § 39: the budget comes from origin/HEAD, the same config G8 reads, and not from --ref. A
+# origin/HEAD sets the budget: the budget comes from origin/HEAD, the same config G8 reads, and not from --ref. A
 # task branch could raise its own budget in its own config; the warning must not believe it.
 t "B4: the budget is origin/HEAD's, not the --ref branch's own"
 r=$(mk_repo); graph "$r" feat t1

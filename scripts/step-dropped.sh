@@ -15,7 +15,7 @@
 # about `verify`. The answer comes only from Scout's graph, wherever it is (the metadata
 # branch, then the sparkle/admin tip; never the checked commit's own tree, which the
 # feature branch could have rewritten -- bug hunt 2026-11-06, BUG-104 -- and the metadata branch
-# named by origin/HEAD's sparkle-config.md, not the commit's -- § 29), never from a line
+# named by origin/HEAD's sparkle-config.md, not the commit's -- docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD), never from a line
 # in the task file: a human approved the graph (scripts/scout-graph-check.sh makes a
 # dropped `verify` need that approval), while a task-file line is whatever was last typed
 # there. There is no flag to say "treat it as dropped".
@@ -39,7 +39,7 @@ case "$REF" in -*) echo "step-dropped: '$REF' is not a ref (no flags: this scrip
 feature=$(ag_task_feature "$slug") || exit 1
 dropped=$(ag_approved_field "$slug" "$feature" dropped); rc=$?
 if [ "$rc" -eq 2 ]; then
-  # Fail closed: with no metadata branch named, the step is owed (docs/quality-programme-design.md § 29).
+  # Fail closed: with no metadata branch named, the step is owed (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
   echo "step-dropped: Scout's graph was not read, so $step is owed: $(mb_why "$WT")" >&2
   exit 1
 fi

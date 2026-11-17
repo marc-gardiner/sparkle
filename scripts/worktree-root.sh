@@ -7,7 +7,7 @@
 #   worktree-root.sh --source <repo> [<metadata_branch>]
 #     <repo>             the repository (any checkout of it, or a worktree)
 #     <metadata_branch>  the branch to read the shared `.sparkle/sparkle-config.md`
-#                        from (invariant 6: reads come from branches). Omit it and
+#                        from (reads come from branches). Omit it and
 #                        the main checkout's own file is read.
 #     --source           print which rule answered (override | shared | default)
 #                        instead of the path

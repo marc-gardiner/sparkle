@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The record step: appends one scheduled run's readings to the sparkle-readings branch and
-# pushes it (ROADMAP.md Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § 46).
+# pushes it (ROADMAP.md Phase 87 Wave 3b item 1b; docs/quality-programme-design.md § Scheduled readings get a home).
 #
 # A nightly or weekly run has no task file to hold its reading, so its readings go on their own
 # branch, sparkle-readings: an orphan branch, never protected and never merged anywhere, one
@@ -10,13 +10,13 @@
 # name are scripts/lib/readings.sh's.
 #
 # For each <id> given, it takes the one evidence line for <id> that the checker printed into a
-# --from file (§ 14's `<id> | <mode> | <checker> | <measured> | <threshold> | <result>`), puts
+# --from file (the shape docs/quality-programme-design.md § Evidence lines gives: `<id> | <mode> | <checker> | <measured> | <threshold> | <result>`), puts
 # the run's date, its run id and the commit it measured (HEAD of the current checkout) in front,
 # and appends it to readings/<id>.tsv. Every line it was given is recorded, `not covered` ones
 # too: the profile counts only pass and fail as readings, and a missing night shows as stale.
 # When the checker also printed a `<id> counts: <key>=<n> ...` line (at most one per id), its
 # counts go on the end of the stored line, after a tab: the raw numbers a later run compares
-# against (tech-debt-freshness's debt count, docs/quality-programme-design.md § 52).
+# against (tech-debt-freshness's debt count, docs/quality-programme-design.md § The tech-debt trend, nightly).
 #
 # How it writes. Without touching the working tree or the current branch: it fetches the
 # branch's tip from origin, builds the new commit on top of it with a temporary index (git
@@ -24,9 +24,8 @@
 # refs/heads/sparkle-readings. Never a force push. When the push is refused because another run
 # pushed first, it fetches the new tip and appends again on top of it: the same as a rebase of
 # an append, and it cannot conflict, since it only adds lines at the end of a file. It tries 5
-# times. It never pushes any other ref, so it never touches a protected branch (invariant 5,
-# context/branch-routing.md); a project that protects every branch with a wildcard rule refuses
-# the push, and this fails loudly.
+# times. It never pushes any other ref, so it never touches a protected branch (context/branch-routing.md); a project that protects every branch with a wildcard rule
+# refuses the push, and this fails loudly.
 #
 # Usage, from the project root:
 #   readings-record.sh --date <YYYY-MM-DD> --run <run-id> --from <file> [--from <file>...] <id>...
@@ -38,7 +37,7 @@
 #     <id>    a dimension to record; its line must appear exactly once across the --from files
 #
 # Refusals (exit 2, nothing pushed): a usage error; an id not in taxonomy://QUALITY_DIMENSIONS;
-# no line, or two lines, for an id; a line not in § 14's shape; two counts lines for an id, or
+# no line, or two lines, for an id; a line not in the shape docs/quality-programme-design.md § Evidence lines gives; two counts lines for an id, or
 # one that is not <key>=<n> pairs (lib/readings.sh's shape); a date earlier than the last line
 # already in that dimension's file (the file stays in date order); no `origin` remote; and a push
 # still refused after 5 tries.
@@ -86,7 +85,7 @@ git rev-parse --is-inside-work-tree > /dev/null 2>&1 || die "not a git checkout 
 COMMIT=$(git rev-parse --verify --quiet 'HEAD^{commit}') || die "the checkout has no commit to say what was measured"
 git remote get-url origin > /dev/null 2>&1 || die "no origin remote: the readings branch is pushed to origin"
 
-# --- the lines: one per id, in § 14's shape ------------------------------------------------
+# --- the lines: one per id, in the evidence-line shape ------------------------------------------------
 declare -A LINE_OF=() COUNTS_OF=()
 while IFS= read -r l || [ -n "$l" ]; do
   l="${l%$'\r'}"

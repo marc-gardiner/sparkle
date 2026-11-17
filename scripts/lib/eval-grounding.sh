@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # grounding's reading, from the eval run scripts/eval-run.sh keeps (ROADMAP.md Phase 87 Wave 4;
-# docs/quality-programme-design.md §§ 62 and 64). Sourced by scripts/eval-run.sh; it is the
+# docs/quality-programme-design.md § The AI-specific family, design pass and § The eval runner). Sourced by scripts/eval-run.sh; it is the
 # registry's checker for `grounding`, as scripts/eval-run.sh is output-accuracy-evals' (one path
 # belongs to one dimension, Q7).
 #

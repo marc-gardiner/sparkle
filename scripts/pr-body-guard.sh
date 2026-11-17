@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic PR-body gate for context/pr-conventions.md § 1.
+# Deterministic PR-body gate for context/pr-conventions.md § Universal rules.
 #
 # Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. Whoever opens
 # the PR runs this and obeys the exit code; it does not decide.
@@ -12,7 +12,7 @@
 #   --require-trust-package  adds B4 (the trust package, ROADMAP.md Phase 62). This
 #     is MODE SELECTION, not an override — it adds a check, never removes one.
 #     /sparkle:close always passes it; a hand-written PR on this repo does not, which
-#     keeps the rest of this gate § 1-universal. Same category as commit-guard's
+#     keeps the rest of this gate universal. Same category as commit-guard's
 #     --expect. There is otherwise NO override/skip flag: a gate the caller can
 #     self-waive is not a gate. Same rule as scripts/commit-guard.sh.
 #
@@ -66,7 +66,7 @@ die() { printf 'pr-body-guard: %s\n' "$1" >&2; exit 2; }
 
 # --require-trust-package is MODE SELECTION, not an override: it adds a check
 # (B4), it never removes one. /sparkle:close always passes it; a hand-written PR
-# on this repo does not, which is what keeps the rest of this gate § 1-universal.
+# on this repo does not, which is what keeps the rest of this gate universal.
 # Same category as commit-guard's --expect.
 REQUIRE_TRUST_PACKAGE=0
 TASK_FILE=""
@@ -177,7 +177,7 @@ else
 fi
 
 # --- B4 the trust package (only with --require-trust-package) ----------------
-# The trust package (ROADMAP.md Phase 62, context/pr-conventions.md § 2.7) is a
+# The trust package (ROADMAP.md Phase 62, context/pr-conventions.md § The trust package) is a
 # generated evidence section /sparkle:close assembles from the task file's Trust
 # Ledger. Two facts, not opinions: the section is present and non-empty, and it
 # carries a non-empty "### Not covered" subsection — a package that lists only
@@ -226,13 +226,13 @@ else
 fi
 
 # --- B3 a breaking claim carries a version bump ------------------------------
-# Matches the bolded callout § 1.2 specifies ("**Breaking**: ..."), and the other
+# Matches the bolded callout the PR body section specifies ("**Breaking**: ..."), and the other
 # bold spellings of it ("**Breaking:** ...", "**Breaking change**: ..."), which
 # used to pass with no bump (bug hunt 2026-11-06, BUG-110) -- not any
 # incidental use of the word in prose — a Story beat describing risk/breaking
 # status as "a pure function of the diff" must not itself trip this check.
 # BUG-502: any bold span (`**` or `__`) whose text starts with the word, wherever
-# it closes, so the "one bolded sentence" § 1.2 asks for
+# it closes, so the "one bolded sentence" the PR body section asks for
 # (`**Breaking: installs must re-run ignite.**`) and `__Breaking__:` count too.
 # The word must touch the opening marker, as Markdown's own bold does: a closing
 # `**` then a space then "breaking" (`**Risk:** breaking status ...`) is prose.
@@ -294,7 +294,7 @@ if [ -n "$lr_changes" ]; then
 fi
 
 # --- B6 an added agent-written reference document is named in Verification -----
-# context/pr-conventions.md § 1.3: ignite's explorer agents write profile.md, and every
+# context/pr-conventions.md § Section rules: ignite's explorer agents write profile.md, and every
 # later command treats it as fact. A PR that adds it must point the reviewer at it:
 # Verification names the file (what it was built from, and the claims to check, are prose
 # this cannot read).
@@ -311,14 +311,14 @@ if [ -n "$b6_list" ]; then
     [[ $b6_ver == *"${b6_path##*/}"* ]] || b6_missing+=" ${b6_path##*/}"
   done <<< "$b6_list"
   if [ -n "$b6_missing" ]; then
-    fail B6 "the branch adds agent-written reference document(s) that Verification does not name:$b6_missing (context/pr-conventions.md § 1.3)"
+    fail B6 "the branch adds agent-written reference document(s) that Verification does not name:$b6_missing (context/pr-conventions.md § Section rules)"
   else
     pass B6 "every added agent-written reference document is named in Verification"
   fi
 fi
 
 # --- B7 "Where it deviated" carries the task file's own facts (only with --task) ----------------
-# context/pr-conventions.md § 2.1. The facts are what phase-approval-check.sh --deviations prints
+# context/pr-conventions.md § Where it deviated. The facts are what phase-approval-check.sh --deviations prints
 # from the task file: phases planned, phases built, each changes-requested gate answer. The body
 # carries every one word for word, and no other line that claims a phase count or a gate answer, so
 # a body that says three phases when the file says four fails. What the sentences around them say
