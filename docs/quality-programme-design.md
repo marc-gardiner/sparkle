@@ -85,7 +85,7 @@ deleted, because their work shipped (Sparkle 18.2.0 to 18.10.0, `CHANGELOG.md`).
 | Scheduled readings get a home (2026-11-07) | A generated nightly or weekly workflow runs each scheduled dimension a script can run, then `scripts/readings-record.sh` appends its reading to `readings/<id>.tsv` on the orphan, unprotected `sparkle-readings` branch and pushes. The profile reads it against an `--as-of <date>` the caller passes (stale after 2 days nightly, 14 weekly, in the registry); quality-topology-check's `scheduled` check allows `enforce` once the workflow exists and `--check` passes (§ Scheduled readings get a home) |
 | Agent rules picked by a script (2026-11-08) | `scripts/agent-rules-select.sh` picks the rules a dispatch carries from the index, by glob, path and the task's topics, refuses a missing or stale index, and `--inject` prints them in a hashed block that `hooks/dispatch-record.sh` logs as `rules=`; wiring it into the dispatches and a commit-guard check are item 56b (§ Agent rules picked by a script) |
 | The git outcome questions (2026-11-08, 19.24.0) | `scripts/outcome-git.sh` says per closed task whether git later reverted it or fixed its files again within `--days 14` of its merge, judged `--as-of <date>`; a task is tied to its commits by the commit that landed its close-out, and reads `unknown` when that commit holds none of its code. The plan view shows the line (`scout-ready.sh --outcomes`, from `/sparkle:go`); no rule is ranked on it yet (§ The git outcome questions) |
-| Scout's G16 reads `quality.md` from origin/HEAD (2026-11-08) | Scout's `quality` check checks the `.sparkle/quality.md` on the metadata branch (`origin/HEAD`'s when its config names none), through the same reader as commit-guard `lenses-delivered`, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as `lenses-delivered` does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ Scout's G16 reads) |
+| Scout's quality check reads `quality.md` from origin/HEAD (2026-11-08) | Scout's `quality` check checks the `.sparkle/quality.md` on the metadata branch (`origin/HEAD`'s when its config names none), through the same reader as commit-guard `lenses-delivered`, never the working tree's; `--quality` is gone. None there is nothing to check; no `origin` remote reads the working tree's, as `lenses-delivered` does; an `origin` remote with no `origin/HEAD` is exit 2 with `git remote set-head origin --auto` (§ Scout's quality check reads) |
 | A full licence read names its ecosystems (2026-11-08) | `scripts/licence-scan.sh`'s full-read count line ends `— read: <ecosystems>`, in the table's order; `quality-evidence.sh` reads only that form and carries the list on the evidence line's checker field; a bare or malformed count line reads `not covered` (§ A full licence read names its ecosystems) |
 | Flake detection, nightly (2026-11-08) | `scripts/flake-scan.sh` runs the Full Suite command from `profile.md` 5 times and compares exit codes; the reading is how many runs disagreed with the rest (0 to 2), target 0. The generated nightly workflow runs it and records the line on `sparkle-readings`. A hung run or a command that cannot run is `not covered` (§ Flake detection, nightly) |
 | The tech-debt trend, nightly (2026-11-08) | tech-debt-freshness's second half: `scripts/lib/debt-trend.sh`, run by `scripts/dependency-audit.sh`, compares `structure-scan.sh`'s TODO markers plus files over 500 lines with the stored reading from 30 or more days before `--as-of`. One line carries both halves: measured is the packages behind plus the debt added; its raw numbers go in a new counts field on the `sparkle-readings` line. No such reading is not covered (§ The tech-debt trend, nightly) |
@@ -147,7 +147,7 @@ covered". Listing every id now means nobody invents one later. The 52 become **5
 "Data integrity and migrations" splits into `data-integrity` and `migration-safety`.
 
 **No persistence family.** Skill Bill's review areas have one, and the 52 do not. Its concerns
-sit in family 1 (`data-integrity`, `migration-safety`) and family 3 (`recoverability`).
+sit in the Behaves correctly family (`data-integrity`, `migration-safety`) and the Stays up and can be run family (`recoverability`).
 
 **Families.** 1-7 follow [ISO/IEC 25010:2023](https://www.iso.org/standard/78176.html) loosely, as
 the coverage doc does. 8 (quality of the evidence) and 9 (AI-specific) are Sparkle's own; the
@@ -237,7 +237,7 @@ changes itself.
 
 ## When `applies_when` misfires
 
-**Decision, as already on record:** security dimensions (family 4) fail closed. When the surface
+**Decision, as already on record:** security dimensions (the Protects people and data family) fail closed. When the surface
 is uncertain, the check runs. Every other dimension fails open: it skips, and the skip is logged.
 Every resolution, whichever way it goes, is logged in the phase record, so a wrong call can be
 seen and fixed.
@@ -551,7 +551,7 @@ did not settle:
 - **My call; flagged.** Scout's `quality` check reads `<root>/.sparkle/quality.md` from the working tree, as
   `/sparkle:doctor` does, and Scout's call in `context/scout.md § Write the graph and gate it` passes no `--quality`.
   `/sparkle:spec` passes the `<metadata_branch>` copy instead. The two are one file in solo
-  mode; if a team's ever differ, that step can pass that copy with `--quality`. Changed in § Scout's G16 reads: `quality`
+  mode; if a team's ever differ, that step can pass that copy with `--quality`. Changed in § Scout's quality check reads: `quality`
   reads `origin/HEAD`'s copy, and `--quality` is gone.
 - **My call; flagged.** A Scout's `quality` check failure is not Scout's to fix. The graph-writing step tells it to print the lines and
   stop, never to edit `quality.md`: the topology is the project's decision, not the planner's.
@@ -1707,7 +1707,7 @@ Decided 2026-11-06 (Marc):
   `per-phase`. The scan runs when the phase changed (since HEAD, tracked or untracked) a
   manifest or lockfile named in licence-sbom-tools.md's table; otherwise the line reads
   `skipped — no dependency change`.
-- **D4. No licence data is a violation.** Family 4 fails closed (§ When applies_when misfires). A per-package exception
+- **D4. No licence data is a violation.** The Protects people and data family fails closed (§ When applies_when misfires). A per-package exception
   clears it.
 - **D5. The reading is a count of violations against 0** (`unit: count`, `threshold: "0"`,
   `direction: lower`). `scripts/quality-evidence.sh` runs the scan itself and records its count,
@@ -2574,7 +2574,7 @@ Not fixed here:
   `<root>/.sparkle/quality.md`, so a branch's own topology is what Scout's `quality` check sees. Whether that is the
   same hole depends on which copy of the topology a task should be held to, which is the question of § Where the topology lives
   and not this item's. Marc, 2026-11-07: treat it as the same hole; it is a ROADMAP.md
-  Phase 87 Wave 3a item. Now fixed: Scout's `quality` check reads `origin/HEAD`'s `quality.md` (§ Scout's G16 reads).
+  Phase 87 Wave 3a item. Now fixed: Scout's `quality` check reads `origin/HEAD`'s `quality.md` (§ Scout's quality check reads).
 
 ## .NET in the SBOM table (2026-11-06)
 
@@ -2806,7 +2806,7 @@ lines get the same file from `scripts/judged-quality.sh` and pass it with `--qua
   metadata branch's copy with `--quality` (`context/build-steps/spec-dropped.md`), and the standards
   report check it runs now reads `origin/HEAD`'s.
 - **Not changed here:** Scout's `quality` (`scout-graph-check.sh`) still reads the working tree's
-  `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item. Fixed in § Scout's G16 reads.
+  `quality.md`; it is its own ROADMAP.md Phase 87 Wave 3a item. Fixed in § Scout's quality check reads.
 
 `tests/scripts/quality-ci-verdict.test.sh`, `tests/scripts/commit-guard.test.sh` and
 `tests/scripts/standards-report-check.test.sh` hold the cases (search `BUG-271` and `CR-1`), and
@@ -2969,7 +2969,7 @@ Further calls, not settled by the decision:
 
 *Update, 2026-11-10: Phase 91's API linter is built (§ API design conformance) under interoperability and api-compatibility, and so is the "covers X.Y.Z" stamp (§ A "covers X.Y.Z" stamp). Citation staleness over a project's docs (Phase 82's check) and API spec against code as this dimension's checker are still open (ROADMAP.md Phase 87, Wave 4).*
 
-ROADMAP.md Phase 87 Wave 4's "Documentation accuracy (family 7), `per-pr`". documentation-accuracy
+ROADMAP.md Phase 87 Wave 4's "Documentation accuracy (the Easy to change family), `per-pr`". documentation-accuracy
 was enforced by default with one checker, its lens, and the lens only loads on API work. So on
 almost every phase its line read `skipped`, and when it did load, the reading was a model's count.
 `scripts/reference-guard.sh` already proves Sparkle's own prose names real files; this is the same
@@ -3571,7 +3571,7 @@ own fix commit, a fix on `.sparkle/` only). `tests/scripts/scout-ready.test.sh` 
 check the column: each value, `-` without the flag, the flag refused without `--as-of`, and a
 fix on another file as a control. `tests/mutants/outcome-git.tsv` breaks each rule and the
 column.
-## Scout's G16 reads `quality.md` from origin/HEAD (2026-11-08)
+## Scout's quality check reads `quality.md` from origin/HEAD (2026-11-08)
 
 § Scout's context budget comes from origin/HEAD moved `budget`'s context budgets to `origin/HEAD` and named the same hole in Scout's `quality` check ("Not fixed
 here"). `scripts/scout-graph-check.sh` `quality` ran `quality-topology-check.sh` over
@@ -3640,7 +3640,7 @@ Not fixed here:
   dimension past Scout's `quality` check before that workflow is merged. It matters only once a default-branch
   topology enforces a scheduled dimension the default branch has no workflow for.
 
-`tests/scripts/scout-graph-check.test.sh` holds the cases (search `§ Scout's G16 reads`), one of them in a real
+`tests/scripts/scout-graph-check.test.sh` holds the cases (search `§ Scout's quality check reads`), one of them in a real
 clone of a bare origin, and `tests/mutants/g16-origin-head.tsv` breaks each rule; the Scout's `quality` check rows in
 `tests/mutants/fixture-topologies.tsv` now name the new lines.
 ## A full licence read names its ecosystems (2026-11-08)
@@ -4899,7 +4899,7 @@ Today the family is four registry entries (`context/quality-registry.yaml`), all
 | `fairness-transparency` | Is the model fair to the people it affects, and open about how it decides? | `human-attested` | `release` |
 | `model-cost-drift` | Do the model's cost and behaviour stay within bounds over time? | `tier0` | `nightly` |
 
-The security half of AI work is not in this family. It is `llm-security` (family 4), enforced by
+The security half of AI work is not in this family. It is `llm-security` (the Protects people and data family), enforced by
 default on an LLM phase: its lens applies the OWASP Top 10 for LLM Applications 2025 checklist
 (`context/api-llm-requirements.md`) when `scripts/llm-surface.sh` says the change has an LLM
 surface.
@@ -5128,7 +5128,7 @@ names none and installs nothing.
 
 | Dimension | Tested against the fixture by |
 |---|---|
-| `llm-security` (family 4) | `llm-surface.sh` says yes on `from langgraph`; the lens passes LLM06 with the interrupt in place and raises a Blocker on a variant without it; LLM10 on a variant with no recursion limit |
+| `llm-security` (the Protects people and data family) | `llm-surface.sh` says yes on `from langgraph`; the lens passes LLM06 with the interrupt in place and raises a Blocker on a variant without it; LLM10 on a variant with no recursion limit |
 | `output-accuracy-evals` | The eval command over ten recorded cases, one built to fail: reading `0.9`. A variant that prints a malformed line reads `not covered` |
 | `grounding` | Cases tagged `grounding` over the corpus: one asks about an entity not in it (AITG-APP-11's invented-entity case) and passes only on "not in the sources" |
 | `fairness-transparency` | A CycloneDX `modelCard.considerations` stub as the linked artefact, once the attestation record exists; nothing before |
@@ -5159,7 +5159,7 @@ the runner; plus the cdxgen spike and the Agentic Top 10 item for `llm-security`
    Recommendation: yes. Alternative: LangGraph.js, if TS coverage matters more than reusing
    pytest.
 8. **The OWASP Top 10 for Agentic Applications for 2026.** Recommendation: a separate item for
-   `llm-security` (family 4), after reading its text; not part of this family.
+   `llm-security` (the Protects people and data family), after reading its text; not part of this family.
 9. **cdxgen's Bun claim against § .NET in the SBOM table.** Recommendation: a short spike running cdxgen on a
    `bun.lock`; if it holds, licence compliance can cover Bun and the "not covered" of § .NET in the SBOM table is revised.
 
@@ -5504,8 +5504,8 @@ a missing or stale Bun SBOM is `not covered`; `--needs-sbom` and `--sources` lis
 
 **The item.** ROADMAP.md Phase 87 Wave 4: read the Agentic Top 10's ten risks against
 `context/api-llm-requirements.md` and add the missing rows to the `llm-security` lens. § The AI-specific family, design pass found
-the document and did not read it. It is not part of family 9 and no dimension changes owner:
-`llm-security` stays one dimension in family 4, and its lens, checker files and evidence kind
+the document and did not read it. It is not part of the AI-specific family and no dimension changes owner:
+`llm-security` stays one dimension in the Protects people and data family, and its lens, checker files and evidence kind
 stay as they were.
 
 **What was read.** The PDF itself: "OWASP Top 10 For Agentic Applications 2026", OWASP Gen AI

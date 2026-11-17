@@ -87,7 +87,7 @@
 #                    mb_base_quality into a temp file, the one reader every quality.md
 #                    consumer uses. Never the working tree's or the branch's own copy: a task
 #                    branch could switch a dimension off there and be checked against its
-#                    own edit (docs/quality-programme-design.md § Scout's G16 reads). No quality.md
+#                    own edit (docs/quality-programme-design.md § Scout's quality check reads). No quality.md
 #                    there is nothing to check. No origin remote at all reads the
 #                    working tree's quality.md, as commit-guard's lenses-delivered check does (docs/quality-programme-design.md § A change is judged by the base's quality rules): a project
 #                    with no remote has no default branch. An origin remote with no
@@ -260,7 +260,7 @@ config_budget() {
   BUDGETS_FROM=$MB_BUDGET_FROM
 }
 
-# quality_topology -- which quality.md the `quality` check reads (docs/quality-programme-design.md § Scout's G16 reads):
+# quality_topology -- which quality.md the `quality` check reads (docs/quality-programme-design.md § Scout's quality check reads):
 # the metadata branch's, written to a temp file by lib/metadata-branch.sh's mb_base_quality, the
 # reader commit-guard's lenses-delivered check and the standards report check use, so they cannot disagree. Sets
 # QUALITY (the file to check; empty when there is none), QLABEL (what the `quality` lines call it) and
