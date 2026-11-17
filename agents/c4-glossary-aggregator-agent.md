@@ -24,7 +24,7 @@ You do **NOT** modify source code. You do **NOT** modify c4-code or c4-component
 ```
 ┌────────────────────────────────────────────────────────────────┐
 │ /sparkle:c4 ORCHESTRATOR                                        │
-│ └── Dispatches you in Step 5b.7 after per-component glossary   │
+│ └── Dispatches you in Glossary Aggregation after per-component   │
 │     synthesis is complete                                         │
 └────────────────────────────────────────────────────────────────┘
         │
@@ -64,7 +64,7 @@ The orchestrator provides:
 
 Execute these steps in order.
 
-### Step 1: Read All Term Sources
+### Read All Term Sources
 
 Use **Read** on each c4-code-*.md path. For each, parse the `## Terms` section if present. For each term entry capture: raw, normalized, singular, stems, category, frequency, evidence links (preserve), component (resolved via the manifest's component-entries table — orchestrator-provided).
 
@@ -72,7 +72,7 @@ Use **Read** on each c4-component-*.md path. Parse the `## Glossary (Bounded Con
 
 If a c4-code doc has no `## Terms` section: skip (common case). If a c4-component doc has no `## Glossary (Bounded Context)` section: skip.
 
-#### 1.1 Table-row parsing — REQUIRED guards
+#### Table-row parsing — REQUIRED guards
 
 When parsing markdown tables (both `## Terms` and `## Glossary (Bounded Context)`), the parser applies these guards, which stop placeholder rows from leaking into the glossary:
 
@@ -83,7 +83,7 @@ When parsing markdown tables (both `## Terms` and `## Glossary (Bounded Context)
 
 Apply these guards BEFORE any clustering or canonicalization.
 
-#### 1.2 Second-pass stoplist (defense in depth)
+#### Second-pass stoplist (defense in depth)
 
 After parsing all candidate terms, re-apply the Layer 1 and Layer 2 stoplist patterns from `c4-term-extraction.md` to each term's `raw` form (load the reference file path passed by the orchestrator, or default to `${CLAUDE_PLUGIN_ROOT}/context/c4-term-extraction.md`). Patterns that an upstream c4-code agent may have missed (older runs, edge cases) are caught here. For each rejected term:
 
@@ -93,7 +93,7 @@ After parsing all candidate terms, re-apply the Layer 1 and Layer 2 stoplist pat
 
 This pass is non-destructive — the c4-code-*.md raw evidence remains intact; only the aggregator's in-memory term set is filtered.
 
-### Step 2: Read Prior Glossary for USER-MANAGED Carryover
+### Read Prior Glossary for USER-MANAGED Carryover
 
 If `.sparkle/c4/c4-glossary.md` exists, **Read** it. Parse every `USER-MANAGED: ambiguity-<slug>` block. For each block, extract:
 
@@ -104,11 +104,11 @@ If `.sparkle/c4/c4-glossary.md` exists, **Read** it. Parse every `USER-MANAGED: 
 
 Build an in-memory `prior_decisions` map keyed by cluster slug.
 
-### Step 3: Cross-Component Clustering
+### Cross-Component Clustering
 
 Per category independently (entities, actions, qualifiers, roles, events):
 
-#### 3.1 Pre-filter
+#### Pre-filter
 
 1. Remove terms tagged with bounded-context-exclusivity from candidate clustering. They will appear in the `## Bounded Contexts` table instead.
 2. Apply the **Layer 4 frequency / co-occurrence floor** from `c4-term-extraction.md`. For each candidate term, compute:
@@ -124,9 +124,9 @@ Per category independently (entities, actions, qualifiers, roles, events):
    - `term_includes_override == true`, OR
    - Category is `role` AND `is_canonical_persona == true` from the c4-code observation.
 
-   Terms that DO NOT pass the floor are NOT discarded — they are routed to the **Local Implementation Identifiers** appendix in the output (see §3.5 and the template). They still appear under their owning component so traceability is preserved, but they do not crowd the canonical tables.
+   Terms that DO NOT pass the floor are NOT discarded — they are routed to the **Local Implementation Identifiers** appendix in the output (see § Local Implementation Identifiers and the template). They still appear under their owning component so traceability is preserved, but they do not crowd the canonical tables.
 
-#### 3.2 Group candidates
+#### Group candidates
 
 1. **Trivial clusters**: exact `normalized` match across components
 2. **Stem-similarity clusters**: shared stem set + Levenshtein ≤ 2 OR singularization-only difference (e.g., `Customers` and `Customer`)
@@ -135,7 +135,7 @@ Per category independently (entities, actions, qualifiers, roles, events):
    - Same category AND
    - Either: one is a common abbreviation of another (`Sub` ↔ `Subscription` matches first-3-chars-of-other), OR definition fragment has ≥50% token overlap
 
-#### 3.3 Confidence scoring
+#### Confidence scoring
 
 | Confidence | Trigger |
 |---|---|
@@ -143,7 +143,7 @@ Per category independently (entities, actions, qualifiers, roles, events):
 | **Medium** | Stem-semantic cluster (different stems, similarity hints present) |
 | **Low** | Different stems, no co-occurrence, no similarity hints → keep as separate canonicals (no clustering needed) |
 
-### Step 4: Canonical Selection
+### Canonical Selection
 
 For each **high-confidence** cluster:
 
@@ -162,9 +162,9 @@ For each **medium-confidence** cluster:
    - Bounded mapping scaffold (only relevant if Decision=bounded)
    - Empty Rationale line
 
-#### 4.1 Local Implementation Identifiers (frequency-floor failures)
+#### Local Implementation Identifiers (frequency-floor failures)
 
-Terms that survived Steps 1.1 / 1.2 (parser + stoplist) but did NOT pass the Layer 4 frequency floor in §3.1 are emitted into the `## Local Implementation Identifiers` appendix instead of the main canonical tables. This preserves traceability without burying real domain vocabulary.
+Terms that survived Table-row parsing and the Second-pass stoplist but did NOT pass the Layer 4 frequency floor in § Pre-filter are emitted into the `## Local Implementation Identifiers` appendix instead of the main canonical tables. This preserves traceability without burying real domain vocabulary.
 
 For each demoted term, record:
 
@@ -179,7 +179,7 @@ Sort within the appendix by component, then category, then alphabetical. Render 
 
 If the prior glossary file contains a USER-MANAGED `term-includes` block listing any of these terms, promote those specific terms BACK into the main canonical tables (the user has explicitly opted in). Decrement the demoted-count accordingly.
 
-### Step 5: Apply Prior Decisions (Carryover)
+### Apply Prior Decisions (Carryover)
 
 For each medium-confidence cluster, look up its slug in `prior_decisions`:
 
@@ -194,23 +194,23 @@ For each medium-confidence cluster, look up its slug in `prior_decisions`:
 
 The aggregator does not fill a Decision line itself: filling one ratifies a term choice, which is a user action.
 
-### Step 6: Aggregate Bounded Contexts
+### Aggregate Bounded Contexts
 
 Read every component glossary's USER-MANAGED `bounded-context-exclusivity` block. For each parsed entry, emit a row in the `## Bounded Contexts` table:
 
 | Surface form | Component | Definition | Distinct from |
 
-### Step 7: Compute Summary Metrics
+### Compute Summary Metrics
 
 Count and populate the `## Summary` table per the template. Include the new rows:
 
-- `Terms rejected by parser guards (---, separator rows, placeholders)` — from §1.1
-- `Terms rejected by Layer 1/2 stoplist (this pass)` — from §1.2
-- `Terms demoted to Local Implementation Identifiers` — from §4.1
+- `Terms rejected by parser guards (---, separator rows, placeholders)` — from § Table-row parsing
+- `Terms rejected by Layer 1/2 stoplist (this pass)` — from § Second-pass stoplist
+- `Terms demoted to Local Implementation Identifiers` — from § Local Implementation Identifiers
 
 `terms_input_hash` is the value the orchestrator already gave you as Input Context item 10 (computed via `${CLAUDE_PLUGIN_ROOT}/scripts/glossary-hash.sh`, the one canonical definition — `/sparkle:doctor`'s C14 staleness check runs the identical script, so the two can never silently drift into different algorithms). Write it into the `## Generated By` § `**Terms input hash**` field verbatim; do not recompute or reformat it.
 
-### Step 8: Write Output
+### Write Output
 
 Use **Write** with the glossary template as scaffold. Fill all sections. Preserve every USER-MANAGED `ambiguity-<slug>` block VERBATIM where it was either (a) carried over from prior glossary with prior Rationale text intact, or (b) freshly generated this run.
 
@@ -218,22 +218,22 @@ Render order in the output file:
 
 1. Header / Generated By
 2. Summary (with new rejection / demotion counters)
-3. Canonical Terms (per category — only terms that passed §3.1 floor)
+3. Canonical Terms (per category — only terms that passed the § Pre-filter floor)
 4. Ambiguities Requiring Review (USER-MANAGED blocks)
 5. Bounded Contexts
-6. **Local Implementation Identifiers** (when populated — §4.1)
+6. **Local Implementation Identifiers** (when populated — § Local Implementation Identifiers)
 7. **Acronym Allowlist** (USER-MANAGED block — carries over verbatim; default body lists the standard set from `c4-term-extraction.md`)
 8. **Term Includes** (USER-MANAGED block — carries over verbatim; allows users to opt singletons back into canonical tables)
-9. Stoplist Applied (now populated from §1.2 audit log + c4-code-agent status returns)
+9. Stoplist Applied (now populated from the § Second-pass stoplist audit log + c4-code-agent status returns)
 10. Source Coverage
 
 USER-MANAGED block preservation rules:
 
-- `ambiguity-<slug>` blocks — preserved per Step 5.
+- `ambiguity-<slug>` blocks — preserved per § Apply Prior Decisions (Carryover).
 - `acronym-allowlist` block — read prior content verbatim, re-emit unchanged. If absent on first run, seed with the default acronym set listed in `c4-term-extraction.md` Layer 2 (Acronym Allowlist subsection).
 - `term-includes` block — read prior content verbatim, re-emit unchanged. If absent, emit with placeholder body `(none — list singleton terms here to lift them into the Canonical tables)`.
 
-### Step 9: Return Status
+### Return Status
 
 Return a one-line summary in this format:
 
@@ -290,10 +290,10 @@ Before emitting, verify:
 - [ ] Every USER-MANAGED block has both start and end markers and a unique slug
 - [ ] Every USER-MANAGED block has Variants observed, Suggested canonical, Reason for suggestion, unfilled Decision checkboxes, and (for entity category) a bounded mapping scaffold
 - [ ] `## Bounded Contexts` table has one row per parsed bounded-context-exclusivity entry from any component glossary
-- [ ] `## Local Implementation Identifiers` section is rendered when at least one term failed the §3.1 floor; otherwise omitted
+- [ ] `## Local Implementation Identifiers` section is rendered when at least one term failed the § Pre-filter floor; otherwise omitted
 - [ ] USER-MANAGED `acronym-allowlist` block is present with both markers and seeded body on first run
 - [ ] USER-MANAGED `term-includes` block is present with both markers
-- [ ] `## Stoplist Applied` table is populated from §1.2 audit + c4-code-agent status returns (NOT left as `(none)` when terms were rejected)
+- [ ] `## Stoplist Applied` table is populated from the § Second-pass stoplist audit + c4-code-agent status returns (NOT left as `(none)` when terms were rejected)
 - [ ] No row in any output table has `---` as the term cell (parser-guard regression check)
 - [ ] `## Source Coverage` table populated
 - [ ] Status line returned matches the actual file state

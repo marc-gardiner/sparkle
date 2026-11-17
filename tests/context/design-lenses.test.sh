@@ -88,13 +88,13 @@ done
 # /sparkle:c4 writes the context level itself
 # ---------------------------------------------------------------------------
 
-t "c4 step 6 reads the context step file and dispatches no agent"
-  OUTPUT=$(section "$C4" '^### Step 6:' '^### Step 7:' | flat)
+t "c4's Context Level reads the context step file and dispatches no agent"
+  OUTPUT=$(section "$C4" '^### Context Level' '^### Pointer Line' | flat)
   expect_out "$ROOT/context/c4-steps/context-level.md"
   expect_no_out 'subagent_type'
 
-t "c4 step 6 keeps its skip rule on the profile hash"
-  OUTPUT=$(section "$C4" '^### Step 6:' '^### Step 7:' | flat)
+t "c4's Context Level keeps its skip rule on the profile hash"
+  OUTPUT=$(section "$C4" '^### Context Level' '^### Pointer Line' | flat)
   expect_out '`profile.md` content hash unchanged from manifest tracked-inputs'
 
 t "the context step still runs the approval gate on c4-context.md"

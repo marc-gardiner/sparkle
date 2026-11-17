@@ -69,7 +69,8 @@ Input Context (as the /sparkle:c4 orchestrator would provide it):
 Begin work now. End your turn with the C4-BACKLINK STATUS summary your methodology specifies.
 """
 
-# Hand-computed from agents/c4-backlink-agent.md Steps 3-5, single-container
+# Hand-computed from the Update Code-Level Docs, Update Component Docs and
+# Update Container Docs sections of agents/c4-backlink-agent.md, single-container
 # branch, against the fixture's manifest rows. If the agent's template
 # wording ever changes, this literal must change with it — that coupling is
 # the point: this eval breaks the moment the two drift, deliberately.

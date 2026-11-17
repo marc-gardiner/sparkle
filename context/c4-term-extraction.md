@@ -1,6 +1,6 @@
 # C4 Term Extraction Reference
 
-Loaded by `c4-code-agent` during Step 3.6 (Extract Terms). Defines per-language
+Loaded by `c4-code-agent` during its Extract Terms step. Defines per-language
 extraction patterns, the controlled stoplist, and the normalization rules used
 to produce the `## Terms` section in each `c4-code-*.md`.
 
@@ -14,7 +14,7 @@ Five categories, controlled vocabulary:
 | `action` | Verbs: operations, activities, workflows | Function/method names, RPC operations, CQRS command class names |
 | `qualifier` | Adjectives: states, properties, modifiers | Enum values, status string literals, boolean flag names |
 | `role` | Actors, personas, permissions | Role strings in role checks, permission constants, decorator args, product Key Persona names |
-| `event` | Domain events | Event-bus emit names (already captured by Step 3.8.4), signal names, webhook names, outbox event_type literals |
+| `event` | Domain events | Event-bus emit names (already captured by its Event-emission detection), signal names, webhook names, outbox event_type literals |
 
 ## Stoplist
 
@@ -38,18 +38,18 @@ Markdown / parsing artifacts (never admitted as terms, whatever the source): `--
 
 The patterns below catch framework scaffolding, IDE-generated code, and pure technical-shape compounds that masquerade as domain terms. Apply AFTER stripping language-specific prefixes (e.g., Delphi `T`, Hungarian `m_`/`p`). When the pattern matches the trailing or leading segment, drop the term; do NOT keep the "meaningful prefix" of a UI scaffolding compound, because the prefix itself is almost always also scaffolding (`DispButtonPanelForm` → no usable domain morpheme).
 
-| # | Pattern (case-insensitive on segments) | Rejects | Examples |
+| Name | Pattern (case-insensitive on segments) | Rejects | Examples |
 |---|---|---|---|
-| P1 | Trailing segment in `{Form, Frame, Panel, Dialog, Window, Control, Container, Page, Screen, View, Widget, Component}` AND ANY other segment is also UI-shaped (`Btn`, `Click`, `Edit`, `Memo`, `Grid`, `Combo`, `List`, `Box`, `Bar`, `Tab`, `Menu`, `Toolbar`, `Pane`) | UI shells with no domain morpheme | `CallQueuePanelForm`, `DispButtonPanelForm`, `TVoteSignForm`, `MCIListForm`, `TGISPlotForm` |
-| P2 | Whole identifier matches `^(Form|Panel|Dialog|Frame|Page|Tab|Menu|Toolbar)$` standalone | Bare UI primitives | `Form`, `Page` |
-| P3 | Identifier matches `(Form|Page|Window|Dialog)(Create|Show|Close|Hide|Resize|Activate|Deactivate|Destroy|Paint)$` | Framework lifecycle callbacks | `FormCreate`, `FormShow`, `FormClose`, `PageActivate` |
-| P4 | Identifier ends in `(Click|Change|KeyDown|KeyUp|KeyPress|MouseDown|MouseUp|MouseMove|Enter|Exit|GotFocus|LostFocus|DblClick)` AND has a UI-component segment OR a trailing digit (Delphi/VB IDE auto-naming) | IDE-generated event handlers | `ClearButtonClick`, `UploadButtonClick`, `RefreshButtonClick`, `Button1Click`, `Edit3Change` |
-| P5 | Trailing segment in `{Blob, Path, List, Set, Type, Info, Data, Bytes, Stream, Buffer, String, Number, Index, Item, Record, Entry, Row, Cell, Node, Element, Field, Param, Arg, Result, Output, Input}` AND the leading segment is itself generic technical (`Image`, `File`, `Data`, `Byte`, `Char`, `Object`, `Item`, `Generic`, `Default`, `Temp`, `Tmp`, `Raw`) | Pure utility-type compounds with no domain anchor | `ImageBlob`, `ImagePath`, `ImageList`, `ImageSet`, `DataBuffer`, `FileStream` |
-| P6 | Identifier is pure ALL-CAPS of length ≥ 5 AND not in the **Acronym Allowlist** below | Cryptic legacy DB table/column identifiers | `CUSTSPELL`, `SYSNARR`, `DLDESCR`, `PERSACCHIST`, `REDNMXCODE`, `SCHDSHIFTNAME` |
-| P7 | Identifier is pure ALL-CAPS of length 2–4 AND not in the **Acronym Allowlist** AND frequency in directory < 3 | Short cryptic abbreviations (PERS, SEC, DLSETUP-style fragments) | `PERS`, `SEC`, `FDID` |
-| P8 | Whole identifier matches `^[A-Z]\d{1,3}$` or contains a numeric suffix indicating IDE auto-naming (`Button1`, `Edit3`, `Memo12`) | IDE auto-named UI controls | `Button1`, `Edit3`, `Panel12` |
-| P9 | Identifier consists of only segments in Layer 1 word stoplist (e.g., `ServiceManager`, `HandlerFactory`) | Stacked generic terms | `ServiceManager`, `HandlerFactory`, `ProviderHelper` |
-| P10 | Trailing segment in `{Form, Panel, Dialog}` AND no segment is in the Acronym Allowlist AND no segment matches a known domain term passed from `profile.md` | UI shells whose prefix isn't anchored to anything | `DispAPIForm`, `TUpdateForm`, `TRepSetForm` |
+| `ui-shell` | Trailing segment in `{Form, Frame, Panel, Dialog, Window, Control, Container, Page, Screen, View, Widget, Component}` AND ANY other segment is also UI-shaped (`Btn`, `Click`, `Edit`, `Memo`, `Grid`, `Combo`, `List`, `Box`, `Bar`, `Tab`, `Menu`, `Toolbar`, `Pane`) | UI shells with no domain morpheme | `CallQueuePanelForm`, `DispButtonPanelForm`, `TVoteSignForm`, `MCIListForm`, `TGISPlotForm` |
+| `ui-primitive` | Whole identifier matches `^(Form|Panel|Dialog|Frame|Page|Tab|Menu|Toolbar)$` standalone | Bare UI primitives | `Form`, `Page` |
+| `lifecycle-callback` | Identifier matches `(Form|Page|Window|Dialog)(Create|Show|Close|Hide|Resize|Activate|Deactivate|Destroy|Paint)$` | Framework lifecycle callbacks | `FormCreate`, `FormShow`, `FormClose`, `PageActivate` |
+| `event-handler` | Identifier ends in `(Click|Change|KeyDown|KeyUp|KeyPress|MouseDown|MouseUp|MouseMove|Enter|Exit|GotFocus|LostFocus|DblClick)` AND has a UI-component segment OR a trailing digit (Delphi/VB IDE auto-naming) | IDE-generated event handlers | `ClearButtonClick`, `UploadButtonClick`, `RefreshButtonClick`, `Button1Click`, `Edit3Change` |
+| `utility-compound` | Trailing segment in `{Blob, Path, List, Set, Type, Info, Data, Bytes, Stream, Buffer, String, Number, Index, Item, Record, Entry, Row, Cell, Node, Element, Field, Param, Arg, Result, Output, Input}` AND the leading segment is itself generic technical (`Image`, `File`, `Data`, `Byte`, `Char`, `Object`, `Item`, `Generic`, `Default`, `Temp`, `Tmp`, `Raw`) | Pure utility-type compounds with no domain anchor | `ImageBlob`, `ImagePath`, `ImageList`, `ImageSet`, `DataBuffer`, `FileStream` |
+| `legacy-table-name` | Identifier is pure ALL-CAPS of length ≥ 5 AND not in the **Acronym Allowlist** below | Cryptic legacy DB table/column identifiers | `CUSTSPELL`, `SYSNARR`, `DLDESCR`, `PERSACCHIST`, `REDNMXCODE`, `SCHDSHIFTNAME` |
+| `short-abbreviation` | Identifier is pure ALL-CAPS of length 2–4 AND not in the **Acronym Allowlist** AND frequency in directory < 3 | Short cryptic abbreviations (PERS, SEC, DLSETUP-style fragments) | `PERS`, `SEC`, `FDID` |
+| `ide-control-name` | Whole identifier matches `^[A-Z]\d{1,3}$` or contains a numeric suffix indicating IDE auto-naming (`Button1`, `Edit3`, `Memo12`) | IDE auto-named UI controls | `Button1`, `Edit3`, `Panel12` |
+| `stacked-generic` | Identifier consists of only segments in Layer 1 word stoplist (e.g., `ServiceManager`, `HandlerFactory`) | Stacked generic terms | `ServiceManager`, `HandlerFactory`, `ProviderHelper` |
+| `unanchored-ui-shell` | Trailing segment in `{Form, Panel, Dialog}` AND no segment is in the Acronym Allowlist AND no segment matches a known domain term passed from `profile.md` | UI shells whose prefix isn't anchored to anything | `DispAPIForm`, `TUpdateForm`, `TRepSetForm` |
 
 **Acronym Allowlist** (treat as meaningful, NOT noise — extend per project via `term-exclusions`):
 
@@ -59,7 +59,7 @@ Domain acronyms commonly seen across emergency-response / financial / healthcare
 
 Some languages use a fixed prefix/suffix convention. Strip it, then re-run Layer 1 + Layer 2 on the stripped identifier. If the stripped form still survives, that is the term that gets recorded (preserving `raw` as the original form for traceability):
 
-- **Delphi/Pascal `T` type prefix**: `T<PascalCase>` where the next char is uppercase → strip `T`. `TCustomer` → `Customer`. Then if `Customer` survives Layer 2, record `Customer` as `normalized` (raw stays `TCustomer`). If the stripped form matches P1/P10 (UI shell), reject.
+- **Delphi/Pascal `T` type prefix**: `T<PascalCase>` where the next char is uppercase → strip `T`. `TCustomer` → `Customer`. Then if `Customer` survives Layer 2, record `Customer` as `normalized` (raw stays `TCustomer`). If the stripped form matches `ui-shell` or `unanchored-ui-shell`, reject.
 - **Hungarian notation**: leading `m_`, `p`, `lp`, `b`, `dw`, `sz` followed by PascalCase → strip. Apply cautiously; only strip when the next char is uppercase.
 - **Interface I-prefix** (C#, Java): `I<PascalCase>` followed by uppercase → strip `I`.
 
@@ -122,7 +122,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - Constants matching `^[A-Z_]+(?:_ROLE|_PERMISSION|_SCOPE)$`
 
 **Events:**
-- Already captured by Step 3.8.4 — reuse those observations
+- Already captured by Event-emission detection — reuse those observations
 - Additional: classes ending in `Event`, `DomainEvent`, `IntegrationEvent`
 
 ### TypeScript / JavaScript
@@ -130,7 +130,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 **Entities:**
 - `class X { ... }` / `class X extends Y { ... }` — capture `X`
 - `interface X { ... }` / `type X = { ... }` — capture `X`
-- TypeORM `@Entity() class X` — already captured by Step 3.7 entity extraction; cross-reference
+- TypeORM `@Entity() class X` — already captured by the Extract Entities step; cross-reference
 
 **Actions:**
 - `function name(...)` / `const name = (...) => {...}` / `name(...): ReturnType` (method declarations)
@@ -148,7 +148,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - Constants matching the same regex as Python
 
 **Events:**
-- Reuse Step 3.8.4 captures
+- Reuse the Event-emission detection captures
 - Class names ending in `Event`
 
 **Vue single-file components (`.vue`, Vue 3):** read the `<script setup>` block with the rules above, plus:
@@ -159,7 +159,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 
 **Entities:**
 - `class X` / `record X` / `record struct X` / `struct X` / `interface IX` (strip the `I` per Layer 3) — capture `X` ([records](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/builtin-types/record))
-- EF Core entities — already captured by Step 3.7 entity extraction; cross-reference
+- EF Core entities — already captured by the Extract Entities step; cross-reference
 
 **Actions:**
 - Method declarations — capture the name. Strip a trailing `Async` first: by .NET convention it marks an awaitable method, not a different action (`CancelOrderAsync` → `CancelOrder`; [TAP naming](https://learn.microsoft.com/en-us/dotnet/standard/asynchronous-programming-patterns/task-based-asynchronous-pattern-tap))
@@ -178,7 +178,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - Constants matching the same regex as Python
 
 **Events:**
-- Reuse Step 3.8.4 captures
+- Reuse the Event-emission detection captures
 - Class or record names ending in `Event`, `DomainEvent`, `IntegrationEvent`
 
 ### Go
@@ -199,7 +199,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - String args to permission middleware (project-specific patterns — heuristic only)
 
 **Events:**
-- Reuse Step 3.8.4 captures
+- Reuse the Event-emission detection captures
 
 ### Ruby
 
@@ -274,7 +274,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - Type aliases: `T<Name> = type <BaseType>` → capture (post `T` strip).
 
 **Actions:**
-- `procedure T<Class>.<Name>(...)` / `function T<Class>.<Name>(...): <Type>` — capture `<Name>` ONLY when the name does NOT match Layer 2 patterns P3 or P4 (lifecycle callbacks, event handlers).
+- `procedure T<Class>.<Name>(...)` / `function T<Class>.<Name>(...): <Type>` — capture `<Name>` ONLY when the name does NOT match the Layer 2 patterns `lifecycle-callback` or `event-handler` (lifecycle callbacks, event handlers).
 - Standalone `procedure <Name>(...)` / `function <Name>(...)` at unit level — capture.
 
 **Qualifiers:**
@@ -293,7 +293,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - Anything matching `^T[A-Z][A-Za-z0-9]*(Form|Frame|Panel|Dialog|Window|Control)$` after `T` strip leaves a UI shell — drop.
 - Anything matching `^T?[A-Z][A-Za-z0-9]*(Form|Page|Window|Dialog)(Create|Show|Close|Activate|Deactivate|Destroy)$` — lifecycle hook, drop.
 - Anything matching `^(Button|Edit|Memo|Combo|List|Grid|Check|Radio|Tab|Page|Panel|Image|Label|Speed|Bit|Tool)\w*\d*(Click|Change|Enter|Exit|KeyDown|KeyUp|KeyPress|MouseDown|MouseUp|MouseMove|DblClick)$` — IDE-generated handler, drop.
-- ALL-CAPS identifiers per Layer 2 P6/P7.
+- ALL-CAPS identifiers per the Layer 2 patterns `legacy-table-name` and `short-abbreviation`.
 
 ## Cross-reference: profile.md § Personas
 
@@ -312,7 +312,7 @@ The orchestrator passes a list of persona slugs to the agent — the agent does 
 When a term is rejected by Layer 1 / Layer 2 / Layer 3, the c4-code agent SHOULD record a brief audit entry as part of its return summary so the aggregator can populate the system-wide `## Stoplist Applied` section. The c4-code agent does NOT add the audit to the c4-code-*.md file itself (those docs remain stable across runs); instead, include in the agent's status return:
 
 ```
-Stoplist hits: P1=8 (UI shells), P4=14 (event handlers), P6=6 (ALL-CAPS legacy), Delphi-TForm-descendant=12, Layer1-standalone=3
+Stoplist hits: ui-shell=8, event-handler=14, legacy-table-name=6, Delphi-TForm-descendant=12, Layer1-standalone=3
 ```
 
 The aggregator combines per-component counts. Surface the totals in `## Stoplist Applied` so operators can audit and refine the patterns (or add to the Acronym Allowlist) as needed.

@@ -1,4 +1,4 @@
-# Step 6: Context Level — written by the `/sparkle:c4` session
+# Context Level — written by the `/sparkle:c4` session
 
 The context level is the last, and the smallest, of the bottom-up build. `/sparkle:c4` writes it
 itself, in its own session, from the container docs it has just written or confirmed. No subagent:
@@ -33,21 +33,21 @@ Read these in one parallel turn (`${CLAUDE_PLUGIN_ROOT}/context/batched-context-
   (message bus, webhooks, event sources, OAuth/OIDC, file transfer), the Material-Change Taxonomy
   and the USER-MANAGED markers spec.
 - The run's metadata (`run_id`, plugin version, timestamp) and the `--accept-all` / `--reject-all`
-  flags from Step 0.
+  flags from `commands/c4.md § Parse Args + Scope Resolution`.
 
 ## Method
 
-### 1. Define the system
+### Define the system
 
 - **Short description:** one sentence, from the profile's Purpose and the most prominent
   user-facing containers.
 - **Long description:** 2-4 paragraphs: the problem the system solves, who it serves, what it
   does not do (the scope boundary), and its high-level capabilities, with no tech.
 
-### 2. Personas
+### Personas
 
 Take them from the profile's Personas. For each: type (Human User, Programmatic User or External
-System), description, goals, the key features used (cross-referenced from step 3), and the source
+System), description, goals, the key features used (cross-referenced from § System features), and the source
 (`profile.md` § Personas). Include programmatic personas, the other systems that call this one's
 APIs: they are as real as the human ones.
 
@@ -55,7 +55,7 @@ When the profile has no personas, derive likely ones from the container interfac
 "Admin user: calls the /admin endpoints"), mark each `Source: inferred from container interfaces —
 verify in profile.md`, and recommend adding them to the profile. Never invent a persona otherwise.
 
-### 3. System features
+### System features
 
 A feature is a user-visible capability. Aim for 5-12. For each: a description in user terms (no
 tech), the personas that use it, the container(s) that implement it (link to `c4-container.md`),
@@ -64,7 +64,7 @@ translate endpoints into capabilities ("POST /users and GET /users/{id}" becomes
 management"). The lean container index lists protocols and spec links but not endpoints, so read
 the per-container detail files for endpoint-level facts.
 
-### 4. User journeys
+### User journeys
 
 Surface the journey docs that already exist: `.sparkle/design/<TASK>-*-user-journey.md` (task
 journeys) and `.sparkle/e2e-journeys/<id>.md` (cross-task, persistent journeys). For each: a
@@ -73,7 +73,7 @@ here: the context doc is a reference, not a design document. A feature with no j
 listed as a gap, with the next step `/sparkle:spec` (its options stage has a user-journey lens) or
 a hand-written journey.
 
-### 5. External systems and dependencies
+### External systems and dependencies
 
 Pull external integrations from every source in `c4-external-integrations.md` § Discovery Sources,
 in priority order:
@@ -96,7 +96,7 @@ Queue, File Store, Identity Provider), a one-line description, the integration t
 Events, File Transfer, Webhook, OIDC), whether it is on the critical path (the system fails
 without it, or runs degraded), and the owner (team or vendor) where that matters.
 
-### 6. System context diagram
+### System context diagram
 
 Use `C4Context` Mermaid syntax. Show the system as one `System(...)` node, every persona
 (`Person(...)`, human and programmatic), every external system (`System_Ext`, `SystemDb`), and
@@ -105,7 +105,7 @@ edges with high-level verbs only ("Uses", "Calls", "Reads from"), with no protoc
 12 nodes, split it: the primary actors and critical-path externals, then a separate "Supporting
 Integrations" diagram.
 
-### 7. System boundaries
+### System boundaries
 
 Be explicit, because readers most often misread this section: what is **inside** the system (the
 containers and capabilities the team owns), what is **outside** (external dependencies), and the
@@ -115,7 +115,7 @@ file drops).
 ## The approval gate
 
 Hand-written content must survive a regeneration. This is the same flow the container level uses
-(`agents/c4-container-agent.md` Step 12.6).
+(`agents/c4-container-agent.md § User-edit detection and approval gate`).
 
 1. If `c4-context.md` exists, read it. Take every USER-MANAGED block (the region between
    `<!-- USER-MANAGED-START: <id> -->` and `<!-- USER-MANAGED-END: <id> -->`) verbatim, to put back
@@ -180,7 +180,7 @@ Write `.sparkle/c4/c4-context.md` (or the `.proposed.md` pair, per the gate) fro
 Write only that file and its two gate files. Leave source code, the code and component docs,
 `c4-container.md`, `c4-manifest.md`, `profile.md` and every other Sparkle file alone.
 
-Keep for Step 8 and Step 9: the status above; the persona count (from the profile, and inferred);
+Keep for `commands/c4.md § Update Manifest + Write c4-index.md` and `commands/c4.md § Report Completion`: the status above; the persona count (from the profile, and inferred);
 the feature count; the external-system count with its sources; the journey-doc count and the
 gap features; the USER-MANAGED blocks preserved; and the gate counts.
 

@@ -25,7 +25,7 @@ You do this by reading `c4-manifest.md` (the source of truth produced by the orc
 ┌────────────────────────────────────────────────────────────────┐
 │ /sparkle:c4 ORCHESTRATOR                                        │
 │ └── Dispatches you ONCE near the end of every run              │
-│ └── Step 8c — after manifest write, before verification        │
+│ └── Back-link pass — after manifest write, before verification │
 │ └── Reads manifest, dispatches you, verifies your file count   │
 └────────────────────────────────────────────────────────────────┘
         │
@@ -63,7 +63,7 @@ You do NOT read source files. You do NOT read per-component / per-container docs
 
 Execute these steps in order. Use **Read** for inputs and **Edit** for in-place AUTO-MANAGED-region replacement (NOT **Write** — overwriting the whole file would destroy non-managed content).
 
-### Step 1: Read the Manifest
+### Read the Manifest
 
 **Read** `.sparkle/c4/c4-manifest.md`. Extract these tables (everything you need is in the AUTO-MANAGED blocks the orchestrator just refreshed):
 
@@ -86,13 +86,13 @@ A component MAY appear in multiple containers (libraries / shared modules). Hand
 
 If a code doc is listed in the manifest but has no parent component, record it for the run summary and skip its back-link section (leave the placeholder body). The orchestrator surfaces this as "N orphan code docs — likely `_misc` cluster".
 
-### Step 2: Read the Context System Description
+### Read the Context System Description
 
 **Read** `.sparkle/c4/c4-context.md` and extract the `### Short Description` content (one sentence under `## System Overview`). Strip surrounding whitespace. If the file does not exist (context phase did not run this run), use `(c4-context.md not yet synthesized)` as the fallback.
 
 You use this short description in every per-container doc's `parent-context` block so the back-link is self-contextualizing rather than a bare path.
 
-### Step 3: Update Code-Level Docs (parent-component)
+### Update Code-Level Docs (parent-component)
 
 For each code doc path in the manifest's `code-entries`:
 
@@ -129,7 +129,7 @@ Path conventions (code docs live at `.sparkle/c4/code/c4-code-<sanitized>.md`):
 - To container doc: `../containers/c4-container-<sanitized>.md`
 - To context doc:   `../c4-context.md`
 
-### Step 4: Update Component Docs (parent-container)
+### Update Component Docs (parent-container)
 
 For each per-component doc at `.sparkle/c4/components/c4-component-<sanitized>.md`:
 
@@ -166,7 +166,7 @@ Path conventions (component docs live at `.sparkle/c4/components/c4-component-<s
 - To context doc:   `../c4-context.md`
 - To component index: `../c4-component.md`
 
-### Step 5: Update Container Docs (parent-context)
+### Update Container Docs (parent-context)
 
 For each per-container doc at `.sparkle/c4/containers/c4-container-<sanitized>.md`:
 
@@ -176,7 +176,7 @@ For each per-container doc at `.sparkle/c4/containers/c4-container-<sanitized>.m
 
    ```
    - **System Context**: [`../c4-context.md`](../c4-context.md)
-   - **System Short Description**: <short-description-from-step-2>
+   - **System Short Description**: <short-description-from-the-context-system-description>
    ```
 
    When `c4-context.md` is missing (context phase did not run this run):
@@ -185,7 +185,7 @@ For each per-container doc at `.sparkle/c4/containers/c4-container-<sanitized>.m
    - **System Context**: (c4-context.md not yet synthesized — run `/sparkle:c4 --refresh-from context` to generate)
    ```
 
-### Step 6: Emit Output
+### Emit Output
 
 Return a structured summary:
 
@@ -273,4 +273,4 @@ Your return status line stays terse, structured, mechanical — per
 
 ## Completion
 
-End your run by returning the C4-BACKLINK STATUS summary above. The orchestrator does not update the manifest based on your run (manifest is already final at this point) — but it does include your counters in Step 9's completion report.
+End your run by returning the C4-BACKLINK STATUS summary above. The orchestrator does not update the manifest based on your run (manifest is already final at this point) — but it does include your counters in its completion report.
