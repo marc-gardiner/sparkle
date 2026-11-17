@@ -357,7 +357,7 @@ class TestSmokeKeepsItsLog:
         assert (scratch / "kept3" / "kept3.harness.log").is_file()
 
     def test_a_failure_keeps_the_whole_run_folder_and_copies_nothing(self, tmp_path, monkeypatch):
-        scratch = self.run(tmp_path, monkeypatch, failures=["E4 no capture"])
+        scratch = self.run(tmp_path, monkeypatch, failures=["capture: no capture"])
         assert smoke.run_smoke("kept4") is False
         assert (scratch / "kept4" / "kept4.harness.log").is_file()
         assert not (scratch / "kept4.harness.log").exists()
