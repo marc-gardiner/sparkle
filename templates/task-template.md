@@ -154,7 +154,7 @@ status: INITIALIZED
   self-report. /sparkle:close reads this back to assemble the trust package that
   makes the human merge decision cheap. Absent until the
   first phase is built.
-  Contract: ${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md § The Trust Ledger block.
+  Contract: ${CLAUDE_PLUGIN_ROOT}/context/build-steps/update-sparkle-files.md § The Trust Ledger block.
 -->
 
 ```yaml

@@ -133,7 +133,7 @@ t "no origin remote and no quality.md: an empty list, the registry defaults"
 # ---------------------------------------------------------------------------
 
 t "BUG-520: step 8a builds the Lenses block from judged-quality.sh's file"
-  OUTPUT=$(cat "$REPO_ROOT/context/build-steps/step8a-standards-check.md"); STATUS=0
+  OUTPUT=$(cat "$REPO_ROOT/context/build-steps/standards-check.md"); STATUS=0
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --quality "$Q" --task .sparkle/tasks/<slug>.md'
 

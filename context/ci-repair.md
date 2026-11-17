@@ -9,7 +9,7 @@ again to see what CI said about the push (design record § 58).
 **It is Step 7's fix loop, entered with a different failure.** Same discipline
 (`context/iron-law.md`), same worker (the TDD Agent), same gate
 (`scripts/investigation-guard.sh`, I1-I9), same dispatch rules as
-`context/build-steps/step7-integration-verification.md` § The fix-loop investigation gate. What
+`context/build-steps/integration-verification.md` § The fix-loop investigation gate. What
 is different is only the failure to investigate: a failing check's name and its log, where Step 7's
 is a failing test run. Nothing below restates the loop; it says how to enter and leave it.
 

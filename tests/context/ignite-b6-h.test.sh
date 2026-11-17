@@ -121,7 +121,7 @@ t "discovery names the force-with-lease push after a rebase of a pushed task bra
   expect_out 'never on `sparkle/admin` or another rolling branch'
 
 t "a Step 8b defect names the defect class to the TDD agent"
-  OUTPUT=$(flat context/build-steps/step8b-adversarial-verification.md)
+  OUTPUT=$(flat context/build-steps/adversarial-verification.md)
   expect_out 'Name the defect class in the dispatch'
   expect_out 'ask for the fix to cover the class'
   OUTPUT=$(flat agents/build-tdd-agent.md)

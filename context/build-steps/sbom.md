@@ -4,7 +4,7 @@ A project that turns licence-compliance on (enforce or advise in `quality.md`), 
 `per-phase` (Step 7 runs only a check whose effective cadence is `per-phase`), has its
 dependencies' licences read against its allow-list at Step 10, from the CycloneDX SBOMs this step
 builds, one per folder that holds an ecosystem's manifest (`docs/quality-programme-design.md` §§ 31 and 42).
-The verifier gets the quality file `step7-integration-verification.md` § Steps 7.4, 7.4b, 7.4d
+The verifier gets the quality file `integration-verification.md` § Steps 7.4, 7.4b, 7.4d
 and 7.4e names. It runs
 `scripts/licence-scan.sh --needs-sbom`, which says whether SBOMs are needed (the dimension is on
 and the phase changed a manifest or lockfile) and lists each one and where it goes: one per

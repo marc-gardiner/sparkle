@@ -11,7 +11,7 @@ yes-copies-preview	context/ignite/quality-topology.md	1. Run the same command wi
 test-from-elsewhere	context/ignite/quality-topology.md	Full Suite is the tests	the README is the tests	tests/context/ignite-ci
 build-from-elsewhere	context/ignite/quality-topology.md	Build the build, and	the README the build, and	tests/context/ignite-ci
 lint-from-elsewhere	context/ignite/quality-topology.md	Lint then Type Check the lint	the README the lint	tests/context/ignite-ci
-step7-moves-test-source	context/build-steps/step7-integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Test	Take the command from `.sparkle/testing.md`	tests/context/ignite-ci
+step7-moves-test-source	context/build-steps/integration-verification.md	Take the command from `.sparkle/profile.md` § Commands § Test	Take the command from `.sparkle/testing.md`	tests/context/ignite-ci
 no-commands-stops-setup	context/ignite/quality-topology.md	and go on with setup:	and stop ignite:	tests/context/ignite-ci
 nothing-to-propose-skips-ci	context/ignite/quality-topology.md	then go straight to § 4,	then skip this step,	tests/context/ignite-ci
 topology-no-skips-ci	context/ignite/quality-topology.md	- **N** → write nothing, change nothing, and go on to § 3b.	- **N** → write nothing, change nothing.	tests/context/ignite-ci

@@ -487,7 +487,7 @@ which workers ran to the end is recorded for you by `hooks/dispatch-record.sh`.
 the task's entry from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` (fall back to the same `show-at.sh` call on
 `origin/sparkle/admin`) — its `files`, `measured_tokens` and `est_context_tokens`. Pass
 `files` to the TDD agent as the expected scope, and to the rules selector at Step 3
-(`step3-tdd.md` § The Rules block). Work that needs files outside
+(`tdd.md` § The Rules block). Work that needs files outside
 that list is bigger than Scout measured: tell the human in the result rather than
 absorbing it, so they can re-scout (`/sparkle:roadmap feature scout <feat-slug>`). A task with
 no `feature:` (started before Scout) has no list.
@@ -581,7 +581,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh \
 ```
 
 Print its last line (`spec: …`) and obey its exit code — the script owns every
-decision about the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-spec-check.md`
+decision about the result (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-check.md`
 has the table):
 
 - **Exit 0** — `spec: n/a` (no `universe_path`: nothing changes for a project that has not
@@ -630,12 +630,12 @@ you move on.
 
 | Step | Step file | What it does |
 |------|-----------|--------------|
-| 3 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step3-tdd.md` | TDD Agent: tests (RED), then the code (GREEN) |
-| 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md` | Integration verification (tests, build, lint); the fix loop |
-| 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8a-standards-check.md` | Standards check (rules, security, architecture) |
-| 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step8b-adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
-| 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step10-memory.md` | Tick the phase; write its Trust Ledger block |
-| 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step11-git-completion.md` | Commit, commit guard, push |
+| 3 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/tdd.md` | TDD Agent: tests (RED), then the code (GREEN) |
+| 7 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/integration-verification.md` | Integration verification (tests, build, lint); the fix loop |
+| 8a | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/standards-check.md` | Standards check (rules, security, architecture) |
+| 8b | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/adversarial-verification.md` | Adversarial verification (mutation + edge-case tests) |
+| 10 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/update-sparkle-files.md` | Tick the phase; write its Trust Ledger block |
+| 11 | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/git-completion.md` | Commit, commit guard, push |
 
 There are no Steps 4–6 and no Step 9. An escalation uses the template in
 `${CLAUDE_PLUGIN_ROOT}/context/build-steps/error-handling.md` (read only the one triggered),
@@ -668,8 +668,8 @@ loop. Dispatch **`sparkle:build-verifier-agent`** with the project's verify comm
 `profile.md` § Commands), the suite (`affected`, or `full` in the last phase of a task that
 drops verify), the worktree path, the spec config path, the quality path (Steps 7.4b, 7.4d and
 7.4e), any `skip:` steps whose dimension runs at another cadence, and the task file's path, all as
-`step7-integration-verification.md` § Step 7 says, and act on
-its structured verdict exactly as `step7-integration-verification.md` says (block on FAIL; on
+`integration-verification.md` § Step 7 says, and act on
+its structured verdict exactly as `integration-verification.md` says (block on FAIL; on
 a regression, route the failures back to the TDD agent's fix loop). The agent only runs and
 reports; the decision is yours.
 

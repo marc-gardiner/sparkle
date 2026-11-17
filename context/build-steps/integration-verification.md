@@ -116,7 +116,7 @@ shell commands, not subagents). BOTH must pass; do not serialize lint behind bui
 Any fix-loop re-dispatch in this step (always the TDD Agent) passes the
 task's `model` and `effort`, as Step 3 does, carries a fresh Rules block
 (`scripts/agent-rules-select.sh --inject` on the files the phase has changed so far, with its
-refusal handled as `step3-tdd.md` § The Rules block says), and is a
+refusal handled as `tdd.md` § The Rules block says), and is a
 subagent dispatch whose completion notification you wait for, then act on its structured
 return — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
@@ -263,10 +263,10 @@ when its check runs, since most projects never turn these on:
 
 | Step | Check | It runs when | Page |
 |---|---|---|---|
-| 7.4 | Spec validation (Story Complete) | the verifier's `spec:` line is not `n/a` (the project set `universe_path`) | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-spec-check.md` |
-| 7.4b | The SBOM | `licence-compliance` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-sbom.md` |
-| 7.4d | API design and breaking changes | `interoperability` or `api-compatibility` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-api-checks.md` |
-| 7.4e | Evals | `output-accuracy-evals` or `grounding` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-evals.md` |
+| 7.4 | Spec validation (Story Complete) | the verifier's `spec:` line is not `n/a` (the project set `universe_path`) | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-check.md` |
+| 7.4b | The SBOM | `licence-compliance` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/sbom.md` |
+| 7.4d | API design and breaking changes | `interoperability` or `api-compatibility` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/api-checks.md` |
+| 7.4e | Evals | `output-accuracy-evals` or `grounding` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/evals.md` |
 
 The cadence is the column § Step 7 reads for `skip:`. Only the spec check can stop a phase; the
 other three are report-only and never change the verdict.

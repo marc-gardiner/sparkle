@@ -9,7 +9,7 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 FLOW="$REPO_ROOT/context/ignite/ignite-flow.md"
 VERIFIER="$REPO_ROOT/agents/build-verifier-agent.md"
-STEP7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
+STEP7="$REPO_ROOT/context/build-steps/integration-verification.md"
 TEMPLATE="$REPO_ROOT/templates/profile-template.md"
 
 STATUS=0

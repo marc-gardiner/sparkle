@@ -38,5 +38,5 @@ c8-failure-dropped	scripts/commit-guard.sh	      case "$line" in "  - "*) add_fa
 c8-error-dropped	scripts/commit-guard.sh	    add_fail "C8 report-agrees: scripts/standards-report-check.sh could not run	    : "C8 report-agrees: scripts/standards-report-check.sh could not run	tests/scripts/commit-guard
 c8-without-dispatch	scripts/commit-guard.sh	  lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE" >/dev/null || return 0	<EMPTY>	tests/scripts/commit-guard
 c8-ref-not-passed	scripts/commit-guard.sh	"$WT" "$slug" "$REF" 2>&1	"$WT" "$slug" 2>&1	tests/scripts/commit-guard
-step8a-check-not-run	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh	scripts/standards-report-check.sh	tests/quality/default-gates
+step8a-check-not-run	context/build-steps/standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh	scripts/standards-report-check.sh	tests/quality/default-gates
 sr9-old-key-read	scripts/standards-report-check.sh	    if git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then	    if [ "$(git -C "$WT" show "$mbid:.sparkle/sparkle-config.md" 2>/dev/null | mb_config_key glossary_enforcement)" != off ] && git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then	tests/scripts/standards-report-check

@@ -15,10 +15,10 @@
 . "$ASSERT"
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-S3="$REPO_ROOT/context/build-steps/step3-tdd.md"
-S7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
-S8A="$REPO_ROOT/context/build-steps/step8a-standards-check.md"
-S8B="$REPO_ROOT/context/build-steps/step8b-adversarial-verification.md"
+S3="$REPO_ROOT/context/build-steps/tdd.md"
+S7="$REPO_ROOT/context/build-steps/integration-verification.md"
+S8A="$REPO_ROOT/context/build-steps/standards-check.md"
+S8B="$REPO_ROOT/context/build-steps/adversarial-verification.md"
 TQS="$REPO_ROOT/context/build-steps/spec-dropped.md"
 ARL="$REPO_ROOT/context/agent-rules-loading.md"
 TDD="$REPO_ROOT/agents/build-tdd-agent.md"
@@ -99,7 +99,7 @@ t "step 3: the startup reads tell the agent not to open the rules itself"
 t "step 7: every TDD re-dispatch carries a fresh Rules block, refusal as Step 3"
   OUTPUT=$(flat "$S7")
   expect_out 'Any fix-loop re-dispatch in this step (always the TDD Agent) passes the task'"'"'s `model` and `effort`, as Step 3 does, carries a fresh Rules block (`scripts/agent-rules-select.sh --inject`'
-  expect_out 'refusal handled as `step3-tdd.md` § The Rules block says'
+  expect_out 'refusal handled as `tdd.md` § The Rules block says'
 
 t "step 8a: the Blocker fix loop's TDD dispatch carries a fresh Rules block"
   OUTPUT=$(flat "$S8A")
@@ -158,7 +158,7 @@ t "step 8a: the startup reads tell the agent not to open the rules itself"
 
 t "spec-dropped page: every TDD and standards prompt carries the Rules block, refusal included"
   OUTPUT=$(section "$TQS" '^- [*][*]The Rules block' '^- [*][*]The standards report check' | tr '\n' ' ' | tr -s ' ')
-  expect_out 'in every TDD and standards prompt: run `agent-rules-select.sh --inject` as `build-steps/step3-tdd.md` § The Rules block says'
+  expect_out 'in every TDD and standards prompt: run `agent-rules-select.sh --inject` as `build-steps/tdd.md` § The Rules block says'
   # From the worktree, as step3 and step8a say and as commit-guard C9 re-runs it: "the repo root"
   # could be the main checkout, whose rules can be older than the task branch's.
   expect_out 'says, from the task'"'"'s worktree (where commit-guard C9 runs it again'
@@ -240,7 +240,7 @@ t "the real selector's --inject prints the markers the agents' text names"
   expect_out '`=== RULES <n> ===`'
 
 t "CR-523: Step 3 says a test file Scout did not list can make C9 refuse, and the fix is a second TDD dispatch"
-  OUTPUT=$(flat "$REPO_ROOT/context/build-steps/step3-tdd.md")
+  OUTPUT=$(flat "$REPO_ROOT/context/build-steps/tdd.md")
   expect_out "test file that Scout's \`files\` did not list"
   expect_out "C9 may select a rule the Step 3 dispatch did not carry"
   expect_out 'dispatch the TDD agent again with the selected rules'

@@ -151,7 +151,7 @@ second time: **stop**. Tell the human "The standards report still disagrees with
 **A blocking finding that describes a defect is debugging** — the TDD Agent's
 re-dispatch runs under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md` and its records are
 gated by the fix-loop investigation gate in
-`${CLAUDE_PLUGIN_ROOT}/context/build-steps/step7-integration-verification.md`; run it
+`${CLAUDE_PLUGIN_ROOT}/context/build-steps/integration-verification.md`; run it
 here on return, unchanged. A finding that names something *unimplemented* is not
 debugging — build it, and expect no investigation record.
 

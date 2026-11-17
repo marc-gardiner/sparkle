@@ -17,10 +17,10 @@
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 BUILD="$REPO_ROOT/commands/build.md"
-S7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
-S8A="$REPO_ROOT/context/build-steps/step8a-standards-check.md"
+S7="$REPO_ROOT/context/build-steps/integration-verification.md"
+S8A="$REPO_ROOT/context/build-steps/standards-check.md"
 VERIFIER="$REPO_ROOT/agents/build-verifier-agent.md"
-S10="$REPO_ROOT/context/build-steps/step10-memory.md"
+S10="$REPO_ROOT/context/build-steps/update-sparkle-files.md"
 LOADING="$REPO_ROOT/context/batched-context-loading.md"
 ENTRY="$REPO_ROOT/context/verify/entry-point.md"
 

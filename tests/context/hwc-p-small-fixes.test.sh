@@ -35,7 +35,7 @@ t "git ignores .claude-logs/ in the Hello World fixture"
   expect_exit 0
 
 t "step 11 says .claude-logs/ needs no action"
-  OUTPUT=$(flat context/build-steps/step11-git-completion.md)
+  OUTPUT=$(flat context/build-steps/git-completion.md)
   expect_out '`.claude-logs/` (the verifier agent'"'"'s saved command output) is gitignored and needs no action'
 
 t "verify runs a command once with stdout, stderr and the exit code apart"
@@ -45,10 +45,10 @@ t "verify runs a command once with stdout, stderr and the exit code apart"
   expect_out 'Do this once per bad-input case too.'
 
 t "build steps say what the hook records instead of pointing at its source"
-  OUTPUT=$(flat context/build-steps/step3-tdd.md)
+  OUTPUT=$(flat context/build-steps/tdd.md)
   expect_out 'there is nothing for you to read or call'
   expect_no_out 'hooks/test-run-record.sh'
-  OUTPUT=$(flat context/build-steps/step11-git-completion.md)
+  OUTPUT=$(flat context/build-steps/git-completion.md)
   expect_out 'you need not read it'
   expect_no_out 'hooks/test-run-record.sh'
   OUTPUT=$(flat context/affected-test-selection.md)

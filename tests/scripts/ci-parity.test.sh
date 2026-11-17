@@ -274,7 +274,7 @@ t "report: a file ending inside a block still reports its last command"
 # ---------------------------------------------------------------------------
 
 VERIFIER="$REPO_ROOT/agents/build-verifier-agent.md"
-STEP7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
+STEP7="$REPO_ROOT/context/build-steps/integration-verification.md"
 DOCTOR="$REPO_ROOT/commands/doctor.md"
 
 t "wiring: the verifier runs scripts/ci-parity.sh"
@@ -285,7 +285,7 @@ t "wiring: the verifier's return carries the ci: line, outside the verdict"
   grep -qF '`ci` never changes `verdict`' "$VERIFIER" && _ok || _no "the return contract does not keep ci out of the verdict"
 
 t "wiring: build Step 7 says the ci: line is report-only"
-  grep -qF '`ci:` is report-only' "$STEP7" && _ok || _no "step7-integration-verification.md does not say ci: is report-only"
+  grep -qF '`ci:` is report-only' "$STEP7" && _ok || _no "integration-verification.md does not say ci: is report-only"
 
 t "wiring: doctor runs quality-ci.sh --check (C18)"
   grep -qF 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check' "$DOCTOR" && _ok || _no "commands/doctor.md does not run the validator"

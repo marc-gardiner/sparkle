@@ -18,8 +18,8 @@
 . "$ASSERT"
 
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
-S7="$REPO_ROOT/context/build-steps/step7-integration-verification.md"
-S7_EVALS="$REPO_ROOT/context/build-steps/step7-evals.md"
+S7="$REPO_ROOT/context/build-steps/integration-verification.md"
+S7_EVALS="$REPO_ROOT/context/build-steps/evals.md"
 VERIFIER="$REPO_ROOT/agents/build-verifier-agent.md"
 VERIFY="$REPO_ROOT/commands/verify.md"
 

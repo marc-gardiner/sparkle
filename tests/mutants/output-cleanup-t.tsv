@@ -37,7 +37,7 @@ tp-criterion-place-gone	context/close/trust-package.md	<!-- per-criterion lines,
 tp-render-not-run	context/close/trust-package.md	quality-evidence.sh --render "$TASK_FILE"	quality-evidence.sh --render "$TASKDIR"	tests/context/trust-package-evidence-once
 tp-fold-undescribed	context/close/trust-package.md	Dimensions that did not apply to the change fold into one line	Every dimension keeps its line	tests/context/trust-package-evidence-once
 verifier-no-runner-line	agents/build-verifier-agent.md	runner_summary: "<the test command's own final summary line, quoted verbatim	tests_raw: "<the test command's own final summary line, quoted verbatim	tests/context/trust-package-evidence-once
-ledger-no-runner-summary	context/build-steps/step10-memory.md	runner_summary: "<the verifier's runner_summary line, verbatim>"	runner: "<the verifier's runner_summary line, verbatim>"	tests/context/trust-package-evidence-once
+ledger-no-runner-summary	context/build-steps/update-sparkle-files.md	runner_summary: "<the verifier's runner_summary line, verbatim>"	runner: "<the verifier's runner_summary line, verbatim>"	tests/context/trust-package-evidence-once
 template-no-runner-summary	templates/task-template.md	runner_summary: "[the test runner's own last line, verbatim]"	runner: "[the test runner's own last line, verbatim]"	tests/context/trust-package-evidence-once
 pc-verification-restated	context/pr-conventions.md	- **`Verification` points at the trust package.**	- **`Verification` restates the evidence.**	tests/context/trust-package-evidence-once
 pc-deviation-written-freehand	context/pr-conventions.md	**It opens with facts printed from the task file, not written.**	**It is written by the agent.**	tests/context/trust-package-evidence-once
