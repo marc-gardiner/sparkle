@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/pr-body-guard.sh `learned-review`, the review line on every learned-rule change, new rules included (19.23.0; every change since batch 4's learning PR).
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/pr-body-guard.sh (several checks); the `learned-review` rows are about the review line on every learned-rule change, new rules included (19.23.0; every change since batch 4's learning PR).
 learned-review-line-always-found	scripts/pr-body-guard.sh	lr_review=0	lr_review=1	tests/scripts/pr-body-guard
 learned-review-line-read-from-comments	scripts/pr-body-guard.sh	lr_review=1; break; }; done <<< "$VISIBLE"	lr_review=1; break; }; done <<< "$TEXT"	tests/scripts/pr-body-guard
 learned-review-line-anywhere-on-a-line	scripts/pr-body-guard.sh	[[ $line == "REVIEW: learned rules"* ]]	[[ $line == *"REVIEW: learned rules"* ]]	tests/scripts/pr-body-guard

@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis and no roadmap phase or wave references), and of the real-folder test beside them.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis and no roadmap phase or wave references), and of the real-folder test beside them. The footer lint in tests/context/prompt-hygiene.test.sh has rows here too: each puts one retired footer phrase back.
 emph-fence-read	scripts/prompt-emphasis-lint.sh	    infence { next }	<EMPTY>	tests/scripts/prompt-emphasis-lint
 emph-code-span-read	scripts/prompt-emphasis-lint.sh	gsub(/`[^`]*`/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint
 emph-double-backtick-span-read	scripts/prompt-emphasis-lint.sh	gsub(/``([^`]|`[^`])*``/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint

@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/agent-registry-guard.sh's `no-subfolder` check (ROADMAP.md Phase 52).
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/agent-registry-guard.sh: its `no-subfolder` check (ROADMAP.md Phase 52) and its other checks.
 no-subfolder-never-scans	scripts/agent-registry-guard.sh	done < <(find "$ROOT/agents" -mindepth 2 -type f -name '*.md' | sort)	done < <(true)	tests/scripts/agent-registry-guard
 no-subfolder-reports-but-passes	scripts/agent-registry-guard.sh	  report "no-subfolder ${p#	  echo "A3 ${p#	tests/scripts/agent-registry-guard
 no-subfolder-one-level-only	scripts/agent-registry-guard.sh	-mindepth 2 -type f	-mindepth 2 -maxdepth 2 -type f	tests/scripts/agent-registry-guard
