@@ -19,7 +19,7 @@ no-reason-when-not-run	scripts/adversarial-techniques.sh	  WHY_FI='why: fault-in
 flag-accepted	scripts/adversarial-techniques.sh	  -*) die "unknown flag '$1' — this script has no flags" ;;	  -*) : ;;	tests/scripts/adversarial-techniques
 bad-base-accepted	scripts/adversarial-techniques.sh	>/dev/null || die "base ref not found: $BASE"	>/dev/null || true	tests/scripts/adversarial-techniques
 guard-default-not-edge-case	scripts/adversarial-guard.sh	  [ -n "$tech" ] || tech=edge-case	<EMPTY>	tests/scripts/adversarial-guard
-guard-technique-not-validated	scripts/adversarial-guard.sh	    *) fail AV2 "$label: Technique is	    *) : "$label: Technique is	tests/scripts/adversarial-guard
+guard-technique-not-validated	scripts/adversarial-guard.sh	    *) fail disposition "$label: Technique is	    *) : "$label: Technique is	tests/scripts/adversarial-guard
 guard-technique-case-sensitive	scripts/adversarial-guard.sh	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1 | tr 'A-Z' 'a-z'	sed -n 's/^Technique:[[:space:]]*//p'   | head -n1	tests/scripts/adversarial-guard
 guard-fault-injection-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract characterization"	TECHNIQUES="edge-case contract characterization"	tests/scripts/adversarial-guard
 guard-tally-not-printed	scripts/adversarial-guard.sh	printf 'info  techniques: %s\n' "${tally:-none}"	:	tests/scripts/adversarial-guard

@@ -10,6 +10,6 @@ no-name-reads-on-stepdropped	scripts/lib/approved-graph.sh	    [ -n "${AG_REF_IS
 no-name-reads-on-taskmodel	scripts/lib/approved-graph.sh	    [ -n "${AG_REF_IS_METADATA:-}" ] || return 2	    [ -n "${AG_REF_IS_METADATA:-}" ] || true	tests/scripts/task-model
 scout-misses-admin-lost	scripts/lib/approved-graph.sh	    [ -n "${AG_REF_IS_METADATA:-}" ] || return 2	    return 2	tests/scripts/scout-misses
 c6-unread-reads-task-file	scripts/lib/approved-graph.sh	  [ -n "$dropped" ] || [ "$rc" -eq 2 ] || dropped=	  [ -n "$dropped" ] || dropped=	tests/scripts/commit-guard
-c6-unread-silent	scripts/commit-guard.sh	[ -z "$c6_why" ] || add_fail	[ -n "$c6_why" ] || add_fail	tests/scripts/commit-guard
+c6-unread-silent	scripts/commit-guard.sh	[ -z "$graph_why" ] || add_fail	[ -n "$graph_why" ] || add_fail	tests/scripts/commit-guard
 stepdropped-silent	scripts/step-dropped.sh	  echo "step-dropped: Scout's graph was not read	  : "step-dropped: Scout's graph was not read	tests/scripts/step-dropped
 taskmodel-silent	scripts/task-model.sh	  echo "warning: Scout's graph was not read	  : "warning: Scout's graph was not read	tests/scripts/task-model

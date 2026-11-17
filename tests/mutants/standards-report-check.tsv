@@ -32,10 +32,10 @@ sr9-renames-uncounted	scripts/standards-report-check.sh	if (renames >= 0 && 	if 
 sr9-na-allowed	scripts/standards-report-check.sh	if (id == "naming-glossary" && naming_why != "") fail(	if (0) fail(	tests/scripts/standards-report-check
 sr9-lint-ignored	scripts/standards-report-check.sh	RENAMES="$n"	RENAMES=0	tests/scripts/standards-report-check
 sr9-sparkle-files-linted	scripts/standards-report-check.sh	case "$f" in .sparkle/*|"") continue ;; esac	case "$f" in "") continue ;; esac	tests/scripts/standards-report-check
-c8-spec-not-run	scripts/commit-guard.sh	      c8_check_report "$c6_slug" "$c6_common"	<EMPTY>	tests/scripts/commit-guard
-c8-nospec-not-run	scripts/commit-guard.sh	; c8_check_report "$c6_slug" "$c6_common" ;;	 ;;	tests/scripts/commit-guard
-c8-failure-dropped	scripts/commit-guard.sh	      case "$line" in "  - "*) add_fail "C8 report-agrees:	      case "$line" in "  - "*) : "C8 report-agrees:	tests/scripts/commit-guard
-c8-error-dropped	scripts/commit-guard.sh	    add_fail "C8 report-agrees: scripts/standards-report-check.sh could not run	    : "C8 report-agrees: scripts/standards-report-check.sh could not run	tests/scripts/commit-guard
+c8-spec-not-run	scripts/commit-guard.sh	      check_report_agrees "$task_slug" "$common_dir"	<EMPTY>	tests/scripts/commit-guard
+c8-nospec-not-run	scripts/commit-guard.sh	; check_report_agrees "$task_slug" "$common_dir" ;;	 ;;	tests/scripts/commit-guard
+c8-failure-dropped	scripts/commit-guard.sh	      case "$line" in "  - "*) add_fail "report-agrees:	      case "$line" in "  - "*) : "report-agrees:	tests/scripts/commit-guard
+c8-error-dropped	scripts/commit-guard.sh	    add_fail "report-agrees: scripts/standards-report-check.sh could not run	    : "report-agrees: scripts/standards-report-check.sh could not run	tests/scripts/commit-guard
 c8-without-dispatch	scripts/commit-guard.sh	  lens_last_standards "$common/sparkle-dispatches.log" "$slug" "$PHASE_SINCE" >/dev/null || return 0	<EMPTY>	tests/scripts/commit-guard
 c8-ref-not-passed	scripts/commit-guard.sh	"$WT" "$slug" "$REF" 2>&1	"$WT" "$slug" 2>&1	tests/scripts/commit-guard
 step8a-check-not-run	context/build-steps/step8a-standards-check.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh	scripts/standards-report-check.sh	tests/quality/default-gates

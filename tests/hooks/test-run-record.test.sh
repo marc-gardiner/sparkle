@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for hooks/test-run-record.sh -- the PostToolUse / PostToolUseFailure hook on Bash that
-# records each test run (agent, pass or fail, code hash) for scripts/commit-guard.sh C10.
+# records each test run (agent, pass or fail, code hash) for scripts/commit-guard.sh's tests-proven.
 #
 # Real payloads, piped into the script against throwaway git repos: the hook never runs the
 # command it reads, so `npm test` here needs no npm. A failing Bash command reaches the hook as
@@ -83,7 +83,7 @@ t "control: && before the test command, and a 2>&1 redirect, keep its exit code 
   expect_out "greet|pass"
 
 # The TDD agent reads its own file, not the build steps: the Chronium run piped every test command
-# into tail or grep, so this hook recorded none and C10 would have refused the commit. The agent
+# into tail or grep, so this hook recorded none and commit-guard's tests-proven would have refused the commit. The agent
 # file carries the rule, and its example runs here, through the hook, from another cwd.
 t "the TDD agent is told to run each test command on its own, and its log-file example is recorded"
   TDD="$ROOT/agents/build-tdd-agent.md"

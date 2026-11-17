@@ -1,9 +1,10 @@
 #!/bin/bash
 # PreToolUse hook on the Agent tool: put the lens and rules blocks into a Sparkle dispatch, so the
-# session does not type them (docs/quality-programme-design.md § 20, "The hook fills the blocks").
+# session does not type them (docs/quality-programme-design.md
+# § The lenses are pasted, "The hook fills the blocks").
 #
 # The standards dispatch has to carry every lens's text, because an agent told to read a lens file
-# mostly did not (§ 20), and the rules block the same way. Typed by the session, that was about
+# mostly did not (§ The lenses are pasted), and the rules block the same way. Typed by the session, that was about
 # 40 KB of output per standards dispatch on Hello World. Now the session writes one fill line in
 # place of each block (scripts/lib/lens-block.sh, THE FILL LINE):
 #   === FILL LENSES dir=<worktree> quality=<quality.md> task=<task file> <changed file>... ===
@@ -28,16 +29,16 @@
 # WHAT IS PROVEN, AND BY WHOM. Nothing here records anything. hooks/dispatch-record.sh reads the
 # PostToolUse `tool_input.prompt`, which is the filled prompt, and re-hashes each block exactly as
 # it does a pasted one, so the `lenses=` and `rules=` fields come from what this hook put in.
-# scripts/commit-guard.sh C7 and C9 and scripts/quality-evidence.sh read those fields, unchanged.
+# scripts/commit-guard.sh's lenses-delivered and rules-delivered and scripts/quality-evidence.sh read those fields, unchanged.
 # A block pasted by hand still works and is still re-hashed: the hook touches only fill lines.
 #
 # A LINE IT CANNOT FILL. The words are handed to the loader as separate arguments, never through a
 # shell, and a line with any character outside a path's is refused (fill_parse). A refused line,
 # or a loader that fails, denies the dispatch with the reason, so the session learns at once and
-# not at the commit; nothing is sent, so no block is recorded, and C6 and C7 refuse the commit
+# not at the commit; nothing is sent, so no block is recorded, and commit-guard's workers-dispatched and lenses-delivered refuse the commit
 # until a dispatch carries the blocks. If this hook cannot run at all (no jq, a crash, a timeout),
-# the call goes out with the fill line in it: that is a dispatch with no lens block, which C7
-# refuses, and the standards agent's Step 0.5 stops on it. So hooks.json does not set
+# the call goes out with the fill line in it: that is a dispatch with no lens block, which commit-guard's lenses-delivered
+# refuses, and the standards agent's lenses step stops on it. So hooks.json does not set
 # onFailure block here: a crash would otherwise stop every Agent call in every project.
 #
 # WHICH CALLS. Only an Agent (or the older Task) call to a `sparkle:` agent, and only the lines
@@ -61,7 +62,7 @@ case "$HOOK_PROMPT" in *'=== FILL '*) ;; *) exit 0 ;; esac
 
 # deny <why> -- refuse the dispatch, telling the session why (shown to Claude).
 deny() {
-  jq -cn --arg r "Sparkle could not fill the $1 line in this dispatch: $2. Fix the line (context/build-steps/step8a-standards-check.md) or paste the loader's output in its place, and dispatch again." \
+  jq -cn --arg r "Sparkle could not fill the $1 line in this dispatch: $2. Fix the line (context/build-steps/standards-check.md) or paste the loader's output in its place, and dispatch again." \
     '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "deny", permissionDecisionReason: $r}}'
   exit 0
 }

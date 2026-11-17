@@ -159,7 +159,7 @@ hook_mentions_git "$VERBS_RE" || exit 0
 # in lib/hook-common.sh). The old shape picked ONE verb for the whole command by
 # precedence (push > rebase > merge > commit), so `git commit -m x && git push`
 # was typed as a push, took the push branch, and exited 0 -- a commit straight
-# onto a protected branch sailed through invariant 1 whenever it was chained
+# onto a protected branch sailed past the rule against committing on one whenever it was chained
 # with a push, which is how agents usually write it. The same whole-command
 # reading exempted `git merge --abort; git merge feature` (the second merge
 # lands) because `--abort` appeared SOMEWHERE in the command, and judged

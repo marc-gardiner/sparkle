@@ -5,8 +5,8 @@ BUG-301-envwords	hooks/test-run-record.sh	        [ "${#keep[@]}" -eq 0 ] && [[ 
 BUG-301-dashdash	hooks/test-run-record.sh	      unset "keep[$((${#keep[@]} - 1))]"	      break	tests/hooks/test-run-record
 BUG-302-pytest45	hooks/test-run-record.sh	      case $code in 4|5) exit 0 ;; esac ;;	      case $code in 4|5) ;; esac ;;	tests/hooks/test-run-record
 CR-1-notestwords	hooks/test-run-record.sh	  case $w in --version|--help|--collect-only|--co|--listTests|--list-tests) exit 0 ;; esac	  case $w in --version|--help|--collect-only|--co|--listTests|--list-tests) ;; esac	tests/hooks/test-run-record
-BUG-400-parentfirst	scripts/commit-guard.sh	  tf=$(c6_base_text "$slug")	  tf=$(c6_task_text "$slug")	tests/scripts/commit-guard
-BUG-400-mismatch	scripts/commit-guard.sh	    elif [ -n "$c6_listed" ] && ! printf '%s\n' "$c6_listed" | grep -qxF -- "$c6_named"; then	    elif false; then	tests/scripts/commit-guard
-BUG-401-notaskfile	scripts/commit-guard.sh	    if [ -n "$c6_listed" ] && ! c6_task_text "$c6_slug" >/dev/null; then	    if false; then	tests/scripts/commit-guard
-BUG-401-notaskfile-hook	scripts/commit-guard.sh	    if [ -n "$c6_listed" ] && ! c6_task_text "$c6_slug" >/dev/null; then	    if false; then	tests/hooks/task-commit-guard
+BUG-400-parentfirst	scripts/commit-guard.sh	  tf=$(task_base_text "$slug")	  tf=$(task_text "$slug")	tests/scripts/commit-guard
+BUG-400-mismatch	scripts/commit-guard.sh	    elif [ -n "$graph_listed" ] && ! printf '%s\n' "$graph_listed" | grep -qxF -- "$named_feature"; then	    elif false; then	tests/scripts/commit-guard
+BUG-401-notaskfile	scripts/commit-guard.sh	    if [ -n "$graph_listed" ] && ! task_text "$task_slug" >/dev/null; then	    if false; then	tests/scripts/commit-guard
+BUG-401-notaskfile-hook	scripts/commit-guard.sh	    if [ -n "$graph_listed" ] && ! task_text "$task_slug" >/dev/null; then	    if false; then	tests/hooks/task-commit-guard
 BUG-401-admintip	scripts/commit-guard.sh	  for ref in ${refs[@]+"${refs[@]}"} origin/sparkle/admin sparkle/admin; do	  for ref in ${refs[@]+"${refs[@]}"}; do	tests/scripts/commit-guard

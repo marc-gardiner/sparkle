@@ -13,7 +13,8 @@ unreadable-graph-not-said	scripts/sparkle-findings.sh	  if [ "$rc" -eq 2 ]; then
 under-estimate-not-a-finding	scripts/sparkle-findings.sh	*" went over budget: "*|*" used more than Scout estimated: "*|	*" went over budget: "*|	tests/scripts/sparkle-findings
 none-line-dropped	scripts/sparkle-findings.sh	if [ "${#FINDINGS[@]}" -eq 0 ]; then	if false; then	tests/scripts/sparkle-findings
 not-checked-hidden	scripts/sparkle-findings.sh	if [ "${#UNCHECKED[@]}" -gt 0 ]; then	if false; then	tests/scripts/sparkle-findings
-trigger-step-not-read	scripts/lib/task-records.sh	(Step [78])	(Step [9])	tests/scripts/sparkle-findings
+trigger-step-not-read	scripts/lib/task-records.sh	(verifier|review finding)([[:space:]].*)	(NEVER)([[:space:]].*)	tests/scripts/sparkle-findings
+check-failure-names-not-read	scripts/lib/task-records.sh	(FAIL[[:space:]]+)?([a-z][a-z0-9]*(-[a-z0-9]+)*):.*$/\2/p'	(FAIL[[:space:]]+)?(NEVER):.*$/\2/p'	tests/scripts/investigation-guard
 guard-entries-not-read	scripts/lib/task-records.sh	    insec && /^[[:space:]]*-[[:space:]]+[^[:space:]]/ { sub(	    insec && /^NEVER/ { sub(	tests/scripts/capture-facts
 fix-applied-not-read	scripts/lib/task-records.sh	    grep -qE '^[[:space:]]*Fix Applied:[[:space:]]*yes' "$f" 2>/dev/null && fix=yes	    :	tests/scripts/capture-facts
 unclassified-not-judgment	scripts/learned-rules-ratio.sh	    *)         judgment=$((judgment + 1)); unclassified=$((unclassified + 1)) ;;	    *)         unclassified=$((unclassified + 1)) ;;	tests/scripts/learned-rules-ratio

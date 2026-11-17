@@ -123,7 +123,7 @@ c6_named() {
   git -C "$repo" commit -qm "demo: implement"
   : > "$repo/.git/sparkle-dispatches.log"
   bash "$root/scripts/commit-guard.sh" "$repo" HEAD 2>&1 |
-    sed -n 's/.*C6 workers-dispatched: no dispatch of \([a-z0-9-]*\) is recorded for demo.*/\1/p' | sort -u
+    sed -n 's/.*workers-dispatched: no dispatch of \([a-z0-9-]*\) is recorded for demo.*/\1/p' | sort -u
   printf '%s\n' "$repo" > "$TEST_TMP/c6-$mode.repo"
 }
 

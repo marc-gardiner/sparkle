@@ -5,18 +5,18 @@
 # task file and require, for every phase ticked in `## Implementation Roadmap` →
 # `### Phases`:
 #
-#   A1 evidence   a block for it in `## Trust Ledger`. The block is the record that the
+#   evidence      a block for it in `## Trust Ledger`. The block is the record that the
 #                 verifier, standards and adversarial steps ran on that phase (written
-#                 by the /sparkle:build session at Step 10). A ticked phase with no block is
+#                 by the /sparkle:build session at its Sparkle-files update). A ticked phase with no block is
 #                 a phase whose evidence nobody can show.
-#   A2 approved   every Trust Ledger block's `phase_gate` verdict is `approved`. The
+#   approved      every Trust Ledger block's `phase_gate` verdict is `approved`. The
 #                 verdict is the human's answer at the phase gate (commands/build.md
-#                 Step 12). `pending` means nobody has answered; `changes-requested`
+#                 § The phase gate). `pending` means nobody has answered; `changes-requested`
 #                 means the answer was no. Both block, and each is named, because the
 #                 next action differs.
-#   A0 spec       (no Implementation Roadmap only) the approved graph drops `spec` for this
+#   spec          (no Implementation Roadmap only) the approved graph drops `spec` for this
 #                 task, with a reason; else the task owes a roadmap and has none.
-#   A3 all built  (--all-built only, for reflection) the phase list is non-empty and
+#   all-built     (--all-built only, for reflection) the phase list is non-empty and
 #                 every phase is ticked.
 #
 # Until ROADMAP.md Phase 97 the workflow ledger enforced this order: the next phase
@@ -28,7 +28,7 @@
 # phases): the graph is read through scripts/lib/approved-graph.sh from the repository the
 # caller is in (or the task file's own, when it sits in one), by the `slug:` and `feature:` in
 # the task file's frontmatter. A task file with no roadmap whose graph keeps `spec`, or whose
-# graph cannot be read, FAILS (A0): the roadmap is missing from a task that owes one, and a
+# graph cannot be read, FAILS (spec): the roadmap is missing from a task that owes one, and a
 # model's own copy of `dropped:` is not proof. Whether a spec-dropped task's change was made
 # is a git question the caller answers (a commit on the branch outside .sparkle/).
 #
@@ -41,11 +41,11 @@
 #
 # --deviations prints facts from the task file and checks nothing: how many phases are planned
 # and built, and each gate answer that was `changes-requested`, with its note, from the
-# `phase_gate:` lines (the current answer, and the `earlier` ones that /sparkle:build Step 12 keeps
+# `phase_gate:` lines (the current answer, and the `earlier` ones that /sparkle:build's phase gate keeps
 # when a gate is asked again). No verdicts, no prose. /sparkle:close pastes the lines word for
-# word at the top of the PR's `## Where it deviated`, and `pr-body-guard.sh --task` (B7) checks
-# the body still carries them. Exit 0 when it printed, 2 on a usage or read error. The A0-A3
-# checks above do not run, so it prints for a task whose gate has not passed.
+# word at the top of the PR's `## Where it deviated`, and `pr-body-guard.sh --task` (its deviations check) checks
+# the body still carries them. Exit 0 when it printed, 2 on a usage or read error. The checks
+# above do not run, so it prints for a task whose gate has not passed.
 #
 # There is deliberately NO override flag (same convention as scripts/commit-guard.sh).
 # Exit 0 = PASS, 1 = FAIL (prints every violation), 2 = usage/error.
@@ -149,7 +149,7 @@ if [ "$has_roadmap" -eq 0 ]; then
       why="Scout's graph has no entry for $slug in feature $feature"
     fi
   fi
-  printf 'phase-approval-check: FAIL (1 violation(s)) in %s\n  A0 spec: no Implementation Roadmap, and %s — a task that keeps spec owes a roadmap before it is built\n' "$TASK" "$why"
+  printf 'phase-approval-check: FAIL (1 violation(s)) in %s\n  spec: no Implementation Roadmap, and %s — a task that keeps spec owes a roadmap before it is built\n' "$TASK" "$why"
   exit 1
 fi
 
@@ -158,29 +158,29 @@ report() { violations=$((violations + 1)); printf '  %s\n' "$1"; }
 
 for n in ${ORDER[@]+"${ORDER[@]}"}; do
   if [ "${TICKED[$n]}" = "1" ]; then
-    [ -n "${BLOCK[$n]+x}" ] || report "A1 evidence: phase $n is ticked built but has no Trust Ledger block — no record that its verifier, standards and adversarial steps ran"
+    [ -n "${BLOCK[$n]+x}" ] || report "evidence: phase $n is ticked built but has no Trust Ledger block — no record that its verifier, standards and adversarial steps ran"
   elif [ "$ALL_BUILT" -eq 1 ]; then
-    report "A3 all-built: phase $n is not built yet — run /sparkle:build"
+    report "all-built: phase $n is not built yet — run /sparkle:build"
   fi
 done
 
 for n in "${!BLOCK[@]}"; do
   v="${VERDICT[$n]-}"
   if [ -z "${VERDICT[$n]+x}" ]; then
-    report "A2 approved: phase $n's Trust Ledger block has no phase_gate line"
+    report "approved: phase $n's Trust Ledger block has no phase_gate line"
     continue
   fi
   case "$v" in
     approved) ;;
-    pending) report "A2 approved: phase $n is pending its gate — nobody has approved it yet" ;;
-    changes-requested) report "A2 approved: phase $n has changes-requested at its gate — make the change, then have its gate re-asked" ;;
-    "") report "A2 approved: phase $n's phase_gate carries no verdict" ;;
-    *) report "A2 approved: phase $n's phase_gate verdict is '$v' — expected approved" ;;
+    pending) report "approved: phase $n is pending its gate — nobody has approved it yet" ;;
+    changes-requested) report "approved: phase $n has changes-requested at its gate — make the change, then have its gate re-asked" ;;
+    "") report "approved: phase $n's phase_gate carries no verdict" ;;
+    *) report "approved: phase $n's phase_gate verdict is '$v' — expected approved" ;;
   esac
 done
 
 if [ "$ALL_BUILT" -eq 1 ] && [ "${#ORDER[@]}" -eq 0 ]; then
-  report "A3 all-built: the Implementation Roadmap lists no phases"
+  report "all-built: the Implementation Roadmap lists no phases"
 fi
 
 if [ "$violations" -gt 0 ]; then

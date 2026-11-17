@@ -32,7 +32,7 @@
 # hook_read_input — reads a PreToolUse or PostToolUse payload from stdin, once, and sets
 # HOOK_INPUT, HOOK_TOOL, HOOK_COMMAND, HOOK_FILE_PATH, HOOK_SUBAGENT, HOOK_PROMPT, HOOK_CWD,
 # HOOK_SESSION, and for dispatch-record.sh's standards report (docs/quality-programme-design.md
-# § 28): HOOK_MESSAGE (a SubagentHandback call's tool_input.message), HOOK_AGENT_ID and
+# § The standards report is kept): HOOK_MESSAGE (a SubagentHandback call's tool_input.message), HOOK_AGENT_ID and
 # HOOK_AGENT_TYPE (the subagent a hook fired inside), HOOK_RESP_AGENT_ID and HOOK_RESP_TEXT (an
 # Agent call's tool_response.agentId, and its content's text blocks joined by newlines),
 # HOOK_RESP_STATUS (its tool_response.status: `completed`, or `async_launched` for a background
