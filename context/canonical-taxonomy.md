@@ -329,7 +329,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ## `taxonomy://FINDING_SEVERITY` — Finding Severity
 
 The one severity scale for every finding-emitting agent: the E2E agents (a finding in a
-`/sparkle:verify` report) and `build-standards-agent.md` Step 3 (a phase-review finding).
+`/sparkle:verify` report) and `build-standards-agent.md § Categorize issues` (a phase-review finding).
 It replaces two separate 3-tier vocabularies for the same concept —
 `UAT_SEVERITY`'s Required/Recommended/Optional and the standards agent's own
 BLOCKING/RECOMMENDED/OPTIONAL.
@@ -418,13 +418,13 @@ STEP VALUES (exact strings, case-sensitive):
 ```
 QUALITY STEP VALUES (exact strings, case-sensitive):
   tests-first   build's TDD agent writes the failing tests before the code
-  verifier      build Step 7: the affected tests, build and lint (the full suite runs at verify)
-  standards     build Step 8a: the diff against the project's rules, security and architecture
-  adversarial   build Step 8b: mutation and edge-case tests that must catch something
+  verifier      the verifier: the affected tests, build and lint (the full suite runs at verify)
+  standards     the standards check: the diff against the project's rules, security and architecture
+  adversarial   the adversarial check: mutation and edge-case tests that must catch something
 ```
 
 The quality steps are what prove the work. They are kept by default; a task drops one only as a
-stated exception, and the human approves it in its own marked row (`context/scout.md` S5). They
+stated exception, and the human approves it in its own marked row (`context/scout.md § Approval`). They
 are parts of `build`, so a task that drops `build` drops them with it and need not list them.
 
 ```

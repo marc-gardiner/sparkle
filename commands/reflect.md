@@ -33,19 +33,19 @@ reflect. Deltas for this command:
     ├─── Preflight (context-line.md → discovery → clean tree → slug →
     │    sync → branch → phase gate → rules index)   [preflight.md]
     │
-    ├─── Step 1: Verify Prerequisites
+    ├─── Verify Prerequisites
     │    └── All implementation phases complete; notice a re-run
     │
-    ├─── Step 2: Write the Reflection   [context/stages/reflection.md]
+    ├─── Write the Reflection           [context/stages/reflection.md]
     │    └── Evaluate the task, trace guardrail misses to corrections,
     │        Extractable Learnings, Technical Debt & Future Work
     │
-    ├─── Step 3: Commit it to the task branch
+    ├─── Commit it to the task branch
     │
-    ├─── Step 4: The learning step      [context/learning.md]
+    ├─── The learning step              [context/learning.md]
     │    └── Its Extractable Learnings → proposed rules on sparkle/learning
     │
-    └─── Step 5: Report
+    └─── Report
 ```
 
 ## Rules for this command
@@ -53,7 +53,7 @@ reflect. Deltas for this command:
 1. **All implementation phases are complete** before reflection.
 2. **Corrections are recorded, not applied.** The Sparkle Corrections the reflection proposes are
    for a person to read in the PR.
-3. **Rules go on the learning PR, never the task branch.** Step 4 writes `_learned/` rules on
+3. **Rules go on the learning PR, never the task branch.** The learning step writes `_learned/` rules on
    `sparkle/learning` through `context/learning.md`; nothing else here touches
    `.sparkle/agent-rules/`.
 4. **No roadmap edits.** Structural observations stay in the reflection's Technical Debt & Future
@@ -84,7 +84,7 @@ push extends a PR close already opened. The learning step's rules go on the roll
 
 ## Orchestration Workflow
 
-### Step 1: Verify Prerequisites
+### Verify Prerequisites
 
 From the task state read at the checkout, verify:
 
@@ -109,7 +109,7 @@ Stop here.
 
 ---
 
-### Step 2: Write the Reflection
+### Write the Reflection
 
 Read `${CLAUDE_PLUGIN_ROOT}/context/stages/reflection.md` and write the reflection yourself, in
 this session, from it: what to evaluate, the guardrail-miss analysis, and the document template
@@ -125,12 +125,12 @@ the task file header, or the repository root when the task has none).
 
 ---
 
-### Step 3: Commit the Reflection
+### Commit the Reflection
 
 Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, the reflection rides the task branch.
 
-**If NOT a git repository:** skip the commit and Step 4, log
-`ℹ️  Not a git repository - skipping commit and the learning step`, and go to Step 5.
+**If NOT a git repository:** skip the commit and the learning step, log
+`ℹ️  Not a git repository - skipping commit and the learning step`, and go to Report Completion.
 
 **If git repository:**
 
@@ -164,14 +164,14 @@ Per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, the reflection rides the 
    `Claude Sonnet 5`); the template outlives any one model generation.
 4. Push: `git push origin <type>/<slug>`. Keep the short commit id for the report.
 
-If the commit fails, stop before Step 4: the learning step reads the reflection from the task
+If the commit fails, stop before the learning step: it reads the reflection from the task
 branch. Say why it failed, in plain words, with the commit's own error in brackets at the end of
 that line, then `Fix: git add .sparkle/reflection/ && git commit -m "<slug>: Add task
 reflection"`.
 
 ---
 
-### Step 4: The Learning Step
+### The Learning Step
 
 Read and run `${CLAUDE_PLUGIN_ROOT}/context/learning.md` with the **reflection** as its document.
 It turns the reflection's Extractable Learnings into proposed `_learned/` rules and commits them,
@@ -181,7 +181,7 @@ report.
 
 ---
 
-### Step 5: Report Completion
+### Report Completion
 
 ```
 <slug> · reflect done

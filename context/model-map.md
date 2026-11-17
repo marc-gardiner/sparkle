@@ -1,15 +1,15 @@
 # Model map — Scout's numbers to a task's `model` and `effort`
 
-Scout (`context/scout.md` S3) sets each task's two fields from this page, using the numbers S2
+Scout (`context/scout.md § Assign`) sets each task's two fields from this page, using the numbers the measure step
 measured and the agent's estimate. The fields name what the agents that implement the task run
 at: the TDD agent, in `/sparkle:build`, which
 read them with `scripts/task-model.sh`. A task with no graph entry runs at that agent's frontmatter,
 which is this page's starting row (`scripts/model-tier-lint.sh` L3b). Every other
 agent runs at its own frontmatter, whatever the task. The TDD dispatch's description starts with the two
-letters of the model and effort it ends up at (`<me>` in `context/build-steps/step3-tdd.md`, the letters in
+letters of the model and effort it ends up at (`<me>` in `context/build-steps/tdd.md`, the letters in
 `context/model-selection-strategy.md` § Implementation Guidelines). This rule is a written design, reasoned and
 not measured. The human can edit either field at
-the approval gate (S5).
+the approval gate (`context/scout.md § Approval`).
 
 ## The rule
 

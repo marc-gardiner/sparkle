@@ -4,7 +4,7 @@
 # Read-only on the repo (it fetches with --prune). Runs the entire init/discovery gather in ONE invocation so the
 # whole sequence costs at most a single permission prompt instead of one per
 # compound command. /sparkle:ignite runs this after pre-provisioning permission
-# patterns (see commands/ignite.md Step 0); it runs with no prompt when the
+# patterns (see context/ignite/ignite-flow.md § Discovery); it runs with no prompt when the
 # session is in auto mode, and otherwise prompts once like any other bash call.
 #
 # Output is a flat, grep-friendly `KEY: value` / `SECTION ===` report. It never

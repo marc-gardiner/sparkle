@@ -1,4 +1,4 @@
-### Step 5.1: Determine Close Strategy
+### Determine Close Strategy
 
 Read `close_strategy`, `pr_target`, `protected_branches`, and `metadata_branch` from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md` (Git & Branching section).
 
@@ -12,7 +12,7 @@ IF the target branch (pr_target) is in protected_branches:
 ```
 
 **IF close_strategy is set** (either `push-and-pr` or `local-merge`):
-- Use the configured strategy (subject to the protected-branch override above). Continue to Step 5.2.
+- Use the configured strategy (subject to the protected-branch override above). Continue to Identify Target Branch.
 
 **IF close_strategy is NOT set** (key missing or empty) AND the target branch is not protected:
 - Ask the user:
@@ -35,11 +35,11 @@ How would you like to proceed? [1/2]:
 
 - Record the user's choice as `close_strategy: push-and-pr` (or `local-merge`) in `.sparkle/sparkle-config.md` **edited in the active task-branch checkout**, so the setting rides this close-out's PR (invariant 5).
 
-- Use the chosen strategy. Continue to Step 5.2.
+- Use the chosen strategy. Continue to Identify Target Branch.
 
 ---
 
-### Step 5.2: Identify Target Branch
+### Identify Target Branch
 
 ```bash
 TARGET_BRANCH=[pr_target from sparkle-config.md, e.g., "main" or "dev"]
@@ -48,13 +48,13 @@ BRANCH="[the active <type>/<slug> branch from the task file header]"
 
 ---
 
-## Strategy A: Push & PR (`push-and-pr`)
+## Push and PR (`push-and-pr`)
 
-**IF Close Strategy = `push-and-pr`** (including when forced by the protected-branch override): Follow Steps 5A.1 through 5A.6. This is the auto-branching sequence steps 5–8 from `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`.
+**IF Close Strategy = `push-and-pr`** (including when forced by the protected-branch override): Follow the sections below, from Push Task Branch to Remote to Finish the push-and-pr route. They are the commit, push, PR and PR-URL steps of `context/branch-routing.md § Auto-Branching Sequence`.
 
 **DO NOT merge locally. DO NOT push the target branch. DO NOT auto-merge the PR.**
 
-#### 5A.1: Push Task Branch to Remote
+#### Push Task Branch to Remote
 
 ```bash
 git push -u origin "${BRANCH}"
@@ -71,29 +71,29 @@ Fix: run `git pull --rebase origin ${BRANCH}`, then /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
-#### 5A.2: Check PR CLI Availability
+#### Check PR CLI Availability
 
 Detect the provider CLI (`${CLAUDE_PLUGIN_ROOT}/context/git-operations.md`):
 - GitHub: `gh` CLI
 
-**If the CLI is missing or unauthenticated: HALT before PR creation.** The branch stays pushed — there is **no silent fallback to a direct commit** on the target branch. Display and STOP (do not continue to 5A.3–5A.5; Step 7's preserved-worktree note still applies):
+**If the CLI is missing or unauthenticated: HALT before PR creation.** The branch stays pushed — there is **no silent fallback to a direct commit** on the target branch. Display and STOP (do not continue to the PR description, the body check, the PR open or the URL capture; the preserved-worktree note of `context/close/worktree-cleanup.md` still applies):
 
 ```
 The PR tool (gh) is missing or not signed in, so no PR was opened. Your work is safe: branch ${BRANCH} is pushed. [PR CLI NOT AVAILABLE]
 Base: ${TARGET_BRANCH}
 
 Suggested title:  [title per pr-conventions.md § 2.3]
-Suggested body:   [Generated PR description from Step 5A.3]
+Suggested body:   [Generated PR description from Generate PR Description]
 
 Fix: open the PR yourself at [branch URL, e.g., https://github.com/<org>/<repo>/pull/new/${BRANCH}], or install gh (https://cli.github.com/), run `gh auth login` and run /sparkle:close again.
 ```
 
-#### 5A.3: Generate PR Description
+#### Generate PR Description
 
 Read the reflection and close-out documents (branch tip) to compose the body in the shape
 `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 1.2 specifies, plus the § 2.1
 `Where it deviated` beat that Sparkle's artifacts make derivable. **Write it to a file** —
-Step 5A.3b checks that file and Step 5A.4 publishes from it, so the body is never
+the body check below checks that file and the PR open publishes from it, so the body is never
 retyped between being checked and being published:
 
 ```bash
@@ -190,7 +190,7 @@ the `REVIEW: learned rules` line B5 asks for.
 **No session URL.** § 1.6 — a `claude.ai/code/session_...` link is account-gated, so it is
 dead for every reviewer but the author. B2 blocks it.
 
-#### 5A.3b: Check the Body Before Publishing It
+#### Check the Body Before Publishing It
 
 ```bash
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package --task "$TASK_FILE" "$BODY_FILE" "origin/${TARGET_BRANCH}"
@@ -210,13 +210,13 @@ There is **no `--skip-body-check`**, and no path where a failing body is publish
 Same no-override rule as `commit-guard.sh`: a gate the caller can self-waive is not a gate.
 If the guard cannot run at all (script missing), HALT — leave the branch pushed and say "The PR body check is missing, so no PR was opened. [PR BODY CHECK MISSING]" and "Fix: reinstall or update the Sparkle plugin, then run /sparkle:close again", exactly as the missing-`gh` path does. Do not fall back to publishing unchecked.
 
-#### 5A.4: Open or Extend the PR
+#### Open or Extend the PR
 
 **First check whether the branch already has an open PR** (e.g., `gh pr list --head "${BRANCH}" --state open`).
 
-**If an open PR exists**: the push in 5A.1 already extended it. Update the PR body from the
+**If an open PR exists**: the push above already extended it. Update the PR body from the
 checked file — `gh pr edit --body-file "$BODY_FILE"` — ensure labels are present, and skip to
-5A.5. An extended PR gets its body re-checked by 5A.3b like any other; a body is never
+Capture PR URL. An extended PR gets its body re-checked by the body check like any other; a body is never
 published unchecked because the PR already existed.
 
 **If no open PR exists**, create one (GitHub only — see CHANGELOG.md for the removal of
@@ -236,7 +236,7 @@ EOF
 # non-existent label (see context/pr-conventions.md § Label provisioning).
 gh label create "sparkle:feature" --color 0e8a16 --description "Sparkle: feature/task work" 2>/dev/null || true
 
-# --body-file, not --body: publish the exact bytes 5A.3b checked. Re-inlining
+# --body-file, not --body: publish the exact bytes the body check checked. Re-inlining
 # the body here would mean the published text and the checked text are two
 # artifacts that can differ — which is the failure the guard was built for (a
 # body published from the wrong file, "verified" by a character count).
@@ -252,7 +252,7 @@ gh pr create \
 
 CODEOWNERS routing happens automatically if `.github/CODEOWNERS` declares owners for `.sparkle/` paths.
 
-#### 5A.5: Capture PR URL
+#### Capture PR URL
 
 Store the PR URL returned by the CLI command.
 
@@ -262,33 +262,33 @@ Update `tasks/<slug>.md` header **in the task-branch checkout** (commit and push
 **PR URL**: [url]
 ```
 
-#### 5A.6: Done
+#### Finish the push-and-pr route
 
-Continue to **Step 7**. Note: in push-and-pr mode, the worktree and task branch are preserved for the PR — they are auto-removed at the first discovery after the PR merges (spec §10).
+Continue to Worktree Cleanup (`context/close/worktree-cleanup.md`). Note: in push-and-pr mode, the worktree and task branch are preserved for the PR — they are auto-removed at the first discovery after the PR merges.
 
 ---
 
-## Strategy B: Local Merge (`local-merge`) — NON-PROTECTED TARGETS ONLY
+## Local merge (`local-merge`) — non-protected targets only
 
 **IF Close Strategy = `local-merge`**: first re-verify the gate —
 
 ```
 IF TARGET_BRANCH is in protected_branches:
     → STOP. Local merge into a protected branch is forbidden (invariant 5).
-    → Switch to Strategy A (push-and-pr).
+    → Switch to the push-and-pr route.
 ```
 
-Local merge remains valid only for non-protected targets (typically solo projects with no branch protection). Follow Steps 5B.1 through 5B.5.
+Local merge remains valid only for non-protected targets (typically solo projects with no branch protection). Follow the sections below, from Checkout Target Branch to Record Merge in the Task File.
 
 **DO NOT push to remote. DO NOT create a PR.**
 
-#### 5B.1: Checkout Target Branch
+#### Checkout Target Branch
 
 ```bash
 git checkout "${TARGET_BRANCH}"
 ```
 
-#### 5B.2: Fetch Latest Changes (if remote exists)
+#### Fetch Latest Changes (if remote exists)
 
 ```bash
 git fetch origin "${TARGET_BRANCH}" 2>/dev/null || true
@@ -306,14 +306,14 @@ Fix: run `git pull origin ${TARGET_BRANCH}`, then /sparkle:close again.
 ```
 **STOP** - Do not proceed.
 
-#### 5B.3: Merge Task Branch
+#### Merge Task Branch
 
 ```bash
 git merge "${BRANCH}" --no-ff --no-edit
 ```
 
 **If merge succeeds:**
-- Continue to Step 5B.4
+- Continue to Optional Squash Prompt
 
 **If merge conflicts:**
 Display conflict resolution guidance and STOP:
@@ -325,7 +325,7 @@ Fix: edit the conflicted files, then `git add .` and `git commit`, then run /spa
 ```
 **STOP** - Do not proceed.
 
-#### 5B.4: Optional Squash Prompt
+#### Optional Squash Prompt
 
 **Ask user:**
 ```
@@ -346,7 +346,7 @@ git commit  # Use existing commit message or allow user to edit
 **If user says no or skips:**
 - Continue with merge as-is
 
-#### 5B.5: Record Merge in the Task File
+#### Record Merge in the Task File
 
 Update `tasks/<slug>.md` header (now merged into the target branch):
 ```markdown
@@ -354,4 +354,4 @@ Update `tasks/<slug>.md` header (now merged into the target branch):
 **Merge Commit**: [new merge commit SHA]
 ```
 
-Continue to **Step 7** (Worktree Cleanup). Note: in local-merge mode, Step 7 deletes the task branch since it has been merged.
+Continue to Worktree Cleanup (`context/close/worktree-cleanup.md`). Note: in local-merge mode, it deletes the task branch since it has been merged.

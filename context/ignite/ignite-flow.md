@@ -57,7 +57,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/profile.md` - The one project profile: purpose, personas, principles, architecture, layout, testing, stack, external systems, commands, known failures, and a `## Sources` table saying where each answer came from (format: `${CLAUDE_PLUGIN_ROOT}/templates/profile-template.md`, checked by `scripts/profile-check.sh`)
 - `.sparkle/roadmap/profile-gaps.md` - Only when a profile question went unanswered: one `proposed` item, one bullet per open question
 - `.sparkle/roadmap/doc-drift.md` - Only when the explorers found a doc that disagrees with the code: one `proposed` item, one bullet per mismatch
-- `.sparkle/roadmap/quality-gaps.md` - Only when a quality check that fits the project needs something first and was not set up: one `proposed` item, one bullet per dimension (`context/ignite/quality-topology.md § 2`)
+- `.sparkle/roadmap/quality-gaps.md` - Only when a quality check that fits the project needs something first and was not set up: one `proposed` item, one bullet per dimension (`context/ignite/quality-topology.md § Build the proposal`)
 - `.sparkle/quality.md` - The quality topology, only when the human says yes to a proposal (`§ Quality Topology`); with none, the registry's defaults apply
 - `.sparkle/tasks/` - Per-task slug files (the folder appears when the first task is written; there is no registry file; `git ls-tree <metadata_branch> .sparkle/tasks/` is the registry)
 - `.sparkle/roadmap/` + `.sparkle/roadmap/versions/` - Per-feature and per-version roadmap files (each folder appears when its first file is written)
@@ -126,9 +126,9 @@ This file says how a re-run checks the profile: one script run, and an explorer 
 A greenfield project has nothing to explore, so it runs no explorer. It writes `.sparkle/profile.md` from what exists, asks the two questions only its owner can answer, and records the rest as not there yet. The three blocks at the end of this step — **v2 directory structure**, **.gitignore entry**, and **sparkle-config.md** — run for BOTH greenfield and brownfield paths (brownfield runs them after `§ Brownfield Detection & Sparkle Bootstrap` has written the profile).
 
 1. **Commands, from the manifest.** When the probe's `ECOSYSTEM ===` section lists a manifest that declares scripts (a `package.json` `scripts` block, a `pyproject.toml` script table, a `Makefile`), read it and write the commands it declares as `## Commands` subsections in the profile's format (`templates/profile-template.md`), `value`, sourced to that manifest. Never invent one. With no manifest, or none with scripts, `commands` is a `none` row.
-2. **Purpose and personas, from the owner.** Ask the three-way question of `context/ignite/brownfield-exploration.md § Step 3: Show the init report, then ask about the gaps` for these two questions only: `Point me at it`, `Give it now`, `It does not exist`. No explorer runs, so for `Point me at it` read the named file yourself and write a digest of at most 15 lines, each ending with the heading it came from. An answer that is not given leaves a `gap` row and a bullet in `.sparkle/roadmap/profile-gaps.md` (`context/ignite/brownfield-exploration.md § Step 4: Gaps become one tracked item`). Nobody to ask: both are gaps.
+2. **Purpose and personas, from the owner.** Ask the three-way question of `context/ignite/brownfield-exploration.md § Show the init report, then ask about the gaps` for these two questions only: `Point me at it`, `Give it now`, `It does not exist`. No explorer runs, so for `Point me at it` read the named file yourself and write a digest of at most 15 lines, each ending with the heading it came from. An answer that is not given leaves a `gap` row and a bullet in `.sparkle/roadmap/profile-gaps.md` (`context/ignite/brownfield-exploration.md § Gaps become one tracked item`). Nobody to ask: both are gaps.
 3. **Everything else is `none`**, with Source `no code yet` and Checked `greenfield`: principles, architecture, layout, testing, stack and external systems have nothing to read. Ignite's refresh asks those rows again once code exists (`context/ignite/refresh.md`).
-4. Write the profile, then run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh` and fix each `FAIL` before going on, as `context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md` does.
+4. Write the profile, then run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh` and fix each `FAIL` before going on, as `context/ignite/brownfield-exploration.md § Write .sparkle/profile.md` does.
 
 **Create only the folders that hold something now (no registry files, no placeholder files):**
 
@@ -398,7 +398,7 @@ fi
 
 Run again on a file that has the block, it changes only the block. When `CLAUDE.md` is a source in
 `.sparkle/profile.md`, the brownfield step has already run it, before it recorded that source's blob
-id (`context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md`); this run then changes
+id (`context/ignite/brownfield-exploration.md § Write .sparkle/profile.md`); this run then changes
 nothing, and still prints the line below. A file with just one of the two
 markers counts as "no block": show it to the user and ask before appending a second copy.
 
@@ -429,7 +429,7 @@ It proposes `.sparkle/quality.md` from the surfaces the project has (UI, API, mo
 data store) and from the quality targets a project doc states (both come back from the brownfield
 explorers), shows the result, and writes it only when the human says yes, as `advise` (recommended; reported, never blocks) or `enforce`. It proposes only dimensions the project can read now, and lists the rest as "needs X first". Nothing to propose → it skips silently, and the registry's defaults apply. Then, whatever
 the answer, it offers the CI workflow that topology asks for (`scripts/quality-ci.sh`, with the
-commands build Step 7 runs) and writes it only on yes; it does not offer it when the project's own CI already runs every one of those commands (`scripts/ci-parity.sh`). Last, it shows the sparkle profile
+commands build's verifier runs) and writes it only on yes; it does not offer it when the project's own CI already runs every one of those commands (`scripts/ci-parity.sh`). Last, it shows the sparkle profile
 (`scripts/quality-profile.sh`) beside the config files the probe found covering a dimension
 outside Sparkle, and copies that list into `quality.md`'s Notes only on yes; a config file is
 never a reading. Runs on every path, after the Sparkle files exist and before the optional
@@ -519,7 +519,7 @@ Per the routing table in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` (inva
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
 ```
 
-Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it again; never commit a profile that fails. Exit 2 (not a git checkout, or no commit yet) means there is nothing to check sources against: say so and go on. `STALE` lines at this point mean a source moved while ignite ran: refresh that Checked cell. The exception is `CLAUDE.md`: its Checked blob was taken after the Sparkle block went in (`context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md`), and the check reads `HEAD`, which does not hold the block until this commit, so its `STALE` line goes away once the commit is made.
+Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it again; never commit a profile that fails. Exit 2 (not a git checkout, or no commit yet) means there is nothing to check sources against: say so and go on. `STALE` lines at this point mean a source moved while ignite ran: refresh that Checked cell. The exception is `CLAUDE.md`: its Checked blob was taken after the Sparkle block went in (`context/ignite/brownfield-exploration.md § Write .sparkle/profile.md`), and the check reads `HEAD`, which does not hold the block until this commit, so its `STALE` line goes away once the commit is made.
 
 **Protected-branch path** (follows the auto-branching sequence in `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md` — Sparkle's own branches skip worktrees and use stash-around-checkout):
 
@@ -539,7 +539,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
 6. Open a PR to `<metadata_branch>` via `gh`, title per `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` § 2.3 (the project's own commit style, e.g. `chore: initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
    The body follows § 1.2 and two more rules, both written for this PR:
    - **Name the profile** (`pr-conventions.md` § 1.3). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out.
-   - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
+   - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
    - **When a profile question is open**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`, where it is tracked.
    - **When the explorers reported doc mismatches**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/doc-drift.md`, where they are kept after this PR merges (the `🔍 **Found**` beats above stay).
    - **When a quality check needs something first**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/quality-gaps.md`, where each one is tracked with what it needs.
@@ -582,7 +582,7 @@ Files created/updated:
   Git:
     - .gitignore             - .sparkle/.local/, .sparkle/.test-logs/, .claude-logs/, .untracked/ entries added
     - .github/workflows/sparkle-quality-per-pr.yml - CI on every PR [written / current / declined / not offered — your CI already runs <commands> / not written — no test, build or lint command / left for a PR to <pr_target>]; the sparkle-verdict job needs the SPARKLE_TOKEN repository secret
-    - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines step 5 ran>) [or: skipped — no PR CLI]
+    - sparkle:* PR labels    - Provisioned (<how many `ensure_label` lines the label step ran>) [or: skipped — no PR CLI]
     - Init PR: [URL]         - sparkle:ignite → <metadata_branch>
       (or: committed directly to [branch] — unprotected/solo project)
   Secrets:

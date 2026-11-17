@@ -40,9 +40,9 @@ Runs once at the start of a `/sparkle:*` invocation. The result is held in memor
 
 Notes:
 
-- Step 8 only runs if `.sparkle/.local/` exists (created by `/sparkle:ignite`). Skip silently otherwise.
+- The cache refresh (the last item above) only runs if `.sparkle/.local/` exists (created by `/sparkle:ignite`). Skip silently otherwise.
 - If `git fetch` or `git ls-remote` fails (no network, no remote, or a call stopped by the limit below), continue with local + cached remote refs and prefix all subsequent output with `WARNING: cached refs only`.
-- Run steps 1 and 3, and the pre-write check in § Async / Cached Discovery, with `GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20` in the environment: git aborts an HTTP(S) transfer that stays under 1000 bytes a second for 20 seconds ([`http.lowSpeedLimit`](https://git-scm.com/docs/git-config); the two variables override the config). An aborted call is a failed one, so the line above applies. These are git's own settings, so no `timeout` command is needed; they cover HTTP(S) remotes only, not SSH ones.
+- Run the fetch and the remote-candidates call, and the pre-write check in § Async / Cached Discovery, with `GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20` in the environment: git aborts an HTTP(S) transfer that stays under 1000 bytes a second for 20 seconds ([`http.lowSpeedLimit`](https://git-scm.com/docs/git-config); the two variables override the config). An aborted call is a failed one, so the line above applies. These are git's own settings, so no `timeout` command is needed; they cover HTTP(S) remotes only, not SSH ones.
 
 ---
 

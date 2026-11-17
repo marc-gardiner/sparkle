@@ -4,7 +4,7 @@
 
 **When to run**: `.sparkle/profile.md` exists on the metadata branch and ignite is run again. (A project that has `.sparkle/` but no `profile.md` has nothing to refresh: it runs the brownfield or greenfield flow, which writes one.)
 
-#### Step 1: Check, with scripts only
+#### Check, with scripts only
 
 The probe has already run (Discovery); use its output. Then run the check from the project root:
 
@@ -26,18 +26,18 @@ blob id). Also read `## Sources` for three kinds of row:
 a profile that does not pass.
 
 Nothing stale, no open gaps, no greenfield rows → say `profile current`, run nothing else, and go on to
-Step 4.
+the rest of ignite.
 
-#### Step 2: Re-dispatch only what needs it
+#### Re-dispatch only what needs it
 
-Use the explorers and prompts of `context/ignite/brownfield-exploration.md § Step 2: Two explorers, in parallel`.
+Use the explorers and prompts of `context/ignite/brownfield-exploration.md § Two explorers, in parallel`.
 Each keeps its own `model: "sonnet"` and `effort: "medium"`, so none inherits the session's model.
 
 | What is stale or open | Dispatch |
 |---|---|
 | a `derived` question (purpose, principles, architecture, or a derived external-systems) | **E2** for those questions only, with the DOCS lines of their sources. Description: `SM · Explore doc digests refresh` |
 | `commands`, `layout`, `testing`, `stack` or a value `external-systems` (a `value` row) | **E1**, asked for the blocks of the stale questions only. Description: `SM · Explore code facts refresh` |
-| an open `gap` or a greenfield row | the three-way question of `context/ignite/brownfield-exploration.md § Step 3: Show the init report, then ask about the gaps`, then E2 or E1 as the answer needs |
+| an open `gap` or a greenfield row | the three-way question of `context/ignite/brownfield-exploration.md § Show the init report, then ask about the gaps`, then E2 or E1 as the answer needs |
 
 Dispatch the two in parallel when both are needed. Never touch an `owner` row or a `none` row that is
 not a greenfield row: the human decided those. A `dismissed:` line under a bullet in
@@ -47,15 +47,15 @@ A `value` row's section is regenerated from E1's new block; it may have been edi
 the human the difference and keep their edit where it is not wrong. A `derived` section is replaced
 whole, because it is never edited by hand.
 
-#### Step 3: Apply
+#### Apply the changes
 
 1. Rewrite each changed section and its `## Sources` row (new blob ids, today's date). A blob id for
-   `CLAUDE.md` follows the rule of `context/ignite/brownfield-exploration.md § Step 5: Write .sparkle/profile.md`:
+   `CLAUDE.md` follows the rule of `context/ignite/brownfield-exploration.md § Write .sparkle/profile.md`:
    the Sparkle block is applied first, then the blob is `git hash-object CLAUDE.md`.
 2. Update `.sparkle/roadmap/profile-gaps.md` to match the rows (a closed question loses its bullet;
    no bullets left → `git rm` the file).
 3. When an explorer that ran reported a `DOC MISMATCH:`, update `.sparkle/roadmap/doc-drift.md` as
-   `context/ignite/brownfield-exploration.md § Step 4b: Doc mismatches become one tracked item` says.
+   `context/ignite/brownfield-exploration.md § Doc mismatches become one tracked item` says.
 4. Run `scripts/profile-check.sh` again; it must pass.
 5. Report what changed:
    ```
@@ -66,9 +66,9 @@ whole, because it is never edited by hand.
    E1's SURFACES block and E2's QUALITY block, when either ran, are held for
    `context/ignite/quality-topology.md`, which runs later in the flow. When neither ran, the
    quality step works from what the profile and the probe say. That step also keeps
-   `.sparkle/roadmap/quality-gaps.md` up to date (`§ 2` step 4 there): a check that now has what
+   `.sparkle/roadmap/quality-gaps.md` up to date (`context/ignite/quality-topology.md § Build the proposal`, the tracked-gaps step): a check that now has what
    it needed loses its bullet.
 
-#### Step 4: Go on
+#### Go on to the rest of ignite
 
 Proceed to `context/ignite/ignite-flow.md § Git Environment Detection`.

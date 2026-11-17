@@ -53,7 +53,7 @@ Build's TDD and standards dispatches read the rules from the task's own checkout
 3. **Split setup only** (`pr_target != metadata_branch`): `<metadata_branch>` has been merged into
    `<pr_target>`. Task branches are cut from `<pr_target>`, the rules land on `<metadata_branch>`,
    and Sparkle does not merge one into the other. The spec writer reads `<metadata_branch>`
-   directly, so it sees a rule at step 1.
+   directly, so it sees a rule from the start.
 4. **The rule's `globs`, `paths` or `topics` match** the task's changed files, or its title and
    `## Task Description` (§ 3).
 
@@ -286,7 +286,7 @@ One commit per run, holding the rule files, `agent-rules-index.md` and (at close
 file: `learning(<slug>): rules from the capture` or `learning(<slug>): rules from the reflection`,
 with the `- Learned rules:` line in its body. Push with `git push -u origin sparkle/learning`. A non-fast-forward rejection means another
 writer pushed first: `git pull --rebase origin sparkle/learning` replays your own un-pushed
-commit, then push again (`branch-routing.md` § Auto-Branching Sequence, step 6).
+commit, then push again (`context/branch-routing.md § Auto-Branching Sequence`, the push step).
 
 ## 7. The learning PR
 

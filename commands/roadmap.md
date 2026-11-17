@@ -20,7 +20,7 @@ manages features and versions rather than work items, so slug resolution, the
 branch sync and the checkout do not apply. Deltas:
 
 - **Classify the subcommand first.** If `$ARGUMENTS` is empty, skip the preflight
-  entirely — Step 0.1 displays usage and stops.
+  entirely — Check Arguments displays usage and stops.
 - `view` is read-only: discovery fetches in the background behind a
   "syncing…" indicator, and the clean-tree check does not apply (it writes
   nothing). Every mutating subcommand
@@ -29,7 +29,7 @@ branch sync and the checkout do not apply. Deltas:
 
 ---
 
-## Step 0.1: Check Arguments
+## Check Arguments
 
 **Arguments provided**: `$ARGUMENTS`
 
@@ -180,7 +180,7 @@ canonical terms. For this command:
 /sparkle:roadmap view
 ```
 
-A bare `/sparkle:roadmap` prints the usage summary and stops (Step 0.1).
+A bare `/sparkle:roadmap` prints the usage summary and stops (Check Arguments).
 
 `view` aggregates the per-entity files at read time — there is no stored summary to keep in sync:
 
@@ -261,7 +261,7 @@ Show its output as it is printed. Exit 1 is a task file whose evidence lines fai
    - If description not provided inline: prompt for it (under `--yes`, an empty description is allowed — proceed with a placeholder the user can edit later).
    - **Priority**: if `--priority` was passed, use it. Else if `--yes`, default to `medium`. Else prompt (high/medium/low).
 
-3. **Run Scout** per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, with the description as its input. A feature made here has no `success_criteria:` list, so every task carries `covers: []`; if the file already has a list (a re-scout of a specced feature), Scout covers it. Scout writes the `tasks:` graph into the feature file, gates it, shows it for approval (a one-task graph that drops no quality step is saved without a question, scout.md S5), and commits the feature file and its line in `.sparkle/roadmap/versions/next.md` (created with `status: planning` if missing) through the **Admin Write Path** — one commit, `roadmap(<feat-slug>): Scout graph — <n> task(s)`.
+3. **Run Scout** per `context/scout.md § The steps`, with the description as its input. A feature made here has no `success_criteria:` list, so every task carries `covers: []`; if the file already has a list (a re-scout of a specced feature), Scout covers it. Scout writes the `tasks:` graph into the feature file, gates it, shows it for approval (a one-task graph that drops no quality step is saved without a question, scout.md S5), and commits the feature file and its line in `.sparkle/roadmap/versions/next.md` (created with `status: planning` if missing) through the **Admin Write Path** — one commit, `roadmap(<feat-slug>): Scout graph — <n> task(s)`.
 
 **Examples:**
 ```
@@ -611,8 +611,8 @@ tasks:                          # Scout's graph; absent while status is proposed
 Description...
 ```
 
-**`proposed` is what `/sparkle:close` writes, and no human has read it yet.** Steps 4C.5
-(a futures-ledger threshold crossing) and 4C.6 (a structural observation promoted from a
+**`proposed` is what `/sparkle:close` writes, and no human has read it yet.** Two of its writes
+(a futures-ledger threshold crossing and a structural observation promoted from a
 reflection) both open items at this status, so it means *machine-suggested, unassessed* —
 distinct from `planned`, which is a human saying yes. Such an item carries no `tasks:` graph
 because nobody has scouted it; `/sparkle:roadmap feature scout` splits it and, once the human

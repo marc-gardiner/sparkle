@@ -102,7 +102,7 @@ rounded off. As classified above:
   the one agent in `mutate` that the shape's own distinguishing clause ("writes outside
   `.sparkle/`") does not describe.
 - **`build-adversarial-verifier-agent` — filed `mutate`, half `verify`.** Its *output* is an
-  evidence bundle a gate consumes (adversarial verification's check, build Step 8b), which is `verify`'s job. But it
+  evidence bundle a gate consumes (adversarial verification's check, build's adversarial check), which is `verify`'s job. But it
   executes code, drives a mutation tool over source, and writes adversarial tests into the
   tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
   to keep visible. Filing it `verify` beside `research-challenge-agent` (which only writes

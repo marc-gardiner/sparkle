@@ -276,7 +276,7 @@ agent for this task. Build copies them into each phase's Trust Ledger block (`do
 so collect them from `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task_branch> .sparkle/tasks/<slug>.md` § Trust Ledger, every
 phase. Add one bullet per `doc_mismatch:` line to
 `.sparkle/roadmap/doc-drift.md`, creating the file when it is absent, in the shape of
-`${CLAUDE_PLUGIN_ROOT}/context/ignite/brownfield-exploration.md` § Step 4b (one `proposed` item).
+`context/ignite/brownfield-exploration.md § Doc mismatches become one tracked item` (one `proposed` item).
 Copy the line's text into the bullet as the ledger has it, because the check below looks for that
 text. Skip a line whose text the file already holds or a human marked `dismissed:`, and edit
 none of the documents. Then prove every line arrived:

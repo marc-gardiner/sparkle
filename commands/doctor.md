@@ -232,8 +232,8 @@ without one. A missing config is not a defect, so this check has nothing to fail
 - Recorded → check the path exists (Glob):
   - present → ℹ INFO, `mutation config at <path>`.
   - absent → ℹ INFO, `profile.md names <path> for mutation config, but it is not there`.
-- Not recorded → look for the files in the **Config file** column of the Step 1 tool table in
-  `${CLAUDE_PLUGIN_ROOT}/agents/build-adversarial-verifier-agent.md` (Glob for a file; Grep the
+- Not recorded → look for the files in the **Config file** column of the tool table in
+  `agents/build-adversarial-verifier-agent.md § Mutation pass` (Glob for a file; Grep the
   build file for a section or plugin name, such as `[tool.mutmut]` or `pitest-maven`):
   - found → ℹ INFO, `found <path> — add a "Mutation config: <path>" line under ## Testing in profile.md`.
   - none → ℹ INFO, `no mutation config found — a one-off sweep on a suspect module sets one up`.
@@ -370,14 +370,14 @@ Reconciles drift back to the canonical state: **C8** structure/naming drift, the
    ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
    ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
    ```
-4. Route the **file** writes (C8 renames/moves) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `sparkle/admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning in step 3 already happened directly and needs no PR.)
+4. Route the **file** writes (C8 renames/moves) per `${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`: make the changes on `sparkle/admin`, commit with a conventional message (`chore(sparkle): normalize structure drift`), push, and open/extend the rolling admin PR. If the PR CLI is missing/unauthed: halt, leave the branch pushed, print the URL (no direct commit). (Label provisioning above already happened directly and needs no PR.)
 5. Print a summary: per-file action taken, labels provisioned, plus any RED manual-merge items the user must resolve.
 6. **C15 pre-rename E2E path migration** (only when C15 found drift): `git mv
    .sparkle/uat-config.md .sparkle/e2e-config.md` when present; rewrite the `## UAT` header in
    `.sparkle/sparkle-config.md` to `## E2E` in place; `git mv .sparkle/uat/ .sparkle/e2e/`
    (carries `artifacts/` and every report/spec file along with the directory — filenames
    inside are left as-is, since only the directory name was ever the drift). These are file
-   writes and ride the same admin PR as step 4.
+   writes and ride the same admin PR as the file writes above.
 
 **Idempotent**: re-running after a clean normalize finds no drift, all labels present, and writes nothing.
 

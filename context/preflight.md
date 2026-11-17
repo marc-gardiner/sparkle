@@ -2,9 +2,8 @@
 
 **Canonical source for what every `/sparkle:*` command does before it does
 anything.** Commands reference this file; they do not restate it. A copy in
-each command drifts, and each once carried its own under its own numbering — `Step 0.01`,
-`0.02`, `0.03`, `0.05`, `0.1`, `0.5` in `design.md` alone — and the same
-operation had a different number in every file.
+each command drifts, and each once carried its own, and the same operation was numbered
+differently in every file.
 
 ---
 

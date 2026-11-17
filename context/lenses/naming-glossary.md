@@ -7,7 +7,7 @@
 > findings take the severity below. Under `advise`, report them as Minor and never Blocker:
 > advise never blocks. Under `off` or `n/a` the lens is not handed to you at all.
 
-## Step 1: the glossary check (Tier 0 — runs before your own naming judgment)
+## The glossary check (Tier 0 — runs before your own naming judgment)
 
 The mechanical half of naming review is a script, not something you re-derive by eye. Run it
 before writing any `naming-glossary` finding by hand:
@@ -18,7 +18,7 @@ before writing any `naming-glossary` finding by hand:
    GLOSSARY=$(mktemp "${TMPDIR:-/tmp}/sparkle-glossary.XXXXXX")
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/c4/c4-glossary.md > "$GLOSSARY" 2>/dev/null || { rm -f "$GLOSSARY"; exit 1; }
    ```
-   Note the path `mktemp` printed: a variable does not last between Bash calls, so step 2 uses
+   Note the path `mktemp` printed: a variable does not last between Bash calls, so the next command uses
    that path if it runs in a later call.
    A non-zero exit (glossary not yet built on the metadata branch) means skip the rest of
    this step — "Soft — Skippable when missing", the same as every
@@ -36,7 +36,7 @@ before writing any `naming-glossary` finding by hand:
      on an undecided cluster is how a glossary gets bypassed instead of respected. Point at
      `/sparkle:c4 --refresh-from glossary` to ratify.
 
-## Step 2: your own judgment, on top
+## Your own judgment, on top
 
 Using the NAMING CONVENTIONS block (Input Context item 8), add `naming-glossary` findings only for
 drift the script's identifier tokenizer cannot reach: comment phrasing, doc terminology inside
@@ -44,7 +44,7 @@ longer prose. Never re-litigate what the script settled. These are always severi
 whatever the mode (the mode governs the deterministic RENAME class only). Cite the
 `<file>:<line>` and the canonical alternative.
 
-Apply this lens only when a NAMING CONVENTIONS block was provided or Step 1 ran. If both are
+Apply this lens only when a NAMING CONVENTIONS block was provided or the glossary check ran. If both are
 absent (no glossary built), leave the `naming` category out.
 
 **Bounded-context entries:** when the file under review belongs to a component listed in a
@@ -55,9 +55,9 @@ the system canonical.
 into `c4-glossary.md` via `/sparkle:c4 --refresh-from glossary` (AMBIGUOUS).
 
 Your findings are not this dimension's reading. `scripts/quality-evidence.sh` runs
-`glossary-lint.sh` itself at Step 10, over the phase's changed files and the glossary on the
-metadata branch, and records its RENAME count; a Step 2 finding is never counted there
-(`docs/quality-programme-design.md` § 27). Step 1 is still yours to run: under `enforce` its
+`glossary-lint.sh` itself in the Sparkle-files update, over the phase's changed files and the glossary on the
+metadata branch, and records its RENAME count; a finding of your own judgment is never counted there
+(`docs/quality-programme-design.md` § 27). The glossary check is still yours to run: under `enforce` its
 RENAME findings are the Blockers that send the phase back to the fix loop.
 
 ## Result

@@ -89,7 +89,7 @@ PR title/body/label conventions: `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.m
 
 ---
 
-**If the PR CLI (`gh`) is missing or unauthenticated**: halt before step 6 and leave the branch pushed. Print "The PR tool is missing or not signed in, so no PR was opened. [PR CLI NOT AVAILABLE]" and "Fix: open the PR yourself: <branch URL>" (or sign in to `gh` and run the command again). **Never silently fall back to a direct commit on a protected branch.**
+**If the PR CLI (`gh`) is missing or unauthenticated**: halt before opening the PR and leave the branch pushed. Print "The PR tool is missing or not signed in, so no PR was opened. [PR CLI NOT AVAILABLE]" and "Fix: open the PR yourself: <branch URL>" (or sign in to `gh` and run the command again). **Never silently fall back to a direct commit on a protected branch.**
 
 ---
 
@@ -98,7 +98,7 @@ PR title/body/label conventions: `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.m
 A single long-lived branch absorbs every admin operation (roadmap edits, version management, learning curation, etc.) so 20–50 admin PRs/week collapse into a handful:
 
 - **Append-only commits** — never rebase or force-push *commits already pushed to* the shared rolling branch. Each admin operation is a single commit with a clear message; the PR accumulates commits between merges.
-  - **Exception — your own un-pushed commits**: if your push is rejected non-fast-forward, `git pull --rebase origin sparkle/admin` to replay *your local, not-yet-shared* commit(s) on top of the new tip, then re-push (auto-branching step 5). This is the sanctioned recovery: it leaves the shared, already-pushed history untouched and append-only. The prohibition is on rewriting *shared* history, not on rebasing commits only you hold.
+  - **Exception — your own un-pushed commits**: if your push is rejected non-fast-forward, `git pull --rebase origin sparkle/admin` to replay *your local, not-yet-shared* commit(s) on top of the new tip, then re-push (the push step of `§ Auto-Branching Sequence`). This is the sanctioned recovery: it leaves the shared, already-pushed history untouched and append-only. The prohibition is on rewriting *shared* history, not on rebasing commits only you hold.
 - **PR description auto-updates** with a running list of changes since branch creation:
   ```
   ## Changes
@@ -110,7 +110,7 @@ A single long-lived branch absorbs every admin operation (roadmap edits, version
 - **Post-merge (idempotent re-creation)**: after the PR merges, the branch is reset to the new `metadata_branch` HEAD and a fresh PR opened. With N writers this must be a create-or-attach, not an unconditional reset, or two writers both reset and open duplicate/divergent PRs. At discovery, when the remote `sparkle/admin` PR is merged/closed:
   1. `git fetch origin --prune`, then check whether a *new* `origin/sparkle/admin` already exists (a concurrent writer re-created it).
   2. **If it exists** — attach: branch off / fast-forward to `origin/sparkle/admin` and append your commit (use the F1 rebase-own-commits recovery if your push races).
-  3. **If it does not exist** — you are the first writer: reset the branch to `origin/<metadata_branch>` HEAD, push (which creates it), and open the fresh PR. A later non-fast-forward rejection means someone beat you to step 3; fall back to step 2.
+  3. **If it does not exist** — you are the first writer: reset the branch to `origin/<metadata_branch>` HEAD, push (which creates it), and open the fresh PR. A later non-fast-forward rejection means someone beat you to it; fall back to attaching.
 
   The opened-PR check is keyed on the remote branch, so the second writer finds the just-created PR and extends it rather than opening a duplicate.
 

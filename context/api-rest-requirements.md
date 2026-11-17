@@ -142,7 +142,7 @@ prism proxy openapi.yaml http://localhost:3000  # Validate against spec
 
 Ten rules. Eight can be read from the OpenAPI document, at least in part, so a linter reads
 them: `templates/spectral-template.yaml`, which `/sparkle:ignite` writes to the project's
-`.spectral.yaml`, and `scripts/api-spec-lint.sh` runs at build Step 7 and Step 10 when
+`.spectral.yaml`, and `scripts/api-spec-lint.sh` runs in the verifier and again in the Sparkle-files update when
 `interoperability` is on. This section holds what no linter can read.
 
 | # | Rule | The linter checks (rule name) | Still a judgment — the Standards Agent and the reviewer decide |
@@ -200,7 +200,7 @@ Before completing API implementation:
 - [ ] Request/response schemas defined with examples
 - [ ] Error responses documented
 - [ ] Authentication requirements documented
-- [ ] OpenAPI spec validates (with `interoperability` on, Spectral's `oas3-schema` rule checks it at Step 7; otherwise a validator such as `swagger-cli validate`)
+- [ ] OpenAPI spec validates (with `interoperability` on, Spectral's `oas3-schema` rule checks it in the verifier; otherwise a validator such as `swagger-cli validate`)
 - [ ] The judgment half of § API Design Rules is met for every operation the phase adds or changes
 
 ### Testing
@@ -212,7 +212,7 @@ Before completing API implementation:
 - [ ] Error responses verified
 - [ ] Tests can run in CI/CD pipeline
 
-### Standards Check Checklist (for the Standards Agent, build Step 8a)
+### Standards Check Checklist (for the Standards Agent, build's standards check)
 - [ ] OpenAPI spec matches implementation (an agent's reading until a drift test exists)
 - [ ] No undocumented endpoints
 - [ ] No undocumented parameters or response fields

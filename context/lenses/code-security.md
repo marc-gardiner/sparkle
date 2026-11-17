@@ -207,19 +207,19 @@ A10 Mishandling of Exceptional Conditions (general error handling: the `fault-to
 
 **For every dependency, existing and new:** `[A03:2025; 15.2.1 L1]`
 
-### Step 1: Identify Dependencies Used
+### Identify Dependencies Used
 - List all dependencies imported/used in changed files
 - Note version currently in use (from lock file or dependency file)
 - Flag any NEW dependencies added in this phase
 
-### Step 2: Check for Security Updates
+### Check for Security Updates
 For each dependency, check:
 - Changelog/release notes for security patches
 - CVE databases for known vulnerabilities
 - GitHub Security Advisories
 - NPM audit / pip-audit / cargo-audit / go vuln check (as applicable)
 
-### Step 3: Assess Upgrade Feasibility
+### Assess Upgrade Feasibility
 For dependencies with available security updates:
 
 | Factor | Assessment |
@@ -229,7 +229,7 @@ For dependencies with available security updates:
 | **Test Coverage** | Do tests cover the dependency usage? |
 | **Risk Level** | Critical (auth, crypto) vs Low (formatting)? |
 
-### Step 4: Categorize Recommendations
+### Categorize Recommendations
 
 **IN-SPRINT** (include in current build):
 - Minor version bumps (1.2.3 → 1.2.4)
@@ -267,7 +267,7 @@ why). Where another lens or dimension owns a part, it is named, not repeated.
 
 ## Report section
 
-Required in every report when this lens is loaded. The build session parses it at Step 8a for
+Required in every report when this lens is loaded. The build session parses it at the standards check for
 IN-SPRINT and DEDICATED-TASK upgrades. The code-security evidence line comes from
 § Result, not from this section's verdict.
 

@@ -129,7 +129,7 @@ the property under test is the code around the model, not the model.
 - [ ] The model is pinned to a version, not "latest"
 - [ ] Every tool offered to the model is listed with what it can do and who authorizes it
 
-### Standards Check Checklist (for the Standards Agent, build Step 8a)
+### Standards Check Checklist (for the Standards Agent, build's standards check)
 - [ ] `scripts/llm-surface.sh`'s first line, as the loader quoted it, is copied into the review
 - [ ] Every OWASP LLM Top 10 (2025) row and every Agentic (2026) row checked or marked `n/a`; each finding cites its ID
 - [ ] No control lives only in a prompt

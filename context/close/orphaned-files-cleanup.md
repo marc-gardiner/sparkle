@@ -1,4 +1,4 @@
-#### 5.0: Check for Orphaned Files
+#### Check for Orphaned Files
 
 **This step is a blocking gate.** Close-out does not proceed until the worktree is clean, because a merge or cleanup would lose whatever is left behind.
 
@@ -63,9 +63,9 @@ UNPUSHED COMMITS: [count] commits
 No uncommitted changes, untracked files, or stashes detected.
 All work has been committed and is safe.
 
-Proceeding to Step 5.1 (push & PR, or local merge)...
+Proceeding to Determine Close Strategy (push & PR, or local merge)...
 ```
-Continue to Step 5.1.
+Continue to Determine Close Strategy.
 
 ---
 
@@ -133,7 +133,7 @@ NEW_SHA=$(git rev-parse HEAD)
 echo "Committed: ${NEW_SHA}"
 ```
 Update `tasks/<slug>.md` header with new commit SHA.
-**Re-run Step 5.0 check** to verify worktree is now clean before proceeding.
+**Re-run the orphaned-files check** to verify worktree is now clean before proceeding.
 
 **If user selects 2 (Show diff):**
 ```bash
@@ -242,7 +242,7 @@ NEW_SHA=$(git rev-parse HEAD)
 echo "Committed: ${NEW_SHA}"
 ```
 Update `tasks/<slug>.md` header with new commit SHA.
-**Re-run Step 5.0 check** to verify worktree is now clean before proceeding.
+**Re-run the orphaned-files check** to verify worktree is now clean before proceeding.
 
 **If user selects 2 (Review files):**
 ```bash
@@ -276,7 +276,7 @@ Files:
 Your selection (e.g., "1 2" or "all" or "none"):
 ```
 Add selected files to git, remove unselected with `git clean`, then commit.
-**Re-run Step 5.0 check**.
+**Re-run the orphaned-files check**.
 
 **If user selects 4 (Abandon all):**
 ```
@@ -293,7 +293,7 @@ Type "DELETE" to confirm, or anything else to cancel:
 cd "${WORKTREE}"
 git clean -fd
 ```
-Continue to Step 5.1.
+Continue to Determine Close Strategy.
 
 **If user selects 5 (Abort):**
 ```
@@ -329,7 +329,7 @@ Handle based on selection, then continue checking.
 
 ---
 
-**FINAL VERIFICATION before proceeding to Step 5.1:**
+**FINAL VERIFICATION before proceeding to Determine Close Strategy:**
 
 ```bash
 cd "${WORKTREE}"
@@ -351,5 +351,5 @@ All changes have been handled:
 - Untracked files: [committed/deleted]
 - Stashes: [applied/kept/dropped]
 
-Proceeding to Step 5.1 (push & PR, or local merge)...
+Proceeding to Determine Close Strategy (push & PR, or local merge)...
 ```
