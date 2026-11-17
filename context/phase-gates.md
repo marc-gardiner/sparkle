@@ -56,7 +56,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 0. **Taxonomy is clean** *(HARD — a script)*
    - The task file is read from the branch tip, so materialize it before linting —
      `scripts/taxonomy-lint.sh` takes a path, not a git ref. The quality topology comes from
-     `<metadata_branch>`, the copy `/sparkle:spec` linted against (T-005: a criterion for
+     `<metadata_branch>`, the copy `/sparkle:spec` linted against (`verification-method`: a criterion for
      every dimension it raises to `enforce`; none there means the registry's defaults):
      ```bash
      TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-lint.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it

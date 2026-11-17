@@ -108,7 +108,7 @@ Major at most, never Blocker, and its result is a count (§ Report sections from
 lenses). Copy the list lines into your Summary as `Lenses:`, and give one result per lens block
 on the `Lens results:` line. No `## Lenses` block, a `load`
 line with no block, or a `=== FILL LENSES` or `=== FILL RULES` line still in your prompt (the hook
-did not fill it): stop and report that as a Blocker. `scripts/commit-guard.sh` C7 refuses
+did not fill it): stop and report that as a Blocker. `scripts/commit-guard.sh`'s `lenses-delivered` check refuses
 the phase commit unless your dispatch carried every lens unedited. Whether a lens applies is
 the script's answer too: a `skip` line names the fact that ruled it out (no journey design, no
 API surface), so leave that lens's result out and tag no finding with it, and never answer
@@ -125,7 +125,7 @@ For each changed file:
 5. Track line numbers as you read and note the specific lines where issues exist; every finding in the report needs one
 
 Open each changed file with the Read tool, one call per file, whatever its size (a long file takes
-a few calls with `offset` and `limit`). When you return, `scripts/standards-report-check.sh` (SR10)
+a few calls with `offset` and `limit`). When you return, `scripts/standards-report-check.sh`'s `reads` check
 compares the files you opened, taken from your own transcript, with the phase's changed files, and
 sends the report back when one was not opened: a verdict on a file you never read is a guess. A
 Grep, a Glob, `git diff` or `cat` does not count as opening it. Files under `.sparkle/`, files the
@@ -176,7 +176,7 @@ that now carries each:
 
 Sort findings into severity levels. These are the three words a finding heading may start with
 (§ Generate the review report); never write a severity as a heading of its own (`#### Blocker`), and never use another
-word (`### Critical · …`): `scripts/standards-report-check.sh` SR3 fails the report either way.
+word (`### Critical · …`): `scripts/standards-report-check.sh`'s `heading` check fails the report either way.
 
 **Blocker** — must be fixed before proceeding:
 - Security vulnerabilities

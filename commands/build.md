@@ -56,7 +56,7 @@ the phase tick and the phase gate: § A task that drops spec: one pass runs its 
    steps each dispatch an agent:
    `build-tdd-agent`, `build-verifier-agent`, `build-standards-agent`,
    `build-adversarial-verifier-agent`. `hooks/dispatch-record.sh` logs each dispatch that
-   ran, and `scripts/commit-guard.sh` C6 refuses the commit when one of the four the task
+   ran, and `scripts/commit-guard.sh`'s `workers-dispatched` check refuses the commit when one of the four the task
    keeps has no record for this slug since the commit the work is built on, whatever the task
    file says. One phase's dispatches do not cover the next. Reason only as far as it takes to
    enforce the gates and run recovery; the deep work lives in the workers. Do not lower their
@@ -123,8 +123,8 @@ the phase tick and the phase gate: § A task that drops spec: one pass runs its 
         ├─ Loaders         Glossary excerpt + SYSTEM PATTERNS, read once
         ├─ tests-first     build-tdd-agent ....................... RED → GREEN
         ├─ verifier        build-verifier-agent (suite + build ∥ lint + spec)
-        │                  fix loop ⟲ ceiling 2 (I9)
-        ├─ standards       build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (I9)
+        │                  fix loop ⟲ ceiling 2 (investigation-guard ceiling)
+        ├─ standards       build-standards-agent ................ Blocker → fix loop ⟲ ceiling 2 (investigation-guard ceiling)
         ├─ adversarial     scripts/adversarial-techniques.sh → build-adversarial-verifier-agent
         │                  + scripts/adversarial-guard.sh
         ├─ Sparkle's files tick the phase; write its Trust Ledger block (you)
@@ -453,7 +453,7 @@ work to exclude."]
 
 ```
 
-**Copy the `steps` and `dropped` lines, never retype them.** `scripts/commit-guard.sh` C6
+**Copy the `steps` and `dropped` lines, never retype them.** `scripts/commit-guard.sh`'s `workers-dispatched` check
 reads which quality steps this task owes from Scout's approved graph, and the task file's copy
 only when no graph has the entry, so a copy that disagrees with the approved graph does not
 win. Copy exactly what the entry says: a quality step is skipped only if `dropped` lists it
@@ -461,7 +461,7 @@ with a reason.
 
 **No `## Implementation Roadmap`.** A task that drops `spec` has no phases, and having none,
 with `spec` in the graph's `dropped`, is what marks its record as the one-pass kind: the
-phase gate's plan check, `scripts/phase-approval-check.sh`, C6 and `scripts/quality-evidence.sh`
+phase gate's plan check, `scripts/phase-approval-check.sh`, commit-guard's `workers-dispatched` check and `scripts/quality-evidence.sh`
 all read it so. Nothing else goes in the file when it is created. The one block added later is
 its single `## Trust Ledger` block, whose `phase` is `-`, written by
 `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-dropped.md`. `/sparkle:reflect`'s phase gate lets
@@ -677,7 +677,7 @@ shown to the human, and the phase stops there.
 - **Wait for it to finish.** A worker runs in the background: dispatch it, then wait for its
   completion notification and act on the report it carries. Never do its step yourself
   meanwhile, poll its output file, or `SendMessage` it
-  (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). C6 counts a worker only once the hook
+  (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`). Commit-guard's `workers-dispatched` check counts a worker only once the hook
   has its finish on record. One worker at a time; no step runs workers in parallel.
 - **Stable prefix first, variable data last** (`${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`):
   the step file's template and output contract, then SYSTEM PATTERNS and NAMING CONVENTIONS,
@@ -760,7 +760,7 @@ own heading:
 
 ```markdown
 ## Guard & Recovery Log
-- Phase 3: guard FAIL C1 (files written outside worktree) → ladder rung 1: located and moved → PASS
+- Phase 3: guard FAIL clean-tree (files written outside worktree) → ladder rung 1: located and moved → PASS
 ```
 
 One line per commit-guard FAIL or ladder firing and the recovery taken; absent if every

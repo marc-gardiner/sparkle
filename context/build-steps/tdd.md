@@ -16,7 +16,7 @@ replaces the former separate Test Writer and Coding Agent.
 `<me>` in the description is the two letters the call really runs at, so the description always matches
 the call: the task's model (`O` opus, `S` sonnet, `H` haiku) then its effort (`L` low, `M` medium, `H` high),
 for example `SM`. With no graph entry the call names neither, the agent runs at its frontmatter, and the
-letters are that agent's (`SM`). `scripts/agent-registry-guard.sh` (A4) accepts `<me>` for this one agent,
+letters are that agent's (`SM`). `scripts/agent-registry-guard.sh`'s `dispatch-letters` check accepts `<me>` for this one agent,
 because the value is only known at run time; every other dispatch types its letters.
 
 **TDD Agent Prompt Template** — ordered stable-prefix-first, variable-data-last
@@ -83,7 +83,7 @@ output into the prompt's `## Agent Rules` section, unedited: a summary, an excer
 `hooks/dispatch-record.sh` re-hashes each `=== RULE` block in the prompt you send and logs it as
 `rules=` (`docs/quality-programme-design.md` § Agent rules picked by a script and § Agent rules pasted into the dispatch).
 
-When the TDD agent writes a test file that Scout's `files` did not list, C9 may select a rule the
+When the TDD agent writes a test file that Scout's `files` did not list, commit-guard's `rules-delivered` check may select a rule the
 tests-first dispatch did not carry and refuse the commit; the fix is to dispatch the TDD agent again with
 the selected rules, and this fails closed by design.
 
@@ -98,7 +98,7 @@ send the dispatch without the block, and never with a block you wrote yourself.
 **The dispatch blocks and returns the agent's final message.** From that return,
 **verify it contains both `RED CONFIRMED:` and `GREEN:` lines**. Those lines are the agent's own
 words; the proof is a record of a failing run and then a passing one. A hook writes it on its own
-whenever a test command runs through Bash, and `scripts/commit-guard.sh` C10 checks it at the phase commit;
+whenever a test command runs through Bash, and `scripts/commit-guard.sh`'s `tests-proven` check reads it at the phase commit;
 there is nothing for you to read or call.
 Capture test files, source files, and the source→test mapping (the verifier's affected-test
 command selects from them). Do NOT poll the agent's output file for a completion marker and do NOT wait

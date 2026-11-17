@@ -13,11 +13,11 @@
 
    `.claude-logs/` (the verifier agent's saved command output) is gitignored and needs no action:
    `add -A` skips it, so leave it alone. A project that predates this line shows it as untracked;
-   run `/sparkle:doctor` (C2) for the one-line fix.
+   run `/sparkle:doctor` (its `gitignore-entries` check) for the one-line fix.
 
    Then run the affected tests once more, with the affected-test command the verifier's test run
    used, on its own (no pipe, `;` or `||` after it). The Sparkle-files update and the adversarial verifier can change files after the verifier's run,
-   and C10 (below) needs the last run to have passed on the code being committed.
+   and `tests-proven` (below) needs the last run to have passed on the code being committed.
 
 2. **Create commit with phase-labeled message:**
    ```bash
@@ -64,16 +64,16 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect
 
 Filename-only git checks (no content reads); it prints the offending files and
 **exits 0 = PASS, 1 = FAIL, 2 = usage error**:
-- **C1 clean-tree** — `git status --porcelain` is empty (else files were written outside the
+- **`clean-tree`** — `git status --porcelain` is empty (else files were written outside the
   committed worktree).
-- **C6 workers-dispatched** — `hooks/dispatch-record.sh` logs every worker dispatch that ran;
+- **`workers-dispatched`** — `hooks/dispatch-record.sh` logs every worker dispatch that ran;
   the guard requires a record for the TDD, verifier, standards and adversarial-verifier agents
   on this item, logged since the commit this phase is built on: a dispatch from an earlier phase
   does not count. Doing one of those steps yourself instead of dispatching the agent fails here,
   whatever the task file says. Dispatch the worker.
-- **C3 reported-present** — write the files the workers reported for this phase to a temp file
+- **`reported-present`** — write the files the workers reported for this phase to a temp file
   (newline-separated) and pass `--expect <file>`; each must appear in the commit.
-- **C10 tests-proven** — the hook records every test run you start with Bash (pass or fail, and the
+- **`tests-proven`** — the hook records every test run you start with Bash (pass or fail, and the
   code it ran on); you need not read it. Where the task keeps `tests-first`, this phase needs a failing run before a
   passing one (RED, then GREEN), and the last run before the commit must have passed on exactly
   the code the commit holds (`.sparkle/` aside). A run piped into another command is not recorded.
@@ -82,7 +82,7 @@ Filename-only git checks (no content reads); it prints the offending files and
 `git commit` of code to a task branch, on the commit about to be made, and blocks the commit when
 it fails ([hooks: exit code 2](https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event)).
 A blocked commit was never made: fix what the guard names and commit again, without `--amend`.
-You still run the guard after the commit, as below: it adds C3, and its exit code is what the
+You still run the guard after the commit, as below: it adds `reported-present`, and its exit code is what the
 Trust Ledger records.
 
 **Note (2026-08-08, Marc):** the guard does not check that production code has a paired test,
@@ -96,13 +96,13 @@ Act on the **exit code** mechanically:
   human. **Record the FAIL and the recovery taken** (which check, which files, which rung) in
   the task file's `## Guard & Recovery Log`, committed with the phase. **Every repair amends the
   phase commit** (`git -C <worktreePath> commit --amend --no-edit` after staging); never add a
-  second commit. C6 counts dispatches from the commit the phase is built on, so a second commit
+  second commit. `workers-dispatched` counts dispatches from the commit the phase is built on, so a second commit
   would move the phase's start past its own workers and fail it.
 - **exit 0 (PASS)** — push.
 - **exit 2** — fix the invocation and re-run. Anything the guard cannot use is an error, never
   a weakened run: a bad worktree or ref, a third positional argument, `--expect` with no path,
   a flag where its path should be, or an `--expect` manifest that is not at the path given. If
-  you get `--expect file not found`, C3 did **not** run — write the manifest and re-run.
+  you get `--expect file not found`, `reported-present` did **not** run — write the manifest and re-run.
 
 **Never override or second-guess the exit code** — the script is the gate.
 

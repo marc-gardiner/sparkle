@@ -95,7 +95,7 @@ asked; `commands/build.md` § The phase gate fills the field in place, in its ow
 the human answers (why: the phase gate's opening note). That fills this phase's own still-open
 field; it is not an edit of a prior phase's block.
 
-`Trust Ledger` is a `taxonomy://TASK_SECTIONS` heading, so `taxonomy-lint.sh` T-009 accepts
+`Trust Ledger` is a `taxonomy://TASK_SECTIONS` heading, so `taxonomy-lint.sh`'s `task-sections` check accepts
 it. Every field traces to a process that ran — grounded evidence, not a self-report
 (`docs/guiding-principles.md` § Compounding). `scripts/phase-approval-check.sh` reads it before the
 next phase starts.

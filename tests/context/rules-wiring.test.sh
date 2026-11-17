@@ -159,9 +159,9 @@ t "standards: the startup reads tell the agent not to open the rules itself"
 t "spec-dropped page: every TDD and standards prompt carries the Rules block, refusal included"
   OUTPUT=$(section "$TQS" '^- [*][*]The Rules block' '^- [*][*]The standards report check' | tr '\n' ' ' | tr -s ' ')
   expect_out 'in every TDD and standards prompt: run `agent-rules-select.sh --inject` as `build-steps/tdd.md` § The Rules block says'
-  # From the worktree, as step3 and step8a say and as commit-guard C9 re-runs it: "the repo root"
+  # From the worktree, as the tests-first step and the standards check say and as commit-guard's rules-delivered check re-runs it: "the repo root"
   # could be the main checkout, whose rules can be older than the task branch's.
-  expect_out 'says, from the task'"'"'s worktree (where commit-guard C9 runs it again'
+  expect_out 'says, from the task'"'"'s worktree (where commit-guard'"'"'s `rules-delivered` check runs it again'
   expect_no_out 'from the repo root'
   expect_out 'at the first TDD dispatch, the `files` of the task'"'"'s graph entry'
   expect_out 'a second refusal stops the step'
@@ -239,9 +239,9 @@ t "the real selector's --inject prints the markers the agents' text names"
   expect_out '`=== RULE <rule> sha256:<hash> ===` and `=== END RULE <rule> ===`'
   expect_out '`=== RULES <n> ===`'
 
-t "CR-523: the tests-first step says a test file Scout did not list can make C9 refuse, and the fix is a second TDD dispatch"
+t "CR-523: the tests-first step says a test file Scout did not list can make the rules-delivered check refuse, and the fix is a second TDD dispatch"
   OUTPUT=$(flat "$REPO_ROOT/context/build-steps/tdd.md")
   expect_out "test file that Scout's \`files\` did not list"
-  expect_out "C9 may select a rule the tests-first dispatch did not carry"
+  expect_out "commit-guard's \`rules-delivered\` check may select a rule the tests-first dispatch did not carry"
   expect_out 'dispatch the TDD agent again with the selected rules'
   expect_out 'fails closed by design'

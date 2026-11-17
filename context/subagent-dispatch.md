@@ -29,7 +29,7 @@ What Claude Code does ([docs](https://code.claude.com/docs/en/sub-agents#run-sub
    and do not do the agent's work yourself.
 2. **The finish is proven by a hook, not by you.** `hooks/dispatch-record.sh` writes a
    dispatch's log line when the agent finishes (its `SubagentStop`), not when it starts, and
-   files the standards agent's report then. `scripts/commit-guard.sh` C6 counts a dispatch only
+   files the standards agent's report then. `scripts/commit-guard.sh`'s `workers-dispatched` check counts a dispatch only
    once that line exists, so a phase committed while an agent is still running is refused, and
    the refusal names the launch.
 3. **Do not invent another completion signal.** No polling the agent's output file for a

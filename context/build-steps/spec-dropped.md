@@ -21,7 +21,7 @@ the run prints `<step>: skipped — <reason>`. A step not listed is run. A task 
 `dropped:` line (a task with no graph entry) runs all four. `build` dropped with a reason skips
 all four, since they are parts of it (`context/scout.md` "Steps").
 
-`scripts/commit-guard.sh` C6 reads the dispatch log (only dispatches since the task file's commit, the
+`scripts/commit-guard.sh`'s `workers-dispatched` check reads the dispatch log (only dispatches since the task file's commit, the
 one this commit is built on, count), and the dropped list from Scout's graph itself
 rather than from the task file's copy: first the metadata branch, then the `sparkle/admin` tip
 (where a graph waits until its admin PR merges), and never the commit under check, which could have
@@ -48,17 +48,17 @@ Substitutions in every prompt template on those pages:
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a task that drops spec.
   When the entry names `repro:` tests, add to the first TDD prompt: these tests fail today and
   pass when the task is done; run them first, on their own, as the failing run, before writing
-  any new test. C10 needs that failing run on record.
+  any new test. Commit-guard's `tests-proven` check needs that failing run on record.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `<type>/<slug>`.
 - **The standards prompt's Lenses block**: write the `=== FILL LENSES` line as
   `build-steps/standards-check.md` § The Lenses block says, with the task's worktree as
   `dir` and the same files as the diff above; `hooks/dispatch-fill.sh` runs `quality-lenses.sh
-  --inject` there and puts its whole output in place of the line. `scripts/commit-guard.sh` C7
+  --inject` there and puts its whole output in place of the line. `scripts/commit-guard.sh`'s `lenses-delivered` check
   checks the task commit for it, as it checks a build phase.
 - **The Rules block** in every TDD and standards prompt: run `agent-rules-select.sh --inject` as
-  `build-steps/tdd.md` § The Rules block says, from the task's worktree (where commit-guard
-  C9 runs it again, so a run from another checkout pastes a rule set C9 refuses), with the same task file,
+  `build-steps/tdd.md` § The Rules block says, from the task's worktree (where commit-guard's
+  `rules-delivered` check runs it again, so a run from another checkout pastes a rule set that check refuses), with the same task file,
   and paste its whole output. The files: at the first TDD dispatch, the `files` of the task's
   graph entry; at every later dispatch, the same files as the diff above. A refusal is handled
   there too: rebuild the index once and run it again; a second refusal stops the step, with the
@@ -68,7 +68,7 @@ Substitutions in every prompt template on those pages:
 - **The standards report check**: when the agent returns, run
   `bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh "$(git rev-parse --show-toplevel)" <slug>`
   as `build-steps/standards-check.md` § The report check says: one re-dispatch on exit 1,
-  then stop and tell the human "The standards report still disagrees with itself. [C8]", show the failure lines, and end with "Fix: tell me to re-run the standards agent, or fix those lines yourself". C8 checks the task commit's last standards report the same way.
+  then stop and tell the human "The standards report still disagrees with itself. [REPORT DISAGREES]", show the failure lines, and end with "Fix: tell me to re-run the standards agent, or fix those lines yourself". The `report-agrees` check checks the task commit's last standards report the same way.
 - **Where the Trust Ledger note goes**: the one `## Trust Ledger` block below. There is no phase, so its `phase` is `-`.
 
 **The task's model and effort.** Before the first dispatch, run
@@ -84,7 +84,7 @@ re-runs every step after it, and the one that found the problem.
 Each page's gate logic decides, not the agent. A verifier FAIL, a Blocker from standards, or an
 adversarial `DEFECT_FOUND` goes to the same fix loop the build uses: re-dispatch
 `build-tdd-agent` under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`, run
-`scripts/investigation-guard.sh` over its iteration logs (the ceiling is 2 fixes per loop, I9),
+`scripts/investigation-guard.sh` over its iteration logs (the ceiling is 2 fixes per loop, its `ceiling` check),
 re-run the affected tests, then the step that failed and the ones after it. An `Escalation Trigger:`
 of `hypotheses exhausted` or `root cause outside your scope` gets the rescue in
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue. At the ceiling, or on
@@ -100,7 +100,7 @@ agent does not.
 After the steps, append one `## Trust Ledger` block to the task file and commit it with the work. The
 task has no Implementation Roadmap and one pass, so the block's `phase` is `-`. It is a reading aid
 for the human, for `/sparkle:verify`'s capture and for the trust package.
-`scripts/commit-guard.sh` C6 never reads it; it reads the dispatch log.
+`scripts/commit-guard.sh`'s `workers-dispatched` check never reads it; it reads the dispatch log.
 
 ```yaml
 - phase: -
@@ -142,14 +142,14 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --quality "$Q" .sparkle/t
 ```
 
 A dimension whose step was skipped reads `skipped — <step> dropped: <reason>` only when Scout's
-approved graph dropped that step (or `build`), read the way the commit guard's C6 reads it: the graph
+approved graph dropped that step (or `build`), read the way the commit guard's `workers-dispatched` check reads it: the graph
 first, the task file's `dropped:` line only when no graph has the task. A step you mark skipped that
 the graph did not drop reads `not covered — <step> was not run and Scout did not drop it`.
 
 ## Then the commit is checked
 
 When the task keeps `tests-first`, run the affected tests once more right before the commit, with
-the affected-test command (`affected-test-selection.md`) on its own (no pipe, `;` or `||` after it): the guard's C10 needs a failing run
+the affected-test command (`affected-test-selection.md`) on its own (no pipe, `;` or `||` after it): the guard's `tests-proven` check needs a failing run
 before a passing one in this pass, and the last run passed on exactly the code being committed,
 and the adversarial verifier changes files after the earlier runs. `hooks/task-commit-guard.sh`
 runs the same guard on the commit before it is made and blocks it on a FAIL; a blocked commit was
@@ -172,8 +172,8 @@ git add .sparkle/tasks/<slug>.md && git commit -m "build(<slug>): record the com
 Exit 1: the guard names each step with no recorded dispatch. The
 commit does not count. Do not push it and do not print `Next likely`. Run each named step
 (a dropped step with no reason in `dropped` is demanded, so either run it or have the human
-approve the drop by editing the graph), amend the commit, and run the guard again. A C7, C8 or C9
-line names the standards (or, for C9, the TDD) dispatch instead: dispatch that agent again, as its line says. A C10 line
-about the last run: run the affected tests again, then amend. A C10 line saying no failing run came
+approve the drop by editing the graph), amend the commit, and run the guard again. A `lenses-delivered`, `report-agrees` or `rules-delivered`
+line names the standards (or, for `rules-delivered`, the TDD) dispatch instead: dispatch that agent again, as its line says. A `tests-proven` line
+about the last run: run the affected tests again, then amend. A `tests-proven` line saying no failing run came
 before a passing one is not fixed by running the tests again: show it to the human. Exit 2: fix
 the invocation. There is no override.

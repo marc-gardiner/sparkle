@@ -1,7 +1,7 @@
 ### The standards check: spawn the standards agent
 
 The standards check. A Blocker verdict routes to the standards fix loop (fix → check
-again; ceiling 2, counted by `scripts/investigation-guard.sh` I9, escalates to a
+again; ceiling 2, counted by `scripts/investigation-guard.sh`'s `ceiling` check, escalates to a
 human, with the hand-off naming the assumption the failed fixes shared, per
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue); a clean verdict goes on to the adversarial check.
 
@@ -73,7 +73,7 @@ Q=$(mktemp "${TMPDIR:-/tmp}/sparkle-quality.XXXXXX")
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" && echo "$Q"
 ```
 
-`judged-quality.sh` writes the copy C7 and the report check read too, never the worktree's own.
+`judged-quality.sh` writes the copy the `lenses-delivered` check and the report check read too, never the worktree's own.
 Exit 2: it could not read that copy; stop and show its message. Then put one line in the
 prompt's `## Lenses` section, naming every file the phase changed, and nothing else there:
 
@@ -100,7 +100,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --quality "$Q" --t
 A refusal naming `quality-lenses.sh exited 1`: the
 project's `quality.md` fails its own check, so nothing can say which lenses apply; stop and show
 it. `hooks/dispatch-record.sh` re-hashes each `=== LENS` block in the prompt the agent was given,
-filled or pasted, and `scripts/commit-guard.sh` C7 refuses the phase commit unless the last
+filled or pasted, and `scripts/commit-guard.sh`'s `lenses-delivered` check refuses the phase commit unless the last
 standards dispatch of the phase carried every `load` lens at its file's hash
 (`docs/quality-programme-design.md` § The lenses are pasted).
 
@@ -139,14 +139,14 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/standards-report-check.sh [WORKTREE_PATH] <sl
 Exit 0: go on to the loop logic. Exit 1: dispatch the standards agent once more (the same
 prompt, a fresh Lenses block and Rules block), with the check's failure lines pasted under a
 `## Your last report did not agree with itself` heading, then run the check again. Exit 1 a
-second time: **stop**. Tell the human "The standards report still disagrees with itself. [C8]", show the failure lines and the report, and end with "Fix: tell me to re-run the standards agent, or fix those lines yourself"; do not act on its verdict. This re-dispatch is not a fix iteration. Exit 2: fix the invocation.
-`scripts/commit-guard.sh` C8 runs the same check on the phase's last standards report
+second time: **stop**. Tell the human "The standards report still disagrees with itself. [REPORT DISAGREES]", show the failure lines and the report, and end with "Fix: tell me to re-run the standards agent, or fix those lines yourself"; do not act on its verdict. This re-dispatch is not a fix iteration. Exit 2: fix the invocation.
+`scripts/commit-guard.sh`'s `report-agrees` check runs the same check on the phase's last standards report
 (`docs/quality-programme-design.md` § The standards report check).
 
 **LOOP LOGIC:**
 - If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, and with a fresh Rules block, as the tests-first step) → Re-run the affected tests → Integration verify → re-run this step
 - If no Blocker issues → handle security recommendations (below), then proceed to the adversarial check
-- Maximum 2 fix iterations per phase, shared with the adversarial check's (`investigation-guard.sh` I9 counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 8), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+- Maximum 2 fix iterations per phase, shared with the adversarial check's (`investigation-guard.sh`'s `ceiling` check counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` begins with review finding), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **A blocking finding that describes a defect is debugging** — the TDD Agent's
 re-dispatch runs under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md` and its records are

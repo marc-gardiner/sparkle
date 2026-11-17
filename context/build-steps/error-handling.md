@@ -12,7 +12,7 @@ Fix: check that <type>/<slug> exists (run /sparkle:spec <slug> if not), then run
 ### Integration Verification Failing After Max Iterations (or a same-failure recurrence, whichever comes first)
 If the affected tests, the full suite, the build or the lint still fail after the verifier's
 2 fixes — or the loop escalates earlier because the identical failure reproduced right
-after a claimed fix (`context/iron-law.md`; the I8 case in
+after a claimed fix (`context/iron-law.md`; the `same-failure` case in
 `context/build-steps/integration-verification.md`):
 ```
 ⚠️ ESCALATION: the verifier failing after [N] fix(es)

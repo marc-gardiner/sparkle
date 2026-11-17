@@ -415,7 +415,7 @@ with no diagnosis behind it fails the step rather than passing quietly. The shap
 
 ```
 TDD FIX - [PHASE_SLUG] - Iteration [N]
-Trigger: [Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding | CI repair <check names>]
+Trigger: [verifier regression | verifier build | verifier lint | verifier acceptance criterion | review finding | CI repair <check names>]
 Fix Applied: yes
 Reproduction: [the single-test or single-command invocation that re-triggers it]
 Root Cause: [what actually produced it]
@@ -429,11 +429,11 @@ An iteration that built something absent rather than fixing a defect, or one tha
 green, is `Fix Applied: no` and nothing else — the four investigation fields are
 omitted, never filled with "N/A".
 
-When the Trigger is a Step 8 defect from the adversarial verifier, the dispatch names the defect
+When the Trigger is a review finding from the adversarial verifier, the dispatch names the defect
 class as well as the instance it found. Fix the class: look for the other inputs the same flaw lets
 through and cover them in the same fix, so the next adversarial run does not find a sibling.
 
-`Trigger:` must name Step 7 or Step 8, or begin `CI repair`, on every fix. The guard's I9 check
+`Trigger:` begins with verifier, review finding or CI repair on every fix. The guard's `ceiling` check
 reads it to tell which loop's ceiling the fix counts against (2 fixes per phase in each of the
 first two, 3 for a CI repair, `context/ci-repair.md`), and fails a fix whose Trigger names none.
 

@@ -91,7 +91,7 @@ the *diagnosis* is beyond the current context, and any one of them is enough:
   a new hypothesis — it is guesswork wearing a root-cause template. This is stronger
   evidence than attempt count that the diagnosis is wrong, not weaker: it means the
   falsifying observation you recorded did not actually falsify anything.
-  `scripts/investigation-guard.sh`'s I8 check catches this mechanically (identical
+  `scripts/investigation-guard.sh`'s `same-failure` check catches this mechanically (identical
   `Reproduction:` on consecutive iterations of the same loop) as a backstop for when
   this signal is missed — but do not wait for the script. Recognising it yourself, on
   the iteration it happens, is the whole point; the check exists for when it isn't.
@@ -136,7 +136,7 @@ the same reason.
 
 ## The check
 
-`scripts/investigation-guard.sh` reads these logs — **I1–I9**, presence only (I9 is the per-loop ceiling on applied fixes). It is Tier 2
+`scripts/investigation-guard.sh` reads these logs — **every check, fix-declared to ceiling**, presence only (`ceiling` is the per-loop ceiling on applied fixes). It is Tier 2
 on the determinism ladder: the model produces the diagnosis, the script verifies one
 exists. It cannot tell whether a root cause is *correct*, only that a skipped
 investigation is visible rather than silent.

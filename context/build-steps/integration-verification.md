@@ -104,10 +104,10 @@ threshold reads `fail` on the evidence line, which the human sees at the phase g
 dimension off, or no coverage command recorded, run the plain test command as before.
 
 **If test regressions found:**
-1. Spawn the TDD Agent with the failing tests (`Trigger: Step 7 regression`)
+1. Spawn the TDD Agent with the failing tests (`Trigger: verifier regression`)
 2. Agent must fix without breaking other tests
 3. Dispatch the verifier again, on the suite this phase runs (§ The verifier)
-5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+5. Maximum 2 fix iterations across tests, build and lint together (`investigation-guard.sh`'s `ceiling` check), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **Build ∥ Lint run CONCURRENTLY:** the build check and the lint check are
 independent — only the test run precedes them. Run them in parallel as two
@@ -136,13 +136,13 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \
 **You run this, not the agent** — same placement, and same reason, as
 `scripts/commit-guard.sh`. Exit 0 proceeds. On exit 1, **read which check failed**:
 
-- **I1–I7 (a missing or evasive field)** — source changed with no diagnosis behind
+- **The field checks, fix-declared to reproduced (a missing or evasive field)** — source changed with no diagnosis behind
   it. Re-dispatch once with the guard's output in the prompt, then escalate.
-- **I8 (same-failure)** — the identical failure reproduced right after a prior
+- **`same-failure`** — the identical failure reproduced right after a prior
   iteration claimed to fix it. **Escalate immediately, no re-dispatch first.** The
   agent already produced a complete-looking investigation and it was wrong; a second
   attempt under the same instructions is the masking behaviour
-  `context/iron-law.md`'s I8 signal exists to stop, not a second chance.
+  `context/iron-law.md`'s same-failure signal exists to stop, not a second chance.
 
 There is no override flag either way.
 
@@ -157,8 +157,8 @@ absent* (a missing acceptance criterion, a review finding naming an unimplemente
 that is not debugging and the Iron Law does not apply to it.
 
 **The iteration budgets below are ceilings, not targets.** Test, build and lint fixes
-share one ceiling of 2 fixes per phase, counted by `scripts/investigation-guard.sh` I9 from
-the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 7. If the agent reports an Iron
+share one ceiling of 2 fixes per phase, counted by `scripts/investigation-guard.sh`'s `ceiling` check from
+the `tdd-<PHASE_SLUG>` logs whose `Trigger:` begins with verifier. If the agent reports an Iron
 Law escalation signal — the failure will not reproduce, hypotheses are exhausted, the
 cause is outside the phase's files, **or the identical failure came back after a claimed
 fix** — escalate then, rather than spending the remaining attempts to reach the number.
@@ -201,7 +201,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 2. Spawn TDD Agent to fix build issues
 3. Re-run tests to ensure fixes don't break functionality
 4. Re-run build verification
-5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+5. Maximum 2 fix iterations across tests, build and lint together (`investigation-guard.sh`'s `ceiling` check), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 #### The lint check (runs beside the build check)
 
@@ -243,7 +243,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 3. For manual fixes: Spawn TDD Agent to fix lint issues
 4. Re-run tests to ensure fixes don't break functionality
 5. Re-run lint verification
-6. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+6. Maximum 2 fix iterations across tests, build and lint together (`investigation-guard.sh`'s `ceiling` check), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 #### The optional checks (most projects have them off)
 

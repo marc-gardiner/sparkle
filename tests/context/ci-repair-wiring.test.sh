@@ -3,7 +3,7 @@
 # § 58): /sparkle:go offers the repair on a failing check, /sparkle:build --ci-repair runs the one
 # procedure in context/ci-repair.md, and that procedure is the verifier's fix loop with a capped count.
 #
-# The wiring is prose, so these cases read it. The behaviour of the gate and of the I9 ceiling is
+# The wiring is prose, so these cases read it. The behaviour of the gate and of the investigation guard's ceiling check is
 # tested where the scripts are (tests/scripts/ci-repair-gate.test.sh, investigation-guard.test.sh).
 # The last cases check the three places that say "3" agree.
 
@@ -99,7 +99,7 @@ t "what is out of scope is written down"
 t "the TDD agent lists the CI repair trigger"
   OUTPUT=$(tr -d '\r' < "$TDD")
   expect_out '| CI repair <check names>]'
-  expect_out 'or begin `CI repair`'
+  expect_out 'begins with verifier, review finding or CI repair'
 
 t "ROADMAP: Phase 43 records that repair attempts join its ledger"
   OUTPUT=$(section "$ROADMAP" '^## Phase 43 ' '^## Phase 44 ')
