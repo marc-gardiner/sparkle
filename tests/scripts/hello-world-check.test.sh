@@ -107,7 +107,7 @@ t "the fixture's graph names the task the harness drives by default"
   OUTPUT=$(grep -c '^  - slug: hello-world-greeting-arg$' "$FIXTURE/$GRAPH")
   expect_out "1"
 
-t "control: a change to hello.py moves the measurement and the gate says so (the `measured` check)"
+t "control: a change to hello.py moves the measurement and the gate says so (the measured check)"
   stage_fixture hw-drift
   printf '\n# a comment that changes the size\n' >> "$SUT/hello.py"
   git -C "$SUT" commit -qam "drift"

@@ -278,7 +278,7 @@ quality_topology() {
          QUALITY=$QTMP; QLABEL="${MB_QUALITY_FROM%%, which*}'s .sparkle/quality.md"
          QUALITY_FROM="read from $QLABEL"
        else
-         QUALITY_FROM="none: ${MB_QUALITY_FROM%%, which*} has no .sparkle/quality.md, so the `quality` check has nothing to check"
+         QUALITY_FROM="none: ${MB_QUALITY_FROM%%, which*} has no .sparkle/quality.md, so the quality check has nothing to check"
        fi ;;
     1) if [ -f "$ROOT/.sparkle/quality.md" ]; then
          QUALITY="$ROOT/.sparkle/quality.md"; QLABEL=$QUALITY

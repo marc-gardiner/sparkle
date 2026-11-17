@@ -444,7 +444,7 @@ $id	$p
 # The shared parser now reads `dimensions: []` as a present, empty list (BUG-156, tested in
 # quality-topology-check.test.sh). The registry must still have entries: the `shape` check fails an empty one.
 
-t "BUG-156 control: a registry whose list is 'dimensions: []' still fails the `shape` check"
+t "BUG-156 control: a registry whose list is 'dimensions: []' still fails the shape check"
   R=$(mk_root)
   printf 'dimensions: []\n' > "$R/context/quality-registry.yaml"
   run_check "$R"

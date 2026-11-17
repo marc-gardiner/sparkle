@@ -846,7 +846,7 @@ t "quality: origin/HEAD's quality.md that passes its own check passes the gate"
   expect_no_out "FAIL  quality "
   expect_out "quality   read from origin/HEAD ("
 
-t "quality: a dimension enforced with no checker fails the plan, with the topology check's `enforce` reason"
+t "quality: a dimension enforced with no checker fails the plan, with the topology check's enforce reason"
   quality_repo "$ENF"
   run_guard --root "$RQ" "$GQ"
   expect_exit 1
@@ -855,7 +855,7 @@ t "quality: a dimension enforced with no checker fails the plan, with the topolo
   expect_out "availability-slo"
   expect_out "not the graph"
 
-t "quality: every problem in quality.md is its own `quality` line"
+t "quality: every problem in quality.md is its own quality line"
   quality_repo "$ENF
   - id: no-such-dimension
     mode: off"
@@ -890,7 +890,7 @@ t "origin/HEAD's quality.md: no quality.md on origin/HEAD is nothing to check, w
   expect_exit 0
   expect_no_out "FAIL  quality         "
   expect_out "quality   none: origin/HEAD ("
-  expect_out "has no .sparkle/quality.md, so the `quality` check has nothing to check"
+  expect_out "has no .sparkle/quality.md, so the quality check has nothing to check"
 
 t "origin/HEAD's quality.md: with no origin remote, the working tree's quality.md is read, as commit-guard's lenses-delivered check does"
   r2=$(mk_project)
