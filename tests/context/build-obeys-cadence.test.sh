@@ -88,11 +88,11 @@ t "the verifier does not run a step the dispatch skips"
 
 t "/sparkle:verify runs the full suite before the browser run or the entry-point run, and a failing one stops it"
   OUTPUT=$(flat "$VERIFY")
-  expect_out '## Step 0.3: Run the full suite'
+  expect_out '## Run the full suite'
   expect_out 'Run it **before** the browser run or the entry-point run'
   expect_out 'Any other failing test **stops verify**'
   expect_out 'do not start the app, write no report and no capture'
-  expect_out 'For a task slug in either run mode, run the full suite first (§ Step 0.3).'
+  expect_out 'For a task slug in either run mode, run the full suite first (§ Run the full suite).'
 
 t "/sparkle:verify takes the full suite's command from profile.md, as flake-scan.sh does"
   OUTPUT=$(flat "$VERIFY")

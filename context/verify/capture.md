@@ -1,7 +1,7 @@
 # Verify — the capture
 
 **Loaded by** `${CLAUDE_PLUGIN_ROOT}/commands/verify.md` as the last step of every verify
-run (`e2e.md` Step 9, `entry-point.md` Step 6), and on its own when the task's verify was
+run (`e2e.md § The capture`, `entry-point.md § Commit and report`), and on its own when the task's verify was
 dropped with a reason. It writes one short record of how the task went, so learning does not
 depend on someone remembering to run `/sparkle:reflect` after the details have gone cold.
 
@@ -24,14 +24,14 @@ short version that always happens.
 |---|---|
 | The verify run ended `PASS` or `PASS_WITH_MAJOR_FINDINGS` | Write the capture. |
 | The verify run ended `FAIL` | **Do not write it.** The task is going back to build; say `Capture waits for a passing verify.` then `Fix: run /sparkle:build <slug> to fix what verify found, then /sparkle:verify <slug> again.` and stop. Re-running verify writes it. |
-| The approved graph drops `verify` for this task | Verify did not run (`commands/verify.md` § Step 0.2). Write the capture anyway, and say so in its header. |
+| The approved graph drops `verify` for this task | Verify did not run (`commands/verify.md` § Choose the mode). Write the capture anyway, and say so in its header. |
 
 Running it again replaces the file; there is one capture per task.
 
-## Step 0: Fill the lines build left pending
+## Fill the lines build left pending
 
 A dimension whose cadence is `verify` (latency, by default) was written `pending` at build: only
-this command has the running app and the live page (`docs/quality-programme-design.md` § 69). Fill
+this command has the running app and the live page (`docs/quality-programme-design.md` § Core Web Vitals, read from the browser walk). Fill
 the lines now, in the task's worktree (or checkout), from the task file there:
 
 A browser run ran (`context/verify/e2e.md`): give its run directory.
@@ -54,7 +54,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-evidence.sh --verify --quality "$Q" .
 worktree's own); exit 2 from it: stop and show its message.
 
 The script decides each result itself, from readings a script took, never from your reading of the
-run. For latency that is the Apdex score from the run `e2e.md` Step 3.6 / `entry-point.md` Step 3.5
+run. For latency that is the Apdex score from the run `e2e.md § Backend latency` / `entry-point.md § Backend latency`
 made (`scripts/latency-apdex.sh`) when the task changed an API, and the run's Core Web Vitals
 (`scripts/web-vitals.sh`) when it changed a UI file, the lower of the two when it did both, compared
 against the line's threshold. `skipped` is for a task with neither, a dropped verify, or an
@@ -64,9 +64,9 @@ It refuses a run directory that is not the one the task's verify report names (e
 written): do not work round that, say so. It changes only lines that read `pending`, once, so
 running it twice changes nothing, and with none it says so and exits 0. A line it has no reading
 for stays `pending`, and `/sparkle:close` lists it as not covered. Print each of its last lines. A
-changed task file goes into the commit in Step 3.
+changed task file goes into the commit (§ Write and commit).
 
-## Step 1: The numbers
+## The numbers
 
 Materialize what the script reads, then run it from the task's worktree (or the checkout):
 
@@ -84,7 +84,7 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/capture-facts.sh --root <working_directory> \
 Paste its lines under `## Numbers` exactly as printed. Do not round, add to them or fill a
 gap by hand: `none recorded` and `unknown` are answers.
 
-## Step 2: The questions
+## The questions
 
 Answer from the records, not from memory of the session. This session ran verify, not the
 build, so its evidence is: the Guard & Recovery Log and the `## Trust Ledger` in the task
@@ -111,7 +111,7 @@ Two rules that keep this honest:
 the learnings become proposed rules on the learning PR (`context/learning.md`), so the format has to
 match, scope hint included.
 
-## Step 3: Write and commit
+## Write and commit
 
 Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkout):
 
@@ -138,7 +138,7 @@ Write `.sparkle/reflection/<slug>-capture.md` in the task's worktree (or checkou
 ```
 
 Commit it on the task's branch with the message `capture: <slug>`, with the task file when
-Step 0 filled a line in it. Do NOT push; pushing
+§ Fill the lines build left pending filled a line in it. Do NOT push; pushing
 happens at `/sparkle:close`.
 
 Print: `Capture written: .sparkle/reflection/<slug>-capture.md`.

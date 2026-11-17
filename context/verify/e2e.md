@@ -6,7 +6,7 @@ documented user journey under a specific persona. Emits a categorized findings r
 
 This is a validation phase, not a phase-completion milestone. It is required: `/sparkle:close`
 needs its report, or a human-written reason for dropping it (`phase-gates.md` §
-Phase Gate: /sparkle:close, check 2).
+Phase Gate: /sparkle:close, the verify-ran check).
 
 `commands/verify.md` has already run the preflight and handled the retired `e2e` word and
 `--taxonomy` flag before loading this file; its deltas (slug-or-journey resolution, the
@@ -21,30 +21,30 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
     │
     ├─ Entry     preflight.md — context line, discovery, slug, sync, branch,
     │            phase gate (sets up e2e-config.md itself when it is missing).
-    ├─ Step 0    Parse args + resolve journey source
-    ├─ Step 0.5  Assign the run id
-    ├─ Step 1    Load all inputs (journey, e2e-config, ux-patterns, etc.)
-    ├─ Step 2    Bootstrap browser session (tabs_context_mcp, capability probe)
+    ├─ Parse Args + Resolve Journey    the journey source
+    ├─ Resolve the Run                 assign the run id
+    ├─ Load All Inputs                 journey, e2e-config, ux-patterns, etc.
+    ├─ Bootstrap Browser Session       tabs_context_mcp, capability probe
     │
-    ├─ Step 3    Dispatch runner agents per section, grouped by persona
+    ├─ Dispatch Runner Agents          per section, grouped by persona
     │            ├─ happy:     serial runner
     │            ├─ mobile:    parallel runner (mobile viewport)
     │            ├─ negatives: one runner per negative path (parallel where same-persona)
     │            └─ errors:    one runner per error scenario (parallel where same-persona)
     │
-    ├─ Step 3.5  Core Web Vitals: scripts/web-vitals.sh over the runner files
-    ├─ Step 3.6  Backend latency: scripts/latency-apdex.sh --verify, when the task changed an API
-    ├─ Step 4    Spawn Synthesizer agent — strips runner reasoning,
-    │            applies evidence gate, dedupes, severity rubric, ux conformance
-    ├─ Step 4.5  First run with no ux-patterns.md: e2e-runner-agent drafts one (draft mode)
+    ├─ Core Web Vitals                 scripts/web-vitals.sh over the runner files
+    ├─ Backend latency                 scripts/latency-apdex.sh --verify, when the task changed an API
+    ├─ Spawn Synthesizer Agent         strips runner reasoning,
+    │                                  applies evidence gate, dedupes, severity rubric, ux conformance
+    ├─ Draft ux-patterns.md            first run with no ux-patterns.md: e2e-runner-agent drafts one (draft mode)
     │
-    ├─ Step 5    Decision gate
+    ├─ Decision Gate on Blocker Findings
     │            ├─ Blocker > 0 → STOP, direct user to /sparkle:build
-    │            └─ Blocker == 0 → proceed to Step 7
+    │            └─ Blocker == 0 → proceed to the commit
     │
-    ├─ Step 7    Git commit E2E artifacts
-    ├─ Step 8    Report completion (do NOT auto-invoke /sparkle:build)
-    └─ Step 9    The capture (context/verify/capture.md), unless the result is FAIL
+    ├─ Git Commit E2E Artifacts
+    ├─ Report Completion               (do NOT auto-invoke /sparkle:build)
+    └─ The capture                     (context/verify/capture.md), unless the result is FAIL
 ```
 
 ## Sparkle Integration
@@ -61,7 +61,7 @@ asked, prints what is missing and stops), so a project needs nothing set up befo
 The three setup files (`e2e-config.md`, the `## E2E` section, `ux-patterns.md`) are read from the
 first place that has them: the working tree, the `sparkle/admin` tip, then `<metadata_branch>`
 (`context/phase-gates/e2e-gate.md`), because setup commits them on the admin PR, not on the task's branch.
-- `.sparkle/profile.md` — its Personas section (printed by `profile-check.sh --print`, Step 1)
+- `.sparkle/profile.md` — its Personas section (printed by `profile-check.sh --print`, in § Load All Inputs)
 - `.sparkle/e2e/artifacts/<prior-run-id>/runner-<section>.json` — prior-run selector cache
 - `.auth/<persona>.json` — pre-captured auth tokens (token mode)
 
@@ -69,7 +69,7 @@ first place that has them: the working tree, the `sparkle/admin` tip, then `<met
 - `.sparkle/e2e-config.md`, the `## E2E` section and `.sparkle/ux-patterns.md`, on the first run only, each on the `sparkle/admin` PR (`e2e-init.md`, `ux-ingest.md`)
 - `.sparkle/e2e/e2e-<slug>.md` — E2E report (task-scoped)
 - `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md` — E2E report (journey-scoped)
-- `.sparkle/e2e/artifacts/<run-id>/` — each runner's JSON and DOM snapshots. Screenshots and GIFs are saved by the Chrome tools at paths they choose, and the runner JSON records those paths (`agents/e2e-runner-agent.md` Step 4c)
+- `.sparkle/e2e/artifacts/<run-id>/` — each runner's JSON and DOM snapshots. Screenshots and GIFs are saved by the Chrome tools at paths they choose, and the runner JSON records those paths (`agents/e2e-runner-agent.md § Screenshots`)
 
 **Updates:**
 - `.sparkle/tasks/<slug>.md` — the report link, committed to the task's task branch (no separate registry in v2)
@@ -90,11 +90,11 @@ first place that has them: the working tree, the `sparkle/admin` tip, then `<met
 4. **NO AUTO-INVOCATION** — on PASS, do NOT auto-invoke `/sparkle:build`. Report and exit; the user drives the next step.
 5. **DO NOT TRIGGER NATIVE BROWSER DIALOGS** — `window.alert/confirm/prompt` lock the MCP session. Runners must detect these affordances and emit a Blocker finding instead.
 6. **SAME-PERSONA-ONLY isolation by default** — runners under different personas serialize (cookie jar collision risk). Auto-strategy probes for incognito and falls back; full incognito is reserved for a future Claude-in-Chrome release.
-7. **STATE TRACKING** — none beyond the run's own files. The report (Step 4) carries the run's result; the run artifacts under `.sparkle/e2e/artifacts/<run-id>/` are its progress record, and unlike a status line they can be checked. A run that stops part-way is not continued: run `/sparkle:verify` again, which starts a fresh run.
+7. **STATE TRACKING** — none beyond the run's own files. The report (written by the synthesizer) carries the run's result; the run artifacts under `.sparkle/e2e/artifacts/<run-id>/` are its progress record, and unlike a status line they can be checked. A run that stops part-way is not continued: run `/sparkle:verify` again, which starts a fresh run.
 
 ## Orchestration Workflow
 
-### Step 0: Parse Args + Resolve Journey
+### Parse Args + Resolve Journey
 
 **Arguments**: `$ARGUMENTS`. `commands/verify.md` has already dropped a leading `e2e`
 token, if there was one; everything below reads the remainder.
@@ -107,7 +107,7 @@ IF no argument remains:
 
 Parse:
 - Positional: a task `<slug>` OR a journey-id (e.g., `18-admin-comms-workshops`).
-- `--sections csv` — defaults resolved per §4.1 below
+- `--sections csv` — defaults resolved by the default sections resolution below
 - `--skip-ux-check` flag
 - `--max-tabs N` — overrides `e2e-config.md` `max_parallel_tabs`
 - `--persona-override role=email[,role=email...]` — overrides persona map for this run
@@ -133,13 +133,13 @@ Validate sections are in the vocabulary; an unknown value STOPs with "<value> is
    b. Otherwise, **Glob** `.sparkle/design/<slug>-*-user-journey.md` and drop a match that belongs to a longer task slug (`${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files) — if exactly one match is left, use it
    c. Otherwise, resolve the task's `feature:` frontmatter and read `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md`, then check `.sparkle/e2e-journeys/<feature-slug>.md` (**Glob**)
    d. Otherwise: STOP with "There is no user journey for <slug>. [JOURNEY NOT FOUND]" and "Fix: run /sparkle:spec <slug> to write the task's journey" (or hand-write one from `${CLAUDE_PLUGIN_ROOT}/templates/journey-template.md` at `.sparkle/e2e-journeys/<id>.md`)
-3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug per step 2; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
+3. Positional value matches `^\d+-` → treat as journey-id; **Glob** `.sparkle/e2e-journeys/<id>.md`. Anything else is treated as a task slug as in the task-slug lookup above; if no in-flight branch or task file exists for it, fall back to the `e2e-journeys/` lookup before erroring
 
 Set `mode = task | journey` for downstream artifact naming.
 
 ---
 
-### Step 0.5: Resolve the Run
+### Resolve the Run
 
 Assign a fresh `run_id = <ISO-8601 short uuid>`, in both modes. Every invocation is
 a new run; an earlier run's artifacts are left where they are and not reused.
@@ -154,7 +154,7 @@ specific to E2E, not because this step performs them. They live in
 
 1. Journey file exists (design or e2e-journeys path resolved)
 2. `.sparkle/e2e-config.md` exists, or the setup interview just wrote it (else, when nobody can be asked: the SETUP NEEDED block, and stop)
-3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`); if it does not, `ux_first_run` is set: the UX pass is skipped this run and Step 4.5 drafts the file
+3. `.sparkle/ux-patterns.md` exists (skipped if `--skip-ux-check`); if it does not, `ux_first_run` is set: the UX pass is skipped this run and the ux-patterns draft (§ Draft ux-patterns.md) writes the file
 3.1. ux-patterns.md cross-file duplication soft-warning (non-blocking — injects a Major finding)
 4. Claude-in-Chrome MCP reachable (`tabs_context_mcp` ping with 10s timeout)
 5. Isolation strategy feasibility (only when `incognito` is the configured strategy)
@@ -164,7 +164,7 @@ specific to E2E, not because this step performs them. They live in
 
 ---
 
-### Step 1: Load All Inputs
+### Load All Inputs
 
 Read into orchestrator context:
 - The resolved journey doc — parse sections (happy / mobile / negatives / errors) and per-section: steps, Verify checklist, Cleanup, Actor (persona role per step)
@@ -175,7 +175,7 @@ Read into orchestrator context:
 
 ---
 
-### Step 2: Bootstrap Browser Session
+### Bootstrap Browser Session
 
 Use `mcp__claude-in-chrome__tabs_context_mcp` to inventory current tabs (per the Claude-in-Chrome session-startup rule).
 
@@ -193,7 +193,7 @@ If unreachable after one retry, emit a Blocker pseudo-finding ("E2E infrastructu
 
 ---
 
-### Step 3: Dispatch Runner Agents (Persona-Grouped)
+### Dispatch Runner Agents (Persona-Grouped)
 
 **Build the runner plan**:
 
@@ -203,7 +203,7 @@ For each section the user requested, create one runner job:
 - `negatives` → N jobs, one per "Negative / Access-Denied Paths" entry; persona per entry
 - `errors` → N jobs, one per "Error Scenarios" entry; persona per entry (often shared)
 
-**Persona resolution per job** (precedence per §6.3):
+**Persona resolution per job** (in this order):
 1. `--persona-override` flag value matching this job's role
 2. Journey's "Test Accounts Used" table (if it maps role → email directly)
 3. `e2e-config.md` persona-map for this role
@@ -220,7 +220,7 @@ If reset fails (no logout URL configured AND cookies persist), emit a Blocker fi
 
 **Dispatch**:
 
-**Dispatch convention (P0-3)**: order every agent prompt in this command
+**Dispatch convention**: order every agent prompt in this command
 stable-prefix-first (output format = byte-stable cacheable prefix — the methodology
 is the agent's own system prompt, never a pointer to re-read), variable per-dispatch
 data (section, role, run metadata) LAST, per
@@ -252,10 +252,10 @@ A runner is complete iff its `runner-<section>.json` exists. Nothing else record
 
 ---
 
-### Step 3.5: Core Web Vitals
+### Core Web Vitals
 
 Every runner ran `context/verify/web-vitals.js` on each page it run and kept the sealed lines
-in its `web_vitals` array (runner Step 4h). Read them with the script, not by eye:
+in its `web_vitals` array (`agents/e2e-runner-agent.md § Core Web Vitals`). Read them with the script, not by eye:
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/web-vitals.sh .sparkle/e2e/artifacts/<run-id>/
@@ -263,18 +263,18 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/web-vitals.sh .sparkle/e2e/artifacts/<run-id>
 
 It reads the runners' own `runner-<section>.json` files (never the `.stripped.json` copies),
 checks each line's seal, and prints each metric's p75 against web.dev's "good" threshold, then
-the share of the three that are good (`docs/quality-programme-design.md` § 69). Keep every line
-it printed, `not covered — <why>` included, for the synthesizer (Step 4, item 7). Run it
+the share of the three that are good (`docs/quality-programme-design.md` § Core Web Vitals, read from the browser walk). Keep every line
+it printed, `not covered — <why>` included, for the synthesizer (§ Spawn Synthesizer Agent, item 7). Run it
 whether or not latency is on: it only reads files, and the report shows the numbers either way.
 It is not a finding and does not change the result. The evidence line is written later, from
-the same files, by the capture (Step 9).
+the same files, by the capture (§ The capture).
 
 ---
 
-### Step 3.6: Backend latency
+### Backend latency
 
 Latency's cadence is `verify`: build wrote its evidence line `pending`, and both halves are read
-now. Step 3.5 was the UI half. The other half is the Apdex score of the project's own latency
+now. The web vitals step above was the UI half. The other half is the Apdex score of the project's own latency
 command (`.sparkle/profile.md` § Commands § Latency), which starts its own service,
 sends its requests and stops it. Run it once for the task, after the runners have finished, from
 the task's worktree (or checkout):
@@ -286,61 +286,57 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/latency-apdex.sh --verify --task .sparkle/tas
 The script decides for itself whether the task is API work, from the files the task changed
 since it branched; its first line, `surface: api|ui|api, ui|none`, says what it found. A task with
 no API surface prints `skipped` and runs nothing. Keep the lines it printed for the summary. Like
-Step 3.5 it is not a finding and does not change the result; it keeps a record
+the web vitals step it is not a finding and does not change the result; it keeps a record
 (`<git dir>/sparkle-reports/<slug>/latency.txt`) that the capture's `quality-evidence.sh --verify`
 reads, so the number is computed by a script and copied by no model. Run it whether or not latency
 is on: with latency off it says so and stops.
 
 ---
 
-### Step 4: Spawn Synthesizer Agent
+### Spawn Synthesizer Agent
 
 Use **Task tool** with `subagent_type: "sparkle:e2e-synthesizer-agent"`, `model: "sonnet"`, `description: "SH · E2E synthesis for run <run-id>"`, and wait for its completion notification. The prompt includes the following, since the synthesizer has no other source for them:
 
 1. Paths to all `runner-<section>.stripped.json` files (NOT the originals — the stripped variants)
 2. The journey doc path
 3. `ux-patterns.md` content + a content hash (sha-256 of the file contents at run time, recorded in the report header). With `--skip-ux-check` or `ux_first_run`, leave it out and tell the synthesizer to skip its conformance pass; with `ux_first_run` also tell it to write `Skipped: no ux-patterns.md yet. A draft is on the sparkle/admin PR for review.` in the report's UX Pattern Conformance section
-4. The profile's Personas section (from Step 1)
+4. The profile's Personas section (from § Load All Inputs)
 5. Run metadata: run_id, journey id, task slug (if applicable), feature slug (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections covered
 6. Output paths:
    - Report: `.sparkle/e2e/e2e-<slug>.md` or `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md`
    - Artifacts directory (read-only for synthesizer): `.sparkle/e2e/artifacts/<run-id>/`
-7. The `web-vitals:` lines Step 3.5 printed, verbatim
+7. The `web-vitals:` lines the web vitals step printed, verbatim
 
 The dispatch blocks and returns the synthesizer's result — parse its `SYNTHESIZER STATUS` line and counts from that return (no polling).
 
 ---
 
-### Step 4.5: Draft `ux-patterns.md` (first run only)
+### Draft `ux-patterns.md` (first run only)
 
 When `ux_first_run` is set and `--skip-ux-check` is not, load
 `${CLAUDE_PLUGIN_ROOT}/context/verify/ux-ingest.md` and run it: `e2e-runner-agent` runs the app
 in its draft mode and drafts the file, which goes on the `sparkle/admin` PR for a human to correct. This runs
-whether the result is PASS or FAIL. Its hand-review note goes into Step 8's report. A later run
+whether the result is PASS or FAIL. Its hand-review note goes into the report (§ Report Completion). A later run
 finds the file and does not do this.
 
 ---
 
-### Step 5: Decision Gate on Blocker Findings
+### Decision Gate on Blocker Findings
 
 ```
 IF Blocker count > 0:
     ├─> The run FAILS. A journey a user cannot complete is a build problem:
     │     the next step is /sparkle:build (a task that drops `spec` runs it too),
     │     then this command again.
-    └─> Proceed to Step 7 (commit) and Step 8 (report)
+    └─> Proceed to the commit and the report
 
 IF Blocker count == 0:
-    └─> Proceed to Step 7 (commit) and Step 8 (report)
+    └─> Proceed to the commit and the report
 ```
 
 ---
 
-There is no Step 6.
-
----
-
-### Step 7: Git Commit E2E Artifacts
+### Git Commit E2E Artifacts
 
 **Pre-commit checks**:
 - Verify `.auth/` is in `.gitignore` (use **Grep**); if not, refuse to commit and warn the user
@@ -368,11 +364,11 @@ Do NOT push. Pushing happens during `/sparkle:close` (or per the team's conventi
 
 ---
 
-### Step 8: Report Completion
+### Report Completion
 
 If this run set up anything (the E2E config, the `## E2E` section, the `ux-patterns.md` draft),
 say so first, in one line each, with the admin PR's link: those files are on the
-`sparkle/admin` PR, not on this task's branch. When Step 4.5 ran, add its hand-review note
+`sparkle/admin` PR, not on this task's branch. When the ux-patterns draft ran (§ Draft ux-patterns.md), add its hand-review note
 (`context/verify/ux-ingest.md` § Show the hand-review note).
 
 Display to the user:
@@ -405,12 +401,12 @@ Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds c
 
 Do not start the next command yourself: the person runs it.
 
-### Step 9: The capture
+### The capture
 
 Unless the result is `FAIL`, load `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` and write
 the capture. It is the last thing a verify run does, whichever mode ran. Give it this run's
-directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills every `pending` evidence line a
-`verify`-cadence dimension left at build (latency, today) from it and from Step 3.6's record.
+directory, `.sparkle/e2e/artifacts/<run-id>/`: `capture.md § Fill the lines build left pending` fills every `pending` evidence line a
+`verify`-cadence dimension left at build (latency, today) from it and from the record the latency step wrote (§ Backend latency).
 
 ---
 
@@ -426,7 +422,7 @@ directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills every `pending` 
 | No Blocker findings but 50+ Major findings                  | Result remains PASS_WITH_MAJOR_FINDINGS; synthesizer surfaces "high noise" warning                     |
 | Journey file not found                                             | Phase gate STOPs with creation instructions                                                             |
 | `ux-patterns.md` empty / placeholder                               | Synthesizer skips conformance pass, emits Major finding; does NOT block PASS                      |
-| `ux-patterns.md` missing (first run)                              | Gate sets `ux_first_run`; conformance pass skipped and the report says so; Step 4.5 drafts the file |
+| `ux-patterns.md` missing (first run)                              | Gate sets `ux_first_run`; conformance pass skipped and the report says so; the ux-patterns draft writes the file |
 | `e2e-config.md` missing, nobody can be asked                       | Gate prints SETUP NEEDED with the missing answers and STOPs; nothing is written                         |
 | Multiple journeys for same task                                    | STOP: "More than one journey matches <slug>." `Fix: run /sparkle:verify <slug> --journey <id>`        |
 | Runner JSON missing reasoning fields after orchestrator strip      | Synthesizer logs warning and proceeds (no impact)                                                       |
@@ -435,7 +431,7 @@ directory, `.sparkle/e2e/artifacts/<run-id>/`: its Step 0 fills every `pending` 
 
 ## Security Considerations
 
-- **Credentials**: E2E reads `.auth/*.json` and environment variables. The credential vault is in `.gitignore` (verified at Step 7), so tokens are never committed. Nothing the run writes may carry token contents — only paths.
+- **Credentials**: E2E reads `.auth/*.json` and environment variables. The credential vault is in `.gitignore` (verified in the commit step, § Git Commit E2E Artifacts), so tokens are never committed. Nothing the run writes may carry token contents — only paths.
 - **Screenshots**: May contain test-account PII. Artifacts are gitignored by default (`artifact_git_policy: ignore`); teams that want them committed opt in explicitly.
 - **Persona override**: When the supplied address doesn't match the project's documented test-account pattern, warn the user before proceeding.
 - **No prod E2E**: refuse environments where `name: prod` is set. There is no override flag.
@@ -469,7 +465,7 @@ Recommended placement, by whether the task keeps `spec`:
 
 **Neither path is auto-invoked by `/sparkle:verify`.** Report and exit; user drives next.
 
-`/sparkle:close` requires a verify report that is not FAIL, or a graph that drops `verify` with an approved reason (`phase-gates.md` § Phase Gate: /sparkle:close, check 2).
+`/sparkle:close` requires a verify report that is not FAIL, or a graph that drops `verify` with an approved reason (`phase-gates.md` § Phase Gate: /sparkle:close, the verify-ran check).
 
 ---
 
@@ -490,7 +486,7 @@ Recommended placement, by whether the task keeps `spec`:
 ## Where an E2E run leaves the item
 
 There is no E2E-specific status vocabulary in the task file — the run's report
-(`.sparkle/e2e/e2e-*.md`, committed in Step 7) carries the result:
+(`.sparkle/e2e/e2e-*.md`, committed in the commit step) carries the result:
 
 | Report result | Meaning | What comes next |
 |---|---|---|

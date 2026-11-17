@@ -27,7 +27,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
 
 1. **Journey file exists**
    - If `--journey <id>` passed: use **Glob** for `.sparkle/e2e-journeys/<id>.md`
-   - If a task slug passed: per `/sparkle:verify` Step 0 resolution order — check `design/<slug>-*-user-journey.md` (a match that belongs to a longer task slug is not this task's: `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files), then `e2e-journeys/<feat-slug>.md`
+   - If a task slug passed: per the resolution order in `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md § Parse Args + Resolve Journey` — check `design/<slug>-*-user-journey.md` (a match that belongs to a longer task slug is not this task's: `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md` § Journey and design files), then `e2e-journeys/<feat-slug>.md`
    - If NOT found:
      ```
      There is no user journey file for [<slug> | journey-id], and the browser run needs one. [PHASE GATE FAILED]
@@ -85,7 +85,7 @@ working tree yet. Everywhere verify reads one, it takes the first place that has
 
 6. **Task readiness** (only when a task slug provided, not `--journey <id>`)
    - The same check as the reflect gate (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates.md`
-     § Phase Gate: /sparkle:reflect, check 1): for a spec task, every phase built with
+     § Phase Gate: /sparkle:reflect, the built-phases check): for a spec task, every phase built with
      its evidence and an approved gate —
      ```bash
      TASKDIR=$(mktemp -d "${TMPDIR:-/tmp}/sparkle-e2e.XXXXXX")   # the file is named <slug>.md: scripts read the slug from it
