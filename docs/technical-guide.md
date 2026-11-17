@@ -156,29 +156,29 @@ Three order checks stay as scripts, because they prove quality work happened. Th
 
 ### 2b. Inside one build phase: the fix loops
 
-Build's Step 7 runs the **affected tests** each phase. The **full suite** runs once, at `/sparkle:verify`, before it starts the app. When a task drops `verify`, the full suite runs in build's last phase instead (`scripts/step-dropped.sh`).
+Build's verifier runs the **affected tests** each phase. The **full suite** runs once, at `/sparkle:verify`, before it starts the app. When a task drops `verify`, the full suite runs in build's last phase instead (`scripts/step-dropped.sh`).
 
 One phase's build is nested retry loops. Each has its own budget and its own gate. The `/sparkle:build` session runs one phase, and a human reviews it after (§3).
 
 ```mermaid
 flowchart TD
-    Start(["one phase begins"]) --> Build["Step 3: TDD Agent<br/>tests RED, then GREEN"]
+    Start(["one phase begins"]) --> Build["Tests-first: TDD Agent<br/>tests RED, then GREEN"]
 
     Build --> Int
-    subgraph IntLoop["Step 7: affected tests, build + lint (+ spec, opt-in), one ceiling of 2"]
+    subgraph IntLoop["The verifier: affected tests, build + lint (+ spec, opt-in), one ceiling of 2"]
         Int["Verifier Agent<br/>+ CI parity report, never a gate"] --> IG{"pass?"}
         IG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Int
     end
 
     IG -->|"pass"| Standards
-    subgraph ReviewLoop["Step 8a: standards, 8b: adversarial"]
+    subgraph ReviewLoop["The standards check, then the adversarial check"]
         Standards["Standards Agent<br/>lenses pasted into its prompt;<br/>its report checked against itself"] -->|"findings"| RF["fix"] --> Standards
         Standards -->|"clean"| Adv["Adversarial Verifier<br/>mutation, edge cases, and the<br/>techniques the diff calls for"]
         Adv -->|"real defect"| RF
     end
 
-    Adv -->|"survivor logged / clean"| Docs["Step 10: tick the phase, Trust Ledger<br/>+ quality evidence lines"]
-    Docs --> Commit["Step 11: affected tests once more, then commit<br/>(the commit hook runs commit-guard first)<br/>C6 the agents ran, C7 the lenses were sent,<br/>C8 the report agrees with itself,<br/>C9 the rules were sent, C10 RED then GREEN"]
+    Adv -->|"survivor logged / clean"| Docs["Update Sparkle's files: tick the phase, Trust Ledger<br/>+ quality evidence lines"]
+    Docs --> Commit["The phase commit: affected tests once more, then commit<br/>(the commit hook runs commit-guard first)<br/>C6 the agents ran, C7 the lenses were sent,<br/>C8 the report agrees with itself,<br/>C9 the rules were sent, C10 RED then GREEN"]
     Commit --> Approval(["phase approval — human reviews before the next phase"])
 ```
 
@@ -200,14 +200,14 @@ Until 16.4.0, a Sonnet `build-orchestrator-agent` sat between the command and th
 
 ```mermaid
 flowchart TD
-    BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase, Steps 0.4–12"])
+    BO(["/sparkle:build &lt;slug&gt; — the session<br/>its own model — runs one phase"])
 
     BO --> W1["TDD Agent<br/>the task's model and effort (Scout sets them);<br/>RED then GREEN"]
     BO --> W3["Verifier<br/>Haiku — run and report"]
     BO --> W4["Standards Agent<br/>Sonnet — rules + the lenses it is handed"]
     BO --> W6["Adversarial Verifier<br/>Opus — mutation, edge cases and more, evidence not opinion"]
 
-    BO --> Done(["Step 12: the human approves the phase, then runs the next"])
+    BO --> Done(["The phase gate: the human approves the phase, then runs the next"])
 ```
 
 The TDD Agent is the one worker whose tier is not fixed. Scout sets each task's `model` and `effort` from its measurements (`context/model-map.md`). `scripts/task-model.sh` reads them, and the session passes both on every TDD dispatch. A task with no graph entry runs the agent at its own frontmatter setting, Sonnet at medium effort. Every other agent runs at its frontmatter setting, whatever the task.
@@ -337,11 +337,11 @@ The table below is a sample of the load-bearing gates. The full set is `scripts/
 | `scripts/scout-graph-check.sh` | Scout, before the human approves | Scout's task graph (rules G1 to G18): fields, no loops, every task under its context budget, every step kept or dropped with a reason, `quality.md` passing its own check, every success criterion covered by a task, and `max_parallel` a positive whole number |
 | `scripts/scout-ready.sh` | `/sparkle:go` and on demand | The plan view: each task is done, closed, in progress, ready or blocked, read from git |
 | `scripts/taxonomy-lint.sh` | `/sparkle:spec`, `/sparkle:build` | A task file's taxonomy fields (rules T-001 to T-012) |
-| `scripts/investigation-guard.sh` | Build Steps 7, 8a, 8b | A fix loop recorded a real root-cause investigation before editing, and stayed under its ceiling of applied fixes (I9) |
-| `scripts/phase-approval-check.sh` | `/sparkle:build` Step 0.4 and phase gate; `/sparkle:reflect` phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
-| `scripts/adversarial-guard.sh` | Build Step 8b | Every test the adversarial verifier keeps carries its recorded clean-pass and variant-fail proof |
-| `scripts/adversarial-techniques.sh` | Build Step 8b, before dispatch | Not a gate. It decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
-| `scripts/commit-guard.sh` | The commit hook (below), build Step 11, and after the commit in a pass that drops `spec` | Every file a subagent reported writing is in the commit, and the tree is clean after. Rules C6 to C10 are listed after this table |
+| `scripts/investigation-guard.sh` | Build's verifier, standards check and adversarial check | A fix loop recorded a real root-cause investigation before editing, and stayed under its ceiling of applied fixes (I9) |
+| `scripts/phase-approval-check.sh` | `/sparkle:build`'s earlier-phases check and phase gate; `/sparkle:reflect`'s phase gate | Every phase already built has its Trust Ledger evidence and a human-approved phase gate |
+| `scripts/adversarial-guard.sh` | Build's adversarial check | Every test the adversarial verifier keeps carries its recorded clean-pass and variant-fail proof |
+| `scripts/adversarial-techniques.sh` | Build's adversarial check, before dispatch | Not a gate. It decides from the diff and the task file which attacks the adversarial verifier runs, and prints why |
+| `scripts/commit-guard.sh` | The commit hook (below), build's phase commit, and after the commit in a pass that drops `spec` | Every file a subagent reported writing is in the commit, and the tree is clean after. Rules C6 to C10 are listed after this table |
 | `scripts/reference-guard.sh` | The PR checks, through its test file | Every path the plugin's own prose points at exists |
 | `scripts/rules-safety-guard.sh` | `scripts/rules-index.sh`, and `hooks/learned-rules-guard.sh` before a commit | A user-supplied agent rule has no prompt injection, role hijacking or non-dev content |
 | `scripts/pr-body-guard.sh` | Every PR by a contributor. `/sparkle:close` adds `--require-trust-package` and `--task` | The PR body follows `context/pr-conventions.md` section 1. It has a `REVIEW: learned rules` line when the diff changes a learned rule, a new one too (B5, in practice the learning PR). From `/sparkle:close` it also needs a non-empty trust package with a `### Not covered` list, and a `## Where it deviated` section that carries the phase counts and gate answers the task file shows (B7) |
@@ -426,11 +426,11 @@ With no `quality.md`, the registry's defaults apply: 14 dimensions enforced and 
 - **Needs setup:** the dimension needs something first, such as a coverage command. Ignite asks for it. Each one you give no answer for is tracked in `.sparkle/roadmap/quality-gaps.md`.
 - **Cannot check yet:** shown as a count only.
 
-Ignite writes the file only if you say yes. It then offers the CI workflow (`quality-ci.sh`), which runs the same test, build and lint commands as build Step 7. The generated workflows pin every GitHub Action by commit SHA, and `quality-ci.sh --check` (QC13) fails any tag pin. `/sparkle:doctor` C17 checks `quality.md`, and C18 checks that the generated workflow has not drifted.
+Ignite writes the file only if you say yes. It then offers the CI workflow (`quality-ci.sh`), which runs the same test, build and lint commands as build's verifier. The generated workflows pin every GitHub Action by commit SHA, and `quality-ci.sh --check` (QC13) fails any tag pin. `/sparkle:doctor` C17 checks `quality.md`, and C18 checks that the generated workflow has not drifted.
 
 The nightly and weekly workflows run as two jobs. A read-only `readings` job runs the project's install and tests. A separate `record` job is the only one with write rights. It records the readings and opens issues.
 
-Separately, the verifier runs `scripts/ci-parity.sh` in Step 7 (7.4a). It reports any command in the project's workflows that the build did not run. That is a report, never a gate.
+Separately, the verifier runs `scripts/ci-parity.sh` (the CI parity report). It reports any command in the project's workflows that the build did not run. That is a report, never a gate.
 
 A dimension is read when its **cadence** says so, not always in build:
 
@@ -438,7 +438,7 @@ A dimension is read when its **cadence** says so, not always in build:
 - `latency` has the cadence `verify`. Build writes its evidence line as `pending`. `/sparkle:verify` measures it and fills it in with `quality-evidence.sh --verify`. A backend's Apdex score comes from `scripts/latency-apdex.sh --verify`. A UI's Core Web Vitals come from `scripts/web-vitals.sh`, fed by the lines the browser run keeps. A line still `pending` when the task closes reads "not covered".
 - A dimension that runs nightly, weekly or at release reads `skipped — runs <cadence>, not per phase` in build. Its reading lives on the `sparkle-readings` branch.
 - `testability` has a checker, `scripts/testability-scan.sh`. It counts a phase's changed source files that no test names. It is advised by default, so it reports and never blocks.
-- When `output-accuracy-evals` or `grounding` is on and the phase has an LLM surface, the verifier runs `scripts/eval-run.sh --tag phase` (7.4e). The command in `profile.md` § Commands › Evals prints one `pass|fail <case-id>` line per case. Only cases tagged `phase` count each phase. If no case is tagged, the full set runs. Step 10 reads the pass ratio, and the ratio of the cases tagged `grounding`, from that run's record. A nightly job runs the full set through `scripts/eval-nightly.sh`. It has no API key yet, so an eval command that calls a model reads "not covered" there.
+- When `output-accuracy-evals` or `grounding` is on and the phase has an LLM surface, the verifier runs `scripts/eval-run.sh --tag phase` (the evals check). The command in `profile.md` § Commands › Evals prints one `pass|fail <case-id>` line per case. Only cases tagged `phase` count each phase. If no case is tagged, the full set runs. The update of Sparkle's files reads the pass ratio, and the ratio of the cases tagged `grounding`, from that run's record. A nightly job runs the full set through `scripts/eval-nightly.sh`. It has no API key yet, so an eval command that calls a model reads "not covered" there.
 
 On an existing codebase, the probe's `=== QUALITY ===` section lists config files that already cover a dimension, such as a coverage config, Dependabot or a linter. `--propose --covered` shows them as a hint beside the dimension. It never drops a dimension from what ignite proposes. A config file is never a reading, so it marks nothing as met.
 

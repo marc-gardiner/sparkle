@@ -310,8 +310,8 @@ questions moved here. The per-finding verdict moved to Phase 22, which owns outc
       reviews do not:
       `hooks/dispatch-record.sh` logs no code state, so C6, C7 and C8 accept the last standards or
       adversarial dispatch since the phase began, even when the code changed after it. A mutation
-      score from Step 8b, or a standards pass from 8a, can describe code that is no longer there,
-      and the prompt's "run 8a again after an 8b fix" is not checked. Two tasks built side by side
+      score from the adversarial check, or a standards pass from the standards check, can describe code that is no longer there,
+      and the prompt's "run the standards check again after an adversarial fix" is not checked. Two tasks built side by side
       (`max_parallel` above 1) widen it: each proves its work on its own branch, and nothing
       proves it again once the other merges. Record a code hash with each dispatch; C6 requires
       a standards and adversarial dispatch covering each file changed since the last one. A late
@@ -522,8 +522,8 @@ their pieces and does not restate them.
         future-dated identifier, an A/B row with no link or `file:line`. Network resolution
         stays with the lane agent, which fetches; the script flags only what it can compute.
 - [ ] Wire it where its siblings sit. The `/sparkle:build` session runs it, never the agent being
-      checked: after Steps 8a and 8b, after each `c4-code` agent returns in
-      `commands/c4.md`, and between Phase 1 and Phase 2 in `commands/research.md`. Add it to
+      checked: after the standards and adversarial checks, after each `c4-code` agent returns in
+      `commands/c4.md`, and between the fan-out and the synthesis in `context/spec/research.md`. Add it to
       `context/phase-gates.md` and to the guard list in `context/model-selection-strategy.md`
       § Rule 0.
 - [ ] A failed anchor sends the finding back to the agent that wrote it, once; a second failure
@@ -551,7 +551,7 @@ gate at all. It's written once, at commit time, and nothing ever asks later whet
 describes has since moved. Re-grounding every such claim on every change isn't viable at any
 scale; re-grounding *none* of them until a human happens to notice is what Sparkle does today.
 
-**The gap, verified on disk.** `/sparkle:build` Step 10 writes doc updates scoped to the task's
+**The gap, verified on disk.** `/sparkle:build`'s update of Sparkle's files writes doc updates scoped to the task's
 own diff, at commit time — push-based grounding on the way in, with no pass that later checks whether those claims are still true. `/sparkle:c4` is the closest thing
 to a staleness check Sparkle has, and it works by full regenerate-and-diff (bottom-up from
 code), on demand only — not incremental, not triggered by drift, and not something a comment or
@@ -568,7 +568,7 @@ advisory check `scripts/line-cite-check.sh`, `/sparkle:doctor` C19, and the docu
 told to name, not number. Rewriting this repo's own old citations is Phase 94's.
 
 - [ ] **Run it where docs are written, not only in doctor.** A lasting doc a task touches could
-      be checked in the build session after the documentation agent returns (Step 10) and in
+      be checked in the build session after the documentation agent returns (the update of Sparkle's files) and in
       build's one pass for a task that drops spec, reading only the docs the change touched. Decide whether
       that reports or sends the list back to the documentation agent once.
 - [ ] **Read it as documentation-accuracy's checker** for a project's docs (Phase 87's family 7
@@ -694,7 +694,7 @@ a periodic sweep.
 
 ---
 
-## Phase 38 — Per-cycle back-pressure: lint/typecheck inside the TDD loop, not only at Step 7
+## Phase 38 — Per-cycle back-pressure: lint/typecheck inside the TDD loop, not only in the verifier
 
 Added 2026-08-17, from Addy Osmani's ["Agentic Code Quality"](https://addyo.substack.com/p/agentic-code-quality) —
 its "back-pressure throughout the loop, not a single review at the very end" claim, checked
@@ -703,9 +703,9 @@ and quality as many checkable dimensions are Phase 87's); this is the one real, 
 
 **The gap, verified on disk (again 2026-11-10).** `agents/build-tdd-agent.md`'s RED→GREEN sequence
 runs tests only; lint and typecheck are not mentioned in the file. `agents/build-verifier-agent.md`
-(Step 7) is the first point in a phase where either runs — after the TDD agent has finished, and
+(the verifier) is the first point in a phase where either runs — after the TDD agent has finished, and
 after any fix loop has already iterated. A style or type violation introduced on iteration 1 of a
-fix loop is invisible until Step 7, exactly the "one review at the end" shape the article calls
+fix loop is invisible until the verifier, exactly the "one review at the end" shape the article calls
 out, and the opposite of `context/affected-test-selection.md`'s principle of running the narrowest
 relevant check as early as it can run. It is a different check from mutation testing, with a
 different failure mode, so it sits beside that check, not inside it.
@@ -719,14 +719,14 @@ different failure mode, so it sits beside that check, not inside it.
 - [ ] **Run the same step on the TDD agent's fix-loop re-entry** after its fix is confirmed
       passing, not just on the first-pass authoring path.
 - [ ] **Scope strictly to files changed in this cycle** — never a full-tree lint/typecheck run
-      inside the TDD loop. Full-tree stays Step 7's job; this step exists to catch a violation
+      inside the TDD loop. Full-tree stays the verifier's job; this step exists to catch a violation
       while the agent that introduced it still holds the context, not to duplicate the
       integration verification pass.
 - [ ] **Decide the failure contract before wiring it in**: block GREEN from being reported
       complete until the violation is fixed (Tier 0, no-override, matches `commit-guard.sh`'s own
       doctrine), or surface it as a standards finding and let severity route it. Settle it
       explicitly — don't default into either.
-- [ ] **Do not treat this as a reason to shrink Step 7.** The full-suite/full-tree pass stays;
+- [ ] **Do not treat this as a reason to shrink the verifier.** The full-suite/full-tree pass stays;
       this step reduces how late a violation is caught, it does not replace the integration gate
       that also has to run against the whole phase's diff.
 
@@ -924,7 +924,7 @@ Worked shape for the rewrite:
 > `Checks a finished build phase against the project's rules, the security checklist and the architecture before commit. Call this after the TDD agent reports green and the verifier passes, and before anything is committed. Returns a structured report with Blocker/Major/Minor findings keyed to file and line. Do not call it for design review or for work that has not yet compiled.`
 
 - [ ] **Audit numbered-step density against how fragile each sequence is.** `commands/build.md`
-      (the build session's step sequence, Steps 0.4–12) is orchestration where order genuinely matters — prescriptive scripting is
+      (the build session's step sequence) is orchestration where order genuinely matters — prescriptive scripting is
       correct there and should stay, but the *notation* doesn't have to be a bare number: the
       `/sparkle:ignite` command family (`commands/ignite.md`, `context/ignite/*.md`, 27 numbered blocks
       as of the audit that found this item) replaced every "Step N.M" heading with a plain
@@ -1328,7 +1328,7 @@ holds no check logic of its own. No composite score anywhere. It works without S
 Pin a version of every external standard. A dimension only a human can judge is `human-attested`,
 with a named attester and a linked artefact, not a fake check.
 
-**Exit checks still open, waiting on Phase 15:** Step 8b's turns and tokens on a phase where no
+**Exit checks still open, waiting on Phase 15:** the adversarial check's turns and tokens on a phase where no
 extra technique fires, and fault injection replayed against a past retry or fallback bug (Wave
 1a); an API phase whose standards review cites an OWASP API or ASVS item by ID, and a UI walk whose
 report names a WCAG criterion on a real violation (Wave 1b).
@@ -1346,14 +1346,14 @@ report names a WCAG criterion on a real violation (Wave 1b).
       (19.29.0) read as a checker over the project's docs, and API spec against code (Phase 91).
       Each gets its own checker when its phase lands. Sparkle's own docs are Phase 94.
 - [ ] **GraphQL schema validation as a Tier 0 check** (from Phase 40). OpenAPI is done: with
-      `interoperability` on, Spectral's `oas3-schema` rule checks it at Step 7 (19.23.0). GraphQL
+      `interoperability` on, Spectral's `oas3-schema` rule checks it in the verifier (19.23.0). GraphQL
       validation in `context/api-graphql-requirements.md` is still a recommendation wired into
-      nothing; resolve the command from `technology.md` and run it at Step 7, as Spectral runs.
+      nothing; resolve the command from `technology.md` and run it in the verifier, as Spectral runs.
 - [ ] **An opt-in layering rule** (from Phase 40), as a second checker for `structure-drift`.
       Nothing in Sparkle checks dependency direction ("domain logic does not import
       infrastructure"). Layering rules are project- and language-specific (dependency-cruiser,
       import-linter, ArchUnit, depguard), so a project declares its rule and tool in
-      `architecture.md` and Step 7 runs that command like lint; Sparkle ships no tool. Absent
+      `architecture.md` and the verifier runs that command like lint; Sparkle ships no tool. Absent
       config, it is `not covered`.
 - [ ] **IaC static analysis as a documented practice** (from Phase 40): Checkov or tfsec,
       recommended, not mandatory, loaded when deployment files change, resolved from
@@ -1557,7 +1557,7 @@ loop short." `build-standards-agent.md:6` is `verify`-shaped (`Read, Glob, Grep,
 `Write`) by the same Phase 3/61 discipline that keeps conformance-checking separate from
 mutation — correctly, for anything requiring judgment. But it means a purely mechanical Blocker
 (a `naming`/RENAME finding when naming-glossary is `enforce`, §15, or a magic-number
-extraction) pays for a full Step 8a → TDD Agent redispatch identically to a real defect, even
+extraction) pays for a full standards check → TDD Agent redispatch identically to a real defect, even
 though `scripts/glossary-lint.sh` already computed the exact fix deterministically.
 
 - [ ] For the closed set of findings the Standards Agent already derives mechanically from a
@@ -1570,7 +1570,7 @@ though `scripts/glossary-lint.sh` already computed the exact fix deterministical
       `verify`/`mutate` shape boundary Phase 3/61 deliberately drew. The fix stays
       applied by the build session and mechanical-only; anything requiring the agent's own judgment still
       routes to the TDD Agent under Iron Law.
-- [ ] While touching this file: `build-standards-agent.md`'s own Step 8a Loop Termination
+- [ ] While touching this file: `build-standards-agent.md`'s own Loop Termination
       Criteria (`Escalate: 2 iterations without resolution`) is an attempt-count rule sitting next
       to `iron-law.md:78-102`'s explicit rejection of attempt-count escalation ("try harder" is
       not a signal). These aren't necessarily in conflict — one is an outer safety-net budget, the
@@ -1585,7 +1585,7 @@ though `scripts/glossary-lint.sh` already computed the exact fix deterministical
 Added 2026-09-17, same source lesson. Its Orchestrator's real job is engineering handoffs: each
 specialist's dispatch prompt carries the relevant spec sections *and* the prior specialist's
 completion report, so "the frontend dev... never guesses a field name" — it builds against the
-backend's actual example request/response. Sparkle's Step 3 TDD dispatch
+backend's actual example request/response. Sparkle's tests-first (TDD) dispatch
 (`context/build-steps/tdd.md:37-55`) already injects `SYSTEM PATTERNS` and `NAMING
 CONVENTIONS` into the cacheable prefix (Phase 56's exact mechanism — the build session resolves
 shared context once and injects it, rather than leaving discovery to the agent), but nothing
@@ -1891,7 +1891,7 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   project with one gets a git error when Sparkle first makes its own branches. Doctor or ignite
   could say so. Source: batch 5 plan, 2026-11-13.
 - **Reflect runs on a task that did not finish.** Reflect exists to salvage a failed run, but its
-  phase gate (`phase-approval-check.sh --all-built`) and its Step 1 both stop when a build phase is
+  phase gate (`phase-approval-check.sh --all-built`) and its Verify Prerequisites step both stop when a build phase is
   unfinished, and its description says 'finished work'. Open design questions: what it reads when
   there is no capture, and how the learning PR marks rules that came from a failed run. Source:
   Marc, 2026-11-14.

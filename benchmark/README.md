@@ -188,7 +188,7 @@ python benchmark/harness.py --config benchmark/config.json --keep --label topo-s
 python benchmark/harness.py --config benchmark/config.json --keep --label topo-ui-api
 ```
 
-Steps 3 and 4 then take the same `<label>`. Only the default run has a baseline to compare
+The metrics and compare commands then take the same `<label>`. Only the default run has a baseline to compare
 against. `tests/quality/fixture-topologies.test.sh` checks both topologies without a `claude`
 run: an `enforce` dimension with no checker is refused at plan time, and an `off` one reads
 "not covered" in the trust package.

@@ -97,13 +97,13 @@ The takeaway: Sparkle works in branches, one for each task, and Scout sizes each
 Run these in your terminal. You can also ask Claude Code to run them.
 
 ```bash
-# Step 1: add the marketplace Sparkle is published through (once, ever)
+# First, add the marketplace Sparkle is published through (once, ever)
 claude plugin marketplace add marc-gardiner/claude-marketplace
 
-# Step 2: install the plugin
+# Second, install the plugin
 claude plugin install sparkle@marc-gardiner-plugins
 
-# Step 3: enable it (if the install already did, "already enabled" is fine)
+# Third, enable it (if the install already did, "already enabled" is fine)
 claude plugin enable sparkle@marc-gardiner-plugins
 ```
 
@@ -117,13 +117,13 @@ You want `sparkle@marc-gardiner-plugins` in the list, with a `Status` line that 
 
 **You also need these tools.** Python 3, the `gh` command-line tool signed in to GitHub (run `gh auth login`), `jq` and bash. `jq` reads the JSON that Claude Code sends to Sparkle's hooks. Without it, Sparkle blocks every `git commit` and `git push` from Claude Code until you install it. `/sparkle:doctor` check C20 tells you how.
 
-**If step 1 or step 2 fails with `git@github.com: Permission denied (publickey)`**, Claude Code is downloading over SSH with a key that cannot reach Sparkle's private repository. Your `gh auth login` works over HTTPS. Tell Claude Code to use HTTPS by adding this to `~/.claude/settings.json`, then re-run the failed step ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
+**If adding the marketplace or installing the plugin fails with `git@github.com: Permission denied (publickey)`**, Claude Code is downloading over SSH with a key that cannot reach Sparkle's private repository. Your `gh auth login` works over HTTPS. Tell Claude Code to use HTTPS by adding this to `~/.claude/settings.json`, then re-run the failed step ([Claude Code docs](https://code.claude.com/docs/en/plugins/install#add-a-private-marketplace)):
 
 ```json
 { "env": { "CLAUDE_CODE_PLUGIN_PREFER_HTTPS": "1" } }
 ```
 
-**Two more notes.** Check `claude plugin list`, not what step 3 prints. On Claude Code 2.1.317, `enable` reported success for a plugin that was never installed. Also use the full name `sparkle@marc-gardiner-plugins`, because a bare `sparkle` has failed with "not found in any editable settings scope".
+**Two more notes.** Check `claude plugin list`, not what the enable command prints. On Claude Code 2.1.317, `enable` reported success for a plugin that was never installed. Also use the full name `sparkle@marc-gardiner-plugins`, because a bare `sparkle` has failed with "not found in any editable settings scope".
 
 To update later, run these two commands, then run `/sparkle:ignite` once in each project ([CLI reference](https://code.claude.com/docs/en/plugins/cli-reference#plugin-update)):
 
@@ -209,7 +209,7 @@ The takeaway: run `/sparkle:ignite` once for each project and merge its PR befor
 
 This walk-through follows a quick fix from start to finish.
 
-### Step 1: Describe the task
+### Describe the task
 
 ```
 /sparkle:build "Fix hello.py so a blank name greets World"
@@ -233,7 +233,7 @@ Next likely: /sparkle:verify fix-blank-name-greeting
 
 What to do next: run the command on the last line.
 
-### Step 2: Verify
+### Verify
 
 ```
 /sparkle:verify fix-blank-name-greeting
@@ -254,7 +254,7 @@ Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds c
 
 What to do next: run `/sparkle:close`. If the result is `FAIL`, run `/sparkle:build <slug>` to fix the blockers, then verify again.
 
-### Step 3: Close
+### Close
 
 ```
 /sparkle:close fix-blank-name-greeting
@@ -831,7 +831,7 @@ The gate is opt-in. Add one key to `.sparkle/sparkle-config.md`, with the univer
 
 `/sparkle:ignite` offers to write this when it finds a universes folder. To turn the gate off, clear the key.
 
-With the key set, `scripts/spec-gate.sh` runs `nsm-validate --path <universe_path>` at three points: when `/sparkle:build` starts, at Step 7.4 of each phase, and before the commit of a task that drops `spec`. It reports through its exit code, never an AI's judgment. Its last line always starts with `spec:`.
+With the key set, `scripts/spec-gate.sh` runs `nsm-validate --path <universe_path>` at three points: when `/sparkle:build` starts, in the verifier's spec check of each phase, and before the commit of a task that drops `spec`. It reports through its exit code, never an AI's judgment. Its last line always starts with `spec:`.
 
 | Result | Exit | Meaning | What you do |
 |---|---|---|---|

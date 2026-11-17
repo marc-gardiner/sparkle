@@ -57,10 +57,10 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Functional correctness | ● | enforce | Script. TDD red then green, then Step 7 runs the affected tests each phase, and `/sparkle:verify` runs the full suite once. The reading is whether any test fails. `commit-guard.sh` refuses a commit when a kept step has no agent dispatch on record | no gap |
+| Functional correctness | ● | enforce | Script. TDD red then green, then the verifier runs the affected tests each phase, and `/sparkle:verify` runs the full suite once. The reading is whether any test fails. `commit-guard.sh` refuses a commit when a kept step has no agent dispatch on record | no gap |
 | Functional completeness | ◐ | enforce | Lens. Checks a user-facing feature can be used from its entry point to its success state, but only when the task has a journey design. The whole-spec check (Story Complete, `spec-gate.sh`) is opt-in | Phase 18b (blocked) |
 | Solves the real problem | ○ | off | `/sparkle:spec`'s feature spec, research and design options ask it before build. Nothing reads a result after ship. A person judges it, and there is no checker | Parked: attestation record |
-| Regression safety | ● | enforce | Script. Step 7 runs the affected tests each phase and the full suite runs once at verify. The reading is the count of new failures, against 0. Failures listed in `profile.md` under Known Failures are not counted | no gap |
+| Regression safety | ● | enforce | Script. The verifier runs the affected tests each phase and the full suite runs once at verify. The reading is the count of new failures, against 0. Failures listed in `profile.md` under Known Failures are not counted | no gap |
 | Data integrity | ✕ | off | Nothing. No checker, no lens | No roadmap home |
 | Migration safety | ✕ | off | Nothing. The technology template has a "Migration Notes" line, and nothing reads it | No roadmap home |
 
@@ -82,7 +82,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
 | Availability and SLOs | ○ | off | The registry pins the [Google SRE book's SLO chapter](https://sre.google/sre-book/service-level-objectives/) and a 0.995 target. Nothing measures availability | Parked: attestation record |
-| Fault tolerance | ◐ | enforce | Lens. Reads how the change handles its errors. When the diff has error-handling code, Step 8b also writes fault-injection tests (`adversarial-techniques.sh`). A fleet-wide chaos harness is out of scope | Phase 15 (replay fault injection on a real bug) |
+| Fault tolerance | ◐ | enforce | Lens. Reads how the change handles its errors. When the diff has error-handling code, the adversarial check also writes fault-injection tests (`adversarial-techniques.sh`). A fleet-wide chaos harness is out of scope | Phase 15 (replay fault injection on a real bug) |
 | Recoverability (rollback, backup) | ✕ | off | Nothing for the built product | Parked: attestation record |
 | Observability | ● | enforce | Lens. The logs, trace and metrics checklist. Skipped when the change touches no service code | no gap |
 | Operability (deploy, config, runbooks) | ◐ | enforce | Lens. The 12-factor config check only: configuration lives outside the code. No deploy or runbook check | No roadmap home |
@@ -147,10 +147,10 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 
 | Dimension | Today | Default | Evidence | Roadmap |
 |---|---|---|---|---|
-| Test effectiveness (mutation) | ● | enforce | Script plus agent. Step 8b mutation-tests the phase's diff with [Stryker](https://stryker-mutator.io/) (.NET, JS/TS) or the Python equivalent, and `adversarial-guard.sh` refuses any kept test that has no proof (passes on the clean code, fails on a broken copy). Only .NET, JS/TS and Python are supported. Other stacks are listed but untested, and Bun's own test runner has no tool, so those record `n/a`. A weekly sweep of one suspect module is advise-only | no gap |
+| Test effectiveness (mutation) | ● | enforce | Script plus agent. The adversarial check mutation-tests the phase's diff with [Stryker](https://stryker-mutator.io/) (.NET, JS/TS) or the Python equivalent, and `adversarial-guard.sh` refuses any kept test that has no proof (passes on the clean code, fails on a broken copy). Only .NET, JS/TS and Python are supported. Other stacks are listed but untested, and Bun's own test runner has no tool, so those record `n/a`. A weekly sweep of one suspect module is advise-only | no gap |
 | Diff coverage | ● | off | Script. `diff-coverage.sh` reads the project's LCOV or Cobertura report and gives the share of changed lines a test ran (target 0.8). Needs a coverage command | no gap |
 | Flake detection | ● | off | Script, nightly. `flake-scan.sh` runs the Full Suite 5 times and counts the runs whose result disagrees with the rest. It does not name the flaky test | no gap |
-| Technique breadth (property, contract, fault injection, characterization) | ◐ | off | `adversarial-techniques.sh` picks the attacks Step 8b runs: mutation and edge cases always, fault injection and contract tests when the diff calls for them. Characterization fires only for a `Technology` work item, and none exists yet. The registry gives it no target, so no evidence line is written | Phase 60 (the `Technology` type); Phase 15 |
+| Technique breadth (property, contract, fault injection, characterization) | ◐ | off | `adversarial-techniques.sh` picks the attacks the adversarial check runs: mutation and edge cases always, fault injection and contract tests when the diff calls for them. Characterization fires only for a `Technology` work item, and none exists yet. The registry gives it no target, so no evidence line is written | Phase 60 (the `Technology` type); Phase 15 |
 | Traceability, requirement to test | ○ | off | Acceptance-criterion ids and `taxonomy-lint.sh` check the spec's shape. Nothing links a criterion to the test that proves it | Phase 18b (blocked) |
 | Review quality at the human gate | ○ | off | The trust package puts the readings in front of the reviewer. Nothing records how good the review was | Phase 77; parked attestation record |
 | Delivery health (DORA) | ✕ | off | Nothing | No roadmap home (Phase 66 is adjacent: it measures the human's load instead) |

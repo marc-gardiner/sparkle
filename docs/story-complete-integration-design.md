@@ -23,7 +23,7 @@ that makes each one worth having.
 |---|---|
 | The opt-in gate: set `universe_path` in `.sparkle/sparkle-config.md` and Sparkle runs `nsm-validate` over that universe. Pass or fail is an exit code, never a model's opinion | `scripts/spec-gate.sh` (Phase 18a, 9.2.0) |
 | `/sparkle:build` refuses to start for a project that set the key until the universe exists, holds a node file and `nsm-validate` is installed (`--presence`) | `context/phase-gates.md`, build gate check 3 |
-| Every build phase prints a `spec:` line (`n/a`, `PASS`, `FAIL`, `ERROR`). FAIL and ERROR escalate at once, with no fix loop: an agent must never edit the spec until the validator goes green | `context/build-steps/integration-verification.md` Step 7.4, `agents/build-verifier-agent.md` |
+| Every build phase prints a `spec:` line (`n/a`, `PASS`, `FAIL`, `ERROR`). FAIL and ERROR escalate at once, with no fix loop: an agent must never edit the spec until the validator goes green | `context/build-steps/integration-verification.md` § The spec check, `agents/build-verifier-agent.md` |
 | `/sparkle:task`'s no-spec path runs the same check (the verifier, or the command itself when Scout dropped the verifier) | `commands/task.md` |
 | The PR's trust package has a **Spec** line and, under **Not covered**, says a spec PASS proves the universe is valid, not that tests cover it | `context/close/trust-package.md` |
 | `/sparkle:ignite` finds a universes folder (`nsm-context root`, `.story-complete.toml` or `universes/`), asks which universe to gate on, writes `universe_path` and confirms it with `spec-gate.sh --presence` (19.30.0) | `context/ignite/ignite-flow.md` § Story Complete Spec Gate Offer |
@@ -59,7 +59,7 @@ a problem".
   There is no `creative/` or `archive/`.
 - **A quality registry** of 53 dimensions, chosen per project in `.sparkle/quality.md`
   (`docs/quality-programme-design.md`), now decides which checks a phase gets.
-- **The adversarial verifier** (Step 8b) is built. It is the half of § 7.3 that Story Complete
+- **The adversarial verifier** (the adversarial check) is built. It is the half of § 7.3 that Story Complete
   leaves to Sparkle.
 
 ---
@@ -371,7 +371,7 @@ Constraints for 18b (the tools exist on Story Complete's side; what is open is S
 Story Complete deliberately does not judge whether a covering test *meaningfully* exercises its
 outcome. In its own words, it says whether the spec is covered, not whether the covering work is
 any good, and its report states that the semantic layer was not run. That is the adversarial
-verifier's job (Step 8b: mutation testing and edge-case tests that must prove they catch a
+verifier's job (the adversarial check: mutation testing and edge-case tests that must prove they catch a
 break). Once 18b lands: Test Continuity answers "is there a test for this scene", and
 `agents/build-adversarial-verifier-agent.md` answers "is that test any good". Two systems, two
 questions, no overlap.

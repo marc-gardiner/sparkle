@@ -120,8 +120,8 @@ its answer. A task is done when `.sparkle/completed/<slug>-closeout.md` is on th
 blocked, and which ready tasks can run `together`). Nothing records progress by hand.
 
 **Build** runs each phase's steps in the session and hands the work to agents: the TDD agent (RED,
-then GREEN), the verifier (Step 7, the one test run after it), the standards agent (8a) and the
-adversarial verifier (8b), then the commit (Step 11). **Proof, not claims:** the dispatch and
+then GREEN), the verifier (the one test run after it), the standards agent and the
+adversarial verifier, then the phase commit. **Proof, not claims:** the dispatch and
 test-run hooks record what ran, and `commit-guard.sh` refuses a commit when a kept step has no
 record or the tests did not go red before green. A task that drops `spec` builds in one pass
 (`context/build-steps/spec-dropped.md`). **Verify** runs the full suite and the work as a user would
@@ -185,8 +185,8 @@ branch by PR only (`context/branch-routing.md`; `hooks/protected-branch-guard.sh
 ### Story Complete Spec Gate (opt-in)
 
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` has its Story Complete universe
-checked by `nsm-validate` through `scripts/spec-gate.sh`: at build entry (`--presence`), at Step 7.4
-of every phase (`context/build-steps/spec-check.md`), and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
+checked by `nsm-validate` through `scripts/spec-gate.sh`: at build entry (`--presence`), in the verifier's
+spec check of every phase (`context/build-steps/spec-check.md`), and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
 `ERROR`; an empty universe is refused. No key, no change. `/sparkle:ignite` offers the key when it
 finds a universes folder. It proves the universe is present and valid, not that tests follow it.
 

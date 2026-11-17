@@ -180,9 +180,9 @@ A reading arrives one of four ways. They differ only in when they run. Each dime
 ```mermaid
 flowchart LR
     subgraph Phase["Per phase: /sparkle:build"]
-        S7["Step 7: affected tests, build, lint,<br/>and the scripts that need a run<br/>(phase-tagged evals, diff coverage)"]
-        S8["Step 8: standards agent (lenses),<br/>adversarial verifier"]
-        S10["Step 10: quality-evidence.sh<br/>writes one line per dimension"]
+        S7["The verifier: affected tests, build, lint,<br/>and the scripts that need a run<br/>(phase-tagged evals, diff coverage)"]
+        S8["The standards and adversarial checks:<br/>standards agent (lenses), adversarial verifier"]
+        S10["Update Sparkle's files: quality-evidence.sh<br/>writes one line per dimension"]
         S7 --> S10
         S8 --> S10
     end
@@ -201,7 +201,7 @@ flowchart LR
     PROF --> OUT["profile, gaps, verdict"]
 ```
 
-**Per phase.** Each build phase runs its checks, then Step 10 writes the evidence lines into that
+**Per phase.** Each build phase runs its checks, then the update of Sparkle's files writes the evidence lines into that
 phase's Trust Ledger, in the task file. A task that drops `spec` has one pass and no phases, so it writes one Trust Ledger block with no phase number.
 The task files live on the *metadata branch*, the branch that holds Sparkle's own records.
 Build reads the per-phase, per-pull-request and per-push dimensions. A dimension that runs nightly,

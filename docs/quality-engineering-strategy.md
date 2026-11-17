@@ -18,9 +18,9 @@ Nothing here classifies files. Each item runs, reads or attacks the actual work.
 | What | Where | What it proves |
 |---|---|---|
 | **TDD mandate** | `agents/build-tdd-agent.md` | A failing test came before the code (RED, then GREEN). |
-| **Integration run** | `agents/build-verifier-agent.md`, Step 7 | The affected tests, build and lint pass each phase. The full suite runs once, at `/sparkle:verify` (in build's last phase when the task drops verify). |
-| **Standards check** | `agents/build-standards-agent.md`, Step 8a | The diff meets the project's rules and the lenses the project chose. |
-| **Adversarial check** | `agents/build-adversarial-verifier-agent.md`, Step 8b, `scripts/adversarial-guard.sh` | The tests catch something. It mutates the diff and writes edge-case tests that must fail on a broken copy; a real defect blocks, a survived mutant goes to the Trust Ledger. |
+| **Integration run** | `agents/build-verifier-agent.md`, the verifier | The affected tests, build and lint pass each phase. The full suite runs once, at `/sparkle:verify` (in build's last phase when the task drops verify). |
+| **Standards check** | `agents/build-standards-agent.md`, the standards check | The diff meets the project's rules and the lenses the project chose. |
+| **Adversarial check** | `agents/build-adversarial-verifier-agent.md`, the adversarial check, `scripts/adversarial-guard.sh` | The tests catch something. It mutates the diff and writes edge-case tests that must fail on a broken copy; a real defect blocks, a survived mutant goes to the Trust Ledger. |
 | **Commit guard** | `scripts/commit-guard.sh` | C1 the tree is clean, C3 every file a worker reported is in the commit, C5 no session link in the message, C6 each quality step's agent ran, C7 the standards agent was sent every lens, C8 its report agrees with itself, C9 it was sent every selected agent rule. It proves the steps ran, not that the tests are good. There is deliberately no C2. |
 | **Evidence lines** | `scripts/quality-evidence.sh` | One line per quality dimension per phase: what was measured, against what target, with what result, or "not covered". |
 | **Opt-in readings** | `diff-coverage` (`scripts/diff-coverage.sh`), `flake-detection` (nightly), the weekly mutation sweep (`scripts/mutation-sweep.sh`) | Coverage of the lines the phase wrote, flaky suites, and the mutation score of the module with the most recent fixes. |
