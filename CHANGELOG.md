@@ -39,7 +39,7 @@ format, and every graph written before still passes the gate.
   the session's step file.
 - **Step 7's opt-in checks load only when they run.** The Story Complete spec check, SBOM, API
   checks and evals each moved to their own page; the Step 7 page went from 29,317 to 22,660
-  characters.
+  bytes.
 - **Argument hints show the usual call**: the main argument and at most two flags (`/sparkle:c4`
   went from ten to two). Each command lists every flag on one `Flags:` line, which the
   preflight's unknown-flag check reads and prints. An unlisted flag still stops the command.
