@@ -37,7 +37,7 @@ t "no run-time file names an agent this stage folded away"
   expect_no_out "research-"
 
 t "framing is done by the session: no framing agent is dispatched"
-  OUTPUT=$(section "$STAGE" '^## Step 2: Phase 0' '^## Step 3')
+  OUTPUT=$(section "$STAGE" '^## Problem framing' '^## The framing gate')
   expect_out "You frame the research yourself; no agent is dispatched."
   expect_no_out 'subagent_type'
 
@@ -68,7 +68,7 @@ t "the codebase lane runs on Explore at sonnet / medium, and the session writes 
   expect_out 'Write what Explore returns, unchanged, to `.sparkle/research/<work_slug>-codebase-card.md`'
 
 t "both challenge passes use the one challenge agent"
-  OUTPUT=$(section "$STAGE" '^## Step 6: Phase 3' '^### Step 6.5')
+  OUTPUT=$(section "$STAGE" '^## The adversarial pass' '^### Verdict-merge reconciliation')
   expect_out 'with `pass: adversarial` and its entry index'
   expect_out 'with `pass: first-principles` over the recommendation'
   OUTPUT=$(grep -c 'subagent_type: "sparkle:research-challenge-agent"' "$STAGE")

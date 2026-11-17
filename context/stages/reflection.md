@@ -10,13 +10,12 @@ What Sparkle did on this task (re-runs, guard failures, fix loops, Scout misses)
 records by `scripts/sparkle-findings.sh` at `/sparkle:close`.
 
 **Task state reads**: read the task file from the task branch tip,
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`, never from a local working-tree copy
-(invariant 6).
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md`, never from a local working-tree copy.
 
 **Phase-gate verdicts are grounded evidence: cite them, don't re-derive them.** The task file's
 `## Trust Ledger` carries one `phase_gate: {verdict: approved|changes-requested, by: human, at: ...,
 note: ...}` per phase, recorded by `commands/build.md` from the human's own answer at the time, not
-a self-report (`docs/guiding-principles.md` Lens 6). **Overall Task Success** (§ Conclusion) must
+a self-report (`docs/guiding-principles.md § Compounding`). **Overall Task Success** (§ Conclusion) must
 be consistent with them, or say plainly why your assessment differs.
 
 **Writes**: the reflection document only, in the task's checkout, committed to the task branch.

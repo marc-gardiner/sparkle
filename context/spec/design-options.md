@@ -40,7 +40,7 @@ Which task a design file belongs to when one slug prefixes another (`login`, `lo
 ## Branch routing
 
 Design work rides the active `<type>/<slug>` branch, with no PR yet (see
-`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`, invariant 5). All writes (design documents,
+`${CLAUDE_PLUGIN_ROOT}/context/branch-routing.md`). All writes (design documents,
 task-file updates) happen in the task-branch checkout and are committed to `<type>/<slug>`; the PR
 to `pr_target` opens later at `/sparkle:close`.
 

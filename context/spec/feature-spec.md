@@ -12,7 +12,7 @@ the next session would have to undo if the graph changes.
 
 ## Knowledge load (before any question)
 
-Read the following from the metadata branch via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> ...` (invariant 6).
+Read the following from the metadata branch via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> ...`, never from the local working tree.
 Use what you load to shape every question, every proposed approach and the final design. A
 missing file is skipped with a one-line note; it never blocks the conversation.
 
@@ -22,7 +22,7 @@ missing file is skipped with a one-line note; it never blocks the conversation.
 | `.sparkle/quality.md` | Quality targets: which dimensions are enforced, and against what standard (absent = the registry's defaults) |
 | `.sparkle/agent-rules/*.md` + `.sparkle/agent-rules/_learned/*.md` | User-supplied + auto-learned rules — they shape the design |
 | `.sparkle/roadmap/` (features + `versions/`) | Avoid duplicating a feature; offer to relate or link; a new feature lands in `next` |
-| `.sparkle/c4/c4-glossary.md` | Canonical vocabulary (`${CLAUDE_PLUGIN_ROOT}/context/glossary-loader.md` § 1) |
+| `.sparkle/c4/c4-glossary.md` | Canonical vocabulary (`context/glossary-loader.md § Read the glossary`) |
 | existing `.sparkle/tasks/` + `.sparkle/completed/` | Similar prior work and patterns to reuse |
 
 **Agent rules are read here, not indexed.** When rule files exist on the metadata branch
@@ -129,8 +129,7 @@ the design doc answers is not an open design question and gets no design-questio
 Scout's commit step commits the feature file and the design doc together through the rolling `sparkle/admin`
 PR (`commands/roadmap.md` § Admin Write Path). The design doc rides with the graph rather than a
 task branch, because it belongs to the feature and every task's spec reads it. The admin PR carries
-the graph; each task's own branch carries its work, and `/sparkle:close` opens that task's PR
-(invariant 5).
+the graph; each task's own branch carries its work, and `/sparkle:close` opens that task's PR.
 
 ---
 

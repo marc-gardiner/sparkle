@@ -329,7 +329,8 @@ Write the specification directly into the task file. This becomes the "User Jour
 ## Quality Dimension Criteria
 
 A project's `quality.md` turns a dimension on; this is where that bites
-(`docs/quality-programme-design.md` §§ 1 and 15). Write these blocks under
+(`docs/quality-programme-design.md § Where acceptance criteria live` and
+`docs/quality-programme-design.md § A declaration that bites`). Write these blocks under
 `### Acceptance Criteria`, in either Work Item Type, after the behaviour criteria.
 
 - **One block for every raised dimension** (mode `enforce`, registry default not `enforce`).
@@ -350,7 +351,7 @@ A project's `quality.md` turns a dimension on; this is where that bites
   with a Core Web Vitals budget. Name the standard's bands, not numbers: "LCP, INP and CLS are
   in the 'good' band at the 75th percentile ([web.dev](https://web.dev/articles/vitals))".
   `**Verified by**: scripts/web-vitals.sh, over /sparkle:verify's browser run` (it reads the
-  Core Web Vitals the E2E runner records on each page; `docs/quality-programme-design.md` § 69).
+  Core Web Vitals the E2E runner records on each page; `docs/quality-programme-design.md § Core Web Vitals, read from the browser walk`).
   Write no `AC-PERF` block while `latency` is `off`.
 
 ```markdown

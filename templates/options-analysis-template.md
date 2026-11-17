@@ -2,7 +2,7 @@
 work_slug: <work-slug>
 artifact_slug: <artifact-slug>
 run_date: <YYYY-MM-DD>
-model: <Phase 0–1 Sonnet; Phase 2–3/3b Opus | degraded: Sonnet (<reason>)>
+model: <problem framing and fan-out on Sonnet; synthesis and the adversarial pass on Opus | degraded: Sonnet (<reason>)>
 angles_activated: [<lane>, ...]
 mcp_servers_available: [<server>, ...]   # [] if none
 fallback_used: <true|false>
@@ -15,18 +15,18 @@ status: <draft|approved>
 **Immutable after approval**: yes — re-run uses a new artifact slug or `-v2` suffix.
 
 <!--
-  Canonical options analysis for the research stage of /sparkle:spec. The YAML preamble above is the provenance header (AC-VERIFY-5):
+  Canonical options analysis for the research stage of /sparkle:spec. The YAML preamble above is the provenance header:
   the first lines carry work_slug/artifact_slug/run_date/model/angles_activated/mcp_servers_available/
   fallback_used so a future /sparkle:spec can confirm the analysis is current. Do NOT auto-write to
   profile.md — use Pattern Candidates + the promotion gate. The 14 `##` sections below appear in
-  the AC-VERIFY-1 order; `## Findings by Angle` is an additional evidence section (AC-INTEGRATION-1).
+  the required order; `## Findings by Angle` is an additional evidence section.
 -->
 
 ## Research Objectives
-<!-- Phase 0 — 2–4 bullets: what must be true/known for implementation to succeed -->
+<!-- Problem framing — 2–4 bullets: what must be true/known for implementation to succeed -->
 
 ## Research Questions
-<!-- Phase 0 — 3–5 specific, answerable questions tied to objectives -->
+<!-- Problem framing — 3–5 specific, answerable questions tied to objectives -->
 
 ## Ambiguity Profile
 
@@ -51,7 +51,7 @@ status: <draft|approved>
 | Official Docs | ACTIVATE / SKIP | |
 | Internal / Codebase | ACTIVATE / SKIP | |
 
-### Deep Research Probes (Phase 1b — optional, 0–3)
+### Deep Research Probes (optional, 0–3)
 
 | Probe ID | Question (summary) | Dimension | Gate | Run mode | Status | Source tool |
 |----------|-------------------|-----------|------|----------|--------|-------------|
@@ -59,7 +59,7 @@ status: <draft|approved>
 
 ## Findings by Angle
 <!--
-  AC-INTEGRATION-1: consolidate each activated lane's + DRP's graded findings here. EVERY finding cites a
+  Consolidate each activated lane's + DRP's graded findings here. EVERY finding cites a
   NAMED primary source (URL, paper title+authors, repo path, registry name, doc page) — never "various
   sources" / "common practice". Any finding without a primary source is marked [SOURCE UNVERIFIED].
 -->
@@ -74,13 +74,13 @@ status: <draft|approved>
 |--------|---------------|---------|--------------|---------------------------------------------|
 | | A/B/C/D | ADOPT/BORROW/TRAP/DEFER | | |
 
-<!-- The Verdict cell is a BARE canonical token only (AC-VERIFY-2) — no parentheticals / status / override
+<!-- The Verdict cell is a BARE canonical token only — no parentheticals / status / override
      notes (e.g. "(held as Override OV-2)"). Put any such annotation in the Rationale or the Provenance
      "Overrides accepted" field, never in the Verdict cell. -->
 
 <!-- Verdicts reflect the post-review reconciled surface (verdict-merge reconciliation): any adversarial Revised / peer-review
      FATAL / first-principles Unsupported-under-ADOPT has already rewritten the cell or been resolved as a
-     human override at the Phase 4 gate. No unchanged ADOPT survives a hard-reject disposition (AC-RISK-1). -->
+     human override at the write-up gate. No unchanged ADOPT survives a hard-reject disposition. -->
 
 ## Decision Register
 <!-- One row per ADOPT; BORROW/DEFER only when binding. DR-IDs are stable for downstream traceability. -->
@@ -132,7 +132,7 @@ status: <draft|approved>
 ## Provenance
 
 **Work slug**: <work-slug>  |  **Artifact slug**: <artifact-slug>  |  **Run Date**: <date>  |  **Human gate**: <APPROVE|REVISE|DISCARD> (<A/B/C>)
-**Model Tiers**: Phase 0–1 Sonnet, Phase 2–3/3b Opus (or: degraded to Sonnet — <reason>)
+**Model Tiers**: problem framing and fan-out on Sonnet, synthesis and the adversarial pass on Opus (or: degraded to Sonnet — <reason>)
 **MCP Available**: [list or empty]  |  **Fallback Used**: true | false
 **Lanes Activated**: [list]  |  **Lanes Skipped**: [list with reasons]
 **Deep Research Probes**: [DRP-IDs run/skipped]  |  **DR run mode**: [human-assist / agent-run / none]

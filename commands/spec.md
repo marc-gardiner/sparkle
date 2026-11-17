@@ -44,7 +44,7 @@ command's slug resolution; which later preflight steps run depends on the stage 
 |---|---|
 | Feature spec | No work item exists until the spec is approved, so the branch sync, the checkout, the phase gate and the rules-index check do not run (the rules-index check commits; `context/spec/feature-spec.md` reads the rules directly instead). The clean-tree check covers **the current checkout only**: other worktrees are other people's in-flight branches. |
 | Research on a topic | Research runs before a plan exists: the branch sync, the checkout and the phase gate do not run. |
-| Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after `§ Write the task file` has written it. The rules-index check is `context/agent-rules-loading.md` § Index Freshness, run in the task's checkout once that step has made it: the index's hashes against the rule files, never commit or file times, which give different answers on different machines for the same commit (`docs/quality-programme-design.md` § 55). |
+| Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after `§ Write the task file` has written it. The rules-index check is `context/agent-rules-loading.md` § Index Freshness, run in the task's checkout once that step has made it: the index's hashes against the rule files, never commit or file times, which give different answers on different machines for the same commit (`docs/quality-programme-design.md § The rules index proves itself current by hash`). |
 
 Hold the discovery
 index in memory and pass it to every subagent dispatched below.
@@ -127,7 +127,7 @@ Specifies one task that keeps `spec` in a feature's Scout graph: options when a 
 then its acceptance criteria, the tests, and the order of the work. Scout already decided what the
 task covers and that it fits one session; this stage does not re-scope it.
 
-**Reads (via `git show` — never the local working tree, invariant 6):**
+**Reads (via `git show` — never the local working tree):**
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <type>/<slug> .sparkle/tasks/<slug>.md` - In-flight task state
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/tasks/<slug>.md` - Completed-task lookups
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` - The feature, its `success_criteria:` and Scout's `tasks:` graph (this task's goal, covers, steps, files, model)
@@ -224,7 +224,7 @@ ELSE:
 ```
 
 From this point on, `.sparkle/tasks/<slug>.md` may be read and edited directly in this checkout — it
-is the file this command is about to write (the invariant-6 exception).
+is the file this command is about to write (the one exception to reading through `git show`).
 
 Then run the preflight's phase gate (**Phase Gate: /sparkle:spec**).
 
@@ -643,7 +643,7 @@ Obey the exit code, as in the taxonomy lint gate:
 2. **Say what comes next: build.** Every decision was answered in this run, so the plan view
    (`scripts/scout-ready.sh`) puts the task at build; there is nothing else to mark.
 
-3. **Commit and push the spec (invariant 5 — see branch-routing.md):**
+3. **Commit and push the spec (see branch-routing.md):**
    - On `<type>/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records the options step wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
    - Push with `git push -u origin <type>/<slug>`
    - **Do NOT open a PR** for the task branch — the spec rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`

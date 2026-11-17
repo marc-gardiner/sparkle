@@ -1,13 +1,13 @@
-# Evidence brief Contract — shared output schema for the research stage of `/sparkle:spec`, Phase 1 lane agents
+# Evidence brief Contract — shared output schema for the research stage of `/sparkle:spec`, fan-out lane agents
 
-Every Phase 1 research lane (the web lanes run by `research-lane-agent`: academic, OSS/production,
+Every fan-out research lane (the web lanes run by `research-lane-agent`: academic, OSS/production,
 practitioner discourse and official docs; the codebase lane run by the built-in `Explore` agent) and
-the Phase 1b deep-research paths emit an **evidence brief** in this exact shape. The Phase 2 synthesis agent
+the deep-research probe paths emit an **evidence brief** in this exact shape. The synthesis agent
 parses these cards deterministically, so the schema is binding — a lane may *add*
 lane-specific sections but must never rename, drop, or reorder the required ones.
 
 > Lanes **retrieve and grade**; they do **not** adjudicate. A lane never assigns a **final verdict** —
-> `ADOPT`/`BORROW`/`TRAP`/`DEFER` *as a verdict* belong to Phase 2 synthesis only. A lane surfaces
+> `ADOPT`/`BORROW`/`TRAP`/`DEFER` *as a verdict* belong to synthesis only. A lane surfaces
 > evidence (graded), **TRAP *candidates*** (flagged pitfalls in `### TRAP Candidates`), and open
 > questions. The phrase "TRAP candidate" is allowed (it is flagged evidence, not a ruling); a bare
 > `TRAP` (or `ADOPT`/`BORROW`/`DEFER`) verdict cell is not.
@@ -20,9 +20,9 @@ lane-specific sections but must never rename, drop, or reorder the required ones
 ## Evidence brief: <Lane Name>
 **Work slug**: <work_slug>   |   **Status**: COMPLETE | DEGRADED | EMPTY
 **run_id**: <orchestrator-assigned id for this research run>
-**framing_sha**: <short hash of the Phase 0 framing brief at fan-out time>
+**framing_sha**: <short hash of the framing brief at fan-out time>
 **approved_depth**: light | standard | deep
-**approved_lanes**: <comma-separated lanes approved at Gate #1>
+**approved_lanes**: <comma-separated lanes approved at the framing gate>
 **MCP used**: <server-name> | FALLBACK (WebSearch/WebFetch)
 **mcp_servers_available**: <comma-separated detected servers, or "none">
 **fallback_used**: yes | no
@@ -56,7 +56,7 @@ Practitioner → `### Operational Pitfalls`; Codebase → `### Existing Patterns
 | **D** | Unverified / marketing / hearsay | Vendor marketing, undated/unattributed claims, "various sources" |
 
 Every Findings row carries exactly one grade and a traceable source (name + link or file:line) —
-never "various sources suggest." Synthesis cannot weigh a claim it cannot trace. Grade caps the downstream verdict (Phase 2 enforces: ADOPT needs
+never "various sources suggest." Synthesis cannot weigh a claim it cannot trace. Grade caps the downstream verdict (synthesis enforces: ADOPT needs
 ≥1 A or ≥2 independent B; C alone never ADOPTs; D never supports a verdict alone).
 
 ### Source verifiability & recency (evidence-integrity guard)
@@ -69,7 +69,7 @@ never "various sources suggest." Synthesis cannot weigh a claim it cannot trace.
   them `OUT-OF-WINDOW` in Implications and route the dependent claim to `### Open Questions`.
 - **Excluded from the ADOPT gate**: a row flagged `OUT-OF-WINDOW` or `[SOURCE UNVERIFIED]` can **never**
   be one of the A/B sources that satisfies the ADOPT evidence gate, regardless of its nominal grade.
-  Phase 2 synthesis skips such rows when counting A/B sources for the gate.
+  Synthesis skips such rows when counting A/B sources for the gate.
 
 ## Status rule
 
@@ -94,17 +94,17 @@ returns the card and the `/sparkle:spec` session writes it unchanged.
 The header identity fields make a card safe to reuse across an *interrupted/resumed* run and unsafe
 to reuse across a *changed* one:
 
-- `run_id` — assigned by the orchestrator at Gate #1 approval (e.g. `<YYYYMMDD>-<framing_sha>`).
-- `framing_sha` — short hash of the Phase 0 framing brief at fan-out time.
-- `approved_depth`, `approved_lanes` — the set the human approved at Gate #1.
+- `run_id` — assigned by the orchestrator at the framing gate's approval (e.g. `<YYYYMMDD>-<framing_sha>`).
+- `framing_sha` — short hash of the framing brief at fan-out time.
+- `approved_depth`, `approved_lanes` — the set the human approved at the framing gate.
 
-**Reuse rule (AC-ASYNC-3)**: a previously-written card may be reused **only if** its `framing_sha`,
+**Reuse rule**: a previously-written card may be reused **only if** its `framing_sha`,
 `approved_depth`, **and** `approved_lanes` all match the current run. Any mismatch (the framing brief
 changed, the human re-scoped depth/lanes, or it is a different run) makes the card **stale** — it is
 ignored and the lane is re-dispatched. A card with `Status` other than COMPLETE/EMPTY is also never
 reused. This prevents a later research run on the same work slug from silently consuming a stale card.
 
-## Provenance fields the orchestrator collects (for the Phase 4 artifact)
+## Provenance fields the orchestrator collects (for the artifact)
 
 `connectors_available`, `connectors_used` (per lane, incl. fallback), `practitioner_sources_queried`,
 and per-lane `Status`. Lanes must surface these in the card header so synthesis/provenance can roll them up.
