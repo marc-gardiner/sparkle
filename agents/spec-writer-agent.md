@@ -66,7 +66,7 @@ The task file's `## Task Description` carries a `**Covers**:` line, the ids of t
 criteria this task delivers (`SC-1, SC-2`, or `none`). Give every `#### AC-*` block a
 `**Covers**: SC-<n>[, SC-<m>]` line after its `**Priority**`, naming the ids from that list it
 delivers, and make sure every id on the list is named by at least one block.
-`scripts/taxonomy-lint.sh` T-011 and T-012 fail the spec when an id is uncovered or a block names
+`scripts/taxonomy-lint.sh`'s `task-covers` and `ac-covers` checks fail the spec when an id is uncovered or a block names
 none. A block with a `**Dimension**` line checks a quality dimension, not a success criterion, and
 needs no `**Covers**`. When the line says `none`, write no `**Covers**` lines.
 
@@ -329,11 +329,12 @@ Write the specification directly into the task file. This becomes the "User Jour
 ## Quality Dimension Criteria
 
 A project's `quality.md` turns a dimension on; this is where that bites
-(`docs/quality-programme-design.md` §§ 1 and 15). Write these blocks under
+(`docs/quality-programme-design.md § Where acceptance criteria live` and
+`docs/quality-programme-design.md § A declaration that bites`). Write these blocks under
 `### Acceptance Criteria`, in either Work Item Type, after the behaviour criteria.
 
 - **One block for every raised dimension** (mode `enforce`, registry default not `enforce`).
-  `scripts/taxonomy-lint.sh` T-005 fails the spec without it. The fourteen enforced by default
+  `scripts/taxonomy-lint.sh`'s `verification-method` check fails the spec without it. The fourteen enforced by default
   need none: the build checks them every phase.
 - **Prefix:** `AC-PERF` for a performs-and-scales dimension (`latency`, `resource-use`,
   `capacity-scalability`, `cost-efficiency`), otherwise `AC-VERIFY`.
@@ -350,7 +351,7 @@ A project's `quality.md` turns a dimension on; this is where that bites
   with a Core Web Vitals budget. Name the standard's bands, not numbers: "LCP, INP and CLS are
   in the 'good' band at the 75th percentile ([web.dev](https://web.dev/articles/vitals))".
   `**Verified by**: scripts/web-vitals.sh, over /sparkle:verify's browser run` (it reads the
-  Core Web Vitals the E2E runner records on each page; `docs/quality-programme-design.md` § 69).
+  Core Web Vitals the E2E runner records on each page; `docs/quality-programme-design.md § Core Web Vitals, read from the browser walk`).
   Write no `AC-PERF` block while `latency` is `off`.
 
 ```markdown
@@ -401,7 +402,7 @@ full text is in the task file you wrote; do not paste it back.
 
 ## What NOT to Do
 
-- Don't design the implementation — that's Step 5 of /sparkle:spec
+- Don't design the implementation — that's the Create Implementation Plan step of /sparkle:spec
 - Don't explore multiple design options — that is the options stage's job
 - Don't write tests — that's the TDD Agent's job
 - Don't make major UX decisions when confidence is LOW — flag for design instead

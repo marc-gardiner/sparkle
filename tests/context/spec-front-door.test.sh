@@ -34,13 +34,13 @@ ROOT='${CLAUDE_PLUGIN_ROOT}'
 # ---------------------------------------------------------------------------
 
 t "route: unclear free text gets one multiple-choice question, build or settle"
-  OUTPUT=$(section "$SPEC" '^## Step 0: Route' '^### The stages')
+  OUTPUT=$(section "$SPEC" '^## Route by what was asked' '^### The stages')
   expect_out '"Build something, or settle a question?'
   expect_out 'A. Build something'
   expect_out 'B. Settle a question'
 
 t "route: --topic goes to research; a task or graph slug goes to the task spec"
-  OUTPUT=$(section "$SPEC" '^## Step 0: Route' '^### The stages')
+  OUTPUT=$(section "$SPEC" '^## Route by what was asked' '^### The stages')
   expect_out 'IF --topic was passed:'
   expect_out 'task_match or graph_match → TASK SPEC'
 
@@ -57,15 +57,15 @@ t "the research stage loads context/spec/research.md"
   expect_out "**RESEARCH** — read \`$ROOT/context/spec/research.md\` and follow it"
 
 t "the task spec's research step loads context/spec/research.md on the task slug"
-  OUTPUT=$(section "$SPEC" '^#### Step 1.3: Research' '^### Step 2' | flat)
+  OUTPUT=$(section "$SPEC" '^#### Research' '^### Options' | flat)
   expect_out "Read \`$ROOT/context/spec/research.md\` and run it on \`<slug>\`"
 
 t "the task spec's options step loads context/spec/design-options.md"
-  OUTPUT=$(section "$SPEC" '^### Step 2: Options' '^#### Step 2.1' | flat)
+  OUTPUT=$(section "$SPEC" '^### Options' '^#### A design-question task ends here' | flat)
   expect_out "Read \`$ROOT/context/spec/design-options.md\` and follow it for this task"
 
 t "the task spec dispatches the spec writer"
-  OUTPUT=$(section "$SPEC" '^#### 3.1: Spawn Spec Writer Agent' '^#### 3.2a')
+  OUTPUT=$(section "$SPEC" '^#### Spawn the spec writer agent' '^#### Taxonomy lint gate')
   expect_out '- subagent_type: "sparkle:spec-writer-agent"'
 
 t "the spec writer's prompt pastes research's handoff, matched by the task slug"
@@ -73,7 +73,7 @@ t "the spec writer's prompt pastes research's handoff, matched by the task slug"
   expect_out 'Glob `.sparkle/research/<slug>-*-handoff.md` finds a file in this checkout'
 
 t "a design-question task ends after its options, pointing at close"
-  OUTPUT=$(section "$SPEC" '^#### Step 2.1' '^---$')
+  OUTPUT=$(section "$SPEC" '^#### A design-question task ends here' '^---$')
   expect_out 'Next likely: /sparkle:close <slug>'
 
 t "the feature spec writes numbered success criteria in the shared shape"
@@ -86,7 +86,7 @@ t "the feature spec writes numbered success criteria in the shared shape"
 # ---------------------------------------------------------------------------
 
 t "spec runs the preflight"
-  OUTPUT=$(section "$SPEC" '^## Entry' '^## Step 0')
+  OUTPUT=$(section "$SPEC" '^## Entry' '^## Route by what was asked')
   expect_out "**Run the preflight per \`$ROOT/context/preflight.md\`**"
 
 t "no stage file under context/spec/ runs the preflight again"
@@ -103,7 +103,7 @@ t "no stage file under context/spec/ runs the preflight again"
 # ---------------------------------------------------------------------------
 
 t "research's init check looks for .sparkle/profile.md"
-  OUTPUT=$(section "$STAGE_DIR/research.md" '^## Step 0: Preconditions' '^2[.] ' | flat)
+  OUTPUT=$(section "$STAGE_DIR/research.md" '^## Preconditions' '^2[.] ' | flat)
   expect_out 'Use **Glob** for `.sparkle/profile.md`'
   expect_no_out '.sparkle/product.md'
 

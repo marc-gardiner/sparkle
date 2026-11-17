@@ -8,7 +8,7 @@ Files Changed, and Testing — but it must exist, under exactly that name.
 
 ## Close-out Steps
 
-### 1. Consolidate Documents
+### Consolidate documents
 Gather all related docs (read from the task branch tip via `git show`):
 - Plan from `tasks/<slug>.md`
 - Design docs: `.sparkle/design/<slug>-*.md`
@@ -17,7 +17,7 @@ Gather all related docs (read from the task branch tip via `git show`):
   (the feature base ref; collapsed, == `<metadata_branch>`; git history is the
   v2 timeline — there is no narrative progress log)
 
-### 2. Write the Close-out
+### Write the close-out
 Write the close-out below, with links.
 
 **The usage lines record how the task was done**: the models that ran, the
@@ -59,7 +59,7 @@ learning step puts them on the rolling learning PR (`${CLAUDE_PLUGIN_ROOT}/conte
 Who shipped it and when are not written here: they are the author and date of the commit that lands
 the close-out.
 
-### 3. Update the Feature's Status
+### Update the feature's status
 The task file's `feature:` names its feature. Nothing in the graph is edited to mark this task done —
 the close-out document does that. Only the feature's `status` changes:
 - Run `scripts/scout-ready.sh` on `.sparkle/roadmap/<feat-slug>.md`, counting this task as done
@@ -68,7 +68,7 @@ the close-out document does that. Only the feature's `status` changes:
   it rides the task branch + PR when collapsed (`pr_target == metadata_branch`); routes to
   `sparkle/admin` → `metadata_branch` when split
 
-### 4. Update Sparkle files
+### Update Sparkle files
 - Mark task COMPLETE in the `tasks/<slug>.md` header — on the task branch, so COMPLETE lands on `metadata_branch` via the PR
   (no registry file: the registry is `git ls-tree <metadata_branch> .sparkle/tasks/`)
 
