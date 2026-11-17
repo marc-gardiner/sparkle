@@ -983,8 +983,8 @@ section() {
   awk -v a="$2" -v b="$3" 'on && $0 ~ b { exit } $0 ~ a { on = 1 } on' "$1"
 }
 
-t "W2: S4 says the gate runs when Scout writes the graph and nowhere else"
-OUTPUT=$(section "$ROOT_DIR/context/scout.md" '^### S4[.]' '^### S5[.]')
+t "W2: the graph-writing step says the gate runs when Scout writes the graph and nowhere else"
+OUTPUT=$(section "$ROOT_DIR/context/scout.md" '^### Write the graph and gate it' '^### Approval')
 expect_out "and nowhere else"
 expect_out "\`/sparkle:close\`"
 
