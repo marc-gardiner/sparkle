@@ -46,6 +46,9 @@ Substitutions in every prompt template on those pages:
   `git status --porcelain`, as the files changed. `scripts/adversarial-techniques.sh` takes `BASE`
   as it is (it reads uncommitted and untracked changes itself) and `.sparkle/tasks/<slug>.md`.
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a task that drops spec.
+  When the entry names `repro:` tests, add to the first TDD prompt: these tests fail today and
+  pass when the task is done; run them first, on their own, as the failing run, before writing
+  any new test. C10 needs that failing run on record.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `<type>/<slug>`.
 - **The standards prompt's Lenses block**: write the `=== FILL LENSES` line as
