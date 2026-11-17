@@ -36,7 +36,7 @@
 #       not an error: the last line reads `ci: n/a`.
 #
 # Output: one `not run: <file>:<line>  <command>` line per command the verifier did not run, then the
-# last line, `ci: <N> of <M> workflow command(s) not run by Step 7` (or `ci: n/a — <why>`).
+# last line, `ci: <N> of <M> workflow command(s) not run by the verifier` (or `ci: n/a — <why>`).
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = the report printed (whatever it says), 2 = usage/error. Never 1.
 
@@ -139,7 +139,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] && [ -n "$2" ] || die "--workflows takes a directory"
       WF="$2"; shift 2 ;;
     --ran)
-      [ $# -ge 2 ] && [ -n "$2" ] || die "--ran takes a command (give it once per command Step 7 ran)"
+      [ $# -ge 2 ] && [ -n "$2" ] || die "--ran takes a command (give it once per command the verifier ran)"
       RAN+=("$2"); shift 2 ;;
     -*) die "unknown flag '$1' — this script takes --workflows and --ran, and has no override flags" ;;
     *) die "unexpected argument '$1'" ;;
@@ -185,5 +185,5 @@ if [ "$total" = 0 ]; then
   printf 'ci: n/a — no run: command in %s\n' "$WF"
   exit 0
 fi
-printf 'ci: %s of %s workflow command(s) not run by Step 7\n' "$missing" "$total"
+printf 'ci: %s of %s workflow command(s) not run by the verifier\n' "$missing" "$total"
 exit 0

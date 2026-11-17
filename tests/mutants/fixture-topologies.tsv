@@ -4,7 +4,7 @@ g16-failure-not-recorded	scripts/scout-graph-check.sh	fail "G16 quality   $QLABE
 g16-wrong-default-path	scripts/scout-graph-check.sh	  QUALITY="$ROOT/.sparkle/quality.md"	  QUALITY="$ROOT/.sparkle/none.md"	tests/quality/fixture-topologies
 g16-quality-flag-accepted	scripts/scout-graph-check.sh	    --*) die "unknown flag '$1'	    --quality) shift 2 ;; --*) die "unknown flag '$1'	tests/quality/fixture-topologies
 g16-only-first-problem	scripts/scout-graph-check.sh	done <<< "$qfails" ;;	done <<< "$(printf '%s\n' "$qfails" | head -n 1)" ;;	tests/scripts/scout-graph-check
-qt8-on-fixture-topologies	scripts/quality-topology-check.sh	      fail "QT8 enforce	      true "QT8 enforce	tests/quality/fixture-topologies
+qt8-on-fixture-topologies	scripts/quality-topology-check.sh	      fail "enforce	      true "enforce	tests/quality/fixture-topologies
 t005-broken-topology-passes	scripts/taxonomy-lint.sh	add "$first_line" ERROR T-005 "(the project's quality.md fails	true "$first_line" ERROR T-005 "(the project's quality.md fails	tests/quality/fixture-topologies
 evidence-off-reads-pass	scripts/quality-evidence.sh	| $thr | not covered — off in quality.md")	| $thr | pass")	tests/quality/fixture-topologies
 harness-topology-not-staged	benchmark/harness.py	shutil.copyfile(config.quality_topology, sut_dir / ".sparkle" / "quality.md")	None	py:tests/python/test_benchmark_harness.py quality

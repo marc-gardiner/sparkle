@@ -89,8 +89,8 @@ esac
 # quality.md, the pull request's tree, so a pull request that set its enforced dimensions to
 # `advise` was judged by that edit and sparkled (bug hunt 2026-11-07, BUG-271). A change to
 # quality.md takes effect from the next pull request, once it is merged. The metadata branch's
-# copy, not the base's, because every other reader judges a change by it (commit-guard C7, the
-# standards report check, G16 and the prose steps, through mb_base_quality and
+# copy, not the base's, because every other reader judges a change by it (commit-guard's `lenses-delivered` check, the
+# standards report check, Scout's `quality` check and the prose steps, through mb_base_quality and
 # scripts/judged-quality.sh): in a dev/main layout the base of a release pull request is main,
 # and its quality.md lags dev's (bug hunt 2026-11-13, BUG-520).
 BASE_QUALITY=$(mktemp "${TMPDIR:-/tmp}/quality-ci-verdict.XXXXXX") || die "cannot make a temp file"

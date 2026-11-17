@@ -16,7 +16,7 @@
 # phases in number order.
 # --task lays a working copy over the branch's copy of the same slug, as the newest task.
 # Every task's evidence lines are first checked by `scripts/quality-evidence.sh --render`
-# (QE1-QE5); one bad line fails the profile.
+# (the evidence-line checks); one bad line fails the profile.
 #
 # Which reading counts (docs/quality-programme-design.md § The sparkle profile, first part). A reading is a line whose result is pass or fail. Inside a
 # task the last such line wins. Across tasks, walking back from the newest: a task whose lines
@@ -288,7 +288,7 @@ done
 
 # distance <measured> <threshold> <unit> <direction> <line result> -> 1.00, 0.xx, or ERR
 distance() {
-  # A ratio QT6 accepts may be written `.8`: read as a number, not ERR (bug hunt 2026-11-13,
+  # A ratio the `threshold` check accepts may be written `.8`: read as a number, not ERR (bug hunt 2026-11-13,
   # BUG-462: a met target read as "the reading is not a number").
   awk -v m="$1" -v t="$2" -v u="$3" -v d="$4" -v r="$5" 'BEGIN {
     num = "^([0-9]+([.][0-9]*)?|[.][0-9]+)$"

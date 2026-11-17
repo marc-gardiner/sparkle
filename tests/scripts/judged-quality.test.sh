@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Tests for scripts/judged-quality.sh, the quality.md a change is judged by, and the prose that
 # hands it to the quality scripts as --quality. It wraps scripts/lib/metadata-branch.sh's
-# mb_base_quality, the reader commit-guard C7, scripts/standards-report-check.sh and Scout's G16
+# mb_base_quality, the reader commit-guard's `lenses-delivered` check, scripts/standards-report-check.sh and Scout's `quality` check
 # use, so the Lenses block a session builds and the checks that judge the dispatch agree.
 #
 # Bug hunt 2026-11-13, BUG-520: the standards check's Lenses block read the worktree's quality.md, the report
-# check and C7 read origin/HEAD's, and the verifier and the Sparkle-files update read the metadata branch's. In a dev/main
+# check and commit-guard's `lenses-delivered` check read origin/HEAD's, and the verifier and the Sparkle-files update read the metadata branch's. In a dev/main
 # layout every phase commit was refused. The ruling: the metadata branch's copy, through one
 # helper.
 
@@ -169,7 +169,7 @@ session_dispatch() {
   mkdir -p "$R/.git/sparkle-reports/demo"
   printf 'STANDARDS CHECK: PASS\n\nSummary:\n- Files Reviewed: 1\n\nNo findings.\n\nSTANDARDS AGENT COMPLETE: PASS\n\nStandards Summary:\n- Lens results: {%s}\n' "$lr" \
     > "$R/.git/sparkle-reports/demo/agent1.md"
-  # ...with the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  # ...with the list of files the agent opened, every file the repo holds (standards-report-check's `reads` check).
   git -C "$R" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$R" rev-parse --show-toplevel)/#" \
     > "$R/.git/sparkle-reports/demo/agent1.reads"
   printf '%s\tbuild-standards-agent\tdemo\tsess\tlenses=%s\treport=agent1\n' "$(date +%s)" "$lf" \

@@ -31,7 +31,7 @@
 #   against the threshold like any count; `pass` or `blocking-<N>` there is not a reading (docs/quality-programme-design.md § The standards report is kept).
 #   The lens dimensions are read from the standards report, not the ledger (docs/quality-programme-design.md § Lens values are read from the kept report): the report
 #   hooks/dispatch-record.sh kept for the LAST build-standards-agent dispatch logged for the
-#   task's slug since HEAD, found as scripts/commit-guard.sh C8 finds it (lens_last_standards and
+#   task's slug since HEAD, found as scripts/commit-guard.sh's `report-agrees` check finds it (lens_last_standards and
 #   lens_last_report over the dispatch log, then <git common dir>/sparkle-reports/<slug>/<id>.md),
 #   and read only once scripts/standards-report-check.sh passes it, run as build's standards check runs it.
 #   A dimension's value is its key on the report's `Lens results:` line (its id, `-` as `_`).
@@ -148,18 +148,18 @@
 #       better. A line is filled once: with no pending line there is nothing to do.
 #   quality-evidence.sh --render <task-file>
 #       Print the trust package's Quality bullet and its Not covered lines from every phase's
-#       evidence lines, checking each line first (QE1-QE5). It transcribes; the grouping of
+#       evidence lines, checking each line first (the evidence-line checks). It transcribes; the grouping of
 #       alike phases is the only thing it does to them, and the one fold: dimensions that did
 #       not apply to the change, in every phase, become one line that still names them ("5 did
 #       not apply to this change: ..."). A skip caused by a dropped step, one read on a
 #       schedule, and test-effectiveness's skip keep their own line (did_not_apply).
 #
 # QE checks on --render (any one fails it; all are reported):
-#   QE1 shape   a line has six ` | `-separated fields
-#   QE2 id      the dimension is in taxonomy://QUALITY_DIMENSIONS
-#   QE3 mode    enforce, advise, off or n/a
-#   QE4 result  pass, fail, pending, `skipped — <reason>` or `not covered — <reason>`
-#   QE5 once    a dimension appears once per phase
+#   shape       a line has six ` | `-separated fields
+#   id          the dimension is in taxonomy://QUALITY_DIMENSIONS
+#   mode        enforce, advise, off or n/a
+#   result      pass, fail, pending, `skipped — <reason>` or `not covered — <reason>`
+#   once        a dimension appears once per phase
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 0 = written / printed, 1 = FAIL (nothing is written), 2 = usage/error.
@@ -296,7 +296,7 @@ done < <( [ "$ACTION" = render ] || [ "$ACTION" = verify ] || awk -v want="$want
 
 # A `<step>: skipped — <why>` line is written by the build session, a model. It counts as a drop
 # only where Scout's approved graph dropped that step (or `build`) with a reason, read as
-# commit-guard C6 reads it (ag_excused, scripts/lib/approved-graph.sh). Any other skipped line
+# commit-guard's `workers-dispatched` check reads it (ag_excused, scripts/lib/approved-graph.sh). Any other skipped line
 # is a step owed and not run: its dimensions read `not covered`, never `skipped`, and the
 # model's reason is not copied. It used to be taken at its word, so `- standards: skipped — I
 # would rather not` turned every enforced standards dimension into a skip the profile and the CI
@@ -373,7 +373,7 @@ measure() { # <id> <threshold> <mode>; returns 1 when the table has no row for <
     fi
     if [ -z "${RPT[$key]+x}" ]; then
       # The agent leaves out the result of a lens it was not handed (docs/quality-programme-design.md § Lenses decide their own n/a). A lens it was handed
-      # has a key, or the check fails the report (SR5), so the last reason is a backstop.
+      # has a key, or the check fails the report (the `keys` check), so the last reason is a backstop.
       if loader_skips "$C"; then R="skipped — $LENS_WHY"; return 0; fi
       if ! lens_given "$C"; then R="not covered — lens not delivered to the agent"
       else R="not covered — the standards report gives no $key"; fi
@@ -692,7 +692,7 @@ phase_files() {
   PHASE_READ=1
   dir=$(cd "$(dirname "$TASK")" && pwd)
   PHASE_ROOT=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null) || { PHASE_ROOT=""; return 0; }
-  # NUL-separated, as commit-guard C7 reads them: with git's default core.quotePath a
+  # NUL-separated, as commit-guard's `lenses-delivered` check reads them: with git's default core.quotePath a
   # non-ASCII name comes back quoted and octal-escaped, and names no file (BUG-153).
   while IFS= read -r -d '' f; do
     [ -n "$f" ] && PHASE_REL+=("$f")
@@ -702,7 +702,7 @@ phase_files() {
 
 # dispatch_log -- LOG_COMMON (the task file's repo's git common dir, empty outside a repo),
 # LOG_SINCE (HEAD's committer time: the phase began there) and LOG_SLUG (the task file's name).
-# What lens_given and report_values read the hook's dispatch log with, as C7 and C8 read it.
+# What lens_given and report_values read the hook's dispatch log with, as commit-guard's `lenses-delivered` and `report-agrees` checks read it.
 LOG_COMMON="" LOG_SINCE=0 LOG_SLUG="" LOG_READ=0
 dispatch_log() {
   local dir
@@ -718,7 +718,7 @@ dispatch_log() {
 
 # report_values -- RPT[<key>]=<value> from the `Lens results:` line of the standards report the
 # hook kept for the LAST build-standards-agent dispatch logged for this task since HEAD (docs/quality-programme-design.md § Lens values are read from the kept report),
-# found as commit-guard C8 finds it: lens_last_standards, lens_last_report, then
+# found as commit-guard's `report-agrees` check finds it: lens_last_standards, lens_last_report, then
 # <git common dir>/sparkle-reports/<slug>/<id>.md. Read only after
 # scripts/standards-report-check.sh <repo> <slug> passes it, as build's standards check runs it, so the
 # line agrees with the report's findings (docs/quality-programme-design.md § The standards report check). Otherwise RPT_WHY says why nothing was read.
@@ -750,11 +750,11 @@ report_values() {
   out=$(printf '%s\n' "$out" | tr -d '\r')
   case "$rc" in
     0) ;;
-    1) rules=$(printf '%s\n' "$out" | sed -n 's/^  - \(SR[0-9][0-9]* [a-z]*\):.*$/\1/p' | awk '!seen[$0]++ { printf "%s%s", (n++ ? ", " : ""), $0 }')
+    1) rules=$(printf '%s\n' "$out" | sed -n 's/^  - \([a-z][a-z-]*\):.*$/\1/p' | awk '!seen[$0]++ { printf "%s%s", (n++ ? ", " : ""), $0 }')
        RPT_WHY="the standards report fails scripts/standards-report-check.sh (${rules:-no rule named})"; return 0 ;;
     *) RPT_WHY="scripts/standards-report-check.sh could not run (exit $rc): $(printf '%s\n' "$out" | grep . | tail -n 1 | cut -c1-160)"; return 0 ;;
   esac
-  # The check passed, so there is one such line, shaped {key: value, ...} (SR2).
+  # The check passed, so there is one such line, shaped {key: value, ...} (the `parse` check).
   line=$(tr -d '\r' < "$file" | grep -E '^[[:space:]]*([-*][[:space:]]*)?(\*\*)?Lens results:' | head -n 1)
   body=$(printf '%s' "$line" | sed -e 's/^.*Lens results:\(\*\*\)\{0,1\}[[:space:]]*{//' -e 's/}[[:space:]]*$//')
   while IFS= read -r e; do
@@ -790,7 +790,7 @@ lens_given() {
 # task (docs/quality-programme-design.md § Lenses decide their own n/a); LENS_WHY is then its reason, and otherwise the reason it loads. The loader runs
 # once, from the current directory like the topology check above, with the same --quality, the
 # task file, and every file changed since HEAD in the task file's repo, tracked or untracked
-# (phase_files), as the phase commit scripts/commit-guard.sh C7 checks will hold them.
+# (phase_files), as the phase commit that scripts/commit-guard.sh's `lenses-delivered` check checks will hold them.
 LENS_LIST="" LENS_LIST_READ=0 LENS_WHY=""
 loader_skips() {
   local f out rc kind path why
@@ -1111,17 +1111,17 @@ while IFS=$'\t' read -r kind ph rest; do
   esac
   w=$(where_of "$ph")
   if ! split_line "$rest"; then
-    FAILS+=("QE1 shape     $w: '$rest' — expected six fields: dimension | mode | checker | measured | threshold | result"); continue
+    FAILS+=("shape     $w: '$rest' — expected six fields: dimension | mode | checker | measured | threshold | result"); continue
   fi
   ok=1
-  taxonomy_in_list "$D_ID" QUALITY_IDS || { FAILS+=("QE2 id        $w: unknown dimension '$D_ID' — the ids are taxonomy://QUALITY_DIMENSIONS"); ok=0; }
-  case "$D_MODE" in enforce|advise|off|n/a) ;; *) FAILS+=("QE3 mode      $w: $D_ID: unknown mode '$D_MODE' — expected enforce, advise, off or n/a"); ok=0 ;; esac
+  taxonomy_in_list "$D_ID" QUALITY_IDS || { FAILS+=("id        $w: unknown dimension '$D_ID' — the ids are taxonomy://QUALITY_DIMENSIONS"); ok=0; }
+  case "$D_MODE" in enforce|advise|off|n/a) ;; *) FAILS+=("mode      $w: $D_ID: unknown mode '$D_MODE' — expected enforce, advise, off or n/a"); ok=0 ;; esac
   case "$D_R" in
     pass|fail|pending) ;;
     "skipped — "?*|"not covered — "?*) ;;
-    *) FAILS+=("QE4 result    $w: $D_ID: result '$D_R' — expected pass, fail, pending, 'skipped — <reason>' or 'not covered — <reason>'"); ok=0 ;;
+    *) FAILS+=("result    $w: $D_ID: result '$D_R' — expected pass, fail, pending, 'skipped — <reason>' or 'not covered — <reason>'"); ok=0 ;;
   esac
-  if [ -n "${SEEN[$ph:$D_ID]+x}" ]; then FAILS+=("QE5 once      $w: $D_ID appears twice"); ok=0; fi
+  if [ -n "${SEEN[$ph:$D_ID]+x}" ]; then FAILS+=("once      $w: $D_ID appears twice"); ok=0; fi
   SEEN[$ph:$D_ID]=1
   [ "$ok" = 1 ] || continue
 

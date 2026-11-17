@@ -117,7 +117,7 @@ esac
 std=$(bash "$SCRIPT_DIR/quality-topology-check.sh" --standard latency ${QUALITY:+"$QUALITY"} 2>&1) \
   || die "scripts/quality-topology-check.sh --standard latency failed: $(printf '%s\n' "$std" | grep . | tail -n 1)"
 std=$(printf '%s' "$std" | tr -d '\r')
-# QT10 has already refused a standard with no T; the second call is only for its message, which
+# The `apdex-target` check has already refused a standard with no T; the second call is only for its message, which
 # the first one set in a subshell.
 T=$(apdex_t "$std") || { apdex_t "$std" > /dev/null; die "$APDEX_T_ERR"; }
 

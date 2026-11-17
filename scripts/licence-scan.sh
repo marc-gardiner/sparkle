@@ -4,7 +4,7 @@
 # and docs/quality-programme-design.md § Every ecosystem in the repo is read for several ecosystems in one repo).
 #
 # The allow-list is licence-compliance's `standard:` in .sparkle/quality.md, read through
-# scripts/quality-topology-check.sh --standard, which checks it first (QT9):
+# scripts/quality-topology-check.sh --standard, which checks it first (the `allow-list` check):
 #
 #   standard: "allow-list: MIT, Apache-2.0, BSD-3-Clause; except left-pad@1.3.0 — vendored, MIT text in repo"
 #

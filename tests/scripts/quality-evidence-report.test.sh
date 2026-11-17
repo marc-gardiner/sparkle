@@ -4,7 +4,7 @@
 # docs/quality-programme-design.md § Lens values are read from the kept report). They used to be read from the Trust Ledger, where the
 # build session copied them by hand from the agent's `Lens results:` line.
 #
-# The report is the one commit-guard C8 checks: the LAST build-standards-agent dispatch logged
+# The report is the one commit-guard's `report-agrees` check checks: the LAST build-standards-agent dispatch logged
 # for the task's slug since HEAD, its `report=<id>` field, and
 # <git common dir>/sparkle-reports/<slug>/<id>.md. It is read only once
 # scripts/standards-report-check.sh passes it. Each case is a fresh repo R whose base commit is
@@ -77,7 +77,7 @@ dispatch() {
   fi
   { printf '## Standards Review\n\n%s\n' "${2:-}"
     printf -- '- Lens results: {%s}\n' "$1"; } > "$R/.git/sparkle-reports/r/$id.md"
-  # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  # ...and the list of files the agent opened, every file the repo holds (standards-report-check's `reads` check).
   git -C "$R" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$R" rev-parse --show-toplevel)/#" \
     > "$R/.git/sparkle-reports/r/$id.reads"
   printf '%s\tbuild-standards-agent\tr\t\t%s\treport=%s\n' "${AT:-$(date +%s)}" "$field" "$id" >> "$R/.git/sparkle-dispatches.log"
@@ -141,7 +141,7 @@ t "an advise lens's count is read from the report"
   expect_line fault-tolerance 'advise | context/lenses/fault-tolerance.md | 2 | 0 | fail'
 
 # ---------------------------------------------------------------------------
-# Which report: the one C8 checks
+# Which report: the one commit-guard's `report-agrees` check reads
 # ---------------------------------------------------------------------------
 
 t "only the LAST standards dispatch's report is read"
@@ -189,8 +189,8 @@ t "a report the check fails is not read: every lens that applies is not covered,
   dispatch "$CLEAN" "$(findings Blocker fault-tolerance 1)"
   run_r
   expect_exit 0
-  expect_line fault-tolerance 'enforce | context/lenses/fault-tolerance.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (SR6 enforce)'
-  expect_line resource-use 'enforce | context/lenses/resource-use.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (SR6 enforce)'
+  expect_line fault-tolerance 'enforce | context/lenses/fault-tolerance.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (enforce)'
+  expect_line resource-use 'enforce | context/lenses/resource-use.md | - | 0 | not covered — the standards report fails scripts/standards-report-check.sh (enforce)'
   expect_line api-security "$AS_SKIP"
 
 t "control: the same report with its Blocker counted passes the check and is read"

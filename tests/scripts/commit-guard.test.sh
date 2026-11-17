@@ -636,7 +636,7 @@ std_report() {
   printf 'report=%s' "$rid"
 }
 # write_reads <repo> <slug> <id> -- the list hooks/dispatch-record.sh files beside a report: every
-# file the repo holds, opened (standards-report-check SR10). Its own rule has its own tests.
+# file the repo holds, opened (standards-report-check's `reads` check). Its own rule has its own tests.
 write_reads() {
   git -C "$1" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$1" rev-parse --show-toplevel)/#" \
     > "$1/.git/sparkle-reports/$2/$3.reads"
@@ -1655,7 +1655,7 @@ t "C7: a loader that cannot run (exit 2: bash too old) fails C7 with its reason,
   OUTPUT=$(PATH="$OLD14:$PATH" "$real_bash" "$GUARD" "$L14" 2>&1); STATUS=$?
   expect_exit 1
   expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
-  expect_out "C8 report-agrees: SR1 readable: scripts/quality-lenses.sh could not give the lenses' modes (exit 2"
+  expect_out "C8 report-agrees: readable: scripts/quality-lenses.sh could not give the lenses' modes (exit 2"
   expect_out "then run the guard again"
   expect_no_out "fix .sparkle/quality.md"
   expect_no_out "VERDICT: PASS"
@@ -1699,7 +1699,7 @@ t "C8: a report whose Lens results contradict its findings fails the commit, nam
   log_report "$C8a" demo '### Blocker · code-security · src/a.py:1 — eval on input'
   run_guard "$C8a"
   expect_exit 1
-  expect_out "C8 report-agrees: SR6 enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag -- dispatch the standards agent again"
+  expect_out "C8 report-agrees: enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag -- dispatch the standards agent again"
   expect_no_out "C7"
 
 t "C8 control: the same report with the Blocker counted passes"
@@ -1716,7 +1716,7 @@ t "C8: a standards dispatch that kept no report fails closed"
   printf '%s\tbuild-standards-agent\tdemo\t\t%s\n' "$(date +%s)" "$(lens_field_except)" >> "$C8c/.git/sparkle-dispatches.log"
   run_guard "$C8c"
   expect_exit 1
-  expect_out "C8 report-agrees: SR1 readable: the last standards dispatch for demo kept no report"
+  expect_out "C8 report-agrees: readable: the last standards dispatch for demo kept no report"
 
 t "C8: only the last standards dispatch's report is judged"
   C8d=$(mk_build feat/demo)
@@ -1739,7 +1739,7 @@ t "C8 spec dropped: a kept standards step has its report checked"
   log_report "$C8f" demo '### Blocker · code-security · src/a.py:1 — eval on input'
   run_guard "$C8f"
   expect_exit 1
-  expect_out "C8 report-agrees: SR6 enforce: code_security is pass"
+  expect_out "C8 report-agrees: enforce: code_security is pass"
 
 t "C8 spec dropped: standards dropped with a reason is not checked, even if it was dispatched"
   C8g=$(mk_fast demo "[standards: a docs-only change]")
@@ -1843,7 +1843,7 @@ t "C8 on fix/<slug>: a report whose Lens results contradict its findings fails"
   log_report "$C8f" demo '### Blocker · code-security · src/a.py:1 — eval on input'
   run_guard "$C8f"
   expect_exit 1
-  expect_out "C8 report-agrees: SR6 enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag"
+  expect_out "C8 report-agrees: enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag"
 
 t "C9 on fix/<slug>: one selected rule left out fails"
   RR_BRANCH=fix/demo mk_rules 1

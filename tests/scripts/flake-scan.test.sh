@@ -4,7 +4,7 @@
 # /sparkle:build's verifier runs) 5 times and reads how many runs'
 # exit codes disagreed with the rest: 5/0 and 0/5 are 0, 4/1 and 1/4 are 1, 3/2 and 2/3 are 2.
 # A hung run, or a command that cannot be found or run, is not covered, never a pass or a flake.
-# Also the registry entry, QT11 and --propose for flake-detection, and the install that runs
+# Also the registry entry, the `scheduled` check and --propose for flake-detection, and the install that runs
 # before it on a fresh runner (docs/quality-programme-design.md § One recorded install): scripts/recorded-install.sh, and flake-scan.sh --install.
 #
 # The suite under test is a fake: fake-suite.sh counts its runs in a counter file and exits with
@@ -147,7 +147,7 @@ t "the threshold is the effective one: overridden to 1, a reading of 1 passes"
 
 t "enforce reads the same, and its mode is on the line"
   mk_proj; mk_q enforce; export FAKE_CODES="0 0 0 0 1"
-  # QT11 wants the nightly workflow for enforce; generate it as ignite would.
+  # the `scheduled` check wants the nightly workflow for enforce; generate it as ignite would.
   printf '# Sparkle config\n\n```yaml\nmetadata_branch: main\n```\n' > "$R/.sparkle/sparkle-config.md"
   (cd "$R" && bash "$REPO_ROOT/scripts/quality-ci.sh" --quality "$Q" > /dev/null 2>&1)
   scan --quality "$Q" .
@@ -398,7 +398,7 @@ t "usage: not a git repository"
   expect_out "not a git repository"
 
 # ---------------------------------------------------------------------------
-# The registry, QT11 and --propose
+# The registry, the `scheduled` check and --propose
 # ---------------------------------------------------------------------------
 
 t "registry: flake-detection names the script, counts against 0, lower is better, off, nightly"
@@ -421,11 +421,11 @@ t "registry: the shipped registry passes its own check"
   run_cmd bash "$REPO_ROOT/scripts/quality-registry-check.sh"
   expect_exit 0
 
-t "QT11: enforce with no nightly workflow is refused; advise is not"
+t "scheduled: enforce with no nightly workflow is refused; advise is not"
   mk_proj; mk_q enforce
   OUTPUT=$(cd "$R" && bash "$TOPO" "$Q" 2>&1); STATUS=$?
   expect_exit 1
-  expect_out "QT11 scheduled flake-detection"
+  expect_out "scheduled flake-detection"
   mk_q advise
   OUTPUT=$(cd "$R" && bash "$TOPO" "$Q" 2>&1); STATUS=$?
   expect_exit 0

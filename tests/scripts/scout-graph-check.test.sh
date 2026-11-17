@@ -846,12 +846,12 @@ t "G16: origin/HEAD's quality.md that passes its own check passes the gate"
   expect_no_out "G16"
   expect_out "quality   read from origin/HEAD ("
 
-t "G16: a dimension enforced with no checker fails the plan, with QT8's reason"
+t "G16: a dimension enforced with no checker fails the plan, with the topology check's enforce reason"
   g16_repo "$ENF"
   run_guard --root "$RQ" "$GQ"
   expect_exit 1
   expect_out "G16 quality   origin/HEAD ("
-  expect_out "'s .sparkle/quality.md: QT8 enforce   availability-slo"
+  expect_out "'s .sparkle/quality.md: enforce   availability-slo"
   expect_out "not the graph"
 
 t "G16: every problem in quality.md is its own G16 line"
@@ -868,7 +868,7 @@ t "§ 49: a task branch that switches an enforced dimension off is judged by ori
   qyaml "$OFF" > "$RQ/.sparkle/quality.md"
   run_guard --root "$RQ" "$GQ"
   expect_exit 1
-  expect_out "QT8 enforce   availability-slo"
+  expect_out "enforce   availability-slo"
   expect_out "quality   read from origin/HEAD ("
   expect_no_out "VERDICT: PASS"
 
@@ -896,7 +896,7 @@ t "§ 49: with no origin remote, the working tree's quality.md is read, as commi
   run_guard --root "$r2" "$(graph "$r2" "$(task login-form '[]' '[src/login.ts]' "$r2")
 ")"
   expect_exit 1
-  expect_out "G16 quality   $r2/.sparkle/quality.md: QT8 enforce   availability-slo"
+  expect_out "G16 quality   $r2/.sparkle/quality.md: enforce   availability-slo"
   expect_out "quality   the working tree's $r2/.sparkle/quality.md: there is no origin remote"
 
 t "§ 49: with no origin remote and no quality.md, there is nothing to check"
@@ -942,7 +942,7 @@ t "§ 49: a real clone of a bare origin: origin/HEAD's copy is read, not the wor
   run_guard --root "$rcl" "$(graph "$rcl" "$(task login-form '[]' '[src/login.ts]' "$rcl")
 ")"
   expect_exit 1
-  expect_out "QT8 enforce   availability-slo"
+  expect_out "enforce   availability-slo"
   expect_out "quality   read from origin/HEAD ("
 
 t "§ 49: the temp file origin/HEAD's quality.md is written to is removed when the gate exits"
@@ -950,7 +950,7 @@ t "§ 49: the temp file origin/HEAD's quality.md is written to is removed when t
   qtmp=$(mktemp -d "$TEST_TMP/qtmp.XXXXXX")
   run_cmd env TMPDIR="$qtmp" bash "$GUARD" --root "$RQ" "$GQ"
   expect_exit 1
-  expect_out "QT8 enforce   availability-slo"
+  expect_out "enforce   availability-slo"
   OUTPUT=$(ls -A "$qtmp"); STATUS=0
   expect_no_out "scout-graph-quality"
 

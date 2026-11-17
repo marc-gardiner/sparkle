@@ -4,7 +4,7 @@ cq-rows-dropped	scripts/quality-evidence.sh	    api-security|llm-security|functi
 always-na-accepted	scripts/standards-report-check.sh	  if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	  if (v == "n/a" && (id == "observability" || id == "naming-glossary" || id == "fault-tolerance")) {	tests/scripts/quality-evidence.test
 da-na-refused	scripts/standards-report-check.sh	  if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	  if (v == "n/a" && (id == "observability" || id == "naming-glossary" || id == "documentation-accuracy")) {	tests/scripts/quality-evidence.test
 fco-na-refused	scripts/standards-report-check.sh	  if (v == "n/a" && (id == "observability" || id == "naming-glossary")) {	  if (v == "n/a" && (id == "observability" || id == "naming-glossary" || id == "functional-completeness")) {	tests/scripts/quality-evidence.test
-count-takes-words	scripts/standards-report-check.sh	    if (!isnum(v)) fail("SR8 count: "	    if (0) fail("SR8 count: "	tests/scripts/quality-evidence.test
+count-takes-words	scripts/standards-report-check.sh	    if (!isnum(v)) fail("count: "	    if (0) fail("count: "	tests/scripts/quality-evidence.test
 count-not-measured	scripts/quality-evidence.sh	    code-smells)	    no-such-dimension)	tests/scripts/quality-evidence
 sd-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/structure-drift.md]	    checker: []	tests/quality/default-gates
 da-lens-unregistered	context/quality-registry.yaml	    checker: [context/lenses/documentation-accuracy.md, scripts/doc-accuracy.sh]	    checker: [scripts/doc-accuracy.sh]	tests/quality/default-gates

@@ -99,7 +99,7 @@ t "report: a CI command the verifier did not run is listed with its file and lin
   expect_exit 0
   expect_out "not run: .github/workflows/ci.yml:7  npm ci"
   expect_no_out "not run: .github/workflows/ci.yml:8"
-  expect_out "ci: 1 of 2 workflow command(s) not run by Step 7"
+  expect_out "ci: 1 of 2 workflow command(s) not run by the verifier"
 
 t "report: every command the verifier ran is matched, 0 listed"
   new_proj; wf ci.yml "$STEPS"
@@ -287,9 +287,9 @@ t "wiring: the verifier's return carries the ci: line, outside the verdict"
 t "wiring: build's verifier step says the ci: line is report-only"
   grep -qF '`ci:` is report-only' "$STEP7" && _ok || _no "integration-verification.md does not say ci: is report-only"
 
-t "wiring: doctor runs quality-ci.sh --check (C18)"
+t "wiring: doctor runs quality-ci.sh --check (its generated CI check)"
   grep -qF 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check' "$DOCTOR" && _ok || _no "commands/doctor.md does not run the validator"
-  grep -qF 'C18 generated CI' "$DOCTOR" && _ok || _no "C18 missing from doctor's output format"
+  grep -qF 'generated CI .' "$DOCTOR" && _ok || _no "the generated CI line is missing from doctor's output format"
 
 # === Bug-hunt regression cases ============================================
 # Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
@@ -306,18 +306,18 @@ t "BUG-158: a double-quoted run value with a trailing comment matches the comman
   printf 'jobs:\n  t:\n    steps:\n      - run: "npm test" # unit tests\n      - run: npm run lint\n' > "$w/ci.yml"
   run_cmd bash "$PARITY" --workflows "$w" --ran "npm test" --ran "npm run lint"
   expect_exit 0
-  expect_out "ci: 0 of 2 workflow command(s) not run by Step 7"
+  expect_out "ci: 0 of 2 workflow command(s) not run by the verifier"
 
 t "BUG-158: a single-quoted one does too, and a # inside the quotes stays in the command"
   w=$(mktemp -d "$TEST_TMP/wf158.XXXXXX")
   printf "jobs:\n  t:\n    steps:\n      - run: 'echo a # b' # say it\n" > "$w/ci.yml"
   run_cmd bash "$PARITY" --workflows "$w" --ran "echo a # b"
   expect_exit 0
-  expect_out "ci: 0 of 1 workflow command(s) not run by Step 7"
+  expect_out "ci: 0 of 1 workflow command(s) not run by the verifier"
 
 t "BUG-158 control: a quoted run value with no comment matches"
   w=$(mktemp -d "$TEST_TMP/wf158.XXXXXX")
   printf 'jobs:\n  t:\n    steps:\n      - run: "npm test"\n      - run: npm run lint # lint\n' > "$w/ci.yml"
   run_cmd bash "$PARITY" --workflows "$w" --ran "npm test" --ran "npm run lint"
   expect_exit 0
-  expect_out "ci: 0 of 2 workflow command(s) not run by Step 7"
+  expect_out "ci: 0 of 2 workflow command(s) not run by the verifier"

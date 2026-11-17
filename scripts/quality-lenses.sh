@@ -28,7 +28,7 @@
 # context/slug-rules.md § Journey and design files), and documentation-accuracy needs
 # scripts/api-surface.sh to say yes. A lens that would load is skipped when its condition says
 # no, with the fact as the reason. A condition that cannot be answered (no --task to take the
-# slug from) follows docs/quality-programme-design.md § When applies_when misfires, as a surface does. scripts/commit-guard.sh C7 and
+# slug from) follows docs/quality-programme-design.md § When applies_when misfires, as a surface does. scripts/commit-guard.sh's `lenses-delivered` check and
 # scripts/quality-evidence.sh run this script, so a lens it skips is owed by neither, and its
 # evidence line reads `skipped — <the reason here>`.
 #
@@ -46,7 +46,7 @@
 #
 # --inject: after those lines, one block per `load` lens (each lens file once), in the same order:
 #   === LENS <id> sha256:<hash> ===  /  the lens text  /  === END LENS <id> ===
-# The format and the hash are scripts/lib/lens-block.sh's. scripts/commit-guard.sh C7 refuses a
+# The format and the hash are scripts/lib/lens-block.sh's. scripts/commit-guard.sh's `lenses-delivered` check refuses a
 # phase commit whose last standards dispatch did not carry every `load` lens at its file's hash.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
@@ -57,7 +57,7 @@ set -uo pipefail
 die() { printf 'quality-lenses: %s\n' "$1" >&2; exit 2; }
 
 # The associative arrays below need bash 4. macOS ships bash 3.2, where `declare -A` failed and
-# this script printed nothing and exited 0, so scripts/commit-guard.sh C7 owed no lens and passed
+# this script printed nothing and exited 0, so scripts/commit-guard.sh's `lenses-delivered` check owed no lens and passed
 # a standards dispatch that carried none. Refuse first, so every caller fails closed.
 [ "${BASH_VERSINFO[0]:-0}" -ge 4 ] || die "needs bash 4 or later, and this is bash ${BASH_VERSION:-unknown} -- macOS ships 3.2: install a newer bash (e.g. brew install bash) and put it first on PATH"
 

@@ -1,6 +1,6 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/sparkle-findings.sh (ROADMAP.md Phase 55), scripts/learned-rules-ratio.sh (Phase 88) and the shared reader scripts/lib/task-records.sh. No <REVERT> rows, so no --base is needed.
 version-never-read	scripts/sparkle-findings.sh	[ -n "$VERSION" ] || VERSION=unknown	VERSION=unknown	tests/scripts/sparkle-findings
-guard-check-ids-not-read	scripts/sparkle-findings.sh	checks=$(printf '%s' "$entry" | grep -oE 'FAIL[[:space:]]+C[0-9]+'	checks=$(printf '%s' "$entry" | grep -oE 'NEVER[[:space:]]+C[0-9]+'	tests/scripts/sparkle-findings
+guard-check-ids-not-read	scripts/sparkle-findings.sh	checks=$(printf '%s' "$entry" | grep -oE 'FAIL[[:space:]]+(clean-tree|reported-present|no-session-link|workers-dispatched|lenses-delivered|report-agrees|rules-delivered|tests-proven)'	checks=$(printf '%s' "$entry" | grep -oE 'NEVER[[:space:]]+C[0-9]+'	tests/scripts/sparkle-findings
 guard-prose-copied	scripts/sparkle-findings.sh	"$where: an entry in a shape this script does not read (its text is not copied)"	"$where: an entry in a shape this script does not read: $entry"	tests/scripts/sparkle-findings
 fix-loop-without-a-fix-reported	scripts/sparkle-findings.sh	    [ "$fixes" -gt 0 ] || continue	<EMPTY>	tests/scripts/sparkle-findings
 another-tasks-dispatches-counted	scripts/sparkle-findings.sh	'$2 == a && $3 == s { n++ }	'$2 == a { n++ }	tests/scripts/sparkle-findings

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for licence-compliance (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § Licence compliance, read from the SBOM): scripts/licence-scan.sh, the reading; scripts/quality-topology-check.sh's QT9 and
+# § Licence compliance, read from the SBOM): scripts/licence-scan.sh, the reading; scripts/quality-topology-check.sh's `allow-list` check and
 # --standard, which check and hand it the allow-list; the general --propose rule ignite uses to
 # recommend it (and every other dimension that can be checked); and its evidence line, which
 # scripts/quality-evidence.sh reads by running the scan itself.
@@ -833,33 +833,33 @@ t "needs-sbom: licence-compliance off (the default) needs none, even after a dep
   expect_out "sbom: not needed — licence-compliance is off"
 
 # ---------------------------------------------------------------------------
-# QT9 and --standard (scripts/quality-topology-check.sh)
+# the `allow-list` check and --standard (scripts/quality-topology-check.sh)
 # ---------------------------------------------------------------------------
 
-t "QT9: enforce with no standard fails: the registry's default is the empty allow-list"
+t "allow-list: enforce with no standard fails: the registry's default is the empty allow-list"
   mk_q ""
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT9 allow-list licence-compliance: the allow-list names no licence"
+  expect_out "allow-list licence-compliance: the allow-list names no licence"
 
-t "QT9: advise with an empty allow-list fails too"
+t "allow-list: advise with an empty allow-list fails too"
   mk_q "allow-list:" advise
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT9 allow-list"
+  expect_out "allow-list "
 
-t "QT9: off is not checked: an empty allow-list there passes"
+t "allow-list: off is not checked: an empty allow-list there passes"
   mk_q "allow-list:" off
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
 
-t "QT9: a filled allow-list with an exception passes"
+t "allow-list: a filled allow-list with an exception passes"
   mk_q "allow-list: MIT, Apache-2.0, LicenseRef-acme, GPL-2.0-or-later, GPL-2.0-only WITH Classpath-exception-2.0; except left-pad@1.3.0 — vendored"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "QT9: an id that is not an SPDX id, NOASSERTION, a bad exception and a non-allow-list all fail"
+t "allow-list: an id that is not an SPDX id, NOASSERTION, a bad exception and a non-allow-list all fail"
   mk_q "allow-list: Apache 2.0, NOASSERTION; except left-pad; skip x — y"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
@@ -925,12 +925,12 @@ t "propose: dependencies lists licence-compliance as needing an allow-list; give
   run_cmd bash "$TOPO" --propose ui
   expect_no_out "id: licence-compliance"
 
-t "propose: an entry written with a blank allow-list is caught by QT9; filled, it passes"
+t "propose: an entry written with a blank allow-list is caught by allow-list; filled, it passes"
   P="$TEST_TMP/proposed-$RANDOM.md"
   printf 'dimensions:\n  - id: licence-compliance\n    mode: advise\n    standard: "allow-list:"\n' > "$P"
   run_cmd bash "$TOPO" "$P"
   expect_exit 1
-  expect_out "QT9 allow-list licence-compliance"
+  expect_out "allow-list licence-compliance"
   sed -i 's/standard: "allow-list:"/standard: "allow-list: MIT"/' "$P"
   run_cmd bash "$TOPO" "$P"
   expect_exit 0

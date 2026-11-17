@@ -112,10 +112,10 @@ t "clean control: a missing close-out is listed as not checked, not as nothing f
 # --- guard-fail ----------------------------------------------------------------------------
 
 t "guard-fail: a commit-guard FAIL names the check, the phase, the rung and the version"
-  meta_repo '[]'; task_file 3 '- Phase 3: guard FAIL C1 (files written outside worktree) → ladder rung 1: located and moved → PASS'
+  meta_repo '[]'; task_file 3 '- Phase 3: guard FAIL clean-tree (files written outside worktree) → ladder rung 1: located and moved → PASS'
   workers 3
   run_f t1 "$TASK"
-  expect_out "- sparkle $VERSION | scripts/commit-guard.sh C1 | guard-fail | phase 3: commit-guard C1 failed, recovery ladder rung 1"
+  expect_out "- sparkle $VERSION | scripts/commit-guard.sh clean-tree | guard-fail | phase 3: commit-guard clean-tree failed, recovery ladder rung 1"
   expect_out "sparkle-findings: 1 finding(s)"
 
 t "guard-fail control: the entry's own prose is not copied"
@@ -123,10 +123,10 @@ t "guard-fail control: the entry's own prose is not copied"
   expect_no_out "located and moved"
 
 t "guard-fail: two checks failing in one entry are both named"
-  meta_repo '[]'; task_file 2 '- Phase 2: guard FAIL C6 and guard FAIL C1 → PASS'
+  meta_repo '[]'; task_file 2 '- Phase 2: guard FAIL workers-dispatched and guard FAIL clean-tree → PASS'
   workers 2
   run_f t1 "$TASK"
-  expect_out "scripts/commit-guard.sh C1, C6 | guard-fail | phase 2: commit-guard C1, C6 failed"
+  expect_out "scripts/commit-guard.sh clean-tree, workers-dispatched | guard-fail | phase 2: commit-guard clean-tree, workers-dispatched failed"
 
 t "guard-fail: a ladder firing with no check id names the Recovery Ladder"
   meta_repo '[]'; task_file 2 '- Phase 2: ladder rung 2: re-dispatched the TDD agent for one file'
@@ -146,11 +146,11 @@ t "guard-fail: an entry of another shape is counted, and its text is not copied"
 t "fix-loop: a loop that applied a fix is a finding, with the step its Trigger names"
   meta_repo '[]'; task_file 2; workers 2
   mkdir -p "$R/.sparkle/.test-logs"
-  printf 'Trigger: Step 7 regression\nFix Applied: yes\nRoot Cause: x\n' > "$R/.sparkle/.test-logs/tdd-p1-iter-1.md"
-  printf 'Trigger: Step 7 regression\nFix Applied: no\n'                  > "$R/.sparkle/.test-logs/tdd-p1-iter-2.md"
+  printf 'Trigger: verifier regression\nFix Applied: yes\nRoot Cause: x\n' > "$R/.sparkle/.test-logs/tdd-p1-iter-1.md"
+  printf 'Trigger: verifier regression\nFix Applied: no\n'                   > "$R/.sparkle/.test-logs/tdd-p1-iter-2.md"
   printf 'Fix Applied: no\n'                                              > "$R/.sparkle/.test-logs/tdd-p2-iter-1.md"
   run_f t1 "$TASK"
-  expect_out "| build Step 7 fix loop (context/iron-law.md) | fix-loop | loop tdd-p1: 2 iteration log(s), 1 with a fix applied"
+  expect_out "| build verifier fix loop (context/iron-law.md) | fix-loop | loop tdd-p1: 2 iteration log(s), 1 with a fix applied"
 
 t "fix-loop control: a loop with no fix applied is not a finding"
   expect_no_out "loop tdd-p2"
@@ -158,10 +158,10 @@ t "fix-loop control: a loop with no fix applied is not a finding"
 t "fix-loop: fixes under two triggers name both steps"
   meta_repo '[]'; task_file 1; workers
   mkdir -p "$R/.sparkle/.test-logs"
-  printf 'Trigger: Step 7 build\nFix Applied: yes\n'           > "$R/.sparkle/.test-logs/tdd-a-iter-1.md"
-  printf 'Trigger: Step 8 review finding\nFix Applied: yes\n'  > "$R/.sparkle/.test-logs/tdd-a-iter-2.md"
+  printf 'Trigger: verifier build\nFix Applied: yes\n'           > "$R/.sparkle/.test-logs/tdd-a-iter-1.md"
+  printf 'Trigger: review finding\nFix Applied: yes\n'         > "$R/.sparkle/.test-logs/tdd-a-iter-2.md"
   run_f t1 "$TASK"
-  expect_out "build Step 7 and Step 8 fix loop"
+  expect_out "build verifier and review finding fix loop"
   expect_out "loop tdd-a: 2 iteration log(s), 2 with a fix applied"
 
 t "fix-loop: no log folder is listed as not checked"
@@ -175,7 +175,7 @@ t "fix-loop: no log folder is listed as not checked"
 t "re-dispatch: a worker dispatched more than once per phase is a finding"
   meta_repo '[]'; task_file 2; workers 2; dispatch build-standards-agent
   run_f t1 "$TASK"
-  expect_out "| build Step 8a (agents/build-standards-agent.md) | re-dispatch | build-standards-agent dispatched 3 times for 2 phase(s): 1 more than once per phase"
+  expect_out "| build standards (agents/build-standards-agent.md) | re-dispatch | build-standards-agent dispatched 3 times for 2 phase(s): 1 more than once per phase"
 
 t "re-dispatch control: a worker dispatched exactly once per phase is not"
   expect_no_out "build-verifier-agent dispatched"
@@ -218,7 +218,7 @@ t "step-skipped: a kept quality step with no dispatch is a finding"
   meta_repo '[]'; task_file 1
   dispatch build-tdd-agent; dispatch build-verifier-agent; dispatch build-standards-agent
   run_f t1 "$TASK"
-  expect_out "| build Step 8b (agents/build-adversarial-verifier-agent.md) | step-skipped | the task keeps adversarial, and no dispatch of build-adversarial-verifier-agent is recorded for it"
+  expect_out "| build adversarial (agents/build-adversarial-verifier-agent.md) | step-skipped | the task keeps adversarial, and no dispatch of build-adversarial-verifier-agent is recorded for it"
 
 t "step-skipped control: the steps that were dispatched are not findings"
   expect_no_out "the task keeps standards"
@@ -278,23 +278,23 @@ t "scout-miss control: within limits is not a finding, and the close-out is chec
 
 # --- check-fail: the three checks' own failure log ------------------------------------------
 
-t "check-fail: each failed check is a finding with its run count and rule ids; another task's lines are not read"
+t "check-fail: each failed check is a finding with its run count and rule names; another task's lines are not read"
   meta_repo '[]'; task_file 1; workers
-  { printf '1700000000\tstandards-report-check\tt1\tSR2,SR6\n'
-    printf '1700000001\tstandards-report-check\tt1\tSR2\n'
-    printf '1700000002\tinvestigation-guard\tt1\tI2\n'
-    printf '1700000003\tadversarial-guard\tother\tAV1\n'
+  { printf '1700000000\tstandards-report-check\tt1\tparse,enforce\n'
+    printf '1700000001\tstandards-report-check\tt1\tparse\n'
+    printf '1700000002\tinvestigation-guard\tt1\troot-cause\n'
+    printf '1700000003\tadversarial-guard\tother\tcandidates\n'
   } > "$R/.git/sparkle-check-failures.log"
   run_f t1 "$TASK"
   expect_exit 0
-  expect_out "| scripts/standards-report-check.sh | check-fail | failed 2 run(s) for this task: SR2, SR6"
-  expect_out "| scripts/investigation-guard.sh | check-fail | failed 1 run(s) for this task: I2"
+  expect_out "| scripts/standards-report-check.sh | check-fail | failed 2 run(s) for this task: parse, enforce"
+  expect_out "| scripts/investigation-guard.sh | check-fail | failed 1 run(s) for this task: root-cause"
   expect_no_out "adversarial-guard"
 
 t "check-fail control: no failure log, or one with no line for the task, is no finding"
   meta_repo '[]'; task_file 1; workers
   run_f t1 "$TASK"
   expect_no_out "check-fail"
-  printf '1700000003\tadversarial-guard\tother\tAV1\n' > "$R/.git/sparkle-check-failures.log"
+  printf '1700000003\tadversarial-guard\tother\tcandidates\n' > "$R/.git/sparkle-check-failures.log"
   run_f t1 "$TASK"
   expect_no_out "check-fail"

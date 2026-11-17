@@ -64,7 +64,7 @@
 # from docs/quality-programme-design.md § The sparkle profile, first part, where freshness is counted in runs: twice the cadence). A reading on the sparkle-readings branch older than this,
 # counted back from the --as-of date scripts/quality-profile.sh is given, is stale: hollow.
 # One row per scheduled cadence, the same for every project; a project's quality.md does not
-# change it. Read through scripts/lib/readings.sh; scripts/quality-registry-check.sh Q10 holds
+# change it. Read through scripts/lib/readings.sh; scripts/quality-registry-check.sh's `stale` check holds
 # its shape. release counts releases, not days, and nothing judges it yet: no release-cadence
 # dimension has a checker, so no run records a release reading.
 stale_after:
@@ -330,7 +330,7 @@ dimensions:
   # Read by scripts/dependency-audit.sh from one OSV-Scanner run over the project's lockfiles
   # (docs/quality-programme-design.md § The dependency audit, nightly): the vulnerability groups at or above the standard's
   # min-severity=<low|medium|high|critical>. Nightly, and nothing stores a scheduled reading
-  # unless a generated scheduled workflow runs it, so QT11 refuses enforce without one; advise reports it.
+  # unless a generated scheduled workflow runs it, so the `scheduled` check refuses enforce without one; advise reports it.
   - id: supply-chain
     family: protects-people-and-data
     asks: "Are its dependencies free of known vulnerabilities?"
@@ -345,7 +345,7 @@ dimensions:
     direction: lower
 
   # The standard is the project's allow-list (docs/quality-programme-design.md § Licence compliance, read from the SBOM); its
-  # default is the empty one /sparkle:ignite proposes, which QT9 refuses until it is filled.
+  # default is the empty one /sparkle:ignite proposes, which the `allow-list` check refuses until it is filled.
   - id: licence-compliance
     family: protects-people-and-data
     asks: "Is every dependency's licence one the project allows?"
@@ -629,7 +629,7 @@ dimensions:
   # shrinking": scripts/structure-scan.sh's TODO_MARKERS plus LARGE_FILES, against the stored
   # reading from 30 or more days before the run on the sparkle-readings branch, by
   # scripts/lib/debt-trend.sh (docs/quality-programme-design.md § The tech-debt trend, nightly). The measured value is the packages behind plus the debt
-  # items added, so with threshold 0 either half missing misses. Nightly, so QT11 allows enforce
+  # items added, so with threshold 0 either half missing misses. Nightly, so the `scheduled` check allows enforce
   # only beside the generated nightly workflow (docs/quality-programme-design.md § Scheduled readings get a home).
   - id: tech-debt-freshness
     family: easy-to-change

@@ -6,12 +6,12 @@
 #
 #   taxonomy and registry    CADENCE VALUES holds verify; latency's cadence is verify; the
 #                            stale_after block still takes only nightly, weekly and release (Q10)
-#   scripts/quality-topology-check.sh   QT7 accepts verify; QT11 does not treat it as scheduled;
+#   scripts/quality-topology-check.sh   the `cadence` check accepts verify; the `scheduled` check does not treat it as scheduled;
 #                            --propose offers latency on a UI or an API; --effective prints it
 #   scripts/quality-profile.sh   a verify reading is judged as a per-phase one, with no --as-of
 #   scripts/quality-ci.sh    no workflow for verify; the nightly file runs scripts/eval-nightly.sh
 #                            for the two eval dimensions (per-phase: the profile reads their
-#                            task-file line, never the nightly one) and --check holds that job (QC1, QC11)
+#                            task-file line, never the nightly one) and --check holds that job (the `files` check, the `scheduled` check)
 #
 # Every case runs against the REAL registry and taxonomy. Each rule has a control beside it.
 
@@ -111,7 +111,7 @@ t "effective: latency's cadence, the last field, is verify"
   expect_out "latency${TAB}off${TAB}default${TAB}0.85${TAB}scripts/latency-apdex.sh,scripts/web-vitals.sh${TAB}off${TAB}verify"
   expect_out "code-security${TAB}enforce${TAB}default${TAB}0${TAB}agents/build-standards-agent.md,context/lenses/code-security.md,hooks/secrets-scan-guard.sh${TAB}enforce${TAB}per-phase"
 
-t "QT7: a quality.md may set a cadence of verify, and --effective prints it"
+t "cadence: a quality.md may set a cadence of verify, and --effective prints it"
   mk_q '  - id: naming-glossary
     mode: advise
     cadence: verify'
@@ -120,40 +120,40 @@ t "QT7: a quality.md may set a cadence of verify, and --effective prints it"
   run_cmd bash "$TOPO" --effective "$Q"
   expect_out "naming-glossary${TAB}advise${TAB}named${TAB}0${TAB}context/lenses/naming-glossary.md,scripts/glossary-lint.sh${TAB}advise${TAB}verify"
 
-t "QT7 control: a cadence outside the closed set still fails"
+t "cadence control: a cadence outside the closed set still fails"
   mk_q '  - id: naming-glossary
     mode: advise
     cadence: verification'
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT7 cadence"
+  expect_out "cadence   "
   expect_out "verify"
 
-t "QT11: latency enforced at its verify cadence needs no scheduled workflow"
+t "scheduled: latency enforced at its verify cadence needs no scheduled workflow"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   mk_q '  - id: latency
     mode: enforce'
   in_dir "$d" "$TOPO" "$Q"
   expect_exit 0
-  expect_no_out "QT11"
+  expect_no_out "scheduled "
   expect_out "VERDICT: PASS"
 
-t "QT11 control: supply-chain enforced at nightly, with no workflow, is still refused"
+t "scheduled control: supply-chain enforced at nightly, with no workflow, is still refused"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   mk_q '  - id: supply-chain
     mode: enforce'
   in_dir "$d" "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT11 scheduled supply-chain"
+  expect_out "scheduled supply-chain"
 
-t "QT11: a nightly dimension moved to verify is refused, as a per-phase override is"
+t "scheduled: a nightly dimension moved to verify is refused, as a per-phase override is"
   d=$(mktemp -d "$TEST_TMP/proj.XXXXXX")
   mk_q '  - id: supply-chain
     mode: enforce
     cadence: verify'
   in_dir "$d" "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT11 scheduled supply-chain"
+  expect_out "scheduled supply-chain"
   expect_out "only at nightly and weekly"
 
 t "propose: a UI proposes latency, which is read at verify, once it has a browser run"
@@ -364,7 +364,7 @@ t "nightly evals: shares the nightly file with flake-detection, one recorded ins
   ci --check
   expect_exit 0
 
-t "nightly evals: QC11 fails a nightly file whose eval step was taken out, hash recomputed"
+t "nightly evals: scheduled fails a nightly file whose eval step was taken out, hash recomputed"
   new_proj; mk_quality "$EVAL_ADV"
   ci
   f="$P/$NIGHTLY"
@@ -373,10 +373,10 @@ t "nightly evals: QC11 fails a nightly file whose eval step was taken out, hash 
   rehash "$NIGHTLY"
   ci --check
   expect_exit 1
-  expect_out "QC11 scheduled"
-  expect_no_out "QC3"
+  expect_out "scheduled "
+  expect_no_out "edited    "
 
-t "nightly evals: the nightly file deleted fails QC1 (missing)"
+t "nightly evals: the nightly file deleted fails the files check (missing)"
   new_proj; mk_quality "$EVAL_ADV"
   ci
   rm -f "$P/$NIGHTLY"
@@ -384,7 +384,7 @@ t "nightly evals: the nightly file deleted fails QC1 (missing)"
   expect_exit 1
   expect_out "sparkle-quality-nightly.yml not found: output-accuracy-evals run(s) nightly"
 
-t "nightly evals: the dimension turned off, the file left in place, fails QC1, and the generator removes it"
+t "nightly evals: the dimension turned off, the file left in place, fails the files check, and the generator removes it"
   new_proj; mk_quality "$EVAL_ADV"
   ci
   mk_quality '  - id: output-accuracy-evals

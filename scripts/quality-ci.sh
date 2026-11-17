@@ -19,13 +19,13 @@
 #     them it runs the project's install, which the verifier never needs (the developer's machine is set
 #     up): the Install block of the same section (docs/quality-programme-design.md § One recorded install). The scheduled file's
 #     scripts/recorded-install.sh reads the same block when it runs, so the two install the same
-#     thing; QC12 fails the per-pr file once the block changes, and recorded-install.sh refuses to
+#     thing; the `install` check fails the per-pr file once the block changes, and recorded-install.sh refuses to
 #     run while they differ.
 #   - When interoperability or api-compatibility is enforce or advise (ROADMAP.md Phase 91,
 #     docs/quality-programme-design.md § API design conformance), project-checks also runs the API checks the verifier runs, from tools the project does
 #     not need Sparkle for: Spectral over the OpenAPI documents with the project's .spectral.yaml
 #     (api-spec-lint), and oasdiff's breaking changes against the base branch (api-breaking).
-#     The documents and the ruleset are found when the file is written (QC10 re-checks them);
+#     The documents and the ruleset are found when the file is written (the `api` check re-checks them);
 #     a dimension with no document or no ruleset gets an `n/a`-style "not covered" comment
 #     instead of a step. advise adds `continue-on-error: true`: GitHub reports the step and the
 #     job still passes (https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax).
@@ -60,7 +60,7 @@
 # and pushes it, then scripts/scheduled-issues.sh, which opens one GitHub issue per failing
 # dimension, comments on it while it fails and closes it when it passes (docs/quality-programme-design.md § A failed scheduled run opens an issue). The split keeps
 # the write token out of reach of the project's install scripts and tests. Every action is
-# pinned to a commit SHA (scripts/lib/pins.sh; QC13). A scheduled file no dimension needs any
+# pinned to a commit SHA (scripts/lib/pins.sh; the `pins` check). A scheduled file no dimension needs any
 # more is removed when the script runs.
 #
 # The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, docs/quality-programme-design.md § The weekly mutation sweep). test-effectiveness is per-phase
@@ -70,7 +70,7 @@
 # scripts/mutation-sweep.sh on one suspect module (after scripts/recorded-install.sh, since it
 # runs the tests), uploads its score report as a CI artifact (actions/upload-artifact,
 # https://github.com/actions/upload-artifact), and records its line, which is always advise:
-# never a standing gate. Add or remove the config and run this script again (QC1).
+# never a standing gate. Add or remove the config and run this script again (the `files` check).
 #
 # The nightly eval run (ROADMAP.md Phase 111). output-accuracy-evals and grounding are per-phase:
 # build's verifier runs the cases tagged `phase`. When either is enforce or advise at its per-phase
@@ -98,37 +98,37 @@
 #       it would check. Exit 0, or 1 and 2 as the first form.
 #
 # ERROR checks (--check; any one fails it, all are reported in one run):
-#   QC1 files     sparkle-quality-per-pr.yml exists, each scheduled file the topology asks for
+#   files         sparkle-quality-per-pr.yml exists, each scheduled file the topology asks for
 #                 exists, and no other sparkle-quality-*.yml does
-#   QC2 header    the file starts with the generated header, and carries topology-sha256 and
+#   header        the file starts with the generated header, and carries topology-sha256 and
 #                 body-sha256 lines
-#   QC3 edited    the body still hashes to body-sha256: nobody edited it by hand
-#   QC4 stale     topology-sha256 is the current effective topology's: it changed since
-#   QC5 unknown   every checker the file names is one the registry lists
-#   QC6 missing   every enforce or advise dimension at a CI cadence is in the file, with
+#   edited        the body still hashes to body-sha256: nobody edited it by hand
+#   stale         topology-sha256 is the current effective topology's: it changed since
+#   unknown       every checker the file names is one the registry lists
+#   missing       every enforce or advise dimension at a CI cadence is in the file, with
 #                 every checker the registry names for it
-#   QC7 job       the project-checks job is there and runs at least one command
-#   QC8 verdict   the sparkle-verdict job is there: a full-history checkout, the secret checked
+#   job           the project-checks job is there and runs at least one command
+#   verdict       the sparkle-verdict job is there: a full-history checkout, the secret checked
 #                 before it is used, Sparkle checked out from marc-gardiner/sparkle with the
 #                 secret as its token, and the verdict run on the metadata branch that
 #                 .sparkle/sparkle-config.md names today
-#   QC9 pin       the job pins Sparkle at v<this Sparkle's version>: a file written by an older
+#   pin           the job pins Sparkle at v<this Sparkle's version>: a file written by an older
 #                 Sparkle runs that older Sparkle's verdict
-#   QC10 api      the project-checks job lints and compares the OpenAPI documents in the working
+#   api           the project-checks job lints and compares the OpenAPI documents in the working
 #                 tree today, with the ruleset there today, as interoperability's and
 #                 api-compatibility's modes ask (docs/quality-programme-design.md § API design conformance): a document added, moved or deleted since
 #                 the file was written is caught here
-#   QC11 scheduled each scheduled file has the generated header (QC2), is unedited (QC3) and
-#                 current (QC4), and its body is byte for byte what this Sparkle generates for
+#   scheduled     each scheduled file has the generated header (the `header` check), is unedited (the `edited` check) and
+#                 current (the `stale` check), and its body is byte for byte what this Sparkle generates for
 #                 this topology now: the same dimensions, scripts, schedule, permissions, record
-#                 step, issue step and pin (a different pin is reported as QC9). Nothing in it
+#                 step, issue step and pin (a different pin is reported as the `pin` check). Nothing in it
 #                 comes from the project's commands, so the whole body can be compared, not
 #                 only its parts
-#   QC12 install  the project-checks job's install step is the Install block .sparkle/profile.md
+#   install       the project-checks job's install step is the Install block .sparkle/profile.md
 #                 records in the working tree today, or there is none and nothing is recorded:
 #                 the scheduled file reads that block when it runs, so a stale per-pr file would
 #                 install something else
-#   QC13 pins     every `uses:` line in a generated file names its action by a full commit SHA,
+#   pins          every `uses:` line in a generated file names its action by a full commit SHA,
 #                 never a tag, which can be moved to other code after it was reviewed
 #
 # Both modes need the metadata branch and this Sparkle's version; without either they exit 2.
@@ -225,7 +225,7 @@ fi
 
 # --- the effective topology ------------------------------------------------------
 
-# --ci-rows: every rule but QT11, which asks for the scheduled files this script writes (docs/quality-programme-design.md § Scheduled readings get a home).
+# --ci-rows: every rule but the `scheduled` check, which asks for the scheduled files this script writes (docs/quality-programme-design.md § Scheduled readings get a home).
 eff=$(bash "$TOPO" --ci-rows ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
 if [ "$rc" = 2 ]; then die "scripts/quality-topology-check.sh could not run: $eff"; fi
 if [ "$rc" != 0 ]; then
@@ -254,7 +254,7 @@ SCHED_CADENCES=(nightly weekly)
 # of what can run unattended: a script that needs no task and no phase. A dimension it does not
 # name stays "not covered" in the per-pr file. flake-scan.sh reads the Full Suite command from
 # the checkout's own .sparkle/profile.md when it runs, so nothing in the scheduled file comes
-# from the project's commands and QC11 can still compare the whole body (docs/quality-programme-design.md § Flake detection, nightly).
+# from the project's commands and the `scheduled` check can still compare the whole body (docs/quality-programme-design.md § Flake detection, nightly).
 scheduled_runner() {
   case "$1" in
     supply-chain|tech-debt-freshness) printf 'scripts/dependency-audit.sh\n' ;;
@@ -474,7 +474,7 @@ sched_sparkle_checkout() {
 }
 
 # sched_write <dir> -- writes each scheduled file the topology asks for, and removes one it no
-# longer asks for (a generated file, never one a human wrote: QC1 already refuses any other
+# longer asks for (a generated file, never one a human wrote: the `files` check already refuses any other
 # sparkle-quality-*.yml). Prints one line per file.
 sched_write() {
   local cad f tmp bh n
@@ -502,23 +502,23 @@ sched_write() {
 }
 
 # unpinned_actions -- reads a workflow on stdin, prints each `uses:` line whose action is not
-# pinned to a full 40-character commit SHA (QC13). A tag can be moved after it was reviewed.
+# pinned to a full 40-character commit SHA (the `pins` check). A tag can be moved after it was reviewed.
 unpinned_actions() {
   grep -E '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]' | grep -vE 'uses:[[:space:]]+[^@[:space:]]+@[0-9a-f]{40}([[:space:]]|$)' || true
 }
 
-# sched_check <dir> -- QC1's scheduled half, then QC2, QC3, QC4, QC9 and QC11 for each scheduled
+# sched_check <dir> -- the `files` check's scheduled half, then the `header`, `edited`, `stale`, `pin` and `scheduled` checks for each scheduled
 # file. Adds to FAILS.
 sched_check() {
   local cad f text first th bline bh got want pin at
   for cad in "${SCHED_CADENCES[@]}"; do
     f="$1/sparkle-quality-$cad.yml"
     if [ -z "${SC_IDS[$cad]:-}" ]; then
-      [ ! -f "$f" ] || fail "QC1 files     $f: no enforce or advise dimension runs $cad with a script Sparkle can schedule — run scripts/quality-ci.sh again, which removes it"
+      [ ! -f "$f" ] || fail "files     $f: no enforce or advise dimension runs $cad with a script Sparkle can schedule — run scripts/quality-ci.sh again, which removes it"
       continue
     fi
     if [ ! -f "$f" ]; then
-      fail "QC1 files     $f not found: ${SC_IDS[$cad]// /, } run(s) $cad, and nothing would record the reading — run scripts/quality-ci.sh to generate it"
+      fail "files     $f not found: ${SC_IDS[$cad]// /, } run(s) $cad, and nothing would record the reading — run scripts/quality-ci.sh to generate it"
       continue
     fi
     text=$(tr -d '\r' < "$f")
@@ -526,32 +526,32 @@ sched_check() {
     th=$(printf '%s\n' "$text" | sed -n 's/^# topology-sha256: //p' | head -1)
     bline=$(printf '%s\n' "$text" | grep -n '^# body-sha256: ' | head -1 | cut -d: -f1)
     if [ -z "$th" ] || [ -z "$bline" ] || [ "$first" != "$MARKER" ]; then
-      fail "QC2 header    $f does not start with the generated header (the marker line, topology-sha256 and body-sha256) — run scripts/quality-ci.sh again"
+      fail "header    $f does not start with the generated header (the marker line, topology-sha256 and body-sha256) — run scripts/quality-ci.sh again"
       continue
     fi
     bh=$(printf '%s\n' "$text" | sed -n "${bline}s/^# body-sha256: //p")
     got=$(printf '%s\n' "$text" | sed -n "$((bline + 1)),\$p")
     [ "$(printf '%s\n' "$got" | sha256)" = "$bh" ] \
-      || fail "QC3 edited    $f was edited by hand: its body no longer matches body-sha256 — change the topology and run scripts/quality-ci.sh again"
+      || fail "edited    $f was edited by hand: its body no longer matches body-sha256 — change the topology and run scripts/quality-ci.sh again"
     [ "$th" = "$TOPO_HASH" ] \
-      || fail "QC4 stale     the topology changed since $f was written (topology-sha256 $th, now $TOPO_HASH) — run scripts/quality-ci.sh again"
+      || fail "stale     the topology changed since $f was written (topology-sha256 $th, now $TOPO_HASH) — run scripts/quality-ci.sh again"
     bad=$(printf '%s\n' "$got" | unpinned_actions | head -n 1 | sed 's/^[[:space:]]*//')
-    [ -z "$bad" ] || fail "QC13 pins      $f has an action that is not pinned to a commit SHA ($bad) — run scripts/quality-ci.sh again"
+    [ -z "$bad" ] || fail "pins      $f has an action that is not pinned to a commit SHA ($bad) — run scripts/quality-ci.sh again"
     want=$(sched_body "$cad")
     [ "$got" != "$want" ] || continue
     pin=$(printf '%s\n' "$got" | sed -n 's/^          ref: //p' | head -1)
     if [ -n "$pin" ] && [ "$pin" != "$PIN" ]; then
-      fail "QC9 pin       $f runs Sparkle $pin, and this Sparkle is $PIN — run scripts/quality-ci.sh again"
+      fail "pin       $f runs Sparkle $pin, and this Sparkle is $PIN — run scripts/quality-ci.sh again"
     else
       at=$(diff <(printf '%s\n' "$got") <(printf '%s\n' "$want") | sed -n '1s/^\([0-9]*\).*/\1/p')
-      fail "QC11 scheduled $f is not what this Sparkle generates for this topology (its body differs at line ${at:-?}) — run scripts/quality-ci.sh again"
+      fail "scheduled $f is not what this Sparkle generates for this topology (its body differs at line ${at:-?}) — run scripts/quality-ci.sh again"
     fi
   done
 }
 
 # CI dimensions: enforce or advise, at any cadence but per-phase and verify, that no scheduled
 # file runs.
-# ALL_CHK: every checker path the registry lists, for QC5.
+# ALL_CHK: every checker path the registry lists, for the `unknown` check.
 CI_ID=() CI_MODE=() CI_CAD=() CI_CHK=()
 declare -A ALL_CHK
 while IFS=$'\t' read -r id mode _ _ chk _ cad; do
@@ -840,106 +840,106 @@ FAILS=()
 fail() { FAILS+=("$1"); }
 F="$OUT/$FILE_NAME"
 
-# QC1: files
+# files
 for g in "$OUT"/sparkle-quality-*.yml; do
   [ -e "$g" ] || continue
   case "$(basename "$g")" in "$FILE_NAME"|sparkle-quality-nightly.yml|sparkle-quality-weekly.yml) continue ;; esac
-  fail "QC1 files     $g: Sparkle generates no file for that cadence — delete it and run scripts/quality-ci.sh again"
+  fail "files     $g: Sparkle generates no file for that cadence — delete it and run scripts/quality-ci.sh again"
 done
 if [ ! -f "$F" ]; then
-  fail "QC1 files     $F not found — run scripts/quality-ci.sh with the project's commands to generate it"
+  fail "files     $F not found — run scripts/quality-ci.sh with the project's commands to generate it"
 else
   text=$(tr -d '\r' < "$F")
   first=$(printf '%s\n' "$text" | head -1)
   th=$(printf '%s\n' "$text" | sed -n 's/^# topology-sha256: //p' | head -1)
   bline=$(printf '%s\n' "$text" | grep -n '^# body-sha256: ' | head -1 | cut -d: -f1)
 
-  # QC2: header
+  # header
   if [ "$first" != "$MARKER" ] || [ -z "$th" ] || [ -z "$bline" ]; then
-    fail "QC2 header    $F does not start with the generated header (the marker line, topology-sha256 and body-sha256) — run scripts/quality-ci.sh again"
+    fail "header    $F does not start with the generated header (the marker line, topology-sha256 and body-sha256) — run scripts/quality-ci.sh again"
   else
     bh=$(printf '%s\n' "$text" | sed -n "${bline}s/^# body-sha256: //p")
-    # QC3: edited
+    # edited
     [ "$(printf '%s\n' "$text" | sed -n "$((bline + 1)),\$p" | sha256)" = "$bh" ] \
-      || fail "QC3 edited    $F was edited by hand: its body no longer matches body-sha256 — change the topology or the commands and run scripts/quality-ci.sh again"
-    # QC4: stale
+      || fail "edited    $F was edited by hand: its body no longer matches body-sha256 — change the topology or the commands and run scripts/quality-ci.sh again"
+    # stale
     [ "$th" = "$TOPO_HASH" ] \
-      || fail "QC4 stale     the topology changed since $F was written (topology-sha256 $th, now $TOPO_HASH) — run scripts/quality-ci.sh again"
+      || fail "stale     the topology changed since $F was written (topology-sha256 $th, now $TOPO_HASH) — run scripts/quality-ci.sh again"
   fi
 
-  # QC13: every action pinned to a commit SHA
+  # pins: every action pinned to a commit SHA
   bad=$(printf '%s\n' "$text" | unpinned_actions | head -n 1 | sed 's/^[[:space:]]*//')
-  [ -z "$bad" ] || fail "QC13 pins      $F has an action that is not pinned to a commit SHA ($bad) — run scripts/quality-ci.sh again"
+  [ -z "$bad" ] || fail "pins      $F has an action that is not pinned to a commit SHA ($bad) — run scripts/quality-ci.sh again"
 
-  # QC5: unknown checker
+  # unknown checker
   declare -A NAMED
   while IFS= read -r c; do
     [ -n "$c" ] || continue
     NAMED[$c]=1
     [ -n "${ALL_CHK[$c]+x}" ] \
-      || fail "QC5 unknown   $F names checker '$c', which context/quality-registry.yaml does not list"
+      || fail "unknown   $F names checker '$c', which context/quality-registry.yaml does not list"
   done < <(printf '%s\n' "$text" | sed -n 's/^#[[:space:]]*checker: //p')
 
-  # QC6: missing dimension or checker
+  # missing dimension or checker
   for ((i = 0; i < ${#CI_ID[@]}; i++)); do
     id="${CI_ID[i]}"
     if ! printf '%s\n' "$text" | grep -q "^#   not covered: $id ("; then
-      fail "QC6 missing   $id is ${CI_MODE[i]} at ${CI_CAD[i]}, and $F does not list it"
+      fail "missing   $id is ${CI_MODE[i]} at ${CI_CAD[i]}, and $F does not list it"
       continue
     fi
     [ "${CI_CHK[i]}" = - ] && continue
     IFS=',' read -ra cs <<< "${CI_CHK[i]}"
     for c in "${cs[@]}"; do
-      [ -n "${NAMED[$c]+x}" ] || fail "QC6 missing   $id's checker $c is not named in $F"
+      [ -n "${NAMED[$c]+x}" ] || fail "missing   $id's checker $c is not named in $F"
     done
   done
 
-  # QC7: the project-checks job runs something
+  # job: the project-checks job runs something
   runs=$(printf '%s\n' "$text" | awk '
     /^  project-checks:$/ { j = 1; seen = 1; next }
     j && /^  [^ ]/ { j = 0 }
     j && /^      - name: (tests|build|lint)$/ { n++ }
     END { if (!seen) print "none"; else print n + 0 }')
   if [ "$runs" = none ]; then
-    fail "QC7 job       $F has no project-checks job — run scripts/quality-ci.sh again"
+    fail "job       $F has no project-checks job — run scripts/quality-ci.sh again"
   elif [ "$runs" = 0 ]; then
-    fail "QC7 job       $F's project-checks job runs no test, build or lint command"
+    fail "job       $F's project-checks job runs no test, build or lint command"
   fi
 
-  # QC12: the install step is the Install block profile.md records today (docs/quality-programme-design.md § One recorded install).
+  # install: the install step is the Install block profile.md records today (docs/quality-programme-design.md § One recorded install).
   [ "$(printf '%s\n' "$text" | perpr_install_lines)" = "$INSTALL_CMD" ] \
-    || fail "QC12 install  $F does not install what .sparkle/profile.md § Commands' Install block records today, and the scheduled file installs that — run scripts/quality-ci.sh again"
+    || fail "install  $F does not install what .sparkle/profile.md § Commands' Install block records today, and the scheduled file installs that — run scripts/quality-ci.sh again"
 
-  # QC10: the API steps, as they would be written today (docs/quality-programme-design.md § API design conformance).
+  # api: the API steps, as they would be written today (docs/quality-programme-design.md § API design conformance).
   exp=$(api_steps)
   if [ -n "$exp" ] && [[ "$text" != *"$exp"* ]]; then
-    fail "QC10 api      $F does not run the API checks the topology and the working tree ask for today (an OpenAPI document or the Spectral ruleset was added, moved or deleted since it was written) — run scripts/quality-ci.sh again"
+    fail "api      $F does not run the API checks the topology and the working tree ask for today (an OpenAPI document or the Spectral ruleset was added, moved or deleted since it was written) — run scripts/quality-ci.sh again"
   fi
 
-  # QC8: the verdict job, as this Sparkle writes it. QC9: its pin.
+  # verdict: the verdict job, as this Sparkle writes it. pin: its pin.
   vjob=$(printf '%s\n' "$text" | awk '$0 == "  sparkle-verdict:" { on = 1; next } on && /^  [^ ]/ { exit } on')
   if [ -z "$vjob" ]; then
-    fail "QC8 verdict   $F has no sparkle-verdict job (it was written before Sparkle ran the verdict in CI) — run scripts/quality-ci.sh again"
+    fail "verdict   $F has no sparkle-verdict job (it was written before Sparkle ran the verdict in CI) — run scripts/quality-ci.sh again"
   else
     has() { printf '%s\n' "$vjob" | grep -qxF -- "$1"; }
     has "          fetch-depth: 0" \
-      || fail "QC8 verdict   the sparkle-verdict job does not check the project out with fetch-depth: 0, so the metadata branch and its history are not there — run scripts/quality-ci.sh again"
+      || fail "verdict   the sparkle-verdict job does not check the project out with fetch-depth: 0, so the metadata branch and its history are not there — run scripts/quality-ci.sh again"
     has "          $SECRET_NAME: \${{ secrets.$SECRET_NAME }}" \
-      || fail "QC8 verdict   the sparkle-verdict job does not check that the $SECRET_NAME secret is set before it is used — run scripts/quality-ci.sh again"
+      || fail "verdict   the sparkle-verdict job does not check that the $SECRET_NAME secret is set before it is used — run scripts/quality-ci.sh again"
     has "          repository: $SPARKLE_REPO" \
-      || fail "QC8 verdict   the sparkle-verdict job does not check Sparkle out from repository: $SPARKLE_REPO — run scripts/quality-ci.sh again"
+      || fail "verdict   the sparkle-verdict job does not check Sparkle out from repository: $SPARKLE_REPO — run scripts/quality-ci.sh again"
     has "          token: \${{ secrets.$SECRET_NAME }}" \
-      || fail "QC8 verdict   the sparkle-verdict job does not check Sparkle out with token: \${{ secrets.$SECRET_NAME }} — run scripts/quality-ci.sh again"
+      || fail "verdict   the sparkle-verdict job does not check Sparkle out with token: \${{ secrets.$SECRET_NAME }} — run scripts/quality-ci.sh again"
     printf '%s\n' "$vjob" | grep -qF -- "        run: bash $PLUGIN_DIR/scripts/quality-ci-verdict.sh --ref $MB --base " \
-      || fail "QC8 verdict   the sparkle-verdict job does not run quality-ci-verdict.sh --ref $MB, the metadata branch .sparkle/sparkle-config.md names — run scripts/quality-ci.sh again"
+      || fail "verdict   the sparkle-verdict job does not run quality-ci-verdict.sh --ref $MB, the metadata branch .sparkle/sparkle-config.md names — run scripts/quality-ci.sh again"
     # shellcheck disable=SC2016  # the workflow's own text, matched literally
     printf '%s\n' "$vjob" | grep -qF -- ' --as-of "$(date -u +%Y-%m-%d)"' \
-      || fail "QC8 verdict   the sparkle-verdict job does not pass --as-of with the run's UTC date, so the profile has no date to judge scheduled readings against — run scripts/quality-ci.sh again"
+      || fail "verdict   the sparkle-verdict job does not pass --as-of with the run's UTC date, so the profile has no date to judge scheduled readings against — run scripts/quality-ci.sh again"
     got=$(printf '%s\n' "$vjob" | sed -n 's/^          ref: //p' | head -1)
     if [ -z "$got" ]; then
-      fail "QC9 pin       the sparkle-verdict job pins no Sparkle version (no ref: line) — run scripts/quality-ci.sh again"
+      fail "pin       the sparkle-verdict job pins no Sparkle version (no ref: line) — run scripts/quality-ci.sh again"
     elif [ "$got" != "$PIN" ]; then
-      fail "QC9 pin       $F runs Sparkle $got, and this Sparkle is $PIN — run scripts/quality-ci.sh again, so pull requests are judged by the Sparkle you run"
+      fail "pin       $F runs Sparkle $got, and this Sparkle is $PIN — run scripts/quality-ci.sh again, so pull requests are judged by the Sparkle you run"
     fi
   fi
 fi

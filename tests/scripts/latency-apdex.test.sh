@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for latency's reading (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
 # § Latency, read from a declared command): scripts/latency-apdex.sh runs the command a project declares in .sparkle/profile.md
-# and scores what it prints by the Apdex Technical Specification 1.1; QT10 in
+# and scores what it prints by the Apdex Technical Specification 1.1; the `apdex-target` check in
 # scripts/quality-topology-check.sh refuses a standard with no readable T; and
 # scripts/quality-evidence.sh turns the run's record into latency's evidence line.
 #
@@ -197,7 +197,7 @@ t "an API schema change is API work, without the task flag"
   expect_out "latency: 1.00 [0.1]* Apdex"
 
 # ---------------------------------------------------------------------------
-# T, from the standard (scripts/lib/apdex.sh) and QT10
+# T, from the standard (scripts/lib/apdex.sh) and the `apdex-target` check
 # ---------------------------------------------------------------------------
 
 t "T comes from the standard: T=200ms makes 150 satisfied"
@@ -215,29 +215,29 @@ t "with no standard in quality.md, the registry's default gives T=300ms"
   run_la
   expect_out "latency: 0.75 [0.3]* Apdex, T=300ms"
 
-t "QT8: latency now has a checker, so enforce passes"
+t "enforce: latency now has a checker, so enforce passes"
   mk_q "$Q_ON"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
-  expect_no_out "QT8"
+  expect_no_out "enforce   "
 
-t "QT10: a standard with no T fails"
+t "apdex-target: a standard with no T fails"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex Technical Specification 1.1"'
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT10 apdex T  latency: the standard 'Apdex Technical Specification 1.1' names no Apdex target"
+  expect_out "apdex-target  latency: the standard 'Apdex Technical Specification 1.1' names no Apdex target"
 
-t "QT10: T in seconds is not read"
+t "apdex-target: T in seconds is not read"
   mk_q '  - id: latency
     mode: advise
     standard: "Apdex T=0.3s"'
   run_cmd bash "$TOPO" "$Q"
   expect_exit 1
-  expect_out "QT10 apdex T"
+  expect_out "apdex-target  "
 
-t "QT10: T named twice fails"
+t "apdex-target: T named twice fails"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex T=100ms, T=200ms"'
@@ -245,7 +245,7 @@ t "QT10: T named twice fails"
   expect_exit 1
   expect_out "names T 2 times"
 
-t "QT10: T=0ms fails"
+t "apdex-target: T=0ms fails"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex T=0ms"'
@@ -253,7 +253,7 @@ t "QT10: T=0ms fails"
   expect_exit 1
   expect_out "sets T=0ms"
 
-t "QT10: a T glued to a word is not read (XT=100ms)"
+t "apdex-target: a T glued to a word is not read (XT=100ms)"
   mk_q '  - id: latency
     mode: enforce
     standard: "Apdex XT=100ms"'
@@ -261,7 +261,7 @@ t "QT10: a T glued to a word is not read (XT=100ms)"
   expect_exit 1
   expect_out "names no Apdex target"
 
-t "QT10: control, latency off with a standard that has no T passes"
+t "apdex-target: control, latency off with a standard that has no T passes"
   mk_q '  - id: latency
     mode: off
     standard: "Apdex Technical Specification 1.1"'

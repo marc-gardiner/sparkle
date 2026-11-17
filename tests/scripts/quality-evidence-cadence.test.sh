@@ -15,7 +15,7 @@
 # Two kinds of case. The ones with a stub topology (STUB) feed quality-evidence.sh chosen rows, so
 # they say the same before and after the registry moves latency to `verify` and `verify` joins
 # CADENCE VALUES. The ones that go through the real topology and a real quality.md pin the same
-# thing end to end; the `verify` one needs QT7 to accept the value, and says so when it does not.
+# thing end to end; the `verify` one needs the `cadence` check to accept the value, and says so when it does not.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -137,14 +137,14 @@ for cad in nightly weekly release; do
     expect_line functional-correctness "    - functional-correctness | enforce | agents/build-tdd-agent.md | - | yes | skipped — runs $cad, not per phase"
 done
 
-t "real topology: cadence verify in quality.md is pending (needs QT7 to accept verify)"
+t "real topology: cadence verify in quality.md is pending (needs the cadence check to accept verify)"
   mk_s; mk_q verify
   if bash "$TOPO" "$Q" > /dev/null 2>&1; then
     run_real
     expect_exit 0
     expect_line functional-correctness "    - functional-correctness | enforce | agents/build-tdd-agent.md | - | yes | pending"
   else
-    echo "  note: scripts/quality-topology-check.sh does not accept cadence: verify yet (QT7); the stub case above covers the line" >&2
+    echo "  note: scripts/quality-topology-check.sh does not accept cadence: verify yet (its cadence check); the stub case above covers the line" >&2
     _ok
   fi
 

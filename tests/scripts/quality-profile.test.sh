@@ -269,14 +269,14 @@ git -C "$r2" checkout -q -
 run_qp "$r2" --ref dev
 expect_exit 1
 expect_out "task-e.md"
-expect_out "QE1 shape"
+expect_out "shape     "
 
 t "E2: a topology that fails its check fails the profile (exit 1)"
 printf '# Quality\n\n```yaml\ndimensions:\n  - id: no-such-dimension\n    mode: enforce\n```\n' > "$r2/.sparkle/quality.md"
 git -C "$r2" checkout -q dev && git -C "$r2" rm -q .sparkle/tasks/task-e.md && git -C "$r2" commit -qm "drop e" && git -C "$r2" checkout -q -
 run_qp "$r2" --ref dev
 expect_exit 1
-expect_out "QT3"
+expect_out "id        "
 
 t "U1: no --ref is a usage error (exit 2)"
 run_qp "$r"
@@ -401,7 +401,7 @@ git -C "$r4" add -A && git -C "$r4" commit -qm "task-e"
 git -C "$r4" checkout -q -
 run_qp "$r4" --ref dev --verdict
 expect_exit 1
-expect_out "QE1 shape"
+expect_out "shape     "
 expect_out "task-e.md"
 
 t "V13: --verdict and --rows are two different questions: usage error (exit 2)"
@@ -697,7 +697,7 @@ OUTPUT=$(cd "$R461" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
 expect_row "dimension${TAB}protects-people-and-data${TAB}code-security${TAB}enforce${TAB}hollow${TAB}"
 expect_out "stale: 2 later task(s) recorded no reading"
 
-# BUG-462: QT6 accepts a ratio target written `.8`, and quality-evidence compares it as a number,
+# BUG-462: the `threshold` check accepts a ratio target written `.8`, and quality-evidence compares it as a number,
 # but the profile's distance() took only ^[0-9]+([.][0-9]+)?$ and read the met dimension as
 # hollow, "the reading '0.92' is not a number".
 # dc_repo <threshold> <measured> -- R462: quality.md enforces diff-coverage at <threshold>; dev
@@ -713,12 +713,12 @@ dc_repo() {
   git -C "$R462" checkout -q -
 }
 
-t "BUG-462: a ratio target QT6 accepts as '.8' is read as a number: 0.92 against it is met"
+t "BUG-462: a ratio target the threshold check accepts as '.8' is read as a number: 0.92 against it is met"
 dc_repo .8 0.92
 OUTPUT=$(cd "$R462" && bash "$QP" --ref dev --rows 2>&1); STATUS=$?
 expect_row "dimension${TAB}evidence-quality${TAB}diff-coverage${TAB}enforce${TAB}met${TAB}1.00${TAB}0.92${TAB}"
 
-t "BUG-462: every ratio form QT6 accepts gives distance 1.00 for a reading equal to it"
+t "BUG-462: every ratio form the threshold check accepts gives distance 1.00 for a reading equal to it"
 for thr in 0 0.8 .8 1 1.0 0.85; do
   dc_repo "$thr" "$thr"
   run_cmd bash "$REPO_ROOT/scripts/quality-topology-check.sh" "$R462/.sparkle/quality.md"

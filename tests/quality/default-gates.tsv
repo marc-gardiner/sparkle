@@ -25,11 +25,11 @@
 #                            with no quality.md, lists the gate (a lens) as one to read, for a
 #                            task with every surface a lens can need (an API, an LLM, a journey
 #                            design; docs/quality-programme-design.md § Lenses decide their own n/a)
-#                demanded    scripts/commit-guard.sh C6 refuses a commit with no dispatch of this
+#                demanded    scripts/commit-guard.sh's workers-dispatched check refuses a commit with no dispatch of this
 #                            agent; the site is `spec` (a /sparkle:build phase) or `spec-dropped`
-#                            (/sparkle:build's path for a task that drops spec). The test also checks C6 demands
+#                            (/sparkle:build's path for a task that drops spec). The test also checks it demands
 #                            nothing beyond these rows
-#   site       where it is wired in (a file, a hook event, or a C6 mode)
+#   site       where it is wired in (a file, a hook event, or a workers-dispatched mode)
 #   point      when it runs, for a human reader; not checked
 #
 # Changing this file: a later item that MOVES a gate (Wave 2 item 6 moves the standards agent's
@@ -79,15 +79,15 @@ process-integrity	scripts/commit-guard.sh	invoked	context/build-steps/git-comple
 process-integrity	scripts/commit-guard.sh	invoked	context/build-steps/spec-dropped.md	spec-dropped page: the task commit
 process-integrity	scripts/standards-report-check.sh	invoked	context/build-steps/standards-check.md	build's standards check: the standards report agrees with itself, or one re-dispatch, then the human
 process-integrity	scripts/standards-report-check.sh	referenced	context/build-steps/spec-dropped.md	spec-dropped page: the same check when the standards agent returns
-process-integrity	scripts/standards-report-check.sh	referenced	scripts/commit-guard.sh	C8: the phase commit's last standards report agrees with itself
+process-integrity	scripts/standards-report-check.sh	referenced	scripts/commit-guard.sh	report-agrees: the phase commit's last standards report agrees with itself
 process-integrity	scripts/phase-approval-check.sh	invoked	commands/build.md	build's earlier-phases check and the phase gate: every built phase has its evidence and a human's approval
 process-integrity	scripts/investigation-guard.sh	invoked	context/build-steps/integration-verification.md	every fix loop in the verifier, the standards check and the adversarial check
 process-integrity	scripts/investigation-guard.sh	referenced	context/build-steps/spec-dropped.md	spec-dropped page: the same fix loop
 process-integrity	scripts/pr-body-guard.sh	invoked	context/close/merge-and-pr.md	close: the PR body, before it is published
 process-integrity	hooks/protected-branch-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit on a protected branch
-process-integrity	hooks/dispatch-record.sh	registered	PostToolUse:Task|Agent|SubagentHandback	every subagent dispatch: the log C6 reads, and the standards report
-process-integrity	hooks/dispatch-record.sh	registered	SubagentStop:^sparkle:	every Sparkle agent's finish: a background dispatch's line in the log C6 reads, and its standards report
+process-integrity	hooks/dispatch-record.sh	registered	PostToolUse:Task|Agent|SubagentHandback	every subagent dispatch: the log workers-dispatched reads, and the standards report
+process-integrity	hooks/dispatch-record.sh	registered	SubagentStop:^sparkle:	every Sparkle agent's finish: a background dispatch's line in the log workers-dispatched reads, and its standards report
 process-integrity	hooks/task-commit-guard.sh	registered	PreToolUse:Bash	every Bash call: runs commit-guard on a commit of code to a task branch before it is made
-process-integrity	hooks/test-run-record.sh	registered	PostToolUse:Bash	every Bash call that succeeds: the passing test runs C10 reads
-process-integrity	hooks/test-run-record.sh	registered	PostToolUseFailure:Bash	every Bash call that fails: the failing test runs C10 reads
+process-integrity	hooks/test-run-record.sh	registered	PostToolUse:Bash	every Bash call that succeeds: the passing test runs tests-proven reads
+process-integrity	hooks/test-run-record.sh	registered	PostToolUseFailure:Bash	every Bash call that fails: the failing test runs tests-proven reads
 process-integrity	context/lenses/process-integrity.md	loaded	context/build-steps/standards-check.md	build's standards check: the change stays inside its phase

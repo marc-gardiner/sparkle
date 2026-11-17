@@ -461,11 +461,11 @@ t "--read takes one of the two dimensions, and no --timeout"
 # The registry, the topology check and the proposal
 # ---------------------------------------------------------------------------
 
-t "QT8: both have a checker now, so enforce passes"
+t "enforce: both have a checker now, so enforce passes"
   mk_q "$Q_ON"
   run_cmd bash "$TOPO" "$Q"
   expect_exit 0
-  expect_no_out "QT8"
+  expect_no_out "enforce   "
 
 t "--effective: both per-phase, threshold 0.9, off by default"
   run_cmd bash "$TOPO" --effective

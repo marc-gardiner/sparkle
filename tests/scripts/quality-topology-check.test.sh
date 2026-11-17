@@ -136,7 +136,7 @@ t "effective: an entry changes only its own dimension"
   expect_out "n/a      llm-security — no model calls"
 
 # --effective is what scripts/quality-evidence.sh (Wave 2 item 4) and scripts/taxonomy-lint.sh
-# T-005 (item 5) read: one tab-separated row per registry dimension — id, effective mode,
+# its `verification-method` rule (item 5) read: one tab-separated row per registry dimension — id, effective mode,
 # named|default, effective threshold, checkers, the registry's default mode, and the effective
 # cadence, which scripts/quality-ci.sh (Wave 3b) reads.
 TAB=$(printf '\t')
@@ -167,7 +167,7 @@ t "effective: a file's entries are named, with the override threshold and the fu
   expect_out "code-security${TAB}enforce${TAB}default${TAB}"
 
 t "effective: the last field is the registry's default mode, so a raised dimension can be told apart"
-  # scripts/taxonomy-lint.sh T-005 (Wave 2 item 5) wants a criterion for every dimension the
+  # scripts/taxonomy-lint.sh's `verification-method` rule (Wave 2 item 5) wants a criterion for every dimension the
   # file raises to enforce above its default, and none for one enforced by default.
   mk_topology '  - id: accessibility
     mode: enforce
@@ -196,7 +196,7 @@ t "effective: a failing file still fails, with no rows"
     mode: enforce'
   run_check --effective "$Q"
   expect_exit 1
-  expect_out "QT3"
+  expect_out "id        "
   expect_no_out "${TAB}default${TAB}"
 
 t "usage: --effective with --propose is refused"
@@ -204,181 +204,181 @@ t "usage: --effective with --propose is refused"
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# QT1 shape
+# shape
 # ---------------------------------------------------------------------------
 
-t "QT1 shape: a line inside the list it cannot read fails, with its line number"
+t "shape: a line inside the list it cannot read fails, with its line number"
   mk_topology '  - id: accessibility
    mode: enforce'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT1 shape"
+  expect_out "shape     "
   expect_out "line 10"
 
-t "QT1 shape: a file with no dimensions: list fails"
+t "shape: a file with no dimensions: list fails"
   printf '# Quality\n\nNothing here.\n' > "$TEST_TMP/nolist.md"
   run_check "$TEST_TMP/nolist.md"
   expect_exit 1
-  expect_out "QT1 shape"
+  expect_out "shape     "
   expect_out "no 'dimensions:' list"
 
 # ---------------------------------------------------------------------------
-# QT2 fields
+# fields
 # ---------------------------------------------------------------------------
 
-t "QT2 fields: an entry with no mode fails"
+t "fields: an entry with no mode fails"
   mk_topology '  - id: accessibility
     standard: "WCAG 2.2 AA"'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT2 fields"
+  expect_out "fields    "
   expect_out "accessibility: no mode"
 
-t "QT2 fields: an entry with no id fails"
+t "fields: an entry with no id fails"
   mk_topology '  - mode: enforce'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT2 fields"
+  expect_out "fields    "
   expect_out "entry 1: no id"
 
-t "QT2 fields: a field outside the topology fields fails, naming it"
+t "fields: a field outside the topology fields fails, naming it"
   mk_topology '  - id: accessibility
     mode: enforce
     checker: [scripts/mine.sh]'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT2 fields"
+  expect_out "fields    "
   expect_out "unknown field 'checker'"
 
-t "QT2 fields: a field given twice fails"
+t "fields: a field given twice fails"
   mk_topology '  - id: accessibility
     mode: enforce
     mode: off'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT2 fields"
+  expect_out "fields    "
   expect_out "'mode' appears twice"
 
 # ---------------------------------------------------------------------------
-# QT3 id
+# id
 # ---------------------------------------------------------------------------
 
-t "QT3 id: an id outside the closed set fails"
+t "id: an id outside the closed set fails"
   mk_topology '  - id: speed
     mode: enforce'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT3 id"
+  expect_out "id        "
   expect_out "unknown id 'speed'"
 
-t "QT3 id: an id listed twice fails"
+t "id: an id listed twice fails"
   mk_topology '  - id: accessibility
     mode: enforce
   - id: accessibility
     mode: off'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT3 id"
+  expect_out "id        "
   expect_out "accessibility appears twice"
 
 # ---------------------------------------------------------------------------
-# QT4 mode
+# mode
 # ---------------------------------------------------------------------------
 
-t "QT4 mode: a mode outside the closed set fails"
+t "mode: a mode outside the closed set fails"
   mk_topology '  - id: accessibility
     mode: strict'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT4 mode"
+  expect_out "mode      "
   expect_out "unknown mode 'strict'"
 
-t "QT4 mode: n/a with no reason fails"
+t "mode: n/a with no reason fails"
   mk_topology '  - id: accessibility
     mode: n/a'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT4 mode"
+  expect_out "mode      "
   expect_out "write it as 'n/a — <reason>'"
 
-t "QT4 mode: n/a with a dash and nothing after it fails"
+t "mode: n/a with a dash and nothing after it fails"
   mk_topology '  - id: accessibility
     mode: "n/a — "'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT4 mode"
+  expect_out "mode      "
 
-t "QT4 mode: only n/a takes a reason"
+t "mode: only n/a takes a reason"
   mk_topology '  - id: accessibility
     mode: "off — not yet"'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT4 mode"
+  expect_out "mode      "
   expect_out "only n/a takes a reason"
 
 # ---------------------------------------------------------------------------
-# QT5 standard
+# standard
 # ---------------------------------------------------------------------------
 
-t "QT5 standard: an empty standard fails"
+t "standard: an empty standard fails"
   mk_topology '  - id: accessibility
     mode: enforce
     standard: ""'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT5 standard"
+  expect_out "standard  "
   expect_out "standard is empty"
 
-t "QT5 standard: a bare none fails"
+t "standard: a bare none fails"
   mk_topology '  - id: accessibility
     mode: enforce
     standard: none'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT5 standard"
+  expect_out "standard  "
   expect_out "write it as 'none — <reason>'"
 
 # ---------------------------------------------------------------------------
-# QT6 threshold
+# threshold
 # ---------------------------------------------------------------------------
 
-t "QT6 threshold: a threshold on a dimension the registry gives no unit fails"
+t "threshold: a threshold on a dimension the registry gives no unit fails"
   mk_topology '  - id: solves-real-problem
     mode: off
     threshold: "5"'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT6 threshold"
+  expect_out "threshold "
   expect_out "no unit"
 
-t "QT6 threshold: a threshold that is not a number fails, for a counted dimension"
+t "threshold: a threshold that is not a number fails, for a counted dimension"
   mk_topology '  - id: code-security
     mode: enforce
     threshold: "few"'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT6 threshold"
+  expect_out "threshold "
   expect_out "'few' is not a count"
 
-t "QT6 threshold: a ratio above 1 fails"
+t "threshold: a ratio above 1 fails"
   mk_topology '  - id: availability-slo
     mode: advise
     threshold: "99.9"'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT6 threshold"
+  expect_out "threshold "
   expect_out "'99.9' is not a ratio"
 
-t "QT6 threshold: a yes/no dimension takes yes or no only"
+t "threshold: a yes/no dimension takes yes or no only"
   mk_topology '  - id: functional-correctness
     mode: enforce
     threshold: "1"'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT6 threshold"
+  expect_out "threshold "
   expect_out "'1' is not yes or no"
 
-t "QT6 threshold: control, a ratio of 1 and a count of 0 pass"
+t "threshold: control, a ratio of 1 and a count of 0 pass"
   mk_topology '  - id: availability-slo
     mode: advise
     threshold: "1"
@@ -389,32 +389,32 @@ t "QT6 threshold: control, a ratio of 1 and a count of 0 pass"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# QT7 cadence
+# cadence
 # ---------------------------------------------------------------------------
 
-t "QT7 cadence: a cadence outside the closed set fails"
+t "cadence: a cadence outside the closed set fails"
   mk_topology '  - id: accessibility
     mode: enforce
     cadence: hourly'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT7 cadence"
+  expect_out "cadence   "
   expect_out "unknown cadence 'hourly'"
 
 # ---------------------------------------------------------------------------
-# QT8 enforce
+# enforce
 # ---------------------------------------------------------------------------
 
-t "QT8 enforce: enforcing a dimension nothing checks fails"
+t "enforce: enforcing a dimension nothing checks fails"
   mk_topology '  - id: availability-slo
     mode: enforce'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT8 enforce"
+  expect_out "enforce   "
   expect_out "availability-slo"
   expect_out "nothing checks it yet"
 
-t "QT8 enforce: control, advise on the same dimension passes (advise never blocks)"
+t "enforce: control, advise on the same dimension passes (advise never blocks)"
   mk_topology '  - id: availability-slo
     mode: advise'
   run_check "$Q"
@@ -429,9 +429,9 @@ t "every problem is reported in one run, not the first only"
     mode: n/a'
   run_check "$Q"
   expect_exit 1
-  expect_out "QT3 id"
-  expect_out "QT8 enforce"
-  expect_out "QT4 mode"
+  expect_out "id        "
+  expect_out "enforce   "
+  expect_out "mode      "
   expect_out "3 problem(s)"
 
 # ---------------------------------------------------------------------------
@@ -755,10 +755,10 @@ t "usage: --covered with a quality.md is refused"
 # each case keeps the control beside it.
 
 # --- BUG-156 ---------------------------------------------------------------------------
-# QT1 promises "the file has a `dimensions:` list (it may be empty)", but the shared parser
+# the `shape` check promises "the file has a `dimensions:` list (it may be empty)", but the shared parser
 # (scripts/lib/quality-registry-parse.awk) only opened the list on a line that was exactly
 # `dimensions:` plus spaces. `dimensions: []` (YAML's own empty list) and `dimensions:   # none
-# yet` read as no list at all, so QT1 failed, and with it every reader that runs the check.
+# yet` read as no list at all, so the `shape` check failed, and with it every reader that runs the check.
 
 t "BUG-156: 'dimensions: []' is an empty topology and passes"
   q="$TEST_TMP/q156a.md"; printf 'dimensions: []\n' > "$q"
@@ -774,30 +774,30 @@ t "BUG-156: entries under a commented 'dimensions:' are still read and checked"
   q="$TEST_TMP/q156d.md"; printf 'dimensions:   # chosen 2026-11\n  - id: nope\n    mode: enforce\n' > "$q"
   run_check "$q"
   expect_exit 1
-  expect_out "QT3 id"
+  expect_out "id        "
 
 t "BUG-156 control: a bare 'dimensions:' passes"
   q="$TEST_TMP/q156c.md"; printf 'dimensions:\n' > "$q"
   run_check "$q"
   expect_exit 0
 
-t "BUG-156 control: a file with no dimensions: key still fails QT1"
+t "BUG-156 control: a file with no dimensions: key still fails the shape check"
   q="$TEST_TMP/q156e.md"; printf '# nothing here\n' > "$q"
   run_check "$q"
   expect_exit 1
-  expect_out "QT1 shape"
+  expect_out "shape     "
 
 # --- BUG-340 (bug hunt 2026-11-13) -------------------------------------------------------
 # YAML allows a list at its key's own indent. The parser took a column-0 `- id: x` for the next
 # top-level key, so the list ended at its first item: every entry was dropped without a word,
 # the check printed `ok    0 entries` and PASS, and every reader used the registry defaults.
-# Ruling: refuse that shape with a clear QT1 message, rather than read a second shape.
+# Ruling: refuse that shape with a clear the `shape` check message, rather than read a second shape.
 
-t "BUG-340: a column-0 list item fails QT1 and says to indent two spaces"
+t "BUG-340: a column-0 list item fails the shape check and says to indent two spaces"
   q="$TEST_TMP/q340a.md"; printf '# Quality\n\n```yaml\ndimensions:\n- id: totally-bogus\n  mode: enforce\n```\n' > "$q"
   run_check "$q"
   expect_exit 1
-  expect_out "QT1 shape     line 5: '- id: totally-bogus' is a list item in column 0"
+  expect_out "shape     line 5: '- id: totally-bogus' is a list item in column 0"
   expect_out "indented two spaces"
   expect_no_out "0 entries"
 
@@ -818,7 +818,7 @@ t "BUG-340: list shapes are each read or refused, never silently empty"
     OUTPUT=$(bash "$CHECK_SH" --effective "$q" 2>&1); STATUS=$?
     case "$STATUS:$OUTPUT" in
       0:*"observability	advise"*) printf '%s read\n' "$shape" ;;
-      1:*"QT1 shape"*) printf '%s refused\n' "$shape" ;;
+      1:*"shape"*) printf '%s refused\n' "$shape" ;;
       *) printf '%s SILENT rc=%s\n' "$shape" "$STATUS" ;;
     esac
   done > "$TEST_TMP/q340-shapes.txt"

@@ -28,7 +28,7 @@ run_qe() { OUTPUT=$(cd "$TEST_TMP" && bash "$QE" "$@" 2>&1); STATUS=$?; }
 # no lens value (docs/quality-programme-design.md § Lens values are read from the kept report); LR is the `Lens results:` line of the report each dispatch keeps.
 # LR_ALL gives a key for every lens file, as `deliver` carries every lens by default; an
 # enforce lens the loader skips still gives pass, since the check wants a value for each lens
-# the dispatch carried (SR5) and an enforce lens never gives n/a (SR6).
+# the dispatch carried (the `keys` check) and an enforce lens never gives n/a (the `enforce` check).
 LR_ALL='{code_security: pass, observability: n/a, api_security: pass, llm_security: pass, functional_completeness: pass, resource_use: pass, fault_tolerance: pass, operability: pass, readability_complexity: 0, structure_drift: pass, code_smells: 0, documentation_accuracy: pass, naming_glossary: 0, process_integrity: 0}'
 VER='{tests: 12/12, build: pass, lint: pass, spec: n/a, preexisting_failures: 0}'
 LSTD='{rule_violations_fixed: 1, deferred_upgrades: 0, llm_surface: no}'
@@ -139,7 +139,7 @@ deliver() {
   local slug id; slug=$(basename "$1" .md); id="r$RANDOM$RANDOM"
   mkdir -p "$TEST_TMP/.git/sparkle-reports/$slug"
   mk_report "$2" > "$TEST_TMP/.git/sparkle-reports/$slug/$id.md"
-  # ...and the list of files the agent opened, every file the repo holds (standards-report-check SR10).
+  # ...and the list of files the agent opened, every file the repo holds (standards-report-check's `reads` check).
   git -C "$TEST_TMP" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$TEST_TMP" rev-parse --show-toplevel)/#" \
     > "$TEST_TMP/.git/sparkle-reports/$slug/$id.reads"
   printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=%s\n' "${3:-$(date +%s)}" "$slug" "$2" "$id" \
@@ -339,8 +339,8 @@ t "write: a report value that is not a reading fails the check: not covered, and
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - observability | enforce | context/lenses/observability.md $NC_CHECK (SR2 parse)"
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR2 parse)"
+  expect_out "    - observability | enforce | context/lenses/observability.md $NC_CHECK (parse)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (parse)"
   expect_out "$L_AS"
 
 t "write: api_security and llm_security pass, block and skip like observability"
@@ -359,7 +359,7 @@ t "write: an api_security n/a fails the check, and a lens the loader skips still
   run_qe "$T" 1
   OUTPUT=$(norm < "$T")
   expect_out "$L_AS"
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (enforce)"
 
 t "write: a lens that applies and that the dispatch did not carry is not delivered, never a pass"
   reset_fields; lr api_security=- llm_security=-
@@ -378,7 +378,7 @@ t "write: an llm_security n/a where the lens applies fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - llm-security | enforce | context/lenses/llm-security.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - llm-security | enforce | context/lenses/llm-security.md $NC_CHECK (enforce)"
 
 t "write: the code-quality lenses' results pass, block and count; readability's count is not read (docs/quality-programme-design.md § Structure readings per phase)"
   reset_fields
@@ -445,7 +445,7 @@ t "advise: pass under an advise lens fails the check, since it would hide what t
   rm_wt_topology
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - fault-tolerance | advise | context/lenses/fault-tolerance.md $NC_CHECK (SR7 advise)"
+  expect_out "    - fault-tolerance | advise | context/lenses/fault-tolerance.md $NC_CHECK (advise)"
 
 t "advise: blocking-<N> under an advise lens fails it too"
   reset_fields; lr code_security=blocking-1 observability=0 fault_tolerance=0
@@ -455,7 +455,7 @@ t "advise: blocking-<N> under an advise lens fails it too"
   rm_wt_topology
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - code-security | advise | context/lenses/code-security.md $NC_CHECK (SR7 advise)"
+  expect_out "    - code-security | advise | context/lenses/code-security.md $NC_CHECK (advise)"
 
 t "advise: a pass the check judged under enforce is not covered here, where it is advise"
   # TEST_TMP has no .sparkle/quality.md, so the check read the defaults; --quality says advise.
@@ -473,7 +473,7 @@ t "enforce: a bare count under an enforce lens fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (enforce)"
 
 # Whether functional-completeness and documentation-accuracy apply is scripts/quality-lenses.sh's
 # answer (docs/quality-programme-design.md § Lenses decide their own n/a). The Item 7b branch-default run recorded `pass`
@@ -517,13 +517,13 @@ t "applies: an n/a for functional-completeness when the loader loads it fails th
   reset_fields; lr functional_completeness=n/a
   JOURNEY=1 FLAGS='**REST API**: Yes' mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_exit 0
-  expect_out "    - functional-completeness | enforce | context/lenses/functional-completeness.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - functional-completeness | enforce | context/lenses/functional-completeness.md $NC_CHECK (enforce)"
 
 t "applies: an n/a for documentation-accuracy when the loader loads it fails the check; its own line is the script's"
   reset_fields; lr documentation_accuracy=n/a
   JOURNEY=1 FLAGS='**REST API**: Yes' mk_task "$(blk 1)"; run_qe "$T" 1; OUTPUT=$(norm < "$T")
   expect_exit 0
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (enforce)"
   expect_out "$L_DA"
 
 t "applies: the files changed since HEAD reach the loader -- an untracked OpenAPI file makes the API lenses apply"
@@ -542,7 +542,7 @@ t "write: n/a on a lens that applies to every change fails the check, and nothin
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - fault-tolerance | enforce | context/lenses/fault-tolerance.md $NC_CHECK (enforce)"
 
 t "write: a word where a lens's result belongs fails the check"
   reset_fields; lr resource_use=fine
@@ -550,7 +550,7 @@ t "write: a word where a lens's result belongs fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (SR2 parse)"
+  expect_out "    - resource-use | enforce | context/lenses/resource-use.md $NC_CHECK (parse)"
 
 t "write: a count lens's result must be a number"
   reset_fields; lr code_smells=pass
@@ -558,7 +558,7 @@ t "write: a count lens's result must be a number"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (SR8 count)"
+  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (count)"
   expect_out "$L_RC"
 
 t "write: code_security n/a fails the check"
@@ -567,7 +567,7 @@ t "write: code_security n/a fails the check"
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - code-security | enforce | context/lenses/code-security.md $NC_CHECK (SR6 enforce)"
+  expect_out "    - code-security | enforce | context/lenses/code-security.md $NC_CHECK (enforce)"
 
 t "write: a report from before 6c, with none of the code-quality keys, fails the check, never a pass"
   reset_fields; lr functional_completeness=- resource_use=- fault_tolerance=- operability=- readability_complexity=- structure_drift=- code_smells=- documentation_accuracy=-
@@ -575,8 +575,8 @@ t "write: a report from before 6c, with none of the code-quality keys, fails the
   run_qe "$T" 1
   expect_exit 0
   OUTPUT=$(norm < "$T")
-  expect_out "    - structure-drift | enforce | context/lenses/structure-drift.md $NC_CHECK (SR5 keys)"
-  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (SR5 keys)"
+  expect_out "    - structure-drift | enforce | context/lenses/structure-drift.md $NC_CHECK (keys)"
+  expect_out "    - code-smells | advise | context/lenses/code-smells.md $NC_CHECK (keys)"
   expect_out "$L_FCO"
 
 t "write: an unreadable verifier tests value fails"
@@ -657,7 +657,7 @@ t "write: a quality.md the topology check fails stops it, and nothing is written
   mk_task "$(blk 1)"; before=$(norm < "$T")
   run_qe --quality "$Q" "$T" 1
   expect_exit 1
-  expect_out "QT3"
+  expect_out "id        "
   OUTPUT=$(norm < "$T")
   [ "$OUTPUT" = "$before" ] && _ok || _no "the task file changed"
 
@@ -973,38 +973,38 @@ $1
   phase_gate: {verdict: approved, by: human, at: 2026-11-04T00:00:00Z}"
 }
 
-t "QE1 shape: a line without six fields fails"
+t "shape: a line without six fields fails"
   mk_lines '    - code-security | enforce | context/lenses/code-security.md | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE1 shape"
+  expect_out "shape     "
 
-t "QE2 id: an unknown dimension fails"
+t "id: an unknown dimension fails"
   mk_lines '    - speed | enforce | x | 0 | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE2 id"
+  expect_out "id        "
 
-t "QE3 mode: an unknown mode fails"
+t "mode: an unknown mode fails"
   mk_lines '    - code-security | maybe | x | 0 | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE3 mode"
+  expect_out "mode      "
 
-t "QE4 result: an unknown result, or skipped with no reason, fails"
+t "result: an unknown result, or skipped with no reason, fails"
   mk_lines '    - code-security | enforce | x | 0 | 0 | fine
     - observability | enforce | x | - | 0 | skipped'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE4 result    phase 1: code-security"
-  expect_out "QE4 result    phase 1: observability"
+  expect_out "result    phase 1: code-security"
+  expect_out "result    phase 1: observability"
 
-t "QE5 once: a dimension twice in one phase fails"
+t "once: a dimension twice in one phase fails"
   mk_lines '    - code-security | enforce | x | 0 | 0 | pass
     - code-security | enforce | x | 0 | 0 | pass'
   run_qe --render "$T"
   expect_exit 1
-  expect_out "QE5 once"
+  expect_out "once      "
 
 t "control: a hand-checked set of lines renders"
   mk_lines '    - code-security | enforce | x | 0 | 0 | pass
@@ -1159,7 +1159,7 @@ t "BUG-150 control: a guard line with no comment is read as its value"
 # --others`, under git's default core.quotePath=true. A non-ASCII name came back quoted and
 # octal-escaped ("src/caf\303\251.py"), so scripts/llm-surface.sh was handed a path that does
 # not exist and said no: the llm-security line read `skipped` although the change imports an
-# LLM SDK. Both listings are now NUL-separated (-z), as commit-guard C7 reads them.
+# LLM SDK. Both listings are now NUL-separated (-z), as commit-guard's `lenses-delivered` check reads them.
 
 t "BUG-153: an untracked non-ASCII file importing an LLM SDK makes llm-security apply"
   repo=$(bh_task_repo "pass" "n/a")
@@ -1236,7 +1236,7 @@ t "BUG-159 control: a dimension in every phase is still grouped as every phase"
 # standards step, or a task with no graph and no `dropped:` line at all, could write that
 # one line and every standards dimension -- code-security and the rest, all enforced --
 # read `skipped — standards dropped`, which scripts/quality-profile.sh passes over. The
-# drop now counts only where ag_excused (C6's own lookup) finds it; otherwise the
+# drop now counts only where ag_excused (commit-guard's `workers-dispatched` lookup) finds it; otherwise the
 # dimension reads `not covered`, and the model's reason is not copied.
 # Red against the script as it stood (a gated repro in tests/bug-hunt/).
 # ---------------------------------------------------------------------------
@@ -1387,7 +1387,7 @@ t "docs: a file the change renamed, which the untouched README names, fails"
   expect_da '    - documentation-accuracy | enforce | scripts/doc-accuracy.sh | 1 | 0 | fail'
 
 t "docs: Scout dropping the standards step does not skip it -- nothing in it is the agent's"
-  # The drop is approved (the task file's dropped: line, with no graph, as C6 reads it), so the
+  # The drop is approved (the task file's dropped: line, with no graph, as commit-guard's `workers-dispatched` check reads it), so the
   # standards dimensions do skip; documentation-accuracy must not (BUG-270 made an unapproved
   # drop count for nothing, so a case without the approval proves nothing here).
   STEPS='- standards: skipped — a one-line typo fix' FM='dropped: [standards: a one-line typo fix]' mk_erepo

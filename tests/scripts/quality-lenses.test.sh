@@ -457,7 +457,7 @@ t "inject: a quality.md that fails its own check still exits 1 and prints no blo
 
 # --- bash version ---------------------------------------------------------------------------
 # The loader's associative arrays need bash 4; macOS ships bash 3.2. There `declare -A` failed,
-# the loader printed nothing and exited 0, so scripts/commit-guard.sh C7 owed no lens and passed
+# the loader printed nothing and exited 0, so scripts/commit-guard.sh's `lenses-delivered` check owed no lens and passed
 # a standards dispatch that carried none (and --inject handed the agent no lens). It now refuses
 # with exit 2 before its first associative array. No bash 3.2 here, so the first two cases run
 # the loader's own check line under a stand-in version array; the third runs the real thing
@@ -509,7 +509,7 @@ t "bash version: under a real bash older than 4 (SPARKLE_OLD_BASH) it exits 2, l
 # The functional-completeness lens loads when the task has a journey design, looked up by the
 # glob `<slug>-*-user-journey.md`. Slugs share prefixes (Scout splits `auth` and `auth-api`),
 # so for task `auth` the glob also matched `auth-api-checkout-user-journey.md`, task auth-api's
-# journey: the lens loaded for `auth`, and commit-guard C7 then demanded it. A journey design
+# journey: the lens loaded for `auth`, and commit-guard's `lenses-delivered` check then demanded it. A journey design
 # now belongs to the longest task slug that prefixes its name (context/slug-rules.md
 # § Journey and design files).
 

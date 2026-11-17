@@ -23,7 +23,7 @@
 #
 # What each kind counts:
 #   guard-fail    each Log entry (commands/build.md: one per commit-guard FAIL or recovery-ladder
-#                 firing). Only the phase number, the commit-guard check ids after `FAIL` and the
+#                 firing). Only the phase number, the commit-guard check names after `FAIL` and the
 #                 ladder rung are read from it; the rest is model-written and is not copied.
 #   fix-loop      each loop with at least one `Fix Applied: yes` log, and the step its
 #                 `Trigger:` lines name.
@@ -36,8 +36,8 @@
 #   step-skipped  a quality step Scout's graph keeps whose agent has no dispatch for the task.
 #   scout-miss    scout-misses.sh's over-budget, under-estimate and over-estimate lines, as printed.
 #   check-fail    each of standards-report-check.sh, investigation-guard.sh and adversarial-guard.sh
-#                 that failed for the task: how many runs failed and the rule ids (SR1, I2, AV3)
-#                 they named. The checks write the log themselves when they exit 1; only the ids
+#                 that failed for the task: how many runs failed and the rule names (readable, root-cause, kept-clean)
+#                 they named. The checks write the log themselves when they exit 1; only the names
 #                 are kept, since the rest of their output is free text.
 #
 # Not read, because nothing records them today: per-agent tokens (closeout-usage.sh prints totals
@@ -101,7 +101,7 @@ unchecked() { UNCHECKED+=("- $1"); }
 # --- guard-fail: the Guard & Recovery Log ----------------------------------------------------
 while IFS= read -r entry; do
   phase=$(printf '%s' "$entry" | grep -oE '[Pp]hase[[:space:]]+[0-9]+' | head -1 | grep -oE '[0-9]+')
-  checks=$(printf '%s' "$entry" | grep -oE 'FAIL[[:space:]]+C[0-9]+' | sed -E 's/FAIL[[:space:]]+//' | sort -u | paste -sd, - | sed 's/,/, /g')
+  checks=$(printf '%s' "$entry" | grep -oE 'FAIL[[:space:]]+(clean-tree|reported-present|no-session-link|workers-dispatched|lenses-delivered|report-agrees|rules-delivered|tests-proven)' | sed -E 's/FAIL[[:space:]]+//' | sort -u | paste -sd, - | sed 's/,/, /g')
   rung=$(printf '%s' "$entry" | sed -nE 's/.*rung[[:space:]]+([1-3]).*/\1/p' | head -1)
   where="phase ${phase:-?}"
   if [ -n "$checks" ]; then
@@ -144,10 +144,10 @@ count() { awk -F'\t' -v a="$1" -v s="$SLUG" '$2 == a && $3 == s { n++ } END { pr
 # step_of <agent> -- the step or command an agent belongs to, with its file.
 step_of() {
   case "$1" in
-    build-tdd-agent)                  printf 'build Step 3 (agents/build-tdd-agent.md)' ;;
-    build-verifier-agent)             printf 'build Step 7 (agents/build-verifier-agent.md)' ;;
-    build-standards-agent)            printf 'build Step 8a (agents/build-standards-agent.md)' ;;
-    build-adversarial-verifier-agent) printf 'build Step 8b (agents/build-adversarial-verifier-agent.md)' ;;
+    build-tdd-agent)                  printf 'build tests-first (agents/build-tdd-agent.md)' ;;
+    build-verifier-agent)             printf 'build verifier (agents/build-verifier-agent.md)' ;;
+    build-standards-agent)            printf 'build standards (agents/build-standards-agent.md)' ;;
+    build-adversarial-verifier-agent) printf 'build adversarial (agents/build-adversarial-verifier-agent.md)' ;;
     spec-writer-agent)                printf '/sparkle:spec (agents/spec-writer-agent.md)' ;;
   esac
 }
@@ -166,7 +166,7 @@ else
     finding "$(step_of "$agent")" re-dispatch "$agent dispatched $n times: $((n - 1)) more than once per task"
   fi
 
-  # step-skipped: which quality steps the task keeps, read as commit-guard C6 reads them -- Scout's
+  # step-skipped: which quality steps the task keeps, read as commit-guard's `workers-dispatched` check reads them -- Scout's
   # approved graph first, the task file's own `dropped:` copy only when no graph has the entry.
   feature=$(tr -d '\r' < "$TASK" | ag_frontmatter_value feature)
   case "$feature" in *[!a-z0-9-]*) feature="" ;; esac

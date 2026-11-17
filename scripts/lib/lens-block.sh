@@ -3,7 +3,7 @@
 # is proven (docs/quality-programme-design.md § The lenses are pasted). Sourced by scripts/quality-lenses.sh
 # (--inject prints the blocks), hooks/dispatch-fill.sh (puts them in place of a fill line, below),
 # hooks/dispatch-record.sh (re-hashes what was sent),
-# scripts/commit-guard.sh C7 and scripts/quality-evidence.sh (compare with the file on disk), and
+# scripts/commit-guard.sh's `lenses-delivered` check and scripts/quality-evidence.sh (compare with the file on disk), and
 # scripts/standards-report-check.sh (which lenses the dispatch carried, and its report).
 #
 # One block per lens:
@@ -70,8 +70,8 @@ lens_last_report() {
 # dispatch_launched <git common dir> <agent> <slug> -- the agent ids of <agent>'s background
 # launches for <slug> that hooks/dispatch-record.sh parked and no finish has claimed, one per
 # line: an agent that started and has not finished, so its dispatch has no log line yet. The
-# file's first two lines are the agent and the slug. commit-guard C6 and
-# scripts/standards-report-check.sh SR1 name such a launch in their failure; it never passes a
+# file's first two lines are the agent and the slug. commit-guard's `workers-dispatched` check and
+# scripts/standards-report-check.sh's `readable` check name such a launch in their failure; it never passes a
 # check.
 dispatch_launched() {
   local f
@@ -111,7 +111,7 @@ lens_record() {
 # reads_from_transcript <transcript file> -- the files a subagent opened with its Read tool, one
 # path per line, as the tool call spelled it. hooks/dispatch-record.sh runs it when the standards
 # agent stops, on the agent's own transcript (SubagentStop's `agent_transcript_path`,
-# https://code.claude.com/docs/en/hooks#subagentstop), and scripts/standards-report-check.sh SR10
+# https://code.claude.com/docs/en/hooks#subagentstop), and scripts/standards-report-check.sh's `reads` check
 # compares the paths with the phase's files. A Read counts when its tool call has a result that is
 # not an error: a call that failed (a file that does not exist) opened nothing. Grep, Glob and
 # shell commands do not count, whatever they print. A transcript line that is not JSON (a

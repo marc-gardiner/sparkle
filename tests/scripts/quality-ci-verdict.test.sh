@@ -275,8 +275,8 @@ t "BUG-271: the step hands the profile a --quality file, never leaving it to the
 
 # --- bug hunt 2026-11-13 ----------------------------------------------------------
 #
-# BUG-520: the rules are the metadata branch's quality.md, the copy commit-guard C7, the standards
-# report check, G16 and the prose steps read, not the base branch's. In a dev/main layout a
+# BUG-520: the rules are the metadata branch's quality.md, the copy commit-guard's `lenses-delivered` check, the standards
+# report check, Scout's `quality` check and the prose steps read, not the base branch's. In a dev/main layout a
 # release pull request into main was judged by main's older quality.md.
 
 t "BUG-520: the verdict reads the metadata branch's quality.md, not the base branch's"
@@ -293,9 +293,9 @@ t "BUG-520: the verdict reads the metadata branch's quality.md, not the base bra
   expect_exit 0
   expect_out "quality rules from dev's .sparkle/quality.md, not this pull request's"
 
-# BUG-460: QT11 held the pull request's own (regenerated) workflows to the rules file the verdict
+# BUG-460: the `scheduled` check held the pull request's own (regenerated) workflows to the rules file the verdict
 # hands the profile. A pull request that changed the topology, in a project that enforces a
-# scheduled dimension, was failed by "QT11 … QC4 stale" whatever its evidence said.
+# scheduled dimension, was failed by "the `scheduled` check … stale" whatever its evidence said.
 
 # q460 <extra entries> -- a quality.md that enforces supply-chain (nightly), plus <extra entries>.
 q460() { printf '# Quality\n\n```yaml\ndimensions:\n  - id: supply-chain\n    mode: enforce\n%s```\n' "$1"; }
@@ -324,19 +324,19 @@ pr460() {
   git -C "$R460" add -A && git -C "$R460" commit -qm "pr"
 }
 
-t "BUG-460: a PR that changes the topology gets the profile's own verdict, not a QT11 failure"
+t "BUG-460: a PR that changes the topology gets the profile's own verdict, not a scheduled-check failure"
   pr460 topology
   OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-ci-verdict.sh" --ref dev --base main --as-of 2026-11-13 2>&1); STATUS=$?
   expect_exit 0
-  expect_no_out "QT11"
+  expect_no_out "scheduled "
   expect_out "nothing measured yet"
 
-t "BUG-460: quality-lenses (commit-guard C7's lens list) runs with another commit's quality.md in a checkout whose workflows the PR regenerated"
+t "BUG-460: quality-lenses (the lens list commit-guard's lenses-delivered check reads) runs with another commit's quality.md in a checkout whose workflows the PR regenerated"
   pr460 topology
   git -C "$R460" show main:.sparkle/quality.md > "$TEST_TMP/base-quality-460.md"
   OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-lenses.sh" --quality "$TEST_TMP/base-quality-460.md" 2>&1); STATUS=$?
   expect_exit 0
-  expect_no_out "QT11"
+  expect_no_out "scheduled "
 
 t "BUG-460 control: a PR that changes no topology gets 'nothing measured yet', exit 0"
   pr460 readme
@@ -344,9 +344,9 @@ t "BUG-460 control: a PR that changes no topology gets 'nothing measured yet', e
   expect_exit 0
   expect_out "nothing measured yet"
 
-t "BUG-460 control: the checkout's own quality.md is still held to its workflows (QT11 runs)"
+t "BUG-460 control: the checkout's own quality.md is still held to its workflows (the scheduled check runs)"
   pr460 topology
   git -C "$R460" show main:.github/workflows/sparkle-quality-nightly.yml > "$R460/.github/workflows/sparkle-quality-nightly.yml"
   OUTPUT=$(cd "$R460" && bash "$REPO_ROOT/scripts/quality-topology-check.sh" .sparkle/quality.md 2>&1); STATUS=$?
   expect_exit 1
-  expect_out "QT11 scheduled supply-chain"
+  expect_out "scheduled supply-chain"
