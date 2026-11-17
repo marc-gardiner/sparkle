@@ -1,6 +1,6 @@
 ---
 description: Run the finished work the way a user would — a browser for a web app, the real command for anything else
-argument-hint: <slug | journey-id> [--sections csv] [--skip-ux-check] [--max-tabs N] [--persona-override role=email,...]
+argument-hint: <slug | journey-id> [--sections csv] [--skip-ux-check]
 ---
 
 # VERIFY - Run It Like a User
@@ -17,6 +17,8 @@ either. The one test run it does own is the **full suite**, once, before it star
 (§ Step 0.3): build runs only the affected tests each phase.
 
 ## Entry
+
+Flags: --sections csv, --skip-ux-check, --max-tabs N, --persona-override role=email,...
 
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md` up to its phase gate,
 choose the mode (§ Step 0.2 below), then run the phase gate that mode names.** Verify writes a

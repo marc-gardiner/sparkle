@@ -37,10 +37,11 @@ gate or check name such as `C10`) in brackets at the end of that line. Then one 
 may sit between the two. A stop is still a stop: the `Fix:` line does not turn it into a warning.
 
 **Unknown flags stop the command.** Before step one, check every argument that starts with `--`.
-It must be `--fresh` (discovery's, taken by every command) or a flag in the command's
-`argument-hint:` frontmatter. A command with no `argument-hint:` takes no flags. If one is
-not, stop with `<flag> is not a flag this command takes. [UNKNOWN FLAG]` and
-`Fix: run it again with <the argument-hint>`, and run nothing else. A
+It must be `--fresh` (discovery's, taken by every command) or a flag on the command's
+`Flags:` line, the line under its `## Entry` heading. The `argument-hint:` frontmatter shows only
+what a person normally types, so it is not the list. A command with no `Flags:` line takes no
+flags. If one is not, stop with `<flag> is not a flag this command takes. [UNKNOWN FLAG]` and
+`Fix: run it again with one of: <the Flags: line>`, and run nothing else. A
 misspelled flag would otherwise be read as part of the request, and the command would do
 something other than what was asked.
 
