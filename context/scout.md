@@ -21,7 +21,7 @@ measurement decides that it is small. A graph of one task that drops no quality 
 
 When a feature spec called Scout, its file has a `success_criteria:` list (`SC-1`, `SC-2`, ...).
 Scout then writes `covers:` for every task, and every criterion in the list must be covered by
-some task (G17, see "Covers" below). A request with no feature spec has no list, and every task
+some task (the `criteria` check, see "Covers" below). A request with no feature spec has no list, and every task
 carries `covers: []`.
 
 Scout writes no task file. A task file is written when that task's session starts
@@ -77,13 +77,13 @@ tokens. Keep that line for the approval table (`§ Approval`).
 | `model`, `effort` | read them off `context/model-map.md`, using the numbers from Scout's measure step and the agent's estimate |
 | `covers` | the success criteria the task delivers, from the file's `success_criteria:` list. See "Covers" below |
 | `steps`, `dropped` | the agent's lists, checked by the gate (`§ Write the graph and gate it`). Every step starts kept; see "Steps" below |
-| `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title's type, `<type>: …` or `<type>(<scope>): …` with the project's own scope (`context/pr-conventions.md § Titles`) |
+| `type` | the agent's, checked by the gate's `values` check against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title's type, `<type>: …` or `<type>(<scope>): …` with the project's own scope (`context/pr-conventions.md § Titles`) |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
 | `repro` | optional: the failing tests the agent named, for a task that drops `spec` because a failing test defines done (see "Steps") |
 
 There is no `route` field. Which command starts a task
 is read from `steps`: a task that keeps `spec` starts at `/sparkle:spec`, and one that drops it
-starts at `/sparkle:build`. A graph that still carries a `route` line fails the gate (G3, unknown
+starts at `/sparkle:build`. A graph that still carries a `route` line fails the gate (the `fields` check, unknown
 field).
 
 An open design question becomes **its own task** ahead of the tasks it blocks. It keeps `spec`
@@ -100,7 +100,7 @@ remediation document, say), they go in one such task, ahead of the fixes that ne
 
 `covers` is a required field on every task: an inline list of criterion ids, such as
 `[SC-1, SC-2]`, placed right after `goal`. When the file has a `success_criteria:` list, every id
-in it must be in some task's `covers`, and no task may name an id that is not in the list (G17).
+in it must be in some task's `covers`, and no task may name an id that is not in the list (the `criteria` check).
 Scout makes the list covered by assigning each criterion to the task that delivers it; a design
 task covers the criterion its decision unblocks, or none. `covers: []` is legal only when the
 file has no `success_criteria:` list. Scout never edits that list: it is the human's, approved
@@ -125,10 +125,10 @@ and the gate fails it.
   - "touches at most 3 files": the old Level 1 line, kept so `/sparkle:build`'s direct path does
     not move. The gate does not count the files.
   - "a failing test defines done": the task names at least one existing test that fails today
-    and will pass when the task is done, in its `repro:` field. The gate (G19) fails this reason
+    and will pass when the task is done, in its `repro:` field. The gate's `repro` check fails this reason
     when `repro:` names no test, or when the task drops `tests-first`, because
-    `scripts/commit-guard.sh` C10 is what proves the test failed before the fix and passed after
-    it, and C10 asks only a task that keeps `tests-first`. A task that keeps `spec` may name a
+    `scripts/commit-guard.sh`'s `tests-proven` check is what proves the test failed before the fix and passed after
+    it, and `tests-proven` asks only a task that keeps `tests-first`. A task that keeps `spec` may name a
     `repro:` too.
 
   A task dropped for the second reason keeps all four quality steps. A passing repro shows the
@@ -137,7 +137,7 @@ and the gate fails it.
 - **A bug fix is `type: fix`.** No other field marks one.
 - **`steps` is what the task is meant to run, and `/sparkle:build` runs it for a task that drops
   `spec`.** It dispatches the agent for each quality step the task keeps, and
-  `scripts/commit-guard.sh` C6 refuses the commit when a kept step has no dispatch recorded. It
+  `scripts/commit-guard.sh`'s `workers-dispatched` check refuses the commit when a kept step has no dispatch recorded. It
   reads `dropped` for this, so a quality step is skipped only if it is dropped with a reason. A
   record of dispatches is not a record of what each agent decided; the verifier's verdict, the
   standards findings and the adversarial log are what show that.
@@ -168,29 +168,29 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-graph-check.sh .sparkle/roadmap/<feat-s
 ```
 
 A value that starts with a backtick, `@`, `%`, `!`, `&`, `*`, `|` or `>` goes in double quotes
-(`goal: "@mention support"`): a YAML parser fails the file on an unquoted one, and the gate (G2)
+(`goal: "@mention support"`): a YAML parser fails the file on an unquoted one, and the gate's `shape` check
 refuses it for that reason.
 
-Run it here, when Scout writes or changes `tasks:`, and nowhere else: G10 compares the measured
+Run it here, when Scout writes or changes `tasks:`, and nowhere else: the `measured` check compares the measured
 numbers with the code as it is now, and once a task has started, its files have moved.
 `/sparkle:close` sets the file's `status` line and does not run the gate.
 
 Exit 1 means fix and re-run; never show a failing graph to the human, and never save one. Exit 2
 is a setup or usage problem the graph cannot fix: print the script's line and stop. When it says
 `origin/HEAD is not set`, the fix it names, `git remote set-head origin --auto`, is the human's to
-run. The budgets G8 uses come from the default branch's `sparkle-config.md`, not the working tree's
-(`docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD`); the gate's `budgets` line says where. An over-budget task (G8)
-is split into two tasks and both are re-measured. A dropped step with no reason (G12, G13), a
-step in neither list (G14), a dropped `close` (G14: every task ends at close) are fixed the same way. There is no override flag.
+run. The budgets the `budget` check uses come from the default branch's `sparkle-config.md`, not the working tree's
+(`docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD`); the gate's `budgets` line says where. An over-budget task (the `budget` check)
+is split into two tasks and both are re-measured. A dropped step with no reason (the `reason` and `quality-reason` checks), a
+step in neither list (the `accounted` check), a dropped `close` (also `accounted`: every task ends at close) are fixed the same way. There is no override flag.
 
-G16 is the one failure the graph cannot fix: the project's `.sparkle/quality.md` fails its own
-check, most often because it enforces a dimension nothing checks yet (QT8). G16 checks the copy on
-the default branch (`origin/HEAD`), not the working tree's (`docs/quality-programme-design.md § Scout's G16 reads`); the gate's `quality` line says which. Do not edit `quality.md`; print "The project's quality.md fails its own check, so Scout cannot save a graph. [G16]", the G16 lines, and "Fix: correct .sparkle/quality.md through a pull request to the default branch, then run Scout again", and
+The `quality` check is the one failure the graph cannot fix: the project's `.sparkle/quality.md` fails its own
+check, most often because it enforces a dimension nothing checks yet (quality-topology-check's `enforce` check). The `quality` check checks the copy on
+the default branch (`origin/HEAD`), not the working tree's (`docs/quality-programme-design.md § Scout's G16 reads`); the gate's `quality` line says which. Do not edit `quality.md`; print "The project's quality.md fails its own check, so Scout cannot save a graph. [QUALITY CHECK FAILS]", the `quality` lines, and "Fix: correct .sparkle/quality.md through a pull request to the default branch, then run Scout again", and
 stop. The topology is the human's to change, and a change counts once it is merged.
 
 On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line
 for every quality step a task drops. Copy those lines into the approval table; do not retype them.
-It prints a `parallel` line with the `max_parallel` it read (G18: a positive whole number, absent
+It prints a `parallel` line with the `max_parallel` it read (`parallel`: a positive whole number, absent
 is 1), then one `approval` line, `approval  silent` or `approval  required`, which the approval step obeys.
 
 ### Approval (the one human gate)
@@ -327,7 +327,7 @@ task field above is required, `repro` is the one optional field, and the closed 
 `taxonomy://SCOUT_TASK_FIELDS`. Lists are inline `[a, b]`; values may not span lines.
 
 `max_parallel` is a column-0 key beside `tasks:`, not a task field. It says how many tasks may be
-built at the same time: a positive whole number, written once (G18). Absent means 1, one task at
+built at the same time: a positive whole number, written once (the `parallel` check). Absent means 1, one task at
 a time, so a graph written before the key existed keeps the behaviour it had. Scout recommends it
 at the graph-writing step, and the human edits it at the approval like a task's `model` and `effort`. `scripts/scout-ready.sh`
 counts the tasks already in progress against it: a `together` group never holds more than N minus

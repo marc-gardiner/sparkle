@@ -322,7 +322,7 @@ REVIEW: learned rules — read each one: a merged rule is pasted into every matc
   there. A merge, retirement, expiry or prune is named in its bullet: a removed bullet is easy to
   miss in a diff.
 - **Gate it.** Run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh <body-file>
-  origin/<metadata_branch>` from the learning checkout. B5 fails a body with no line starting
+  origin/<metadata_branch>` from the learning checkout. `learned-review` fails a body with no line starting
   `REVIEW: learned rules` while the branch's diff touches `_learned/` at all, new rules included.
   Fix a failing body and run it again; there is no skip flag.
 - **Publish the checked file**: `gh pr create --base <metadata_branch> --head sparkle/learning

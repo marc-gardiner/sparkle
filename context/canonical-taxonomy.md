@@ -48,7 +48,7 @@ The complete allow-list of AC prefixes. The linter matches the regex `^AC-([A-Z]
 
 Which Work Item Type each prefix is legal in is **not** stated here — it is data, in
 `taxonomy://APPLICABILITY` below, where a script can read it. It used to be a clause on each
-line, which meant the rule enforcing it (T-008) hardcoded its own copy of the pair.
+line, which meant the rule enforcing it (`prefix-for-type`) hardcoded its own copy of the pair.
 
 ```
 ALLOWED PREFIXES:
@@ -99,7 +99,7 @@ ALLOWED PREFIXES:
 `**Dimension**: <id>` (an id in `taxonomy://QUALITY_DIMENSIONS`) and
 `**Verified by**: <the checker or command>`, or `n/a — <reason>` when the task does not touch
 the dimension. It never states the threshold: the topology holds it, and the checker reads it
-from there (`docs/quality-programme-design.md § Where acceptance criteria live`). `scripts/taxonomy-lint.sh` T-005 requires
+from there (`docs/quality-programme-design.md § Where acceptance criteria live`). `scripts/taxonomy-lint.sh`'s `verification-method` rule requires
 one for every dimension the project's `.sparkle/quality.md` raises to `enforce` above its
 registry default, and fails one that names an unknown, `off` or `n/a` dimension, or has no
 `Verified by` (same record, `§ A declaration that bites`). `AC-PERF` was labelled a project extension until 18.12.0,
@@ -158,7 +158,7 @@ both, and `AC-NAV`/`AC-PERF` have never had a stated restriction — inventing o
 list look complete would be asserting a rule nobody wrote. Add a row to constrain a token;
 do not add a row to record that it is unconstrained.
 
-Enforced by `scripts/taxonomy-lint.sh` T-008 (AC prefixes, ERROR) and T-010 (spec
+Enforced by `scripts/taxonomy-lint.sh`'s `prefix-for-type` (AC prefixes, ERROR) and `header-for-type` (spec
 sub-headers, WARNING) — the severity split matches the linter's existing one, where an AC
 prefix is hard because it drives what gets tested and a heading is soft because it does not.
 
@@ -178,10 +178,10 @@ ALLOWED VALUES (exact strings, case-sensitive):
 **Covers.** A task from a Scout graph lists the success criteria it delivers on a `**Covers**:`
 line in `## Task Description` (`SC-1, SC-2`, or `none`), copied from its graph entry's `covers`. Every
 `#### AC` block without a `**Dimension**:` line carries its own `**Covers**: SC-<n>` line, naming
-ids from that list. `scripts/taxonomy-lint.sh` T-011 (ERROR) fails an id no block names and a
-`**Covers**` with no ids; T-012 (ERROR) fails a block that names none, or one the task does not
+ids from that list. `scripts/taxonomy-lint.sh`'s `task-covers` (ERROR) fails an id no block names and a
+`**Covers**` with no ids; `ac-covers` (ERROR) fails a block that names none, or one the task does not
 cover. The check is the same with or without a Story Complete universe: both lists come from the
-feature file. A file with no `**Covers**` line, or no `## Specification`, is not judged beyond a T-011
+feature file. A file with no `**Covers**` line, or no `## Specification`, is not judged beyond a `task-covers`
 warning when it names a feature.
 
 ---
@@ -212,7 +212,7 @@ which is why it has a section of its own.
 
 **No longer written:** `Workflow Provenance` (the workflow ledger) and `Research State`
 (`/sparkle:spec`'s research resume record). Older task files may still carry them;
-`scripts/taxonomy-lint.sh` T-009 warns that they are safe to delete, and never blocks.
+`scripts/taxonomy-lint.sh`'s `task-sections` rule warns that they are safe to delete, and never blocks.
 
 ---
 
@@ -379,7 +379,7 @@ REQUIRED FIELDS:
 
 ```
 OPTIONAL FIELDS:
-  repro                inline list of existing tests that fail today and pass when the task is done; required when `spec` is dropped with the reason "a failing test defines done" (G19)
+  repro                inline list of existing tests that fail today and pass when the task is done; required when `spec` is dropped with the reason "a failing test defines done" (the gate's `repro` check)
 ```
 
 There is no `route` field. Which command starts a task is read from `steps`: a task that keeps
@@ -396,12 +396,12 @@ success_criteria:
 ```
 
 An id is `SC-<n>` and appears once. `covers` ties a task to them, and `scripts/scout-graph-check.sh`
-(G17) fails a criterion no task covers, a `covers` entry that names no criterion, and a duplicate
+(the gate's `criteria` check) fails a criterion no task covers, a `covers` entry that names no criterion, and a duplicate
 id. A feature file with no `success_criteria:` (a request that never had a feature spec) has
 `covers: []` on every task, and the gate fails a `covers` that names a criterion it does not have.
 
 A graph may also carry `max_parallel: N`, a column-0 key beside `tasks:`: how many tasks may be
-built at the same time. It is a positive whole number, absent means 1, and G18 checks it
+built at the same time. It is a positive whole number, absent means 1, and the gate's `parallel` check checks it
 (`context/scout.md` § The graph file).
 
 Every step below is either kept (in `steps`) or dropped (in `dropped`, with a reason). A step
@@ -596,7 +596,7 @@ To add an extension:
    and keeping the global set untouched is what lets a project take plugin updates cleanly.
 
 `scripts/taxonomy-lint.sh` reads this block at run time, so a prefix added here is accepted
-by T-001 on the next run with nothing to rebuild.
+by `ac-prefix` on the next run with nothing to rebuild.
 
 ```
 PROJECT EXTENSIONS (add per-project entries here):

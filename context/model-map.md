@@ -4,7 +4,7 @@ Scout (`context/scout.md § Assign`) sets each task's two fields from this page,
 measured and the agent's estimate. The fields name what the agents that implement the task run
 at: the TDD agent, in `/sparkle:build`, which
 read them with `scripts/task-model.sh`. A task with no graph entry runs at that agent's frontmatter,
-which is this page's starting row (`scripts/model-tier-lint.sh` L3b). Every other
+which is this page's starting row (`scripts/model-tier-lint.sh`'s `tdd-start-row` check). Every other
 agent runs at its own frontmatter, whatever the task. The TDD dispatch's description starts with the two
 letters of the model and effort it ends up at (`<me>` in `context/build-steps/tdd.md`, the letters in
 `context/model-selection-strategy.md` § Implementation Guidelines). This rule is a written design, reasoned and
@@ -23,7 +23,7 @@ the approval gate (`context/scout.md § Approval`).
 |---|---|---|
 | Many callers | `dependents` >= 10 | A mistake spreads further |
 | Callers with no tests | `dependents` > 0 and `covering_tests` = 0 | Nothing would catch a break in existing code. New files have no callers, so they stay clear of this |
-| Long session | `est_context_tokens` > 200000 | Half the default budget (G8). Anthropic says to move agentic coding [to `high` for harder or longer work](https://platform.claude.com/docs/en/build-with-claude/effort) |
+| Long session | `est_context_tokens` > 200000 | Half the default budget (the gate's `budget` check). Anthropic says to move agentic coding [to `high` for harder or longer work](https://platform.claude.com/docs/en/build-with-claude/effort) |
 
 The 10 and the 200000 are judgment. File count is left out because more than 3 files already keeps
 `spec` (`context/scout.md` § Steps), and the budget gate already limits size.
@@ -66,15 +66,15 @@ fix loop.
 | The escalation | What happens |
 |---|---|
 | The agent ran on `opus`, or this loop was already rescued | The human decides |
-| The loop has no fix left (`scripts/investigation-guard.sh` I9) | The human decides |
+| The loop has no fix left (`scripts/investigation-guard.sh`'s `ceiling` check) | The human decides |
 | `root cause outside your scope`, and the file is not in the task's graph `files` | The human decides: the task is bigger than Scout measured, so it may need a re-scout |
 | `root cause outside your scope`, and the file is in the task's graph `files` | Re-dispatch at `opus` and `high`, with that file added to what it may change |
 | `hypotheses exhausted` | Re-dispatch at `opus` and `high` |
 
 The re-dispatch is the same agent, with its iteration logs on disk to read. It numbers its logs on
-from the highest one already there. The logs keep counting, so a rescue adds no fixes: I9's ceilings
+from the highest one already there. The logs keep counting, so a rescue adds no fixes: the `ceiling` check's ceilings
 stay as they are. Run the investigation guard on its return as usual. A same-failure recurrence
-(I8), and every other trigger, goes to the human with no rescue.
+(the `same-failure` check), and every other trigger, goes to the human with no rescue.
 
 Whenever a fix loop ends with the human deciding, the hand-off says in one sentence what the failed
 fixes assumed in common. A bug that survives several fix rounds usually has a wrong assumption

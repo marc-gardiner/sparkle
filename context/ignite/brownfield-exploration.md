@@ -294,7 +294,7 @@ shows a `proposed` item as unassessed.
 
 The item closes when a re-run of ignite answers its last bullet (it then removes the file with
 `git rm`), or when a human writes a line `dismissed: <reason>` under a bullet: the next ignite turns
-a dismissed bullet into a `none` row and drops the bullet. `scripts/profile-check.sh` (P6) keeps the
+a dismissed bullet into a `none` row and drops the bullet. `scripts/profile-check.sh` (its `gaps` check) keeps the
 file and the `gap` rows in step.
 
 #### Doc mismatches become one tracked item

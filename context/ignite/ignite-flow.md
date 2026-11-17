@@ -11,7 +11,7 @@ section, same-file or with a leading repo-relative path for cross-file, in a sin
 backtick span with the section sign before the heading text — see any `§` reference
 below for the live shape — written without backticks inside the citation even when
 the real heading has them (the checker strips those before comparing), never a bare
-number; `scripts/reference-guard.sh` (R3) checks that every such citation still
+number; `scripts/reference-guard.sh` (its `section-cite` check) checks that every such citation still
 resolves.
 
 ---
@@ -67,7 +67,7 @@ IF probe sparkle_exists: true AND probe porcelain_sparkle is non-empty
 - `.sparkle/agent-rules/` + `.sparkle/agent-rules/_learned/` - Directories for user-authored and auto-generated learned rules (each folder appears when its first rule is written; no default rule file is scaffolded — see `docs/agent-rules-examples.md` for copy-and-adapt starting points)
 - `.gitignore` - Gains `.sparkle/.local/`, `.sparkle/.test-logs/`, `.claude-logs/` and `.untracked/` entries
 
-**Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor` C8.
+**Does NOT create any state file, because v2 has none.** The task registry is `git ls-tree <metadata_branch> .sparkle/tasks/`, the progress timeline is `git log` on `metadata_branch`, and learning metadata lives in `_learned/*.md` frontmatter. A mutable registry or narrative log under `.sparkle/` is a category error, not a missing feature — anything outside the canonical set in `${CLAUDE_PLUGIN_ROOT}/context/sparkle-manifest.md` is drift, classified by its **Drift Classification Rule** and reported by `/sparkle:doctor`'s `naming-drift` check.
 
 ---
 
@@ -538,7 +538,7 @@ Exit 1: show each `FAIL` line, correct the profile or the gaps file, and run it 
    ```
 6. Open a PR to `<metadata_branch>` via `gh`, title per `context/pr-conventions.md § Titles` (the project's own commit style, e.g. `chore: initialize sparkle`), following `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md` (`--label sparkle:ignite`, risk class `additive`).
    The body follows `context/pr-conventions.md § The PR body` and two more rules, both written for this PR:
-   - **Name the profile** (`context/pr-conventions.md § Section rules`). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (B6) refuses a body that leaves the file out.
+   - **Name the profile** (`context/pr-conventions.md § Section rules`). `Verification` gets one bullet for `.sparkle/profile.md` (the one agent-written document this PR adds): what it was built from (the project docs the doc explorer digested, the code and config the code explorer read, and what the human gave), its `## Sources` table in a line (how many answers are `derived`, `value`, `owner`, `gap` and `none`), and the 3-5 values most worth a human checking (a command, a count, a version). `scripts/pr-body-guard.sh` (`reference-docs`) refuses a body that leaves the file out.
    - **List every doc mismatch the explorers reported** (`context/ignite/brownfield-exploration.md § Two explorers, in parallel`) as a `🔍 **Found**` beat in `Story`: the document and place, what it says, what the code shows. Ignite does not edit that document, and does not leave the mismatch out.
    - **When a profile question is open**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/profile-gaps.md`, where it is tracked.
    - **When the explorers reported doc mismatches**, add a `📌 **Deferred**` beat naming `.sparkle/roadmap/doc-drift.md`, where they are kept after this PR merges (the `🔍 **Found**` beats above stay).

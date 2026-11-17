@@ -27,7 +27,7 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 | `sparkle/admin`, `sparkle/ignite`, `sparkle/learning`, by exact name | `origin/<metadata_branch>` | Pure Core State. These three names are Sparkle's own branches; `sparkle` is not a task type, so no `<type>/<slug>` can be one of them |
 | `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md § Scheduled readings get a home`) |
 
-Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard C6-C10 run on every task branch, whatever its type), and a model never keeps a second list.
+Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard's `workers-dispatched` to `tests-proven` checks run on every task branch, whatever its type), and a model never keeps a second list.
 
 Any range/diff/merged check **must** use the branch's own base ref. Using `metadata_branch` as the baseline for a `<type>/*` branch based on `pr_target` would wrongly count all of `pr_target`'s lead over `metadata_branch` as branch-unique (skewing scope diffs and owner attribution). When collapsed, both refs are identical, so this is invisible.
 
@@ -120,7 +120,7 @@ The learning step (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`) writes proposed 
 rules index and each task's Sparkle findings file here, so they never ride a task PR. It follows
 every rule of the rolling admin PR above: append-only commits (the same own-commits recovery),
 the same post-merge re-creation, keyed on `sparkle/learning`. Two things differ: its PR body
-follows `context/pr-conventions.md § The PR body`, so `scripts/pr-body-guard.sh` checks it (B5 needs the
+follows `context/pr-conventions.md § The PR body`, so `scripts/pr-body-guard.sh` checks it (`learned-review` needs the
 `REVIEW: learned rules` line), and its label is `sparkle:learning-consolidation`. A rule in it
 takes effect only when the PR merges.
 

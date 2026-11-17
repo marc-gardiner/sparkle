@@ -107,7 +107,7 @@ the file as a hint beside the dimension, and `§ Show the first picture` shows i
    needing one. Ask the human which licences the project accepts (SPDX ids, e.g. `MIT,
    Apache-2.0, BSD-3-Clause`), and any package to exempt with its reason
    (`; except <package> — <reason>`). Given an answer, pass it as `--allow-list "<ids>"`; the
-   entry then carries it. No answer: it stays listed, and no entry is written (QT9 refuses an
+   entry then carries it. No answer: it stays listed, and no entry is written (the `allow-list` check refuses an
    empty one).
 
    **latency has two halves**, and needs something first for an `api` or a `ui` surface. An API's reading
@@ -167,7 +167,7 @@ the file as a hint beside the dimension, and `§ Show the first picture` shows i
    - `standard`: only when the doc names one with its version (`WCAG 2.2 AA`,
      `OWASP ASVS 5.0.0 L1`); otherwise leave it out, and the registry's stands. `latency`'s
      standard names its Apdex target as `T=<whole number>ms` (`"Apdex T=500ms"`), or the check
-     refuses it (QT10); a target response time the doc states in seconds is written in ms.
+     refuses it (the `apdex-target` check); a target response time the doc states in seconds is written in ms.
    - `threshold`: only when the doc states a number in the registry's unit for that id
      (`availability-slo` is a ratio: 99.9% is `"0.999"`). Anything else stays in the note.
    - The doc's line, word for word, under `## Notes` as `### <dimension-id>`, with a line
@@ -256,7 +256,7 @@ the `enforce` answer, and show it again before writing.
      (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`), and so does any command
      the human gave for the profile's `## Commands` (Latency, Evals or Coverage).
   4. When a command was written into `.sparkle/profile.md` (a Latency, Evals or Coverage the human
-     gave), run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh`; its P7 holds each to its
+     gave), run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh`; its `commands` check holds each to its
      shape (Evals and Latency one command line, Coverage a `Report:` line). Never go on with a
      profile that fails.
   5. Go on to `§ Offer the API design ruleset`, then `§ Offer the CI workflow`: the topology just changed, so the ruleset and the CI it asks for
@@ -347,7 +347,7 @@ for f in "$P"/*; do diff --strip-trailing-cr ".github/workflows/${f##*/}" "$f"; 
 
 The check passes and no file differs from its preview → it is current: no question, and the
 final summary says `current`. Otherwise show the check's `FAIL` lines and the differences, and
-ask in e. A `QC3 edited` line means someone changed the file by hand; say that a yes replaces
+ask in e. An `edited` line means someone changed the file by hand; say that a yes replaces
 their edit.
 
 **d2. When the project's own CI already runs every one of those commands, do not offer it.** Run this
@@ -361,7 +361,7 @@ runs it, giving that one command as the only one the verifier ran:
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh --ran "<one command>"
 ```
 
-Its last line is `ci: <N> of <M> workflow command(s) not run by Step 7`. The project's CI runs the
+Its last line is `ci: <N> of <M> workflow command(s) not run by the verifier`. The project's CI runs the
 command when `<N>` is less than `<M>` (at least one `run:` line matched it exactly, after spaces are
 collapsed). `ci: n/a — ...` means there is no workflow to compare, so go on to e as usual. When every command is
 run by some workflow, write nothing and ask nothing: the file would only repeat the project's CI and

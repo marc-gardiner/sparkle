@@ -7,7 +7,7 @@ reading protocol, and no agent applies these rules by hand.
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh [--quality <quality.md>] .sparkle/tasks/<slug>.md
 ```
 
-`--quality` is the project's quality topology, which T-005 reads. Left out, it is
+`--quality` is the project's quality topology, which `verification-method` reads. Left out, it is
 `.sparkle/quality.md` in the current directory, or the registry's defaults when there is
 none. `/sparkle:spec` and the build phase gate pass the copy on `<metadata_branch>`.
 
@@ -36,18 +36,18 @@ holds no second copy of them.
 
 | Rule | Checks | Severity |
 |---|---|---|
-| **T-001** | Every AC declaration's prefix is in `taxonomy://AC_PREFIX` (plus project extensions) | ERROR |
-| **T-002** | `Work Item Type` is exactly one of `taxonomy://WORK_ITEM_TYPE` — no trailing parentheticals | ERROR |
-| **T-003** | Every `#### AC-*` block has a `**Priority**` from `taxonomy://AC_PRIORITY` | ERROR |
-| **T-004** | Every `#### AC-*` block has all of Given / When / Then | WARNING |
-| **T-005** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS`. A spec also has an AC block with `**Dimension**: <id>` and `**Verified by**:` for every dimension `quality.md` raises to `enforce` above its registry default; a criterion's dimension is a known id the topology sets to `enforce` or `advise`; its `Verified by` is not empty, not a bare `n/a` in any case, and not a placeholder (`TBD`, `TODO`, `TBA`, `unknown`, `none`, `-`, `?`). A `quality.md` that fails its own check fails this too | ERROR |
-| **T-006** | `###` sub-headers under `## Specification` are in `taxonomy://SPEC_SECTION_HEADERS` | WARNING |
-| **T-007** | `###` sub-headers under `## Test Strategy` are in `taxonomy://TEST_STRATEGY_HEADERS` | WARNING |
-| **T-008** | Every AC prefix is legal in this file's `Work Item Type`, per `taxonomy://APPLICABILITY` | ERROR |
-| **T-009** | `##` sections are in `taxonomy://TASK_SECTIONS` | WARNING |
-| **T-010** | Every `## Specification` sub-header is legal in this file's `Work Item Type` | WARNING |
-| **T-011** | The task's `**Covers**:` line (in `## Task Description`) lists `SC-<n>` ids or `none`, and every listed id is named by some `#### AC` block's `**Covers**:`. A task that names a feature but has no `**Covers**` line gets a WARNING | ERROR |
-| **T-012** | Every `#### AC` block without a `**Dimension**:` line has a `**Covers**:` naming at least one id, and every id it names is on the task's `**Covers**` line | ERROR |
+| **ac-prefix** | Every AC declaration's prefix is in `taxonomy://AC_PREFIX` (plus project extensions) | ERROR |
+| **work-item-type** | `Work Item Type` is exactly one of `taxonomy://WORK_ITEM_TYPE` — no trailing parentheticals | ERROR |
+| **ac-priority** | Every `#### AC-*` block has a `**Priority**` from `taxonomy://AC_PRIORITY` | ERROR |
+| **given-when-then** | Every `#### AC-*` block has all of Given / When / Then | WARNING |
+| **verification-method** | An NFR task has `### Verification Method` with all of `taxonomy://VERIFICATION_METHOD_FIELDS`. A spec also has an AC block with `**Dimension**: <id>` and `**Verified by**:` for every dimension `quality.md` raises to `enforce` above its registry default; a criterion's dimension is a known id the topology sets to `enforce` or `advise`; its `Verified by` is not empty, not a bare `n/a` in any case, and not a placeholder (`TBD`, `TODO`, `TBA`, `unknown`, `none`, `-`, `?`). A `quality.md` that fails its own check fails this too | ERROR |
+| **spec-headers** | `###` sub-headers under `## Specification` are in `taxonomy://SPEC_SECTION_HEADERS` | WARNING |
+| **test-strategy-headers** | `###` sub-headers under `## Test Strategy` are in `taxonomy://TEST_STRATEGY_HEADERS` | WARNING |
+| **prefix-for-type** | Every AC prefix is legal in this file's `Work Item Type`, per `taxonomy://APPLICABILITY` | ERROR |
+| **task-sections** | `##` sections are in `taxonomy://TASK_SECTIONS` | WARNING |
+| **header-for-type** | Every `## Specification` sub-header is legal in this file's `Work Item Type` | WARNING |
+| **task-covers** | The task's `**Covers**:` line (in `## Task Description`) lists `SC-<n>` ids or `none`, and every listed id is named by some `#### AC` block's `**Covers**:`. A task that names a feature but has no `**Covers**` line gets a WARNING | ERROR |
+| **ac-covers** | Every `#### AC` block without a `**Dimension**:` line has a `**Covers**:` naming at least one id, and every id it names is on the task's `**Covers**` line | ERROR |
 
 **ERROR blocks `/sparkle:build` and the `/sparkle:spec` lint gate. WARNING is surfaced
 and does not block** — that split is the shipped behaviour and the script preserves it.
@@ -58,22 +58,22 @@ and does not block** — that split is the shipped behaviour and the script pres
    emits) or `- AC-X-1:` (hand-written shorthand). A mid-sentence mention of `AC-VERIFY-3`
    is a reference, not a declaration, and is not flagged. Flagging prose is how a gate
    earns a reputation for false positives and gets routed around.
-2. **T-003 and T-004 apply to the `####` block form only.** A one-line list item has no
+2. **`ac-priority` and `given-when-then` apply to the `####` block form only.** A one-line list item has no
    body, so there is nothing to check — and pretending otherwise would fire on every
    file that used the shorthand legitimately.
-3. **`##`-level headings are checked against `taxonomy://TASK_SECTIONS` (T-009).** The set
+3. **`##`-level headings are checked against `taxonomy://TASK_SECTIONS` (`task-sections`).** The set
    exists because a task
    file legitimately carries `## Task Description`, `## Implementation Roadmap` and
    `## Trust Ledger`, so a rule without the set would have fired on every file ever
    written. Declaring the set is what made the rule possible. The old rule text — "every
    `## ` and `### ` heading inside the `## Specification` section (up to the next `## `
-   heading)" — remains incoherent as written and is not what T-009 does: T-009 is
+   heading)" — remains incoherent as written and is not what `task-sections` does: `task-sections` is
    file-scoped, not Specification-scoped. A section that was removed gets its own hint
    rather than the generic one: a leftover `## Workflow Provenance` or `## Research State`
    says it was removed and is safe to delete, so older task files warn without blocking.
 4. **A malformed `Work Item Type` still classifies the task.**
-   `NFR Infrastructure (analytical deliverable)` is a T-002 violation *and* an NFR task,
-   so T-005, T-008 and T-010 report in the same run rather than one rerun later. A file
+   `NFR Infrastructure (analytical deliverable)` is a `work-item-type` violation *and* an NFR task,
+   so `verification-method`, `prefix-for-type` and `header-for-type` report in the same run rather than one rerun later. A file
    with **no** recognisable Work Item Type is not judged on applicability at all — there is
    nothing to judge it against, and guessing would invent the rule.
 5. **`AC-NAV` / `AC-PERF` are accepted wherever the closed set lists them.** This file
@@ -82,18 +82,18 @@ and does not block** — that split is the shipped behaviour and the script pres
    wins, because it is the source of truth both the lint gate and
    `scripts/critique-paste-guard.sh` read — and the two must not disagree about what
    "canonical" means. Removing them from the allow-list is how a project opts out.
-6. **T-005's dimension half asks for criteria only in a file with a `## Specification`.** A
+6. **The `verification-method` rule's dimension half asks for criteria only in a file with a `## Specification`.** A
    task that drops `spec` has no acceptance criteria to carry one, and Scout already showed the human
    that it drops `spec`. A dimension criterion found anywhere is still checked. Only the
    dimensions a project *raised* need one: the fourteen enforced by default are checked by the
    build every phase and get an evidence line each (`scripts/quality-evidence.sh`), so a
    criterion for them would restate the pipeline (`docs/quality-programme-design.md § A declaration that bites`).
-7. **T-011 and T-012 judge a file that has a `## Specification` and a `**Covers**` line.** A task
+7. **`task-covers` and `ac-covers` judge a file that has a `## Specification` and a `**Covers**` line.** A task
    that drops `spec` has no acceptance criteria to name a success criterion, and a task file
    written before the rule has no line, so neither starts failing. The lists come from the
    feature file's `success_criteria:` through the graph entry's `covers`, so the rule holds for a
    project with no Story Complete universe. A block with a `**Dimension**:` line checks a quality
-   dimension, and is left out of T-012.
+   dimension, and is left out of `ac-covers`.
 
 ---
 

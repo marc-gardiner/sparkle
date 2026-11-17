@@ -67,12 +67,12 @@ Here is the canonical mapping I propose instead:
 
   Original: "AC-MATH-1: Scenario totals reconcile"
   Canonical: "AC-VERIFY-3: Scenario totals reconcile to per-row figures"
-  Rule: T-001 (AC prefix not in allow-list → map to AC-VERIFY)
+  Rule: ac-prefix (AC prefix not in allow-list → map to AC-VERIFY)
 
   Original: "## Tests / Validation"
   Canonical: "## Test Strategy" with sub-sections: Approach / File Organization /
              What NOT to Test / Per-Phase Test Guidance
-  Rule: T-007 (non-canonical Test Strategy header)
+  Rule: test-strategy-headers (non-canonical Test Strategy header)
 
   [... one entry per non-canonical token ...]
 
@@ -127,15 +127,15 @@ CRITIQUE-PASTE GUARD TRIGGERED
 3 non-canonical tokens found.
 
   "AC-MATH-1" → AC-VERIFY-3 (or next available index)
-  Rule T-001: AC-MATH is not in the canonical prefix allow-list.
+  Rule ac-prefix: AC-MATH is not in the canonical prefix allow-list.
   The description "more descriptive" is already captured in the text after the colon.
 
   "AC-DROPIN-1" → AC-VERIFY-N (next available index)
-  Rule T-001: AC-DROPIN is not in the canonical prefix allow-list.
+  Rule ac-prefix: AC-DROPIN is not in the canonical prefix allow-list.
   Suggested: "AC-VERIFY-[N]: Summary section is self-contained for paste into shared doc"
 
   "## Tests / Validation" → "## Test Strategy"
-  Rule T-007: Non-canonical Test Strategy header.
+  Rule test-strategy-headers: Non-canonical Test Strategy header.
 
 Reply "apply mappings" to apply canonical versions, "apply anyway" to apply verbatim,
 or "skip" to discard.

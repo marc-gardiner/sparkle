@@ -61,7 +61,7 @@ Notes:
 
 ---
 
-## Minimal Projection (per-agent field subset) — P0-4
+## Minimal Projection (per-agent field subset)
 
 Do NOT ship the full discovery blob to every subagent. Pass each agent only the
 fields it uses, placed LAST in the dispatch prompt (after the cacheable prefix —
@@ -88,7 +88,7 @@ cacheable prefix stable across dispatches.
 
 ---
 
-## Async / Cached Discovery with Freshness Window — P2-3
+## Async / Cached Discovery with Freshness Window
 
 Mutating commands may serve discovery from a short-TTL cache instead of paying a
 synchronous fetch every invocation.

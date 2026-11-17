@@ -128,7 +128,7 @@ file list. If the task was purely internal, say so plainly: "No product-level
 change — internal refactor of X for Y reason." If this is a breaking change,
 say so here in one sentence carrying the consequence and the migration, opening
 with the word Breaking in bold — see `context/pr-conventions.md § The PR body` for the exact form. Write that
-sentence only when the change really is breaking: B3 keys off the bolded token
+sentence only when the change really is breaking: `breaking-bump` keys off the bolded token
 and will then require a version bump to appear in the diff.]
 
 ## Where it deviated
@@ -169,7 +169,7 @@ See Trust package below.
 task file's ## Trust Ledger blocks, the E2E report, and the reflection. One screen: one
 line per evidence class (mutation and adversarial tests with the runner's own summary line,
 the Quality lines, E2E, Human gates), then a `### Not covered` list. Transcribe and cite — compute nothing. `context/pr-conventions.md § The trust package`.
-`pr-body-guard.sh --require-trust-package` (B4, below) fails the body if this section or its
+`pr-body-guard.sh --require-trust-package` (`trust-package`, below) fails the body if this section or its
 `### Not covered` subsection is empty.]
 
 ### Not covered
@@ -185,10 +185,10 @@ Related: `roadmap/<feat-slug>.md` (task: `<slug>`)
 
 **No learned rules here.** The task PR carries no `_learned/` change: the learning step puts
 rules on the rolling learning PR (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`), whose body carries
-the `REVIEW: learned rules` line B5 asks for.
+the `REVIEW: learned rules` line `learned-review` asks for.
 
 **No session URL.** `context/pr-conventions.md § No session link` — a `claude.ai/code/session_...` link is account-gated, so it is
-dead for every reviewer but the author. B2 blocks it.
+dead for every reviewer but the author. `no-session-link` blocks it.
 
 #### Check the Body Before Publishing It
 
@@ -196,8 +196,8 @@ dead for every reviewer but the author. B2 blocks it.
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/pr-body-guard.sh" --require-trust-package --task "$TASK_FILE" "$BODY_FILE" "origin/${TARGET_BRANCH}"
 ```
 
-**`--require-trust-package` adds the B4 check** (the trust package and its `### Not covered`
-subsection are present and non-empty). **`--task` adds the B7 check** (`## Where it deviated`
+**`--require-trust-package` adds the `trust-package` check** (the trust package and its `### Not covered`
+subsection are present and non-empty). **`--task` adds the `deviations` check** (`## Where it deviated`
 carries the deviation lines, word for word, from the same task file). Both are **mode selection,
 not overrides** — `/sparkle:close` always passes them; a hand-written PR does not. Neither
 removes a check. `$TASK_FILE` is the copy fetched above; fetch it again if the shell lost it.

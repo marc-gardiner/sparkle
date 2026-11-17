@@ -50,7 +50,7 @@ Generated from `tasks/<slug>.md` § Trust Ledger, `e2e/e2e-<slug>.md`, and the r
   (omit this bullet entirely if no E2E report exists)
 - **Spec criteria** — <the ids on the task file's `**Covers**` line, e.g. SC-1, SC-2> each named by
   an acceptance criterion, and every acceptance criterion naming one (`scripts/taxonomy-lint.sh`
-  T-011 and T-012, which the spec step and the build gate pass before any code is written).
+  `task-covers` and `ac-covers`, which the spec step and the build gate pass before any code is written).
   <!-- per-criterion lines, pasted from a script, go here -->
   (omit this bullet entirely when the task file has no `**Covers**` line, or it says `none`)
 - **Spec** — `nsm-validate` <PASS | PASS with warnings> on the Story Complete universe in
@@ -107,7 +107,7 @@ cadence is `verify` (latency, by default) is written `pending` at build and fill
 not call it met. A task with no
 evidence lines, or whose every dimension is off or n/a, gets a "No quality dimension was checked
 for this task" line, never an empty or missing section. Exit 1 means a line is malformed
-(QE1-QE5): say so in the package and fix the task file; do not hand-write the bullet instead.
+(the evidence-line checks): say so in the package and fix the task file; do not hand-write the bullet instead.
 This replaces the NFR bullet an earlier design planned
 (`docs/quality-programme-design.md § Evidence lines`).
 
@@ -116,7 +116,7 @@ still open in Story Complete itself. Drop a
 bug from it in the Sparkle PR that raises the minimum Story Complete version past its fix —
 not before, because a project may still run an older `nsm-validate`.
 
-**Bound**: one screen. `pr-body-guard.sh --require-trust-package` (B4) checks the section is
+**Bound**: one screen. `pr-body-guard.sh --require-trust-package` (`trust-package`) checks the section is
 present and non-empty and that `### Not covered` is non-empty; it warns (never blocks) if the
 section runs long. The project-wide profile is not part of the task PR: `/sparkle:go status` shows
 where the project stands. If `### Not covered` comes out genuinely empty after checking every source,

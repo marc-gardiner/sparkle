@@ -1,7 +1,7 @@
 # Licence compliance — dependency files and SBOM tools
 
 **Read by** `scripts/licence-scan.sh` (through `scripts/lib/licence.sh`), `quality-topology-check.sh`
-(QT9), `build-verifier-agent` (the verifier's SBOM check) and `context/ignite/quality-topology.md`. It owns
+(its `allow-list` check), `build-verifier-agent` (the verifier's SBOM check) and `context/ignite/quality-topology.md`. It owns
 the one table that says which files declare a project's dependencies, which ecosystem each belongs to,
 and which tool builds that ecosystem's CycloneDX SBOM. Nothing else in Sparkle builds an SBOM.
 

@@ -31,7 +31,7 @@ A failed phase gate stops the command. The work item has not moved, and the next
 attempt starts the steps again from the top.
 
 **Every stop reads in two parts.** First what happened, in plain words, with the internal id (a
-gate or check name such as `C10`) in brackets at the end of that line. Then one line that starts
+gate or check name such as `tests-proven`) in brackets at the end of that line. Then one line that starts
 `Fix:` with the one thing to run or say. Fact lines the person needs (a version, a path, a PR link)
 may sit between the two. A stop is still a stop: the `Fix:` line does not turn it into a warning.
 

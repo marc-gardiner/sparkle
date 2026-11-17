@@ -67,7 +67,7 @@ agent reporting back starts the next turn. `/sparkle:ignite` and `/sparkle:c4` o
 `model: sonnet`: on Chronium's ignite (2026-11-14) it held for the first turn, $0.89 of $4.04,
 and the 36 requests after the explorers reported back ran on Opus. No setting a command can carry
 keeps its agents inside the turn (`context/subagent-dispatch.md` § A command's model). Both keep
-`effort: medium`, which costs nothing when it lapses. `scripts/model-tier-lint.sh` (L6) fails a
+`effort: medium`, which costs nothing when it lapses. `scripts/model-tier-lint.sh` (its `command-model` check) fails a
 command with a `model:` field, and ignite or c4 without `effort:`.
 
 Rows are **invocations, not files.** One command file can dispatch to different work, so
@@ -131,7 +131,7 @@ Dispatched by `/sparkle:spec`'s research stage (`context/spec/research.md`). Eac
 | Subagent | Rationale |
 |-----------|-----------|
 | **Research Lane** (`research-lane-agent`) | Retrieves and grades sources into an evidence brief. Sonnet at medium: search and grading against a rubric, with the judgment left to synthesis. One agent serves the four web lanes and the deep probe, because they share one contract and one tool grant and differ only in where they search. A deep probe is a deeper lane, so its dispatch raises `effort` to high for that call and the agent's frontmatter stays at medium |
-| **Codebase lane** (built-in `Explore`) | Reads this repo on disk and needs no web, so it stays apart from the web lanes, whose agent reads fetched pages. A built-in type has no frontmatter of ours, so the dispatch names `sonnet` / `medium` (`scripts/model-tier-lint.sh` L5). It is read-only, so the session writes its card |
+| **Codebase lane** (built-in `Explore`) | Reads this repo on disk and needs no web, so it stays apart from the web lanes, whose agent reads fetched pages. A built-in type has no frontmatter of ours, so the dispatch names `sonnet` / `medium` (`scripts/model-tier-lint.sh`'s `built-in-dispatch` check). It is read-only, so the session writes its card |
 | **Research Synthesis** | Assigns the verdicts the whole run exists for, and reads a fan-in of 5 to 8 briefs. Opus, high; no downgrade |
 | **Research Challenge** (`research-challenge-agent`) | Tries to refute a high-stakes ADOPT, or audits the assumptions under the whole surface. Hostile, independent reasoning, so Opus, high; a weaker model fails to land a challenge in a way that looks like the claim survived |
 
@@ -188,9 +188,9 @@ Agent tool call:
 
 **No dispatch inherits the session's model.** A registered agent (`sparkle:<name>`) runs at its
 frontmatter `model` and `effort`, so it needs neither line unless a dispatch means to override them
-(`scripts/model-tier-lint.sh` L4 fails an agent with no `effort`). A built-in type such as `Explore`
+(`scripts/model-tier-lint.sh`'s `agent-effort` check fails an agent with no `effort`). A built-in type such as `Explore`
 has no frontmatter of ours, so its dispatch names both: Sparkle's explorers (`context/ignite/`)
-run at `model: "sonnet"`, `effort: "medium"`, and L5 fails a dispatch of a built-in type that
+run at `model: "sonnet"`, `effort: "medium"`, and `built-in-dispatch` fails a dispatch of a built-in type that
 leaves either out. The Agent tool takes `model` and `effort` per call
 ([Sub-agents, Choose a model](https://code.claude.com/docs/en/sub-agents#choose-a-model) and
 [Choose an effort level](https://code.claude.com/docs/en/sub-agents#choose-an-effort-level)). The
@@ -203,7 +203,7 @@ in `SM · Integration verify <slug> phase 1`. The person watching a run sees wha
 in the dispatch line itself. The letters are the dispatch's own `model` / `effort` if it names them,
 else the agent's frontmatter. The TDD agent's value is the task's (`context/model-map.md`), known
 only at run time, so its description starts with the placeholder `<me>` and the build session
-writes the real two letters. `scripts/agent-registry-guard.sh` (A4) checks the prefix at every
+writes the real two letters. `scripts/agent-registry-guard.sh` (its `dispatch-letters` check) checks the prefix at every
 dispatch site, so changing an agent's tier or effort means changing its dispatch descriptions too.
 
 ### Cacheable Prompt Layout
@@ -212,7 +212,7 @@ Structure every dispatch prompt stable-prefix-first, variable-data-last, per
 `${CLAUDE_PLUGIN_ROOT}/context/cacheable-prompt-layout.md`. The methodology
 tool/output definitions form the byte-stable cacheable prefix; the
 task specifics and the minimal discovery projection go LAST. Naive caching
-without this ordering can *regress* TTFT (P0-3).
+without this ordering can *regress* TTFT.
 
 ### Turn / round-trip reduction
 
@@ -224,7 +224,7 @@ orchestrator reads shared stable docs (the profile sections, the glossary excerp
 need them rather than having each agent cold-read the same file (Rule 2). Orchestrators
 also avoid spawning a subagent merely to read state already in hand — e.g. the build
 confirms an existing worktree inline from the discovery map, and creates a missing one
-with a direct `scripts/worktree-setup.sh` call rather than an agent (P4).
+with a direct `scripts/worktree-setup.sh` call rather than an agent.
 
 ### Reasoning Effort per Agent (lever 1)
 
@@ -282,7 +282,7 @@ accepts all five levels and defaults to `medium`
 none, so they ran at the model's default. Each now carries that default as an explicit value:
 `medium` for Haiku, `high` for Sonnet, so nothing runs differently. Lowering any of them (`low` for
 the mechanical C4 and templating agents is the obvious candidate) is a separate decision that needs
-the eval gate above. `scripts/model-tier-lint.sh` L4 fails an agent with no `effort` line.
+the eval gate above. `scripts/model-tier-lint.sh`'s `agent-effort` check fails an agent with no `effort` line.
 
 **The C4 and E2E agents are registered agents like every other.** They carry
 `name`/`description`/`model`/`tools`, so `effort` has somewhere to live, and dispatch as
