@@ -263,9 +263,9 @@ class RunConfig:
     )
     # Pre-declared answers for a known DECISION_NEEDED point, keyed by the
     # command during which it's expected. Two are expected by default: the human review of
-    # the specification during `spec` (commands/spec.md Step 3.2) and the approval of the
-    # phase during `build` (commands/build.md Step 12). Scout's graph approval
-    # (context/scout.md S5) is another, for a run that starts from a request. Any other
+    # the specification during `spec` (commands/spec.md § Human Review of Specification) and the approval of the
+    # phase during `build` (commands/build.md § The phase gate). Scout's graph approval
+    # (context/scout.md § Approval) is another, for a run that starts from a request. Any other
     # undeclared decision point fails the run closed (see run_lifecycle).
     resolutions: dict = field(
         default_factory=lambda: {
@@ -276,7 +276,7 @@ class RunConfig:
     # Commands where a HALT/ESCALATION marker is an expected, graceful stop
     # rather than a failure — e.g. "close" hitting the PR-creation gate on
     # a local-only fixture with no `gh`/remote (docs/automation-notes.md
-    # §3). Empty by default: a HALT/ESCALATION is a failure unless the
+    # § PR CLI must be authenticated, or Sparkle halts). Empty by default: a HALT/ESCALATION is a failure unless the
     # caller explicitly says otherwise for that command.
     expected_halt_commands: frozenset = field(default_factory=frozenset)
     # A quality topology to stage as the SUT's .sparkle/quality.md, e.g.
@@ -847,7 +847,7 @@ def run_lifecycle(config: RunConfig, *, execute=subprocess.run, task_model=read_
                 "failing closed rather than guessing an answer (see benchmark/README.md)."
             )
         # Re-dispatch with the resolution appended, the way a human answers the
-        # question commands/build.md tells the session to ask (its rule 6, "Ask
+        # question commands/build.md tells the session to ask (its "Ask
         # the human yourself"). Its result used
         # to be dropped on the floor — never parsed, never checked for
         # `is_error`, never logged — so a resolution turn that failed

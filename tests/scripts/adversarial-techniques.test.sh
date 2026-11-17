@@ -9,7 +9,7 @@
 #   2. `fault-injection` fires on an error-handling keyword in a CHANGED PRODUCTION line:
 #      committed, uncommitted or untracked, added or removed. Not on a test, not on prose,
 #      not on a line that was already there, not on a word that only contains the keyword.
-#   3. Every decision is printed with its reason (Wave 0 D1), fired or not.
+#   3. Every decision is printed with its reason (Wave 0), fired or not.
 #   4. `contract` fires when the task file names a service boundary, or a changed production
 #      file is a client, adapter or gateway module or an interface schema. Not on what the
 #      task file's Trust Ledger says, not on a front end's `client/` folder, not on the

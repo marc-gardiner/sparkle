@@ -30,7 +30,7 @@ fi
 # sha256 <stdin> — the hex digest, from whichever tool this host has.
 # `sha256sum` is GNU coreutils; macOS ships `shasum` (perl) and `openssl`
 # instead. With `sha256sum` hard-coded, a macOS run printed NOTHING and exited
-# 127 — so the aggregator wrote an empty terms_input_hash, doctor's C14 computed
+# 127 — so the aggregator wrote an empty terms_input_hash, doctor's glossary-staleness check computed
 # the same empty string, and a stale glossary read as fresh forever (bug hunt
 # 2026-09-27, BUG-74). No hasher at all is an error, never an empty digest.
 if command -v sha256sum >/dev/null 2>&1; then
@@ -61,7 +61,7 @@ extract_section() {  # extract_section <file> <exact-heading-line>
 # git C-QUOTES any path carrying a non-ASCII byte — c4-code-café.md comes back as the
 # literal string "c4-code-caf\303\251.md", the surrounding double quotes included. That
 # string was handed straight to awk as a filename; awk cannot open it, the error was
-# discarded, and the document contributed NOTHING to the digest. doctor's C14 reads this
+# discarded, and the document contributed NOTHING to the digest. doctor's glossary-staleness check reads this
 # hash as its staleness signal, so a genuinely stale glossary reported fresh — the check
 # disappearing rather than failing. `-z` emits raw NUL-terminated names, which also
 # survives a path containing a newline (legal on POSIX); `core.quotepath=false` alone

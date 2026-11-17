@@ -14,7 +14,7 @@ What it does:
    handling rather than reinventing subprocess plumbing.
 3. Grades the result with **plain string comparison against a hand-computed
    expected output** — no LLM judge. Per model-selection-strategy.md's
-   Rule 0 ("a script that exits 0/1, not a Haiku agent"), the claim under
+   "does this step need a model at all" rule (a script that exits 0/1, not a Haiku agent), the claim under
    test — "this is pure lookup + template, zero synthesis" — is exactly the
    kind of claim a deterministic script can check.
 

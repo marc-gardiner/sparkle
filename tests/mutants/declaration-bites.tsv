@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 5: each break switches off one thing generalized T-005 does (which dimensions are raised, what a criterion must carry, where the topology comes from), or the taxonomy and --effective data it reads.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 5: each break switches off one thing the generalized `verification-method` check does (which dimensions are raised, what a criterion must carry, where the topology comes from), or the taxonomy and --effective data it reads.
 raised-never	scripts/taxonomy-lint.sh	[ "$q_mode" = enforce ] && [ "$q_default" != enforce ] && RAISED+=	false && [ "$q_default" != enforce ] && RAISED+=	tests/scripts/taxonomy-lint-dimensions
 defaults-raised	scripts/taxonomy-lint.sh	[ "$q_mode" = enforce ] && [ "$q_default" != enforce ] && RAISED+=	[ "$q_mode" = enforce ] && RAISED+=	tests/scripts/taxonomy-lint-dimensions
 criterion-not-counted	scripts/taxonomy-lint.sh	[ -n "${NAMED_DIM[$d]+x}" ] && continue	false && continue	tests/scripts/taxonomy-lint-dimensions

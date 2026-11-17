@@ -3,7 +3,7 @@
 A tiny LangGraph agent that exists only to be tested against, like `../hello-world/`. It is a
 test subject for the AI-specific quality dimensions (`llm-security`, `output-accuracy-evals`,
 `grounding`), never Sparkle's own engine. It calls no model and no network, ever
-(docs/quality-programme-design.md § 62, § 65).
+(docs/quality-programme-design.md § The AI-specific family, design pass, § The fixture agent app).
 
 ## The agent
 

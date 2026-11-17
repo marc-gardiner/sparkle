@@ -24,16 +24,16 @@ below; do not otherwise re-scan the code.
 
 | Surface | Detected when |
 |---|---|
-| `ui` | a rendered UI: the E2E heuristic in `context/ignite/ignite-flow.md § Optional E2E Setup` (a `package.json`, `tsconfig.json` or `.html` file) **and** a UI component, page or template E1's SURFACES block names |
+| `ui` | a rendered UI: the E2E heuristic in `context/ignite/ignite-flow.md § Optional E2E Setup` (a `package.json`, `tsconfig.json` or `.html` file) **and** a UI component, page or template the code-facts explorer's SURFACES block names |
 | `api` | the project serves an API: route or endpoint definitions, or an OpenAPI or GraphQL schema |
 | `llm` | `bash ${CLAUDE_PLUGIN_ROOT}/scripts/llm-surface.sh <files>` exits 0 over the project's source files (Glob them by the extensions in `.sparkle/profile.md` § Layout's `New files` column) |
 | `data-store` | a database client or ORM in the `ECOSYSTEM ===` manifests, or a migrations directory |
 | `dependencies` | an `ECOSYSTEM ===` `manifest:` line names a file in the Manifest column of `${CLAUDE_PLUGIN_ROOT}/context/licence-sbom-tools.md`'s table (every manifest the probe lists except `tsconfig.json`), so an SBOM can be built |
 
-**b. Quality targets the project's docs state.** The brownfield doc explorer (E2,
-`context/ignite/brownfield-exploration.md § Two explorers, in parallel`) returns a QUALITY
+**b. Quality targets the project's docs state.** The doc-digests explorer
+(`context/ignite/brownfield-exploration.md § Two explorers, in parallel`) returns a QUALITY
 block: a response-time budget, an uptime target, a WCAG level, a privacy rule, one line each with the
-doc it came from. E1's SURFACES block (a UI, an API it serves, a model call, a data store it owns)
+doc it came from. The code-facts explorer's SURFACES block (a UI, an API it serves, a model call, a data store it owns)
 joins (a). On a re-run where neither explorer ran, take the surfaces from the probe and the
 profile's Layout alone, and there are no stated targets. Read a target against this table; a target
 with no row here is not proposed:

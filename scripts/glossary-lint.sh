@@ -15,7 +15,7 @@
 # missing" is still correct here (ROADMAP.md Phase 16 item 4) — a project
 # that hasn't run /sparkle:c4 yet has nothing to check against. Glossary
 # STALENESS (a glossary that exists but no longer reflects the source) is a
-# separate concern, checked by /sparkle:doctor's C14 against the aggregator's
+# separate concern, checked by /sparkle:doctor's glossary-staleness check against the aggregator's
 # own terms_input_hash — not this script's job, so it does not re-derive it.
 #
 # Two finding classes, because they need opposite fixes (Phase 16 item 3):

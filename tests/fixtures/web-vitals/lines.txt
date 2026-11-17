@@ -1,5 +1,5 @@
 # Sealed lines that context/verify/web-vitals.js returned, run under a mocked browser on
-# 2026-11-08 (docs/quality-programme-design.md § 69): no live page. The test builds runner files
+# 2026-11-08 (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk): no live page. The test builds runner files
 # from them. One per line: <name> <line>.
 lcp-unsupported sparkle-web-vitals/1 doc=1762600200000.000 lcp=unsupported cls=0.0000 inp=none interactions=0 seal=8ce51e51
 all-unsupported sparkle-web-vitals/1 doc=1762600201000.000 lcp=unsupported cls=unsupported inp=unsupported interactions=0 seal=36321ab2

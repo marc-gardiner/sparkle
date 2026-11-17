@@ -30,8 +30,8 @@ Your methodology is your **system prompt** (dispatched as `sparkle:build-tdd-age
 loaded; do NOT read it from disk. Your agent rules are in the Agent Rules block below; do NOT
 open `.sparkle/agent-rules/` or its index. For any task-specific docs you need (a user-journey doc,
 an `api-*-requirements.md`), issue those reads TOGETHER in ONE message (parallel calls),
-never one-per-turn (Rule 1). Do NOT read `profile.md` or the naming glossary excerpt —
-use the inline copies below (Rule 2).
+never one-per-turn. Do NOT read `profile.md` or the naming glossary excerpt —
+use the inline copies below.
 
 ## Output contract
 - Emit `RED CONFIRMED: <n> tests failing (no implementation yet)` before any implementation.
@@ -39,7 +39,7 @@ use the inline copies below (Rule 2).
 - Run the tests as your system prompt's § Running the tests says, so each run is recorded.
 - Report test files, source files, source→test mapping, security/config/observability notes.
 
-[SYSTEM PATTERNS block here — you inject the profile.md excerpt (P3, from `profile-check.sh --print`); agent does NOT re-read the file]
+[SYSTEM PATTERNS block here — you inject the profile.md excerpt (from `profile-check.sh --print`); agent does NOT re-read the file]
 [NAMING CONVENTIONS block here if the glossary loader produced one]
 
 # VARIABLE SUFFIX (task-specific — always LAST)

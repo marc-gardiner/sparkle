@@ -12,7 +12,7 @@ The probe has already run (Discovery); use its output. Then run the check from t
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh
 ```
 
-It prints `FAIL P<n> ...` lines, then `STALE <question> <path>` lines, then a last line. A `STALE` line
+It prints `FAIL <check>: ...` lines, then `STALE <question> <path>` lines, then a last line. A `STALE` line
 means a doc or file the answer was read from has changed since (`## Sources` holds each one's git
 blob id). Also read `## Sources` for three kinds of row:
 
@@ -35,15 +35,15 @@ Each keeps its own `model: "sonnet"` and `effort: "medium"`, so none inherits th
 
 | What is stale or open | Dispatch |
 |---|---|
-| a `derived` question (purpose, principles, architecture, or a derived external-systems) | **E2** for those questions only, with the DOCS lines of their sources. Description: `SM · Explore doc digests refresh` |
-| `commands`, `layout`, `testing`, `stack` or a value `external-systems` (a `value` row) | **E1**, asked for the blocks of the stale questions only. Description: `SM · Explore code facts refresh` |
-| an open `gap` or a greenfield row | the three-way question of `context/ignite/brownfield-exploration.md § Show the init report, then ask about the gaps`, then E2 or E1 as the answer needs |
+| a `derived` question (purpose, principles, architecture, or a derived external-systems) | **the doc-digests explorer** for those questions only, with the DOCS lines of their sources. Description: `SM · Explore doc digests refresh` |
+| `commands`, `layout`, `testing`, `stack` or a value `external-systems` (a `value` row) | **the code-facts explorer**, asked for the blocks of the stale questions only. Description: `SM · Explore code facts refresh` |
+| an open `gap` or a greenfield row | the three-way question of `context/ignite/brownfield-exploration.md § Show the init report, then ask about the gaps`, then the doc-digests explorer or the code-facts explorer as the answer needs |
 
 Dispatch the two in parallel when both are needed. Never touch an `owner` row or a `none` row that is
 not a greenfield row: the human decided those. A `dismissed:` line under a bullet in
 `.sparkle/roadmap/profile-gaps.md` turns that question into a `none` row, and the bullet goes.
 
-A `value` row's section is regenerated from E1's new block; it may have been edited by hand, so show
+A `value` row's section is regenerated from the code-facts explorer's new block; it may have been edited by hand, so show
 the human the difference and keep their edit where it is not wrong. A `derived` section is replaced
 whole, because it is never edited by hand.
 
@@ -63,7 +63,7 @@ whole, because it is never edited by hand.
    - profile.md: <questions refreshed> / current
    - gaps: <N open> / none
    ```
-   E1's SURFACES block and E2's QUALITY block, when either ran, are held for
+   the code-facts explorer's SURFACES block and the doc-digests explorer's QUALITY block, when either ran, are held for
    `context/ignite/quality-topology.md`, which runs later in the flow. When neither ran, the
    quality step works from what the profile and the probe say. That step also keeps
    `.sparkle/roadmap/quality-gaps.md` up to date (`context/ignite/quality-topology.md § Build the proposal`, the tracked-gaps step): a check that now has what

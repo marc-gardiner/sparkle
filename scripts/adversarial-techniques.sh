@@ -37,7 +37,7 @@
 # The task file is read down to its `## Trust Ledger` (or `## Guard & Recovery Log`): below that is the record of earlier runs, including
 # this script's own why: lines, which must not decide the next run.
 #
-# It is a keyword heuristic, deliberately (Phase 87 Wave 0 D1). So every decision is
+# It is a keyword heuristic, deliberately (Phase 87 Wave 0). So every decision is
 # printed with its reason, fired or not, and the session copies those lines into the
 # phase's Trust Ledger, where a wrong call is visible and can be corrected.
 #

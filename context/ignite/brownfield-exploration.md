@@ -92,7 +92,7 @@ ls -d apps packages services libs modules projects 2>/dev/null
 | `[workspace]` in Cargo.toml | Cargo workspaces | Rust multi-crate projects |
 | Directory convention only | Custom | Manual workspace management |
 
-**Hold the result, do not write it down.** The type, workspace tool, apps and shared packages go into E1's prompt (`§ Two explorers, in parallel`) and the summary's `Repository:` line. No file records them: E1 turns them into Layout rows and workspace commands in `.sparkle/profile.md`.
+**Hold the result, do not write it down.** The type, workspace tool, apps and shared packages go into the code-facts explorer's prompt (`§ Two explorers, in parallel`) and the summary's `Repository:` line. No file records them: the code-facts explorer turns them into Layout rows and workspace commands in `.sparkle/profile.md`.
 
 #### Classification Criteria
 
@@ -129,7 +129,7 @@ Paste the probe's whole output into each prompt.
 `DOC MISMATCH:` line to its output: the file, what it says, and what the code shows. Do not fix it and do
 not leave it out. Ignite lists each one as a `🔍 **Found**` beat in the init PR's body (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`, the PR body step), and keeps them in `.sparkle/roadmap/doc-drift.md` (`§ Doc mismatches become one tracked item`), so they outlive the PR.
 
-**E1: Code facts**
+**The code-facts explorer**
 Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`
 ~~~
 Prompt: "Read this codebase and report the facts it holds. Use only the code, the manifests and
@@ -180,7 +180,7 @@ Mono-repo context, when the main session found one: <type, workspace tool, apps,
 Say nothing about purpose, principles, personas or architecture."
 ~~~
 
-**E2: Doc digests**
+**The doc-digests explorer**
 Dispatch: `subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore doc digests"`
 ~~~
 Prompt: "Digest this project's own docs for six questions: purpose, personas, principles,
@@ -209,18 +209,18 @@ Docs found by the probe:
 ~~~
 
 If the human named a document at the init report (`§ Show the init report, then ask about the gaps`, "Change one" or "Point me at it"), dispatch
-E2 again for that question alone, with that path as the only doc.
+the doc-digests explorer again for that question alone, with that path as the only doc.
 
 **The main session pastes what the explorers returned, without rewording it.** The only edits it makes
-are the ones the profile's format needs: a section heading, the marker line (E2's `DOCS:` paths fill it
-and the `## Sources` row), and E1's blocks placed under the profile's headings. E2's `QUESTION:` and
-`DOCS:` lines and E1's `SOURCES` lines are not pasted. Where E1 and E2 both answer `testing` or `external-systems`, E1's
-(read from the code) is used and E2's is dropped; E2's is used only when E1 returned nothing for it. A
+are the ones the profile's format needs: a section heading, the marker line (the doc-digests explorer's `DOCS:` paths fill it
+and the `## Sources` row), and the code-facts explorer's blocks placed under the profile's headings. The doc-digests explorer's `QUESTION:` and
+`DOCS:` lines and the code-facts explorer's `SOURCES` lines are not pasted. Where the code-facts and doc-digests explorers both answer `testing` or `external-systems`, the code-facts explorer's
+(read from the code) is used and the doc-digests explorer's is dropped; the doc-digests explorer's is used only when the code-facts explorer returned nothing for it. A
 disagreement between them is a `DOC MISMATCH:`.
 
 #### Show the init report, then ask about the gaps
 
-Sort the six doc questions and E1's answers into what was found and what was not, and show this before
+Sort the six doc questions and the code-facts explorer's answers into what was found and what was not, and show this before
 asking anything:
 
 ```
@@ -239,9 +239,9 @@ when the questions do not fit one call, send the next call straight after. A que
 dialog stays inside this turn (`context/model-selection-strategy.md`).
 
 1. **Use these sources?** `Yes`, or `Change one` (the human names the question and a path in the
-   repository; run E2 for that question only).
-2. **For each gap** (a question E2 or E1 returned nothing for), three options:
-   - `Point me at it`: a path inside the repository. Run E2 for that question on that path; the row
+   repository; run the doc-digests explorer for that question only).
+2. **For each gap** (a question the doc-digests explorer or the code-facts explorer returned nothing for), three options:
+   - `Point me at it`: a path inside the repository. Run the doc-digests explorer for that question on that path; the row
      becomes `derived`.
    - `Give it now`: the human types it. The row becomes `owner`, and the section holds what they
      typed, at most 15 lines, with the marker line `> Owner-given <YYYY-MM-DD> — ...`. Material
@@ -343,12 +343,12 @@ the flow. Until the commit, `scripts/profile-check.sh` reads `HEAD` and prints a
 
 | Question | Section text | State and Sources row |
 |---|---|---|
-| purpose, principles, architecture | E2's block, under the template's `> Derived from <paths> — ...` line | `derived`; Source the doc paths; Checked one `blob <12 hex>` per path, in the same order |
+| purpose, principles, architecture | the doc-digests explorer's block, under the template's `> Derived from <paths> — ...` line | `derived`; Source the doc paths; Checked one `blob <12 hex>` per path, in the same order |
 | personas | the human's text | `owner`; Checked the date |
-| layout | E1's table | `value`; Source `git ls-files`; Checked the date |
-| testing, stack | E1's lines | `value`; Source E1's SOURCES paths; Checked their blobs |
-| external-systems | E1's lines, else E2's | `value` (E1) or `derived` (E2), sourced the same way |
-| commands | E1's COMMANDS block | `value`; Source E1's SOURCES paths; Checked their blobs |
+| layout | the code-facts explorer's table | `value`; Source `git ls-files`; Checked the date |
+| testing, stack | the code-facts explorer's lines | `value`; Source the code-facts explorer's SOURCES paths; Checked their blobs |
+| external-systems | the code-facts explorer's lines, else the doc-digests explorer's | `value` (the code-facts explorer) or `derived` (the doc-digests explorer), sourced the same way |
+| commands | the code-facts explorer's COMMANDS block | `value`; Source the code-facts explorer's SOURCES paths; Checked their blobs |
 | known-failures | none yet | `none`; `context/ignite/ignite-flow.md § Known Failures (Greenfield + Brownfield)` sets the row and the section |
 
 Blob ids for a path the probe listed come from its `DOCS ===` line (`CLAUDE.md` excepted, above). For any other path, take the
@@ -368,5 +368,5 @@ Then:
 3. The profile, the gaps file and the doc-drift file join the init commit (`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)`), and the
    PR body says what to check (that step).
 
-Hold E1's SURFACES block and E2's QUALITY block for `context/ignite/quality-topology.md`, which
+Hold the code-facts explorer's SURFACES block and the doc-digests explorer's QUALITY block for `context/ignite/quality-topology.md`, which
 proposes `.sparkle/quality.md` from them. They go in no file but that one.

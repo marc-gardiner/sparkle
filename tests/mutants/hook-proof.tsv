@@ -24,7 +24,7 @@ trr-runners-unknown	hooks/test-run-record.sh	if ! trr_builtin; then	if true; the
 trr-agent-lost	hooks/test-run-record.sh	agent="${HOOK_AGENT_TYPE#sparkle:}"	agent=""	tests/hooks/test-run-record
 trr-background-recorded	hooks/test-run-record.sh	[ -z "$HOOK_BACKGROUND" ] && [ -z "$HOOK_INTERRUPT" ] || exit 0	:	tests/hooks/test-run-record
 trr-profile-unread	hooks/test-run-record.sh	  [ -n "$TRR_PREFIXES" ] || exit 0	  exit 0	tests/hooks/test-run-record
-# Batch 6 task A (B6-1): a background dispatch is recorded when it finishes (SubagentStop), not when it starts; C6 and SR1 name a launch with no finish.
+# A background dispatch is recorded when it finishes (SubagentStop), not when it starts; commit-guard's `workers-dispatched` check and standards-report-check's `readable` check name a launch with no finish.
 bg-launch-logged	hooks/dispatch-record.sh	  ""|completed)	  *)	tests/hooks/dispatch-record
 bg-finish-not-recorded	hooks/dispatch-record.sh	  finish_launch "$HOOK_AGENT_ID"	  :	tests/hooks/dispatch-record
 bg-any-agent-type	hooks/dispatch-record.sh	  [ -n "$AGENT" ] && [ "$stopped" = "$AGENT" ] || return 0	  [ -n "$AGENT" ] || return 0	tests/hooks/dispatch-record

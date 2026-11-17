@@ -273,7 +273,7 @@ inb && /^[[:space:]]*```/ { close_block(NR - 1); next }
   next
 }
 /verifier:/ { put("verifier.tests", kv($0, "tests")); put("verifier.preexisting_failures", kv($0, "preexisting_failures")) }
-# The lens fields on the standards line are not read: the lens values come from the kept report (section 41).
+# The lens fields on the standards line are not read: the lens values come from the kept report (docs/quality-programme-design.md § Lens values are read from the kept report).
 /[{ ,]guard:/ { put("adversarial.guard", kv($0, "guard")) }
 END { close_block(NR) }
 '

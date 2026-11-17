@@ -20,7 +20,7 @@ table's tier rows or a dispatch site's literal disagree with an agent's frontmat
 | **Sonnet** | Fast | Medium | General coding, testing, analysis, orchestration |
 | **Opus** | Slower | Highest | Complex planning, architecture design, hard problems |
 
-## Rule 0: Does this step need a model at all?
+## Does this step need a model at all?
 
 Before assigning a tier, ask whether the decision is deterministic. If the pass/fail
 outcome can be computed from the inputs — a filename check, a hash comparison, "does
@@ -221,7 +221,7 @@ dispatch and every agent follows `${CLAUDE_PLUGIN_ROOT}/context/batched-context-
 subagents batch independent reads into one parallel turn, and the
 orchestrator reads shared stable docs (the profile sections, the glossary excerpt)
 **once per command** and injects them into the cacheable prefix of the agents that
-need them rather than having each agent cold-read the same file (Rule 2). Orchestrators
+need them rather than having each agent cold-read the same file. Orchestrators
 also avoid spawning a subagent merely to read state already in hand — e.g. the build
 confirms an existing worktree inline from the discovery map, and creates a missing one
 with a direct `scripts/worktree-setup.sh` call rather than an agent.

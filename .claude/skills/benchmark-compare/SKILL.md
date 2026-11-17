@@ -28,7 +28,7 @@ section before trusting a cost number).
   outside `.sparkle/`, the approved phase gate, the verify capture, and the
   close-out. `close` halting at the PR step is
   expected (the fixture's `origin` is a local bare repository, not GitHub, so
-  there is no PR to open; `docs/automation-notes.md` §3), but
+  there is no PR to open; `docs/automation-notes.md § PR CLI must be authenticated, or Sparkle halts`), but
   the halt is not the pass: a run passes only when all of E0–E7 hold.
 
 - **Cost comparison against a baseline** — see below.
@@ -85,8 +85,8 @@ section before trusting a cost number).
   main loop rather than in subagents — watch it move on a change that
   touches dispatch structure. It counts turns, not dollars: the ~−55% win
   from moving orchestration into `build-orchestrator-agent` (Sonnet rate +
-  fresh per-phase context; the agent was folded back into `/sparkle:build`
-  in v16.4.0) was measured on total `cost_usd`, not on this.
+  fresh per-phase context; the agent was folded back into `/sparkle:build`)
+  was measured on total `cost_usd`, not on this.
 - **Consolidating agents** speeds up wall-clock but can *raise* cost if it
   adds orchestrator turns — verify with `compare.py`, don't assume.
 

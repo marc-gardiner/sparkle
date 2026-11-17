@@ -37,7 +37,7 @@ on **easy/scoped/mechanical** work but can shallow out **hard reasoning**. So pr
 
 ## Where it applies in Sparkle
 
-- **Build-session state tracking** (`commands/build.md` Rule 9) — delta
+- **Build-session state tracking** (`commands/build.md § Rules`, the little-narration rule) — delta
   updates per step; full block only at phase boundary. (See the note there.)
 - **Phase Completion / Final checklists** — compress to status + varying fields.
 - **Agent completion signals** — one-line per iteration; keep every report as terse.

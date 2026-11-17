@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the wiring that hands the TDD and standards agents their agent rules (ROADMAP.md
-# Phase 56, item 56b; docs/quality-programme-design.md § 56).
+# Phase 56, item 56b; docs/quality-programme-design.md § Agent rules pasted into the dispatch).
 #
 # The wiring is prose, so most cases read it. Every dispatch of build-tdd-agent and
 # build-standards-agent pastes scripts/agent-rules-select.sh --inject's output, the way the
@@ -120,7 +120,7 @@ t "adversarial: the defect fix's TDD dispatch carries a fresh Rules block"
 t "standards: the prompt has an Agent Rules section, after the Lenses section"
   OUTPUT=$(tr -d '\r' < "$S8A")
   # The session writes a fill line there, and hooks/dispatch-fill.sh puts the selector's whole
-  # output in its place (docs/quality-programme-design.md § 20, "The hook fills the blocks").
+  # output in its place (docs/quality-programme-design.md § The lenses are pasted, "The hook fills the blocks").
   expect_out '## Agent Rules
 [one `=== FILL RULES` line, which the hook replaces with agent-rules-select.sh --inject'"'"'s whole output'
   ln=$(printf '%s\n' "$OUTPUT" | grep -n '^## Lenses$' | head -1 | cut -d: -f1)

@@ -44,7 +44,7 @@ claim (what is being adopted), the evidence pointers (source rows, grades, file 
 stakes and the triggers that flagged it. If the entry or its evidence is missing, do not guess: record the
 gap and return `Revised` with `required_revision: DEFER (evidence unresolvable)`.
 
-Build the refutation from four strands, each anchored (rule 3); drop any strand with no anchor:
+Build the refutation from four strands, each anchored (as the shared rules require); drop any strand with no anchor:
 
 1. Worst failure mode: the most damaging way it fails in production, tied to a cited finding or a
    named risk.

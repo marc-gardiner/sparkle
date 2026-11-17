@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v20.0.0, ROADMAP.md Phase 109: Scout's G17 (every success criterion in a feature file is covered by some task's covers, and no covers names a criterion the file lacks), the closed step set without design, and the Done when heading the taxonomy lint requires of an End-User task.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 109: Scout's `criteria` check (every success criterion in a feature file is covered by some task's covers, and no covers names a criterion the file lacks), the closed step set without design, and the Done when heading the taxonomy lint requires of an End-User task.
 g17-coverage-loop-removed	scripts/scout-graph-check.sh	[ -n "${COVERED_BY[$id]+x}" ]	true	tests/scripts/scout-graph-check
 g17-unknown-criterion-passes	scripts/scout-graph-check.sh	fail "criteria        $s: covers names '$c', which is not in success_criteria"	:	tests/scripts/scout-graph-check
 g17-duplicate-id-passes	scripts/scout-graph-check.sh	SC_PROBLEMS+=("$b is listed twice in success_criteria (lines ${SC_LINE[$b]} and $a)")	:	tests/scripts/scout-graph-check

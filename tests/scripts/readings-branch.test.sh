@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scheduled readings once they are recorded (ROADMAP.md Phase 87 Wave 3b item 1b;
-# docs/quality-programme-design.md § 46): scripts/quality-profile.sh reading the sparkle-readings
+# docs/quality-programme-design.md § Scheduled readings get a home): scripts/quality-profile.sh reading the sparkle-readings
 # branch against --as-of, the `scheduled` check narrowed in scripts/quality-topology-check.sh, the scheduled
 # workflow scripts/quality-ci.sh writes and checks (the `files` check, the `verdict` check, the `pin` check, the `scheduled` check), and the registry's
 # stale_after block (scripts/quality-registry-check.sh's stale check). The record step has its own file,
@@ -164,7 +164,7 @@ t "bad line: a line for another dimension in a dimension's file fails the profil
   expect_exit 1
   expect_out "the line is for tech-debt-freshness"
 
-t "counts (§ 52): a line carrying a counts field is read like any other"
+t "counts (§ The tech-debt trend, nightly): a line carrying a counts field is read like any other"
   blob=$(printf '2026-11-05\tr1\t%s\tsupply-chain | advise | scripts/dependency-audit.sh | 0 | 0 | pass\tdebt=3 todo=2 large=1\n' "$head_b" | git -C "$b" hash-object -w --stdin)
   tree=$(printf '100644 blob %s\tsupply-chain.tsv\n' "$blob" | git -C "$b" mktree)
   tree=$(printf '040000 tree %s\treadings\n' "$tree" | git -C "$b" mktree)

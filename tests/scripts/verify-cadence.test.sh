@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests for the verify cadence (ROADMAP.md Phase 111; docs/quality-programme-design.md §§ 35, 46
-# and 69): a dimension read at /sparkle:verify, on the running app. latency is the one dimension
+# Tests for the verify cadence (ROADMAP.md Phase 111; docs/quality-programme-design.md § Latency, read from a declared command,
+# § Scheduled readings get a home and § Core Web Vitals, read from the browser walk): a dimension read at /sparkle:verify, on the running app. latency is the one dimension
 # the registry puts there. Its reading lives in the task file like a per-phase one, so it has no
 # workflow file, no stale_after row and no sparkle-readings file.
 #

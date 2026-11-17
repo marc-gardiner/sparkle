@@ -12,7 +12,7 @@ Success takes two things. First, `run_lifecycle()` completes without
 raising `HarnessHalt` — `close` is in `expected_halt_commands` below, since
 it's expected to halt at the PR-creation gate: the fixture's `origin` is a
 local bare repository inside the run folder, not GitHub, so there is no pull
-request to open (docs/automation-notes.md § 3). Second,
+request to open (docs/automation-notes.md § PR CLI must be authenticated, or Sparkle halts). Second,
 `check_end_state()` finds in the fixture's git history what each step must
 leave behind. The second half exists because the first was never enough: on
 2026-09-27 `/sparkle:reflect` refused at its own entry check and wrote
@@ -104,9 +104,9 @@ def check_end_state(sut_dir: Path, slug: str) -> list:
         failures.append(f"E3 no commit on {branch} changes anything outside .sparkle/ "
                         "— the build's change was never committed")
 
-    # What /sparkle:spec leaves in the task file (commands/spec.md Step 3.4: the
+    # What /sparkle:spec leaves in the task file (commands/spec.md § Finalize Specification in Task File: the
     # `## Specification` section and its `### Acceptance Criteria`), and what
-    # /sparkle:build's phase gate adds, once per phase (Step 12.3: the Trust Ledger's
+    # /sparkle:build's phase gate adds, once per phase (commands/build.md § The phase gate: the Trust Ledger's
     # `phase_gate: {verdict: approved`). A task file that only says "started" has neither.
     if task.returncode == 0:
         if "## Specification" not in task.stdout or "### Acceptance Criteria" not in task.stdout:

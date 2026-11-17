@@ -174,8 +174,8 @@ class TestStageTeardown:
 
     def test_the_fixture_task_keeps_spec_so_spec_has_a_task_to_specify(self, tmp_path):
         """The default sequence starts at `/sparkle:spec <slug>`, which resolves the slug from a
-        graph on the metadata branch whose task keeps `spec` (commands/spec.md Step 0 and
-        Step 1). The staged fixture must carry that graph, committed on main."""
+        graph on the metadata branch whose task keeps `spec` (commands/spec.md § Route by what was asked and
+        § Resolve and Start the Task).  The staged fixture must carry that graph, committed on main."""
         config = make_config(tmp_path, fixture_dir=bh.DEFAULT_FIXTURE)
         sut_dir = bh.stage(config)
         graph = bh._run(["git", "show", "main:.sparkle/roadmap/hello-world-greeting.md"],

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the prose that wires the CI repair route (ROADMAP.md Phase 93; docs/quality-programme-design.md
-# § 58): /sparkle:go offers the repair on a failing check, /sparkle:build --ci-repair runs the one
+# § Repairing a failing pull-request check): /sparkle:go offers the repair on a failing check, /sparkle:build --ci-repair runs the one
 # procedure in context/ci-repair.md, and that procedure is the verifier's fix loop with a capped count.
 #
 # The wiring is prose, so these cases read it. The behaviour of the gate and of the investigation guard's ceiling check is

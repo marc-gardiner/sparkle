@@ -102,7 +102,7 @@ done <<EOF
 $(find "$TESTS_DIR" -name '*.test.sh' -type f | sort)
 EOF
 
-# Step 2: tests/python/ under pytest (ROADMAP.md Phase 13). Same FILTER
+# The second pass: tests/python/ under pytest (ROADMAP.md Phase 13). Same FILTER
 # convention as the shell loop above — skip entirely if the filter doesn't
 # touch the python tree, rather than let `pytest -k` fail on zero collected.
 py_ran=0

@@ -120,13 +120,13 @@
 # On PASS the gate also prints one `note` line per dropped quality step, and one per
 # dropped `verify`, so the row the human approves is copied from the script and never typed.
 #
-# The approval line (ROADMAP.md Phase 100, D4). On PASS the gate prints exactly one of
+# The approval line (ROADMAP.md Phase 100). On PASS the gate prints exactly one of
 #   approval  silent    the graph is ONE task and drops no quality step (nor `build`,
 #                       which takes them with it) and keeps `verify`: nothing is left for a
 #                       human to approve, so the caller saves it and prints the steps
 #                       without asking
 #   approval  required  more than one task (the split is the human's to approve), or a
-#                       quality step is dropped (D3: approved in its own marked row), or
+#                       quality step is dropped (approved in its own marked row), or
 #                       `verify` is dropped (ROADMAP.md Phase 101: /sparkle:close accepts the
 #                       graph's reason in place of a verify report, so a model cannot waive
 #                       verify on its own say-so)

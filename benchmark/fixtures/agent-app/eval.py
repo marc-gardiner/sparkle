@@ -6,7 +6,7 @@ model (test_agent.py proves they still match it, when langgraph is installed).
 
 Usage: python eval.py [--malformed]
 
-Output, one line per case (docs/quality-programme-design.md § 62):
+Output, one line per case (docs/quality-programme-design.md § The AI-specific family, design pass):
   pass <case-id> [tag ...]            the recorded answer holds the expected text
   fail <case-id> [tag ...]            it does not
 Each line may end with ` tokens=<n>`. Each tag is its own word, so an untagged case

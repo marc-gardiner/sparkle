@@ -21,10 +21,10 @@ PARSE_AWK="$REPO_ROOT/scripts/lib/quality-registry-parse.awk"
 REGISTRY="$REPO_ROOT/context/quality-registry.yaml"
 GATES_TSV="$REPO_ROOT/tests/quality/default-gates.tsv"
 
-# The default topology, docs/quality-programme-design.md § 2: the fourteen enforced dimensions
+# The default topology, docs/quality-programme-design.md § The dimension list: the fourteen enforced dimensions
 # (six of the original seven; api-security and llm-security since Wave 2 item 6b; the six
-# code-quality lenses whose section could block, since 6c, § 16) and the four advised ones (the
-# two sections that only raised Major, naming-glossary since § 37, and testability). Pinned here as literals
+# code-quality lenses whose section could block, since 6c, § The standards agent's lenses) and the four advised ones (the
+# two sections that only raised Major, naming-glossary since § One setting for naming, and testability). Pinned here as literals
 # on purpose: the registry is what is under test.
 DEFAULT_ENFORCE="api-security code-security documentation-accuracy fault-tolerance functional-completeness functional-correctness llm-security observability operability process-integrity regression-safety resource-use structure-drift test-effectiveness"
 DEFAULT_ADVISE="code-smells naming-glossary readability-complexity testability"
@@ -383,7 +383,7 @@ t "real repo: the default enforce set is exactly the fourteen"
   if [ "${got% }" = "$DEFAULT_ENFORCE" ]; then _ok
   else _no "default_mode: enforce on [${got% }], the default topology is [$DEFAULT_ENFORCE]"; fi
 
-t "real repo: the default advise set is exactly the two whose section only raised Major (§ 16), naming-glossary (§ 37) and testability"
+t "real repo: the default advise set is exactly the two whose section only raised Major (§ The standards agent's lenses), naming-glossary (§ One setting for naming) and testability"
   got=$(for id in "${!MODE_OF[@]}"; do [ "${MODE_OF[$id]}" = advise ] && echo "$id"; done | sort | tr '\n' ' ')
   if [ "${got% }" = "$DEFAULT_ADVISE" ]; then _ok
   else _no "default_mode: advise on [${got% }], expected [$DEFAULT_ADVISE]"; fi

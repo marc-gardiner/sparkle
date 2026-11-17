@@ -4,7 +4,7 @@
 # file; the profile of the whole project is not in the task PR.
 #
 # The wiring is prose, so these cases read it. The scripts it leans on have their own tests:
-# tests/scripts/pr-body-guard.test.sh (B1, B4, B7), phase-approval-check.test.sh (--deviations) and
+# tests/scripts/pr-body-guard.test.sh (the mandatory, trust-package and deviations checks), phase-approval-check.test.sh (--deviations) and
 # quality-evidence.test.sh (the fold). Each case here is paired with a row in
 # tests/mutants/output-cleanup-t.tsv.
 

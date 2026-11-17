@@ -1,5 +1,5 @@
 """benchmark/fixtures/agent-app: the eval command and the graph (ROADMAP.md Phase 87 Wave 4;
-docs/quality-programme-design.md § 65).
+docs/quality-programme-design.md § The fixture agent app).
 
 The eval tests need no langgraph: CI installs only pytest. The graph tests skip without it.
 """

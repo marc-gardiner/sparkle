@@ -26,7 +26,7 @@
 # line number says what was true then); node_modules/ and vendor/ (someone else's docs).
 # Tracked and untracked (not ignored) files are read, so a doc a change adds is read too.
 #
-# Advisory: /sparkle:doctor prints the list (C19) and nothing blocks on it, so there is no
+# Advisory: /sparkle:doctor prints the list (its line-numbers check) and nothing blocks on it, so there is no
 # override flag and nothing to override.
 # Exit 0 = no line citation, 1 = line citations found, 2 = usage/error.
 

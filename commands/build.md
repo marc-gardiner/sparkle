@@ -536,7 +536,7 @@ fix the invocation.
 
 *Both routes.* Batch the two reads into one parallel turn. Both blocks go into the
 stable prefix of the **TDD, Standards, Adversarial Verifier and Documentation** dispatches,
-so those agents do not each cold-read the same files (Rule 2).
+so those agents do not each cold-read the same files (`context/batched-context-loading.md`).
 
 ### Glossary excerpt (skippable when there is no glossary)
 

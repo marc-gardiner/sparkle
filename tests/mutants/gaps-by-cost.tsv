@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 4, gaps ordered by cost (docs/quality-programme-design.md § 63): each break switches off one rung of the cost key, one tie-break, the gap rows themselves, or one check the drawing script makes on a gap row
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 4, gaps ordered by cost (docs/quality-programme-design.md § Gaps ordered by cost to close): each break switches off one rung of the cost key, one tie-break, the gap rows themselves, or one check the drawing script makes on a gap row
 no-checker-not-build	scripts/quality-profile.sh	[ "${CHK[$id]:-[]}" = "[]" ] || [ "$design" = 1 ]	[ "$design" = 1 ]	tests/scripts/quality-profile
 release-not-build	scripts/quality-profile.sh	records one yet" design=1 ;;	records one yet" ;;	tests/scripts/quality-profile
 rerun-after-fix	scripts/quality-profile.sh	elif [ "$state" = hollow ]; then rung=1 cost=rerun	elif [ "$state" = hollow ]; then rung=3 cost=rerun	tests/scripts/quality-profile

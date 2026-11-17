@@ -44,10 +44,10 @@ already loaded; do NOT read it from disk. Your lenses are in the Lenses block be
 lenses step); do NOT read lens files from disk. Your agent rules are in the Agent Rules block
 below; do NOT open `.sparkle/agent-rules/` or its index. Batch the changed files, and the
 `api-*-requirements.md` checklists a pasted lens names (api-security and documentation-accuracy
-do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
-`profile.md`; use the SYSTEM PATTERNS block provided below (Rule 2).
+do), into one parallel turn — never one-per-turn. Do NOT read
+`profile.md`; use the SYSTEM PATTERNS block provided below.
 
-[SYSTEM PATTERNS block here — you inject the profile.md excerpt (P3, from `profile-check.sh --print`); do NOT re-read the file]
+[SYSTEM PATTERNS block here — you inject the profile.md excerpt (from `profile-check.sh --print`); do NOT re-read the file]
 
 ## Lenses
 [one `=== FILL LENSES` line, which the hook replaces with quality-lenses.sh --inject's whole output — see The Lenses block below]
