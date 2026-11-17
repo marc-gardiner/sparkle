@@ -13,8 +13,7 @@
 #       away is not seen.
 #   tdd-typed-model, tdd-start-row  the TDD agent's two checks. It takes the task's model and effort from Scout's graph, so a literal at
 #       its dispatch sites would silently beat the map (tdd-typed-model), and with no graph entry it runs at
-#       frontmatter, which must be the map's starting row (tdd-start-row). (The Batch Test agent was the
-#       second agent here until it was folded into the TDD agent in v16.3.4.)
+#       frontmatter, which must be the map's starting row (tdd-start-row).
 #   agent-effort  every agent's frontmatter names an `effort` (low, medium or high), so no agent runs at
 #       whatever default the model happens to have, and the dispatch description's effort letter
 #       (agent-registry-guard.sh dispatch-letters) has a value to match.

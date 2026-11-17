@@ -147,7 +147,7 @@ t "tdd-typed-model: a model literal at a TDD dispatch fails, even one that match
   expect_exit 1
   expect_out "  - tdd-typed-model "
 
-# The TDD agent's two checks covered the Batch Test agent too until v16.3.4 folded it into the TDD agent. An agent
+# The TDD agent's two checks once covered the Batch Test agent too, before it was folded into the TDD agent. An agent
 # by that name now is an ordinary one: a literal at its dispatch is dispatch-model's to judge, not tdd-typed-model's.
 t "tdd-typed-model: a literal at a non-TDD dispatch that matches frontmatter passes (those two checks are for the TDD agent only)"
   T=$(mk_tree)

@@ -222,7 +222,7 @@ t "dispatch-resolves: a 'do NOT read' note is not flagged"
   run_registry "$tree"
   expect_exit 0
 
-# An agent's dispatch (build-documentation-agent's, before v16.4.0) sat unmigrated through
+# An agent's dispatch (build-documentation-agent's, since removed) sat unmigrated through
 # the whole Phase 3 prose pass precisely because it was not in commands/. A guard that only
 # reads commands/ would have blessed it.
 t "dispatch-resolves: a dangling dispatch inside an AGENT file is caught, not just in commands/"
@@ -234,9 +234,9 @@ t "dispatch-resolves: a dangling dispatch inside an AGENT file is caught, not ju
   expect_out "dispatches sparkle:ghost-agent"
 
 # The build's step files hold most of /sparkle:build's dispatches (the four workers commit-guard's workers-dispatched check wants, the
-# documentation agent, the C4 verifier). Until v16.4.1 dispatch-resolves read only commands/ and agents/,
-# so a misspelled name in a step file passed.
-t "dispatch-resolves: a dangling dispatch inside a context/ step file is caught (v16.4.1)"
+# documentation agent, the C4 verifier). dispatch-resolves reads commands/, agents/ and context/, so a
+# misspelled name in a step file is caught.
+t "dispatch-resolves: a dangling dispatch inside a context/ step file is caught"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   mkdir -p "$tree/context/build-steps"
@@ -485,7 +485,7 @@ t "shipped: every agent in this repo carries a capability shape"
   run_registry --map "$REPO_ROOT"
   expect_exit 0
   expect_out "VERDICT: PASS"
-  # v16.4.0 dropped the `orchestrate` shape with its last member, the build
+  # The `orchestrate` shape went with its last member, the build
   # orchestrator. The map prints one "<shape> (<count>)" heading per shape in the
   # closed set, so a shape that comes back shows up here.
   expect_no_out "orchestrate ("

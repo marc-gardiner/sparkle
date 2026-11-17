@@ -303,7 +303,7 @@ else
   test_ratio_pct=0
 fi
 
-# There is no composite. A health score summed these components until 19.16.0; ROADMAP.md
+# There is no composite. A health score once summed these components; ROADMAP.md
 # Phase 87 rules out any health score, grade or ranking, and a sum cannot say which
 # dimension moved (docs/quality-programme-design.md § Structure readings per phase). Each component prints alone.
 

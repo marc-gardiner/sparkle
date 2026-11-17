@@ -2,7 +2,7 @@
 # Fails when a command table and commands/*.md disagree. A drift detector in the
 # model-tier-lint.sh family (ROADMAP.md Phase 52): each table restates every command's
 # `description:` frontmatter, which is what the slash menu shows, and copies of one fact
-# drift. Before v6.0.1 CLAUDE.md's table had lost /sparkle:c4 and /sparkle:rules-index entirely.
+# drift.
 #
 # Two copies, checked the same way (ROADMAP.md Phase 94 extended it past CLAUDE.md):
 #   CLAUDE.md                     `## Commands`   the contributor's table

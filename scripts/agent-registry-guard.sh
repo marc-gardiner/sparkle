@@ -16,8 +16,7 @@
 #       dispatch-resolves checks read agents/*.md only, so such a file is never checked, and Claude Code makes the
 #       subfolder part of the agent's name ("Subfolders are part of the agent name" —
 #       https://code.claude.com/docs/en/plugins-reference#standard-layout), so
-#       `sparkle:<file>` would not reach it either. A loud failure, not recursion
-#       (CHANGELOG.md 17.0.3): no subfolder layout
+#       `sparkle:<file>` would not reach it either. A loud failure, not recursion: no subfolder layout
 #       is planned, and recursing would guess at how such a name should be spelled.
 #       Only .md files count: Claude Code reads agents from Markdown files, so a
 #       non-.md file in a subfolder (an image, a JSON fixture) registers nothing.
@@ -170,9 +169,9 @@ done
 
 # --- dispatch-resolves: every dispatch resolves, and no command re-reads a system prompt ----------
 # Dispatch sites live outside commands/ too. An agent's dispatch was once missed by every
-# prose pass because it sat in agents/ (since v16.4.0 no agent can dispatch, but the scan
+# prose pass because it sat in agents/ (no agent can dispatch now, but the scan
 # stays); the build's step files in context/build-steps/ hold most of /sparkle:build's
-# dispatches, and until v16.4.1 a misspelled name there passed.
+# dispatches, so a misspelled name there has to be caught.
 for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/context/*/*.md; do
   [ -e "$f" ] || continue
   cmd=$(basename "$f")

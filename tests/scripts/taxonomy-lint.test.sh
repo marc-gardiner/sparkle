@@ -477,7 +477,7 @@ t "prefix-for-type: the hint is derived from the allow-list, not a fixed suggest
 t "prefix-for-type: the reverse direction — AC-INTEGRATION in an End-User task — is an ERROR"
   # The hardcoded AC-ENTRY/AC-HAPPY pair never looked for this; reading
   # applicability as data is what makes the rule symmetric. (It used AC-VERIFY
-  # until 18.12.0, when AC-VERIFY became legal in both types.)
+  # before AC-VERIFY became legal in both types.)
   mk_task "t008-reverse.md" "$(clean_enduser | sed 's/#### AC-ENTRY-1:/#### AC-INTEGRATION-1:/')"
   run_lint "$TASK_PATH"
   expect_exit 1

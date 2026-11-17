@@ -2,7 +2,7 @@
 # Deterministic worktree-creation gate — the same class of operation
 # scripts/commit-guard.sh exists for, just never extended past commits (see
 # ROADMAP.md Phase 2). Before this script, a Haiku build-git-setup-agent
-# (removed in v16.3.3; commands/build.md § Create the worktree now calls
+# (since removed; commands/build.md § Create the worktree now calls
 # this script directly) had the model construct `mkdir -p "${WORKTREE_ROOT}"` / `git worktree add
 # "${WORKTREE_PATH}" "${BRANCH}"` freehand, every time, with
 # string-interpolated paths and no check that a genuinely new branch is cut
