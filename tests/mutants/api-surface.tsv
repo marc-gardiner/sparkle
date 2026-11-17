@@ -1,0 +1,2 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of api-surface: each one undoes one fix or rule, and the named test must go red.
+bug480-surface-by-name-only	scripts/api-surface.sh	  elif api_spec_candidate "$f" && [ -f "$ROOT/$f" ] && api_spec_is_doc "$ROOT/$f"; then	  elif false; then	tests/scripts/api-surface

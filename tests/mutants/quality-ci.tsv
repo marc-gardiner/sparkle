@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of quality-ci: each one undoes one fix or rule, and the named test must go red.
+summary-skips-enforced	scripts/quality-ci.sh	    [ "$mode" = enforce ] || continue	    [ "$mode" = enforce ] || continue; [ "$id" != functional-correctness ] || continue	tests/scripts/quality-ci
+summary-cmd-multiline-cut	scripts/quality-ci.sh	"${CMD[$2]}" | sed 's/\r$//' | paste -sd ';' -	"${CMD[$2]}" | head -1 | paste -sd ';' -	tests/scripts/quality-ci
+summary-no-scheduled	scripts/quality-ci.sh	    [ -n "${SC_IDS[$cad2]:-}" ] || continue	    continue	tests/scripts/quality-ci
+summary-writes-file	scripts/quality-ci.sh	if [ "$SUMMARY" = 1 ]; then	if false; then	tests/scripts/quality-ci

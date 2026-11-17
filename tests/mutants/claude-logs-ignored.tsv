@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. `.claude-logs/` (the verifier agent's saved output) is ignored beside `.sparkle/.test-logs/`: ignite adds it, doctor's `gitignore-entries` check names it, the Hello World fixture ignores it, and build's phase commit says it needs no action.
+ignite-claude-logs-not-explained	context/ignite/ignite-flow.md	`.claude-logs/` holds the full output the verifier agent saves from each command it runs.	<EMPTY>	tests/context/claude-logs-ignored
+doctor-gitignore-entries-claude-logs-dropped	commands/doctor.md	  grep -E '(^|/)\.claude-logs' .gitignore	<EMPTY>	tests/context/claude-logs-ignored
+fixture-gitignore-claude-logs-dropped	benchmark/fixtures/hello-world/.gitignore	.claude-logs/	.claude-log/	tests/context/claude-logs-ignored
+phase-commit-claude-logs-note-dropped	context/build-steps/git-completion.md	is gitignored and needs no action:	is a build artifact:	tests/context/claude-logs-ignored

@@ -212,7 +212,7 @@ the 2026-11-11 Phase 69 design note (approved by Marc that day). What is left is
       file with the `CLAUDE.md` that names it, resolves the path against that file, asks approval
       only for paths outside the working directory, and skips a path in backticks or quotes
       ([Import additional files](https://code.claude.com/docs/en/memory#import-additional-files)).
-      Move the 25-line limit to the new file and update `tests/context/ignite-b6-h.test.sh`. No
+      Move the 25-line limit to the new file and update `tests/context/ignite-and-build-notes.test.sh`. No
       migration code: the old block in a project already ignited is deleted by hand. From a
       talk with Marc during the Chronium ignite run (2026-11-14).
 - [ ] **Open question: can reflect look back at an ignite?** `/sparkle:reflect` takes a task slug,
@@ -1880,8 +1880,8 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   `scout-ready.sh` does not know which tasks Scout said run alone (a model-map signal or a design
   question), so at N above 1 a risky task can still be listed with another. Today the plan and the
   user guide tell the person to start those alone. Source: batch 5 T2, 2026-11-13.
-- **Two mutant rows survive.** `overlap-order-ignored` (`tests/mutants/b3-lessons.tsv`) and
-  `BUG-104-commitguard` (`tests/mutants/bughunt-2026-11-06-a.tsv`) break their check and no test
+- **Two mutant rows survive.** `overlap-order-ignored` (`tests/mutants/scout-ready.tsv`) and
+  `BUG-104-commitguard` (`tests/mutants/commit-guard.tsv`) break their check and no test
   goes red, before and after the batch 5 rename. Strengthen the tests or re-point the rows. Source: batch 5 T5's
   partial mutant run, 2026-11-13.
 - **A .NET marker rule in ignite's linter advice.** Ignite names ESLint `no-warning-comments` and

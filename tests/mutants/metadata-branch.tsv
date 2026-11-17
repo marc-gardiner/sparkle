@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of metadata-branch: each one undoes one fix or rule, and the named test must go red.
+bug202-separators-kept-lib	scripts/lib/metadata-branch.sh	  v=${v//,/}; v=${v//_/}	<EMPTY>	tests/scripts/lib/metadata-branch
+bug202-overflow-accepted	scripts/lib/metadata-branch.sh	[ "${#v}" -le 15 ] || return 1; 	<EMPTY>	tests/scripts/lib/metadata-branch
+bug205-quoted-branch-refused	scripts/lib/metadata-branch.sh	| mb_config_key metadata_branch)	| tr -d '\r' | awk '/^metadata_branch:/ { v = $2; sub(/#.*/, "", v); print v; exit }')	tests/scripts/lib/metadata-branch

@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 35): latency's reading, backend Apdex from a declared command.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.8.0, ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § Latency, read from a declared command): latency's reading, backend Apdex from a declared command.
 sat-excludes-t	scripts/latency-apdex.sh	{ if ($0 + 0 <= T) s++;	{ if ($0 + 0 < T) s++;	tests/scripts/latency-apdex
 tol-excludes-4t	scripts/latency-apdex.sh	else if ($0 + 0 <= 4 * T) t++;	else if ($0 + 0 < 4 * T) t++;	tests/scripts/latency-apdex
 tolerating-full-weight	scripts/latency-apdex.sh	h=$(( (200 * (2 * s + tol) + 2 * n) / (4 * n) ))	h=$(( (200 * (2 * s + 2 * tol) + 2 * n) / (4 * n) ))	tests/scripts/latency-apdex
@@ -22,10 +22,12 @@ read-ignores-samples	scripts/latency-apdex.sh	sed -n '/^samples:$/,$p' "$REC" | 
 t-glued-to-word	scripts/lib/apdex.sh	=~ (^|[^A-Za-z0-9_])T=	=~ ()T=	tests/scripts/latency-apdex
 t-twice-allowed	scripts/lib/apdex.sh	if [ "$n" -gt 1 ]; then	if false; then	tests/scripts/latency-apdex
 t-zero-allowed	scripts/lib/apdex.sh	if [ "$t" -lt 1 ]; then	if false; then	tests/scripts/latency-apdex
-no-qt10	scripts/quality-topology-check.sh	&& ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then	&& false; then	tests/scripts/latency-apdex
+no-apdex-target	scripts/quality-topology-check.sh	&& ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then	&& false; then	tests/scripts/latency-apdex
 file-standard-ignored	scripts/quality-topology-check.sh	[ "$known" = 1 ] && STD_OF[$id]="$std"	:	tests/scripts/latency-apdex
 latency-not-proposed	scripts/quality-topology-check.sh	    if has_checker "$id" && [ -n "${REG_UNIT[$id]}" ]; then	    if has_checker "$id" && [ "$id" != latency ] && [ -n "${REG_UNIT[$id]}" ]; then	tests/scripts/latency-apdex
 no-checker	context/quality-registry.yaml	    checker: [scripts/latency-apdex.sh, scripts/web-vitals.sh]	    checker: []	tests/scripts/latency-apdex
 threshold-exclusive	scripts/quality-evidence.sh	exit !(m + 0 >= t + 0)	exit !(m + 0 > t + 0)	tests/scripts/latency-apdex
 reading-not-from-script	scripts/quality-evidence.sh	        latency) latency_reading ;;	        latency) M=1.00 ;;	tests/scripts/latency-apdex
 dropped-verifier-read	scripts/quality-evidence.sh	if [ -n "${DROP[verifier]+x}" ]; then	if false; then	tests/scripts/latency-apdex
+BUG-270-verifier-latency	scripts/quality-evidence.sh	      if [ -n "${NODROP[verifier]+x}" ]; then R="not covered — verifier was not run and Scout did not drop it"; return 0; fi	<EMPTY>	tests/scripts/latency-apdex
+bug343-read-ignores-code	scripts/latency-apdex.sh	  kept_record_ok "$REC" "$ROOT" \	  true \	tests/scripts/latency-apdex

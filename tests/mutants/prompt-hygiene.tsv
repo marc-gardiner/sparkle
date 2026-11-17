@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis and no roadmap phase or wave references), and of the real-folder test beside them.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis and no roadmap phase or wave references), and of the real-folder test beside them. The footer lint in tests/context/prompt-hygiene.test.sh has rows here too: each puts one retired footer phrase back.
 emph-fence-read	scripts/prompt-emphasis-lint.sh	    infence { next }	<EMPTY>	tests/scripts/prompt-emphasis-lint
 emph-code-span-read	scripts/prompt-emphasis-lint.sh	gsub(/`[^`]*`/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint
 emph-double-backtick-span-read	scripts/prompt-emphasis-lint.sh	gsub(/``([^`]|`[^`])*``/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint
@@ -35,3 +35,11 @@ history-ref-in-an-agent	agents/scout-agent.md	description: Scout's model half �
 shouting-in-context	context/preflight.md	Commands reference this file; they do not restate it.	Commands MUST reference this file; they do not restate it.	tests/context/prompt-hygiene
 history-ref-in-a-template	templates/task-template.md	# the feature whose Scout graph lists this task	# the feature whose Scout graph lists this task (ROADMAP.md Phase 89)	tests/context/prompt-hygiene
 show-read-in-context	context/preflight.md	Commands reference this file; they do not restate it.	Commands reference this file (git show origin/main:a/b.md); they do not restate it.	tests/context/prompt-hygiene
+footer-recommended-next-step	commands/c4.md	Next likely: review .sparkle/c4/c4-context.md	Recommended next step: review .sparkle/c4/c4-context.md	tests/context/prompt-hygiene
+footer-next-steps	context/ignite/ignite-flow.md	Before you start:	Next steps:	tests/context/prompt-hygiene
+footer-next-step	templates/e2e-report-template.md	Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)	Next step: /sparkle:close   (in a fresh session: earlier steps' context adds cost)	tests/context/prompt-hygiene
+footer-bare-next	context/verify/ux-ingest.md	Next likely: open .sparkle/ux-patterns.md on that PR	Next: open .sparkle/ux-patterns.md on that PR	tests/context/prompt-hygiene
+footer-recommended-next-step-agents	agents/scout-agent.md	description: Scout's model half —	Recommended next step: Scout's model half —	tests/context/prompt-hygiene
+stop-fix-line-dropped-preflight	context/preflight.md	  Fix: run /sparkle:ignite to set up or update Sparkle in this project.	  run /sparkle:ignite to set up or update Sparkle in this project.	tests/context/prompt-hygiene
+stop-fix-line-dropped-pseudocode	commands/close.md	   -> Fix: /sparkle:build <slug> for the phases left	   -> /sparkle:build <slug> for the phases left	tests/context/prompt-hygiene
+stop-fix-line-dropped-nested	context/spec/research.md	        Fix: run the research again with a new artifact slug	        run the research again with a new artifact slug	tests/context/prompt-hygiene

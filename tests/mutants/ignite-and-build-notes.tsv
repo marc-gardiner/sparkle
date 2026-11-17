@@ -1,0 +1,14 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Ignite's .gitignore lines, the admin branch ignite no longer creates, the spec-gate root, the CRLF-safe CLAUDE.md block, the re-run question and the small build prompt notes, each with the test that goes red without it.
+ignite-gitignore-test-logs-dropped	context/ignite/ignite-flow.md	**Add `.sparkle/.local/`, `.sparkle/.test-logs/` and `.claude-logs/` to `.gitignore`:**	**Add `.sparkle/.local/` to `.gitignore`:**	tests/context/ignite-and-build-notes
+ignite-stage-test-logs-dropped	context/ignite/ignite-flow.md	- .gitignore             - .sparkle/.local/, .sparkle/.test-logs/, .claude-logs/, .untracked/ entries added	- .gitignore             - .sparkle/.local/, .untracked/ entries added	tests/context/ignite-and-build-notes
+doctor-gitignore-entries-test-logs-dropped	commands/doctor.md	  grep -E '(^|/)\.sparkle/\.test-logs' .gitignore	<EMPTY>	tests/context/ignite-and-build-notes
+ignite-admin-branch-back	context/ignite/ignite-flow.md	- **Check current branch status** (if git repo)	- **Initialize the rolling `sparkle/admin` branch** - **Check current branch status** (if git repo)	tests/context/ignite-and-build-notes
+ignite-presence-no-root	context/ignite/ignite-flow.md	--presence .` (the script needs the project root as its last argument)	--presence`	tests/context/ignite-and-build-notes
+claudemd-crlf-lost	context/ignite/ignite-flow.md	[ "$CRLF" = yes ]; then awk	[ "$CRLF" = never ]; then awk	tests/context/ignite-and-build-notes
+claudemd-markers-read-with-cr	context/ignite/ignite-flow.md	tr -d '\r' < CLAUDE.md > CLAUDE.md.sparkle-lf	cp CLAUDE.md CLAUDE.md.sparkle-lf	tests/context/ignite-and-build-notes
+ignite-rerun-asks-everything	context/ignite/ignite-flow.md	- **On a re-run, show the saved answers first** (only if git repo)	- **Ask again on a re-run** (only if git repo)	tests/context/ignite-and-build-notes
+discovery-lease-dropped	context/discovery.md	`git push --force-with-lease origin <type>/<slug>`	`git push origin <type>/<slug>`	tests/context/ignite-and-build-notes
+adversarial-names-instance	context/build-steps/adversarial-verification.md	Name the defect class in the dispatch (for example	Name the instance in the dispatch (for example	tests/context/ignite-and-build-notes
+tdd-fixes-instance	agents/build-tdd-agent.md	Fix the class: look for	Fix the instance: look for	tests/context/ignite-and-build-notes
+build-rule10-snippets-barred	commands/build.md	A snippet in a step file runs as written, even	A snippet in a step file follows the same rule, even	tests/context/ignite-and-build-notes
+standards-lens-line-twice	agents/build-standards-agent.md	The line appears once in the whole report, in the Standards Summary	The line appears in the report, in the Standards Summary	tests/context/ignite-and-build-notes

@@ -1,0 +1,6 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of powershell-git-guard: each one undoes one fix or rule, and the named test must go red.
+CR-400-matcher	hooks/hooks.json	"matcher": "PowerShell",	"matcher": "PowerShellX",	tests/hooks/powershell-git-guard
+CR-400-no-block	hooks/powershell-git-guard.sh	if [[ $one =~ $PS_GIT ]] || _hook_maybe_alias; then	if false; then	tests/hooks/powershell-git-guard
+CR-400-no-alias	hooks/powershell-git-guard.sh	if [[ $one =~ $PS_GIT ]] || _hook_maybe_alias; then	if [[ $one =~ $PS_GIT ]]; then	tests/hooks/powershell-git-guard
+CR-400-no-jq-open	hooks/powershell-git-guard.sh	one=${HOOK_COMMAND:-$HOOK_INPUT}	one=$HOOK_COMMAND	tests/hooks/powershell-git-guard
+CR-400-exe	hooks/powershell-git-guard.sh	git(\.exe)?["'"'"']?([[:space:]]	git([[:space:]]	tests/hooks/powershell-git-guard

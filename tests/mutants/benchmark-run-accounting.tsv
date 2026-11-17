@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of benchmark-run-accounting: each one undoes one fix or rule, and the named test must go red.
+BUG-79-nodedupe	templates/claude_telemetry.py	                if key in seen_responses:	                if False:	py:tests/python/test_benchmark_run_accounting.py bug79 and telemetry
+BUG-81-fixture	benchmark/harness.py	            kwargs["fixture_dir"] = _resolve(data["fixture_dir"])	            kwargs["fixture_dir"] = Path(data["fixture_dir"])	py:tests/python/test_benchmark_run_accounting.py bug81
+BUG-82-optimistic	benchmark/harness.py	    failed = True	    failed = False	py:tests/python/test_benchmark_run_accounting.py bug82

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the fold in scripts/quality-evidence.sh --render (output-cleanup batch, D3;
-# docs/quality-programme-design.md § Evidence lines, update 2026-11-15).
+# Tests for the fold in scripts/quality-evidence.sh --render (docs/quality-programme-design.md § Evidence lines, update 2026-11-15).
 #
 # A dimension that did not apply to the change, in every phase, folds into one line that still
 # names it. A skip with another cause keeps its own line with its reason: a step Scout dropped, a

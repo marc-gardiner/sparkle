@@ -1,0 +1,19 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of hook-common: each one undoes one fix or rule, and the named test must go red.
+heredoc-body-read-by-splitter	hooks/lib/hook-common.sh	printf '%s\n' "$(hook_strip_heredocs "$1")" | sed -E \	printf '%s\n' "$1" | sed -E \	tests/hooks/hook-common
+heredoc-shell-fed-body-skipped	hooks/lib/hook-common.sh	keep = (!found || sh ||	keep = (!found ||	tests/hooks/hook-common
+heredoc-expanding-body-skipped	hooks/lib/hook-common.sh	 || (!dq[d] && body ~ /\$\(|`/))	)	tests/hooks/hook-common
+heredoc-unterminated-body-skipped	hooks/lib/hook-common.sh	keep = (!found ||	keep = (	tests/hooks/hook-common
+heredoc-quote-state-ignored	hooks/lib/hook-common.sh	if (ch == "\"") { stk[++sp] = "d"; k++; continue }	if (0) { k++; continue }	tests/hooks/hook-common
+heredoc-comment-read-as-operator	hooks/lib/hook-common.sh	if (ch == "#" && (k == 1 || substr(L, k - 1, 1) ~ /[[:space:];&|(]/)) break	if (0) break	tests/hooks/hook-common
+heredoc-dash-tabs-kept	hooks/lib/hook-common.sh	if (ds[d]) sub(/^\t+/, "", t)	if (0) sub(/^\t+/, "", t)	tests/hooks/hook-common
+heredoc-cr-in-delimiter	hooks/lib/hook-common.sh	else if (c2 ~ /[ \t\r;&|()<>]/) break	else if (c2 ~ /[ \t;&|()<>]/) break	tests/hooks/hook-common	only:linux
+heredoc-cr-on-closing-line	hooks/lib/hook-common.sh	t = line[j]; sub(/\r$/, "", t);	t = line[j];	tests/hooks/hook-common	only:linux
+BUG-102-first-dashc-wins	hooks/lib/hook-common.sh	          *) HG_DASHC=${HG_DASHC:+${HG_DASHC%/}/}$v ;;	          *) [ -n "$HG_DASHC" ] || HG_DASHC=$v ;;	tests/hooks/hook-common
+BUG-103-no-bash-c	hooks/lib/hook-common.sh	      -e "s/${_HOOK_SHELL_C}'([^']*)'/\\1 ( \\4 ) /g" \	      -e "s/^//" \	tests/hooks/hook-common
+BUG-273-no-env-unit	hooks/lib/hook-common.sh	    hook_in_repo "$cb" "$HG_VERB" "$dir" "$seg"; rc=$?	    "$cb" "$HG_VERB" "$dir" "$seg"; rc=$?	tests/hooks/hook-common
+# BUG-404-crlf: under Git Bash the CRLF unit case passed with this break applied (the CR did not survive to the hook; cause not traced), so the row is marked for Linux.
+BUG-404-crlf	hooks/lib/hook-common.sh	  HOOK_COMMAND=${HOOK_COMMAND//$'\\\r\n'/ }	  :	tests/hooks/hook-common	only:linux
+BUG-404-unit	hooks/lib/hook-common.sh	  HOOK_COMMAND=${HOOK_COMMAND//$'\\\n'/ }	  :	tests/hooks/hook-common
+BUG-403-backslash-git	hooks/lib/hook-common.sh	      git|*/git|git.exe|*/git.exe|'\git'|'\git.exe') break ;;	      git|*/git|git.exe|*/git.exe) break ;;	tests/hooks/hook-common
+BUG-66-nocd	hooks/lib/hook-common.sh	    if [ -n "$c" ]; then base=$(_hook_join "$base" "$c"); continue; fi	    if [ -n "$c" ]; then continue; fi	tests/hooks/
+ENH-02-wrongcwd	hooks/lib/hook-common.sh	@sh "HOOK_CWD=\(.cwd // "" | tostring)"	@sh "HOOK_CWD=\(.tool_input.cwd // "" | tostring)"	tests/hooks/hook-common

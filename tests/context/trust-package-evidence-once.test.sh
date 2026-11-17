@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# The PR states its evidence once (output-cleanup batch, D2 and D4). The trust package is where the
+# The PR states its evidence once. The trust package is where the
 # evidence is; Verification points at it; "Where it deviated" opens with lines printed from the task
 # file; the profile of the whole project is not in the task PR.
 #
 # The wiring is prose, so these cases read it. The scripts it leans on have their own tests:
-# tests/scripts/pr-body-guard.test.sh (B1, B4, B7), phase-approval-check.test.sh (--deviations) and
+# tests/scripts/pr-body-guard.test.sh (`mandatory`, `trust-package`, `deviations`), phase-approval-check.test.sh (--deviations) and
 # quality-evidence.test.sh (the fold). Each case here is paired with a row in
-# tests/mutants/output-cleanup-t.tsv.
+# tests/mutants/trust-package-evidence-once.tsv.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"

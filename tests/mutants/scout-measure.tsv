@@ -1,0 +1,11 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scout-measure: each one undoes one fix or rule, and the named test must go red.
+bug200-directory-measured-new	scripts/scout-measure.sh	  [ -d "$ROOT/$f" ] && die "$f is a directory — list the files the task touches"	<EMPTY>	tests/scripts/scout-measure
+bh-d-442-glob-measured-new	scripts/scout-measure.sh	    /* | [A-Za-z]:[/\\]* | *[\*\?\[]*) die	    /* | [A-Za-z]:[/\\]* | NEVERMATCH) die	tests/scripts/scout-measure
+bh-d-442-absolute-measured-new	scripts/scout-measure.sh	    /* | [A-Za-z]:[/\\]* | *[\*\?\[]*) die	    NEVERMATCH | [A-Za-z]:[/\\]* | *[\*\?\[]*) die	tests/scripts/scout-measure
+bh-d-442-drive-letter-measured-new	scripts/scout-measure.sh	    /* | [A-Za-z]:[/\\]* | *[\*\?\[]*) die	    /* | NEVERMATCH | *[\*\?\[]*) die	tests/scripts/scout-measure
+large-line-removed	scripts/scout-measure.sh	if [ "${#FILES[@]}" -ge 2 ] && [ $((big_tokens * 2)) -gt "$total_tokens" ]; then	if false; then	tests/scripts/scout-measure
+one-file-task-flagged	scripts/scout-measure.sh	if [ "${#FILES[@]}" -ge 2 ] &&	if [ "${#FILES[@]}" -ge 1 ] &&	tests/scripts/scout-measure
+half-counts-as-over	scripts/scout-measure.sh	[ $((big_tokens * 2)) -gt "$total_tokens" ]; then	[ $((big_tokens * 2)) -ge "$total_tokens" ]; then	tests/scripts/scout-measure
+wrong-file-named	scripts/scout-measure.sh	if [ "$tokens" -gt "$big_tokens" ]; then big_tokens=$tokens; big_file=$f; fi	big_tokens=$tokens; big_file=$f	tests/scripts/scout-measure
+folder-tests-not-counted	scripts/scout-measure.sh	is_test_path "$hit" && printf '%s\n' "$hit" >> "$WORK/tests"	true	tests/scripts/scout-measure
+markdown-counts-as-dependent	scripts/scout-measure.sh	*.md|*.mdx|*.markdown) ;;	*.zzz) ;;	tests/scripts/scout-measure

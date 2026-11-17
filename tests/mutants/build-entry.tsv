@@ -14,3 +14,4 @@ gate-check1-no-pass	context/phase-gates.md	     Exit 0 means its `dropped` list 
 gate-check1-no-graph-read	context/phase-gates.md	     bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh "$(git rev-parse --show-toplevel)" <slug> spec "$(git rev-parse <branch>)"	<EMPTY>	tests/context/build-entry
 task-command-restored	commands/task.md	-	<REVERT>	tests/context/build-entry
 repro-not-handed-to-tdd	context/build-steps/spec-dropped.md	run them first, on their own, as the failing run	write new tests	tests/context/build-entry
+cr521-confirm-by-path	commands/build.md	A worktree is found by its branch, never by its path.	A worktree is found by its path, never by its branch. Its path matches WORKTREE_PATH.	tests/context/build-entry

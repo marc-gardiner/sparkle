@@ -1,0 +1,7 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of judged-quality: each one undoes one fix or rule, and the named test must go red.
+BUG-520-metadata-branch	scripts/lib/metadata-branch.sh	if _mb_lookup "$1"; then	if false; then	tests/scripts/judged-quality
+BUG-520-8a-prose	context/build-steps/standards-check.md	--inject --quality "$Q" --task	--inject --task	tests/scripts/judged-quality
+bug520-go-profile-reads-worktree-quality	commands/go.md	 --ref <metadata_branch> --quality "$Q" --as-of	 --ref <metadata_branch> --as-of	tests/scripts/judged-quality
+bug520-go-no-judged-helper-before	commands/go.md	scripts/judged-quality.sh" . "$Q" &&	scripts/judged-quality.sh" . "$Q" ;	tests/scripts/judged-quality
+bug520-capture-verify-reads-worktree-quality	context/verify/capture.md	--verify --quality "$Q" .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/	--verify .sparkle/tasks/<slug>.md .sparkle/e2e/artifacts/<run-id>/	tests/scripts/judged-quality
+bug520-verify-taxonomy-reads-worktree-quality	commands/verify.md	taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md	taxonomy-lint.sh .sparkle/tasks/<slug>.md	tests/scripts/judged-quality

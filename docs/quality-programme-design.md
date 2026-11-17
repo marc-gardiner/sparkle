@@ -2810,7 +2810,8 @@ lines get the same file from `scripts/judged-quality.sh` and pass it with `--qua
 
 `tests/scripts/quality-ci-verdict.test.sh`, `tests/scripts/commit-guard.test.sh` and
 `tests/scripts/standards-report-check.test.sh` hold the cases (search `BUG-271` and `CR-1`), and
-`tests/mutants/bughunt-2026-11-07.tsv` breaks each rule.
+`tests/mutants/quality-ci-verdict.tsv`, `tests/mutants/commit-guard.tsv` and
+`tests/mutants/standards-report-check.tsv` break each rule.
 
 ## Every ecosystem in the repo is read (2026-11-07)
 
@@ -3641,7 +3642,7 @@ Not fixed here:
   topology enforces a scheduled dimension the default branch has no workflow for.
 
 `tests/scripts/scout-graph-check.test.sh` holds the cases (search `§ Scout's G16 reads`), one of them in a real
-clone of a bare origin, and `tests/mutants/g16-origin-head.tsv` breaks each rule; the Scout's `quality` check rows in
+clone of a bare origin, and `tests/mutants/scout-graph-quality-origin-head.tsv` breaks each rule; the Scout's `quality` check rows in
 `tests/mutants/fixture-topologies.tsv` now name the new lines.
 ## A full licence read names its ecosystems (2026-11-08)
 

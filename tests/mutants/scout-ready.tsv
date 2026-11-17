@@ -1,3 +1,29 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-ready.sh's step words (19.30.3): /sparkle:go runs /sparkle:<the step's first word>, so each must be a command that exists.
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-ready.sh. The step words (19.30.3): /sparkle:go runs /sparkle:<the step's first word>, so each must be a command that exists.
 no-task-file-step-back-to-plan	scripts/scout-ready.sh	task=$(show_at "$b" ".sparkle/tasks/$s.md") || { printf 'spec'; return; }	task=$(show_at "$b" ".sparkle/tasks/$s.md") || { printf 'plan'; return; }	tests/scripts/scout-ready
 placeholder-phases-step-back-to-plan	scripts/scout-ready.sh	[ "$real" = 1 ] || { printf 'spec'; return; }	[ "$real" = 1 ] || { printf 'plan'; return; }	tests/scripts/scout-ready
+overlap-order-ignored	scripts/scout-ready.sh	reaches "$i" "$sj" && continue	true	tests/scripts/scout-ready
+overlap-chain-not-followed	scripts/scout-ready.sh	seen="$seen$k "; queue="${queue:+$queue }$k"	seen="$seen$k "	tests/scripts/scout-ready
+overlap-no-shared-file-warns	scripts/scout-ready.sh	[ -n "$shared" ] || continue	true	tests/scripts/scout-ready
+overlap-done-task-warns	scripts/scout-ready.sh	[ -n "${DONE[$si]+x}" ] && continue	true	tests/scripts/scout-ready
+overlap-warning-dropped	scripts/scout-ready.sh	"${shared//,/, }" >&2	"${shared//,/, }" >/dev/null	tests/scripts/scout-ready
+closed-state-never-reported	scripts/scout-ready.sh	if [ -n "$branch" ] && show_at "$branch" ".sparkle/completed/$s-closeout.md" >/dev/null; then	if false; then	tests/scripts/scout-ready
+together-ignores-shared-files	scripts/scout-ready.sh	head -n 1)" ]; then	head -n 1)" ] || true; then	tests/scripts/scout-ready
+unknown-flag-accepted	scripts/scout-ready.sh	--*) die "unknown flag	--x-none) die "unknown flag	tests/scripts/scout-ready
+bug201-blocked-by-keeps-quotes	scripts/scout-ready.sh	    case "$dep" in \"*\"|\'*\') dep="${dep#?}"; dep="${dep%?}" ;; esac	<EMPTY>	tests/scripts/scout-ready
+bug203-shorter-slug-claims-design	scripts/scout-ready.sh	          for (i = 1; i <= n; i++) if (o[i] != "" && index($0, o[i] "-") == 1) mine = 0	<EMPTY>	tests/scripts/scout-ready
+bh-d-440-comment-ends-list-ready	scripts/lib/scout-graph-parse.awk	/^[[:space:]]*#/ { next }                        # a comment at any indent, column 0 too (BUG-440)	<EMPTY>	tests/scripts/scout-ready
+bh-d-441-column0-tasks-read-as-none	scripts/lib/scout-graph-parse.awk	sect == "tasks" && /^-/ { printf "BAD\t%d\t%s\n", NR, $0; next }	<EMPTY>	tests/scripts/scout-ready
+bh-d-444-other-features-task-file	scripts/scout-ready.sh	  done < <(git -C "$ROOT" ls-tree --name-only "$2" .sparkle/tasks/ 2>/dev/null)	  done < <(:)	tests/scripts/scout-ready
+bh-d-445-in-progress-not-counted	scripts/scout-ready.sh	    INPROG=$((INPROG + 1))	    :	tests/scripts/scout-ready
+bh-d-445-room-ignores-in-progress	scripts/scout-ready.sh	ROOM=$(( MAXPAR - INPROG ))	ROOM=$MAXPAR	tests/scripts/scout-ready
+bh-d-446-dot-slash-kept	scripts/scout-ready.sh	    while [[ "$item" == ./* ]]; do item="${item#./}"; done	<EMPTY>	tests/scripts/scout-ready
+bug445-go-in-progress-not-counted	commands/go.md	, counting the tasks already in progress against it (a `closed` task does not count),	,	tests/scripts/scout-ready
+owner-note-without-base	scripts/scout-ready.sh	[ "$BASE_GIVEN" -eq 0 ] || note=" (no branch commits yet)"	note=" (no branch commits yet)"	tests/scripts/scout-ready
+merge-order-by-count-ignored	scripts/scout-ready.sh	-k1,1nr -k2,2n	-k2,2n	tests/scripts/scout-ready
+merge-tie-break-reversed	scripts/scout-ready.sh	-k2,2n |	-k2,2nr |	tests/scripts/scout-ready
+merge-done-dependent-listed	scripts/scout-ready.sh	[ -z "${DONE[$sj]+x}" ] || continue	true	tests/scripts/scout-ready
+merge-in-progress-listed	scripts/scout-ready.sh	INPROG=$((INPROG + 1))	INPROG=$((INPROG + 1)); CLOSED+=("$i")	tests/scripts/scout-ready
+merge-no-dependents-listed	scripts/scout-ready.sh	[ "$count" -gt 0 ] || continue	true	tests/scripts/scout-ready
+merge-lines-never-printed	scripts/scout-ready.sh	if [ -n "$MERGE_ROWS" ]; then	if false; then	tests/scripts/scout-ready
+parser-reads-old-section	scripts/lib/task-phases.awk	sec == "Design Decisions" &&	sec == "Creative Phases" &&	tests/scripts/scout-ready
+plan-view-reads-old-dir	scripts/scout-ready.sh	.sparkle/design/ 2>/dev/null	.sparkle/creative/ 2>/dev/null	tests/scripts/scout-ready

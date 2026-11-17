@@ -1,0 +1,2 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of critique-paste-guard: each one undoes one fix or rule, and the named test must go red.
+BUG-71-nosections	scripts/critique-paste-guard.sh	'## '*) in_list "$heading" TASK_SECTIONS && continue ;;	'## '*) ;;	tests/scripts/critique-paste-guard

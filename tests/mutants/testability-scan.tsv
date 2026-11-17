@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of testability-scan: each one undoes one fix or rule, and the named test must go red.
+BUG-303-pytest-beside-code	scripts/lib/source-files.sh	test_*|*_test.*|*_spec.*	*_test.*|*_spec.*	tests/scripts/testability-scan
+BUG-303-csharp-test	scripts/lib/source-files.sh	|*Test.*|*Tests.*|*Spec.scala)	|*Tests.*|*Spec.scala)	tests/scripts/testability-scan
+BUG-303-two-rules	scripts/lib/stem-match.sh	is_test_path() { is_test "$1"; }	is_test_path() { case "/$1" in */tests/*) return 0 ;; esac; return 1; }	tests/scripts/testability-scan

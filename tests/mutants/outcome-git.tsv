@@ -22,3 +22,4 @@ plan-view-full-run-dropped	scripts/scout-ready.sh	[ -n "$o_slug" ] && [ -n "$o_r
 plan-view-done-row-never-filled	scripts/scout-ready.sh	"$(usage_of "$s")" "$dropped" "$outcome"	"$(usage_of "$s")" "$dropped" "-"	tests/scripts/scout-ready
 plan-view-reverted-ready-row-blank	scripts/scout-ready.sh	ready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\t%s\n' "$s" "$entry" "$dropped" "$outcome"	ready\t%s\t-\t-\t-\t-\t-\t-\t%s\t-\t-\n' "$s" "$entry" "$dropped"	tests/scripts/scout-ready
 plan-view-no-per-slug-fallback	scripts/scout-ready.sh	[ "${2:-}" = "done" ] || { printf -- '-'; return; }	printf -- '-'; return	tests/scripts/scout-ready
+bh-d-cr5-newline-in-awk-v	scripts/outcome-git.sh	OG_FILES="$files" awk -v lday="$lday"	OG_FILES="$files" awk -v files="$files" -v lday="$lday"	tests/scripts/outcome-git

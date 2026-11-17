@@ -1,24 +1,24 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 69: one project profile. Each break switches off one rule of scripts/profile-check.sh (P1-P9, --print, --provenance), of the one reader of its commands and the doc list, scripts/lib/profile.sh, or points a reader at the file it read before; the named test must go red.
-P1-first-line	scripts/profile-check.sh	[ "$first_nb" = "# Project profile" ] || fail "shape: the first line	true || fail "shape: the first line	tests/scripts/profile-check
-P1-one-sources	scripts/profile-check.sh	[ "$nsrc" = 1 ] || fail "shape: expected one	true || fail "shape: expected one	tests/scripts/profile-check
-P2-question-missing	scripts/profile-check.sh	0) fail "questions: '$id' has no row in ## Sources" ;;	0) : ;;	tests/scripts/profile-check
-P2-duplicate-row	scripts/profile-check.sh	*) fail "questions: '$id' has ${SROWS[$id]} rows in ## Sources, expected one" ;;	*) : ;;	tests/scripts/profile-check
-P3-state-closed-set	scripts/profile-check.sh	in_list "${SSTATE[$id]}" "${STATES[@]}" || fail "states:	true || fail "states:	tests/scripts/profile-check
-P4-gap-with-section	scripts/profile-check.sh	[ "$has" = 0 ] || fail "sections: '$id' is $state, so ## $(heading_of "$id") must be left out"	true	tests/scripts/profile-check
-P4-value-without-section	scripts/profile-check.sh	[ "$has" = 1 ] || { fail "sections: '$id' is $state, so ## $(heading_of "$id") must exist"; continue; } ;;	[ "$has" = 1 ] || { continue; } ;;	tests/scripts/profile-check
-P4-derived-marker-paths	scripts/profile-check.sh	[ "$a" = "$b" ] || fail "sections: ## $(heading_of "$id") says it is derived from	true || fail "sections: ## $(heading_of "$id") says it is derived from	tests/scripts/profile-check
-P5-stale-not-reported	scripts/profile-check.sh	[ "${full:0:12}" = "$want" ] || STALE_OUT+=("STALE $id ${srcs[k]}")	true	tests/scripts/profile-check
-P5-stale-is-failure	scripts/profile-check.sh	[ "${full:0:12}" = "$want" ] || STALE_OUT+=("STALE $id ${srcs[k]}")	[ "${full:0:12}" = "$want" ] || fail "sources: $id: ${srcs[k]} moved"	tests/scripts/profile-check
-P5-missing-source-passes	scripts/profile-check.sh	if [ "$mode" = check ]; then fail "sources: $id: ${srcs[k]} does not exist at $SRC_REF"; else	if [ "$mode" = check ]; then :; else	tests/scripts/profile-check
-P6-gap-source	scripts/profile-check.sh	if [ "${SSRC[$id]}" != "$GAPS_FILE" ]; then fail "gaps:	if false; then fail "gaps:	tests/scripts/profile-check
-P6-gap-bullet	scripts/profile-check.sh	|| fail "gaps: $GAPS_FILE has no bullet for '$id'"	|| true	tests/scripts/profile-check
-P7-block-or-none	scripts/profile-check.sh	if [ $((blocks + nones)) -ne 1 ]; then	if false; then	tests/scripts/profile-check
-P7-closed-set	scripts/profile-check.sh	if ! in_list "$cur" "${COMMAND_NAMES[@]}"; then fail "commands: '### $cur' is not a command	if false; then fail "commands: '### $cur' is not a command	tests/scripts/profile-check
-P7-coverage-report	scripts/profile-check.sh	[ "$cur" != Coverage ] || [ "$rep" = 1 ] || fail	true || fail	tests/scripts/profile-check
-P8-filler	scripts/profile-check.sh	fail "filler: line $i holds template filler (To be determined, TBD, N/A or **Assessed**)"	:	tests/scripts/profile-check
-P8-bracket	scripts/profile-check.sh	then fail "filler: line $i holds a [bracketed placeholder]"; fi	then :; fi	tests/scripts/profile-check
-P9-file-size	scripts/profile-check.sh	[ "$N" -le "$MAX_FILE" ] || fail "size:	true || fail "size:	tests/scripts/profile-check
-P9-section-size	scripts/profile-check.sh	[ "$body" -le "$MAX_SECTION" ] || fail "size:	true || fail "size:	tests/scripts/profile-check
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 69: one project profile. Each break switches off one rule of scripts/profile-check.sh (the `shape` to `size` checks, --print, --provenance), of the one reader of its commands and the doc list, scripts/lib/profile.sh, or points a reader at the file it read before; the named test must go red.
+shape-first-line	scripts/profile-check.sh	[ "$first_nb" = "# Project profile" ] || fail "shape: the first line	true || fail "shape: the first line	tests/scripts/profile-check
+shape-one-sources	scripts/profile-check.sh	[ "$nsrc" = 1 ] || fail "shape: expected one	true || fail "shape: expected one	tests/scripts/profile-check
+questions-question-missing	scripts/profile-check.sh	0) fail "questions: '$id' has no row in ## Sources" ;;	0) : ;;	tests/scripts/profile-check
+questions-duplicate-row	scripts/profile-check.sh	*) fail "questions: '$id' has ${SROWS[$id]} rows in ## Sources, expected one" ;;	*) : ;;	tests/scripts/profile-check
+states-state-closed-set	scripts/profile-check.sh	in_list "${SSTATE[$id]}" "${STATES[@]}" || fail "states:	true || fail "states:	tests/scripts/profile-check
+sections-gap-with-section	scripts/profile-check.sh	[ "$has" = 0 ] || fail "sections: '$id' is $state, so ## $(heading_of "$id") must be left out"	true	tests/scripts/profile-check
+sections-value-without-section	scripts/profile-check.sh	[ "$has" = 1 ] || { fail "sections: '$id' is $state, so ## $(heading_of "$id") must exist"; continue; } ;;	[ "$has" = 1 ] || { continue; } ;;	tests/scripts/profile-check
+sections-derived-marker-paths	scripts/profile-check.sh	[ "$a" = "$b" ] || fail "sections: ## $(heading_of "$id") says it is derived from	true || fail "sections: ## $(heading_of "$id") says it is derived from	tests/scripts/profile-check
+sources-stale-not-reported	scripts/profile-check.sh	[ "${full:0:12}" = "$want" ] || STALE_OUT+=("STALE $id ${srcs[k]}")	true	tests/scripts/profile-check
+sources-stale-is-failure	scripts/profile-check.sh	[ "${full:0:12}" = "$want" ] || STALE_OUT+=("STALE $id ${srcs[k]}")	[ "${full:0:12}" = "$want" ] || fail "sources: $id: ${srcs[k]} moved"	tests/scripts/profile-check
+sources-missing-source-passes	scripts/profile-check.sh	if [ "$mode" = check ]; then fail "sources: $id: ${srcs[k]} does not exist at $SRC_REF"; else	if [ "$mode" = check ]; then :; else	tests/scripts/profile-check
+gaps-gap-source	scripts/profile-check.sh	if [ "${SSRC[$id]}" != "$GAPS_FILE" ]; then fail "gaps:	if false; then fail "gaps:	tests/scripts/profile-check
+gaps-gap-bullet	scripts/profile-check.sh	|| fail "gaps: $GAPS_FILE has no bullet for '$id'"	|| true	tests/scripts/profile-check
+commands-block-or-none	scripts/profile-check.sh	if [ $((blocks + nones)) -ne 1 ]; then	if false; then	tests/scripts/profile-check
+commands-closed-set	scripts/profile-check.sh	if ! in_list "$cur" "${COMMAND_NAMES[@]}"; then fail "commands: '### $cur' is not a command	if false; then fail "commands: '### $cur' is not a command	tests/scripts/profile-check
+commands-coverage-report	scripts/profile-check.sh	[ "$cur" != Coverage ] || [ "$rep" = 1 ] || fail	true || fail	tests/scripts/profile-check
+filler	scripts/profile-check.sh	fail "filler: line $i holds template filler (To be determined, TBD, N/A or **Assessed**)"	:	tests/scripts/profile-check
+filler-bracket	scripts/profile-check.sh	then fail "filler: line $i holds a [bracketed placeholder]"; fi	then :; fi	tests/scripts/profile-check
+size-file-size	scripts/profile-check.sh	[ "$N" -le "$MAX_FILE" ] || fail "size:	true || fail "size:	tests/scripts/profile-check
+size-section-size	scripts/profile-check.sh	[ "$body" -le "$MAX_SECTION" ] || fail "size:	true || fail "size:	tests/scripts/profile-check
 provenance-threshold-inclusive	scripts/profile-check.sh	100 * cop[s] > PCT * elig[s]	100 * cop[s] >= PCT * elig[s]	tests/scripts/profile-check
 provenance-threshold-lower	scripts/profile-check.sh	PROV_WORDS=8 PROV_PCT=30	PROV_WORDS=8 PROV_PCT=20	tests/scripts/profile-check
 provenance-run-shorter	scripts/profile-check.sh	PROV_WORDS=8 PROV_PCT=30	PROV_WORDS=7 PROV_PCT=30	tests/scripts/profile-check
@@ -37,7 +37,7 @@ quality-ci-lint-drops-typecheck	scripts/quality-ci.sh	; profile_command .sparkle
 eval-run-reads-technology	scripts/eval-run.sh	PROFILE="$ROOT/.sparkle/profile.md"	PROFILE="$ROOT/.sparkle/technology.md"	tests/scripts/eval-run
 eval-nightly-reads-technology	scripts/eval-nightly.sh	PROFILE="$ROOT/.sparkle/profile.md"	PROFILE="$ROOT/.sparkle/technology.md"	tests/scripts/eval-nightly
 latency-apdex-reads-technology	scripts/latency-apdex.sh	PROFILE="$ROOT/.sparkle/profile.md"	PROFILE="$ROOT/.sparkle/technology.md"	tests/scripts/latency-apdex
-pr-body-b6-old-file	scripts/pr-body-guard.sh	-- .sparkle/profile.md 2>/dev/null)	-- .sparkle/product.md 2>/dev/null)	tests/scripts/pr-body-guard
+pr-body-reference-docs-old-file	scripts/pr-body-guard.sh	-- .sparkle/profile.md 2>/dev/null)	-- .sparkle/product.md 2>/dev/null)	tests/scripts/pr-body-guard
 line-cite-skips-profile	scripts/line-cite-check.sh	docs .sparkle/profile.md .sparkle/quality.md .sparkle/roadmap)	docs .sparkle/quality.md .sparkle/roadmap)	tests/scripts/line-cite-check
 print-drops-stale	scripts/profile-check.sh	[ "${#STALE_OUT[@]}" -eq 0 ] || printf '%s\n' "${STALE_OUT[@]}"	:	tests/scripts/profile-check
 provenance-derived-counted	scripts/profile-check.sh	derived { next }	<EMPTY>	tests/scripts/profile-check

@@ -362,7 +362,7 @@ t "BUG-76: the declared-missing check fires once a file matching a declared-miss
 
 # Through the same injected copy: with the real, empty list the declared-missing loop never
 # runs, so this control passed even with the glob's `*` removed (every entry
-# then reads as stale). Found by tests/mutants/phase86.tsv, BUG-76-noglob.
+# then reads as stale). Found by tests/mutants/reference-guard.tsv, BUG-76-noglob.
 t "BUG-76 control: an unrelated file in the same directory does not trip the declared-missing check"
   R76b=$(mk_root)
   md "$R76b" README.md "# x"

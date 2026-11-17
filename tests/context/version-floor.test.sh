@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The format floor in context/preflight.md: the major below which a project's .sparkle/ files are
 # too old to run. It has to be a whole number, and it cannot sit above the plugin's own major, or
-# every project would stop. Each case is paired with a row in tests/mutants/output-cleanup-v.tsv.
+# every project would stop. Each case is paired with a row in tests/mutants/version-floor.tsv.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"

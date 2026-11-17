@@ -22,3 +22,8 @@ config-budget-ignored	scripts/scout-misses.sh	if mb_budget "$ROOT" "$MODEL" "$DE
 report-reads-head-not-ref	scripts/scout-misses.sh	--diff-filter=A "$REF" --	--diff-filter=A HEAD --	tests/scripts/scout-misses
 oldest-first	scripts/scout-misses.sh	!seen[$0]++')	!seen[$0]++' | sort)	tests/scripts/scout-misses
 warning-exits-non-zero-on-a-miss	scripts/scout-misses.sh	The close carries on.\n' "$target"	The close carries on.\n' "$target"; exit 1	tests/scripts/scout-misses
+shared-session-not-noticed	scripts/scout-misses.sh	    if shared_session "$slug"; then	    if false; then	tests/scripts/scout-misses
+shared-session-keyed-on-any-task	scripts/scout-misses.sh	if ($5 == slug) mine[$2] = 1	mine[$2] = 1	tests/scripts/scout-misses
+one-command-counts-as-shared	scripts/scout-misses.sh	if (n[s] > 1) exit 0	if (n[s] > 0) exit 0	tests/scripts/scout-misses
+shared-session-still-called-within-limits	scripts/scout-misses.sh	 && [ "$NOTCOMP" = 0 ]; then	; then	tests/scripts/scout-misses
+bug202-misses-malformed-is-default	scripts/scout-misses.sh	else BUDGET_BAD=1; BUDGET_WHY=$MB_WHY; fi	else BUDGET=$DEFAULT_BUDGET; fi	tests/scripts/scout-misses

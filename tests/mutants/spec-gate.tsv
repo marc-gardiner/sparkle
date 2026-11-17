@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of spec-gate: each one undoes one fix or rule, and the named test must go red.
+# spec-gate.sh: an empty --config is a failed read, not "no universe"
+spec-gate-empty-config-is-na	scripts/spec-gate.sh	if [ ! -r "$CONFIG" ] || ! grep -q '[^[:space:]]' "$CONFIG" 2>/dev/null; then	if false; then	tests/scripts/spec-gate
+bug157-bold-colon-kept	scripts/spec-gate.sh	sed -E 's/^[[:space:]]*\*\*//; s/^[[:space:]]+//;	sed -E 's/^[[:space:]]+//;	tests/scripts/spec-gate

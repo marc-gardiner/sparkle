@@ -8,7 +8,7 @@ manifest-dir-missing-again	context/sparkle-manifest.md	A canonical directory is 
 doctor-reports-missing-dir	commands/doctor.md	is **not** MISSING: Sparkle creates	is MISSING: Sparkle creates	tests/context/ignite-no-copied
 deny-list-step-back	context/ignite/ignite-flow.md	## Discovery (mandatory)	## Pre-Provision the Deny List ## Discovery (mandatory)	tests/context/ignite-no-copied
 codeowners-offer-back	context/ignite/ignite-flow.md	### Commit Init Writes (Branch Routing)	### CODEOWNERS Offer (optional) ### Commit Init Writes (Branch Routing)	tests/context/ignite-no-copied
-doctor-c3-back	commands/doctor.md	### pr-cli: PR CLI installed and authenticated	### codeowners: CODEOWNERS ### pr-cli: PR CLI installed and authenticated	tests/context/ignite-no-copied
+doctor-codeowners-back	commands/doctor.md	### pr-cli: PR CLI installed and authenticated	### codeowners: CODEOWNERS ### pr-cli: PR CLI installed and authenticated	tests/context/ignite-no-copied
 probe-codeowners-back	templates/sparkle-probe.sh	echo "=== MB ==="	echo "=== MB ==="; echo "codeowners_present: false"	tests/context/ignite-no-copied
 label-count-hardcoded	context/ignite/ignite-flow.md	<how many `ensure_label` lines the label step ran>	6	tests/context/ignite-no-copied
 summary-ends-with-build	context/ignite/ignite-flow.md	the final display always ends with `Next likely: /sparkle:spec "<your idea>"`	the final display always ends with `Next likely: /sparkle:build "<request>"`	tests/context/ignite-no-copied

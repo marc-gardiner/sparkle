@@ -1,0 +1,4 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of no-fixed-temp-paths: each one undoes one fix or rule, and the named test must go red.
+temp-go-graph-fixed	commands/go.md	GRAPH=$(mktemp "${TMPDIR:-/tmp}/sparkle-graph.XXXXXX")	GRAPH="${TMPDIR:-/tmp}/<feat-slug>.graph.md"	tests/context/no-fixed-temp-paths
+temp-glossary-fixed	context/lenses/naming-glossary.md	GLOSSARY=$(mktemp "${TMPDIR:-/tmp}/sparkle-glossary.XXXXXX")	GLOSSARY=/tmp/glossary-lint-<slug>.md	tests/context/no-fixed-temp-paths
+temp-close-scan-fixed	commands/close.md	SCAN=$(mktemp "${TMPDIR:-/tmp}/sparkle-scan.XXXXXX")	SCAN=/tmp/sparkle-scan-<slug>.txt	tests/context/no-fixed-temp-paths

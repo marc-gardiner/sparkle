@@ -1,0 +1,11 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of quality-evidence-fold: each one undoes one fix or rule, and the named test must go red.
+fold-never	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if false; then FOLD+=	tests/scripts/quality-evidence-fold
+fold-names-dropped	scripts/quality-evidence.sh	fold_list+="${fold_list:+, }$f"	fold_list+=""	tests/scripts/quality-evidence-fold
+fold-dropped-step-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	"skipped — runs "*) return 1 ;;	tests/scripts/quality-evidence-fold
+fold-schedule-folds	scripts/quality-evidence.sh	"skipped — runs "*|*" dropped: "*) return 1 ;;	*" dropped: "*) return 1 ;;	tests/scripts/quality-evidence-fold
+fold-test-effectiveness-folds	scripts/quality-evidence.sh	[ "$1" != test-effectiveness ]	true	tests/scripts/quality-evidence-fold
+fold-measured-folds	scripts/quality-evidence.sh	"skipped — "?*) ;;	*) ;;	tests/scripts/quality-evidence-fold
+fold-any-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" && allna=1 || allna=0	tests/scripts/quality-evidence-fold
+fold-first-phase-decides	scripts/quality-evidence.sh	did_not_apply "$id" "$ps" || allna=0	did_not_apply "$id" "$ps" || [ "$nparts" -gt 1 ] || allna=0	tests/scripts/quality-evidence-fold
+fold-missing-phase-folds	scripts/quality-evidence.sh	if [ "$allna" = 1 ] && [ "$nparts" -eq "$np" ]; then FOLD+=	if [ "$allna" = 1 ]; then FOLD+=	tests/scripts/quality-evidence-fold
+fold-off-by-default-line-dropped	scripts/quality-evidence.sh	printf -- '- %s other dimensions — off by default, not named in quality.md.\n' "$OFFN"	:	tests/scripts/quality-evidence-fold

@@ -15,3 +15,6 @@ template-carries-e2e-again	templates/sparkle-config-template.md	## Story Complet
 e2e-init-no-longer-adds-the-section	context/verify/e2e-init.md	### Add the E2E Section	### Add the Section	tests/context/config-sections
 ignite-fills-the-slug-in	context/ignite/ignite-flow.md	placeholder left in	placeholder filled in	tests/context/config-sections
 build-passes-the-config-value-by-hand	commands/build.md	"$(bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "<repo>" "<metadata_branch>")" "<branch>"	"<worktree_root>" "<branch>"	tests/context/config-sections
+bug305-submodule-main-guess	scripts/worktree-root.sh	  MAIN=$(git -C "$REPO" rev-parse --show-toplevel 2>/dev/null)	  MAIN=""	tests/scripts/worktree-root
+bug305-linked-worktree-guess	scripts/worktree-root.sh	cw=$(git config --file "$COMMON/config" --get core.worktree 2>/dev/null)	cw=""	tests/scripts/worktree-root
+bug305-slashed-meta-unresolved	scripts/worktree-root.sh	metaid=$(git -C "$REPO" rev-parse --verify --quiet "$META^{commit}" 2>/dev/null) || metaid=""	metaid="$META"	tests/scripts/worktree-root	only:windows

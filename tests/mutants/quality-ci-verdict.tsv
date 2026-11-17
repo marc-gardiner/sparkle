@@ -1,0 +1,6 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of quality-ci-verdict: each one undoes one fix or rule, and the named test must go red.
+BUG-271-pr-quality	scripts/quality-ci-verdict.sh	--verdict ${TASK[@]+"${TASK[@]}"} --quality "$BASE_QUALITY"	--verdict ${TASK[@]+"${TASK[@]}"}	tests/scripts/quality-ci-verdict
+BUG-271-pr-copy-first	scripts/quality-ci-verdict.sh	mb_quality_at . "$ref_id" "$BASE_QUALITY"	cp .sparkle/quality.md "$BASE_QUALITY" 2>/dev/null || mb_quality_at . "$ref_id" "$BASE_QUALITY"	tests/scripts/quality-ci-verdict
+BUG-460-scheduled-other-file	scripts/quality-topology-check.sh	  QT11_HERE=0	  QT11_HERE=1	tests/scripts/quality-ci-verdict
+BUG-460-scheduled-own-file	scripts/quality-topology-check.sh	QT11_HERE=1	QT11_HERE=0	tests/scripts/quality-ci-verdict
+BUG-520-verdict-base	scripts/quality-ci-verdict.sh	mb_quality_at . "$ref_id" "$BASE_QUALITY"	mb_quality_at . "$base_id" "$BASE_QUALITY"	tests/scripts/quality-ci-verdict

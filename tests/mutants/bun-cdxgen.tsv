@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § 66: each break switches off one part of reading Bun through cdxgen's SBOM of bun.lock: the table's Bun rows (the manifest, the pinned command, the licence flag, the binary-lockfile row), and scripts/licence-scan.sh's rule that a folder at or below a bun.lock gets no Node SBOM.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. docs/quality-programme-design.md § Bun is read: each break switches off one part of reading Bun through cdxgen's SBOM of bun.lock: the table's Bun rows (the manifest, the pinned command, the licence flag, the binary-lockfile row), and scripts/licence-scan.sh's rule that a folder at or below a bun.lock gets no Node SBOM.
 bun-lock-a-lockfile	context/licence-sbom-tools.md	| `bun.lock` | — | Bun (`bun`) |	| — | `bun.lock` | Bun (`bun`) |	tests/scripts/licence-scan
 bun-pin-dropped	context/licence-sbom-tools.md	npx --yes @cyclonedx/cdxgen@12.9.1 -t bun	npx --yes @cyclonedx/cdxgen -t bun	tests/scripts/licence-scan
 bun-licence-flag-dropped	context/licence-sbom-tools.md	FETCH_LICENSE=true npx --yes	npx --yes	tests/scripts/licence-scan

@@ -1,0 +1,17 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of commit-guard: each one undoes one fix or rule, and the named test must go red.
+# commit-guard.sh --expect
+expect-relative-from-shell-dir	scripts/commit-guard.sh	    *) EXPECT="$WT/$EXPECT" ;;	    *) ;;	tests/scripts/commit-guard
+expect-indent-comment-absolute-lines-pass	scripts/commit-guard.sh	[[:space:]]*|'#'*|/*|	<EMPTY>	tests/scripts/commit-guard
+expect-code-characters-pass	scripts/commit-guard.sh	|*[\{\}\;\<\>\|\"\`]*)	)	tests/scripts/commit-guard
+BUG-104-commitguard	scripts/lib/approved-graph.sh	    refs=(${AG_REF_IS_METADATA:+"$REF"} "origin/$mb" "$mb")	    refs=("$REF" "origin/$mb" "$mb")	tests/scripts/commit-guard
+BUG-275-commit-only-text	scripts/commit-guard.sh	  for rev in "$REF" "$REF^1"; do	  for rev in "$REF"; do	tests/scripts/commit-guard
+BUG-275-commit-only-spec	scripts/commit-guard.sh	    text=$(git -C "$WT" show "$id:.sparkle/tasks/$1.md" 2>/dev/null) || continue	    text=$(git -C "$WT" show "$REF:.sparkle/tasks/$1.md" 2>/dev/null) || continue	tests/scripts/commit-guard
+BUG-275-worktree-only	scripts/commit-guard.sh	    elif task_is_spec "$task_slug" "$task_path" || { task_text "$task_slug" >/dev/null && graph_keeps_spec "$task_slug"; }; then	    elif [ -f "$task_path" ] && grep -q '^## Implementation Roadmap[[:space:]]*$' "$task_path"; then	tests/scripts/commit-guard
+CR-1-lenses-delivered-working-tree	scripts/commit-guard.sh	    0) qopt=(--quality "$BASE_QUALITY") ;;	    0) ;;	tests/scripts/commit-guard
+CR-1-no-head-reads-tree	scripts/lib/metadata-branch.sh	    MB_WHY="origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"	    return 1	tests/scripts/commit-guard
+BUG-400-parentfirst	scripts/commit-guard.sh	  tf=$(task_base_text "$slug")	  tf=$(task_text "$slug")	tests/scripts/commit-guard
+BUG-400-mismatch	scripts/commit-guard.sh	    elif [ -n "$graph_listed" ] && ! printf '%s\n' "$graph_listed" | grep -qxF -- "$named_feature"; then	    elif false; then	tests/scripts/commit-guard
+BUG-401-notaskfile	scripts/commit-guard.sh	    if [ -n "$graph_listed" ] && ! task_text "$task_slug" >/dev/null; then	    if false; then	tests/scripts/commit-guard
+BUG-401-admintip	scripts/commit-guard.sh	  for ref in ${refs[@]+"${refs[@]}"} origin/sparkle/admin sparkle/admin; do	  for ref in ${refs[@]+"${refs[@]}"}; do	tests/scripts/commit-guard
+tests-proven-repro-never-red-passes	scripts/commit-guard.sh	if ($4 == "fail") fail = 1; else if (fail) red = 1	red = 1	tests/scripts/commit-guard
+ENH-03-prefix	scripts/commit-guard.sh	IN_COMMIT+="$cf$US"	IN_COMMIT+="${cf%.bak}$US"	tests/scripts/commit-guard

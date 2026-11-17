@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 4: each break switches off one thing scripts/quality-evidence.sh does (its dimension-to-field table, which dimensions it lists, where it writes, the process-integrity fill, the QE1-QE5 checks and the not-covered block of --render) or the --effective rows of scripts/quality-topology-check.sh it reads; the named test must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 4: each break switches off one thing scripts/quality-evidence.sh does (its dimension-to-field table, which dimensions it lists, where it writes, the process-integrity fill, the `shape` to `once` checks and the not-covered block of --render) or the --effective rows of scripts/quality-topology-check.sh it reads; the named test must go red.
 fc-wrong-checker	scripts/quality-evidence.sh	functional-correctness) C=agents/build-tdd-agent.md;	functional-correctness) C=agents/build-verifier-agent.md;	tests/scripts/quality-evidence
 preexisting-counted	scripts/quality-evidence.sh	fails=$(( total - passing - pre ))	fails=$(( total - passing ))	tests/scripts/quality-evidence
 count-compare-flipped	scripts/quality-evidence.sh	if [ "$M" -le "$thr" ]; then R=pass	if [ "$M" -ge "$thr" ]; then R=pass	tests/scripts/quality-evidence
@@ -18,11 +18,11 @@ inserted-after-gate	scripts/quality-evidence.sh	insert_at "$GATE" 0 "$ins"	inser
 wrong-block	scripts/quality-evidence.sh	if (v == want && !done) { inb = 1;	if (!done) { inb = 1;	tests/scripts/quality-evidence
 guard-fills-twice	scripts/quality-evidence.sh	[ "$D_R" = pending ] || fail_now	true || fail_now	tests/scripts/quality-evidence
 guard-exit-ignored	scripts/quality-evidence.sh	if [ "$GEXIT" = 0 ]; then M=yes; else M=no; fi	M=yes	tests/scripts/quality-evidence
-qe1-shape-ignored	scripts/quality-evidence.sh	if ! split_line "$rest"; then	if false; then	tests/scripts/quality-evidence
-qe2-id-ignored	scripts/quality-evidence.sh	{ FAILS+=("id	{ NOPE+=("id	tests/scripts/quality-evidence
-qe3-mode-ignored	scripts/quality-evidence.sh	FAILS+=("mode	NOPE+=("mode	tests/scripts/quality-evidence
-qe4-result-ignored	scripts/quality-evidence.sh	FAILS+=("result	NOPE+=("result	tests/scripts/quality-evidence
-qe5-once-ignored	scripts/quality-evidence.sh	FAILS+=("once	NOPE+=("once	tests/scripts/quality-evidence
+shape-ignored	scripts/quality-evidence.sh	if ! split_line "$rest"; then	if false; then	tests/scripts/quality-evidence
+id-ignored	scripts/quality-evidence.sh	{ FAILS+=("id	{ NOPE+=("id	tests/scripts/quality-evidence
+mode-ignored	scripts/quality-evidence.sh	FAILS+=("mode	NOPE+=("mode	tests/scripts/quality-evidence
+result-ignored	scripts/quality-evidence.sh	FAILS+=("result	NOPE+=("result	tests/scripts/quality-evidence
+once-ignored	scripts/quality-evidence.sh	FAILS+=("once	NOPE+=("once	tests/scripts/quality-evidence
 no-lines-block-dropped	scripts/quality-evidence.sh	if [ "${#IDS[@]}" -eq 0 ]; then	if false; then	tests/scripts/quality-evidence
 all-off-block-dropped	scripts/quality-evidence.sh	[ "$ACTIVE" = 1 ] || printf	true || printf	tests/scripts/quality-evidence
 phases-always-collapsed	scripts/quality-evidence.sh	if [ "$same" = 1 ] && [ "$nparts" -eq "$np" ]; then	if true; then	tests/scripts/quality-evidence
@@ -31,3 +31,12 @@ template-example-rendered	scripts/lib/evidence-lines.awk	ph = (v ~ /^([0-9]+|-)$
 effective-never-named	scripts/quality-topology-check.sh	src=default; [ -n "${NAMED_ID[$id]+x}" ] && src=named	src=default	tests/scripts/quality-topology-check
 effective-override-ignored	scripts/quality-topology-check.sh	thr="${THR_OF[$id]:-${REG_THR[$id]}}"	thr="${REG_THR[$id]}"	tests/scripts/quality-topology-check
 passing-over-total	scripts/quality-evidence.sh	if [ "$passing" -gt "$total" ]; then ERRS+=	if false; then ERRS+=	tests/scripts/quality-evidence
+bug150-comment-kept	scripts/quality-evidence.sh	  sub(/[[:space:]]+#.*$/, "", s)   # a trailing YAML comment	  # a trailing YAML comment	tests/scripts/quality-evidence
+bug153-untracked-names-quoted	scripts/quality-evidence.sh	ls-files -z --others	ls-files --others	tests/scripts/quality-evidence
+bug153-tracked-names-quoted	scripts/quality-evidence.sh	diff -z --name-only HEAD	diff --name-only HEAD	tests/scripts/quality-evidence
+bug159-every-phase-counts-the-dimension	scripts/quality-evidence.sh	[ "$same" = 1 ] && [ "$nparts" -eq "$np" ]	[ "$same" = 1 ]	tests/scripts/quality-evidence
+bug159-missing-phase-not-reported	scripts/quality-evidence.sh	for m in "${MISSING[@]+"${MISSING[@]}"}"; do printf '%s\n' "$m"; done	:	tests/scripts/quality-evidence
+BUG-270-model-line-wins	scripts/quality-evidence.sh	    case "$qe_excused" in *" $st "*|*" build "*) ;; *) NODROP[$st]=1; unset "DROP[$st]" ;; esac	    :	tests/scripts/quality-evidence
+BUG-270-graph-unread	scripts/lib/approved-graph.sh	    dropped=$(ag_approved_field "$slug" "$feature" dropped) || { rc=$?; dropped=""; }	    dropped=""	tests/scripts/quality-evidence
+BUG-270-step-line	scripts/quality-evidence.sh	  if [ -n "${NODROP[$step]+x}" ]; then R="not covered — $step was not run and Scout did not drop it"; return 0; fi	<EMPTY>	tests/scripts/quality-evidence
+CR-460-reads-list	scripts/quality-evidence.sh	observability code-security naming-glossary	observability naming-glossary	tests/scripts/quality-evidence
