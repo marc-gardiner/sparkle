@@ -25,29 +25,28 @@
 # handed zero files exits 2 rather than printing PASS, because "the loop wrote no
 # logs" and "the loop investigated everything" must not render alike.
 #
-# Checks (I-prefixed; C* is commit-guard's namespace and C4 is reserved there):
-#   I1 fix-declared     exactly one `Fix Applied: yes|no` line per log
-#   I2 root-cause       `Fix Applied: yes` carries a non-empty `Root Cause:`
-#   I3 falsifiable      ... and a non-empty `Falsifying Observation:`
-#   I7 reproduced       ... and a non-empty `Reproduction:` — the narrowest command that
+# Checks:
+#   fix-declared        exactly one `Fix Applied: yes|no` line per log
+#   root-cause          `Fix Applied: yes` carries a non-empty `Root Cause:`
+#   falsifiable         ... and a non-empty `Falsifying Observation:`
+#   reproduced          ... and a non-empty `Reproduction:` — the narrowest command that
 #                       re-triggers the failure. Evidence first: an observation you cannot
 #                       re-take is an anecdote, and a fix you cannot re-test is a hope.
-#                       Numbered last because it was added after I1-I6 shipped; the record
-#                       itself reads reproduce -> diagnose -> falsify.
-#   I4 not-evasive      no field is a placeholder (N/A, TBD, unknown, ...)
-#   I5 omitted-when-no  `Fix Applied: no` carries NONE of them — an always-rendered
+#                       The record itself reads reproduce -> diagnose -> falsify.
+#   not-evasive         no field is a placeholder (N/A, TBD, unknown, ...)
+#   omitted-when-no     `Fix Applied: no` carries NONE of them — an always-rendered
 #                       block that says "N/A" trains the reader to skip the heading,
 #                       including on the instance that mattered (docs/guiding-principles.md
 #                       § Reviewer Load). It also stops a fix being logged as a non-fix while
 #                       still carrying a record.
-#   I6 eliminated-shape every `Hypotheses Eliminated:` entry names the observation
+#   eliminated-shape    every `Hypotheses Eliminated:` entry names the observation
 #                       that killed it (`- <hypothesis> -> <observation>`). A
 #                       discarded hypothesis is evidence; a discarded patch is not,
 #                       and without the observation the list is the old
 #                       fixes_attempted under a new name.
-#   I8 same-failure     a "fix" that is followed, on the very next iteration of the
+#   same-failure        a "fix" that is followed, on the very next iteration of the
 #                       SAME loop, by the identical `Reproduction:` command failing
-#                       again. Two logs can each individually pass I1-I7 — a real
+#                       again. Two logs can each individually pass the checks above — a real
 #                       root cause, a real falsifying observation, a real fix — and
 #                       still be exactly the guess-and-check this file exists to
 #                       end: an attempt that is "different" from the last only in
@@ -60,19 +59,20 @@
 #                       which is exactly the signal context/iron-law.md names as
 #                       beyond the current context, not a reason to spend another
 #                       attempt on it.
-#   I9 ceiling          no fix loop applied more fixes than its ceiling. Counted from the
+#   ceiling             no fix loop applied more fixes than its ceiling. Counted from the
 #                       logs whose `Fix Applied: yes`, per loop:
-#                         tdd-<phase>-iter-<N>.md  2 per phase whose `Trigger:` names Step 7
-#                                                  (affected tests, full suite, build and lint
-#                                                  share it), and 2 whose `Trigger:` names
-#                                                  Step 8 (standards or adversarial findings)
+#                         tdd-<phase>-iter-<N>.md  2 per phase whose `Trigger:` begins `verifier`
+#                                                  (affected tests, full suite, build, lint and
+#                                                  acceptance criteria share it), and 2 whose
+#                                                  `Trigger:` begins `review finding` (standards
+#                                                  or adversarial findings)
 #                                                  3 whose `Trigger:` begins `CI repair` (a failing pull-request
 #                                                  check, context/ci-repair.md; one fix per attempt, three
 #                                                  attempts per PR. These logs are local, so the count that
 #                                                  holds across clones and sessions is the one in git:
 #                                                  scripts/ci-repair-gate.sh counts the repair commits' trailers)
-#                       A tdd- fix log whose Trigger names none of them fails: its ceiling
-#                       cannot be told. Any other filename has no ceiling here. That
+#                       Each word is matched at the start of the value. A tdd- fix log whose
+#                       Trigger begins with none of them fails: its ceiling cannot be told. Any other filename has no ceiling here. That
 #                       includes a batch-<id>-iter-<N>.md log left by a build from before
 #                       v16.3.4, when build Step 6 had its own batch loop with a ceiling of
 #                       3; nothing writes or passes those logs now. These are
@@ -88,7 +88,7 @@ set -uo pipefail
 
 die() { printf 'investigation-guard: %s\n' "$1" >&2; exit 2; }
 
-# A failing run records its rule ids for scripts/sparkle-findings.sh (lib/task-records.sh).
+# A failing run records its check names for scripts/sparkle-findings.sh (lib/task-records.sh).
 # shellcheck source=lib/task-records.sh
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lib/task-records.sh"
 FAIL_TEXT=""
@@ -106,23 +106,24 @@ done
 # parse_log <file> — every fact the checks need from one log, in ONE awk read.
 # The checks used to re-read each log with a separate sed|head|sed pipeline per
 # field, a grep per label and a grep per evasion test, then read it all again
-# for I8 — about 25 processes per log, on a gate the fix loop runs after every
+# for same-failure — about 25 processes per log, on a gate the fix loop runs after every
 # iteration, and on Git Bash (a platform this suite supports) process creation
 # is the whole cost. Emits records separated by \037 (a non-whitespace IFS
 # character, so an empty or tab-bearing value survives `read` intact):
 #
 #   DECL <n>              how many `Fix Applied:` lines there are
 #   F    <label> <value>  the FIRST value of each label, trimmed
-#   HAS  <label>          the label appears at all (I5)
-#   H    <entry>          one `Hypotheses Eliminated:` entry (I6)
+#   HAS  <label>          the label appears at all (omitted-when-no)
+#   H    <entry>          one `Hypotheses Eliminated:` entry (eliminated-shape)
 #
 # A field's value is the text after `Label:`, trimmed. Empty when the label is
 # absent, which is indistinguishable from present-but-blank ON PURPOSE: both
-# mean nobody recorded anything, and I2/I3/I7 report them identically.
+# mean nobody recorded anything, and root-cause, falsifiable and reproduced report them
+# identically.
 #
 # A bold label may close its bold AFTER the colon (`**Fix Applied:** yes`, the
 # more common markdown spelling) as well as before it (`**Fix Applied**: yes`).
-# Only the second was stripped, so the first read as `** yes`, failed I1's
+# Only the second was stripped, so the first read as `** yes`, failed fix-declared's
 # yes|no test, and hard-failed a correctly-recorded log on a gate with no
 # override (bug hunt 2026-09-27, BUG-72).
 #
@@ -186,8 +187,8 @@ violations=0
 report() { violations=$((violations + 1)); printf '  %s\n' "$1"; FAIL_TEXT="$FAIL_TEXT
 $1"; }
 
-i8_input=""
-declare -A I9_FIXES=() I9_CEIL=()
+same_failure_input=""
+declare -A LOOP_FIXES=() LOOP_CEILING=()
 for log in "$@"; do
   declared=0; applied=""; cause=""; falsifier=""; repro=""; trigger=""; has_cause=0; has_falsifier=0; has_repro=0
   entries=()
@@ -212,106 +213,106 @@ for log in "$@"; do
     esac
   done < <(parse_log "$log")
 
-  # I8 rows are built for EVERY log, whatever I1-I7 conclude about it below.
+  # same-failure rows are built for EVERY log, whatever the per-log checks below conclude.
   base="${log##*/}"
   if [[ $base =~ -iter-([0-9]+)\.md$ ]]; then
     n="${BASH_REMATCH[1]}"
     key="${base:0:${#base}-${#BASH_REMATCH[0]}}"
     # 10# forces base 10: bash's printf reads a zero-padded argument as octal,
     # so `08`/`09` errored to stderr, collapsed to 0, and sorted before every
-    # earlier iteration — I8 then named the wrong iteration as the offender
+    # earlier iteration — same-failure then named the wrong iteration as the offender
     # (BUG-11, ROADMAP.md Phase 54).
-    i8_input+=$(printf '%s\037%05d\037%s\037%s\037%s' "$key" "$((10#$n))" "$applied" "$repro" "$log")$'\n'
+    same_failure_input+=$(printf '%s\037%05d\037%s\037%s\037%s' "$key" "$((10#$n))" "$applied" "$repro" "$log")$'\n'
 
-    # I9 counts applied fixes per loop. Which loop a tdd- log belongs to is its
+    # The ceiling counts applied fixes per loop. Which loop a tdd- log belongs to is its
     # Trigger, because the verifier's and the review's fixes both write tdd-<phase> logs.
     if [ "$applied" = "yes" ]; then
       loop=""
       case "$key" in
         tdd-*)
           case "$trigger" in
-            *"Step 7"*) loop="$key (Step 7)"; I9_CEIL[$loop]=2 ;;
-            *"Step 8"*) loop="$key (Step 8)"; I9_CEIL[$loop]=2 ;;
-            "CI repair"*) loop="$key (CI repair)"; I9_CEIL[$loop]=3 ;;
-            *) report "I9 ceiling: $log applied a fix but its 'Trigger:' names none of Step 7, Step 8 or CI repair, so its loop's ceiling cannot be told" ;;
+            verifier|"verifier "*) loop="$key (verifier)"; LOOP_CEILING[$loop]=2 ;;
+            "review finding"*) loop="$key (review finding)"; LOOP_CEILING[$loop]=2 ;;
+            "CI repair"*) loop="$key (CI repair)"; LOOP_CEILING[$loop]=3 ;;
+            *) report "ceiling: $log applied a fix but its 'Trigger:' begins with none of verifier, review finding or CI repair, so its loop's ceiling cannot be told" ;;
           esac ;;
       esac
-      [ -n "$loop" ] && I9_FIXES[$loop]=$(( ${I9_FIXES[$loop]:-0} + 1 ))
+      [ -n "$loop" ] && LOOP_FIXES[$loop]=$(( ${LOOP_FIXES[$loop]:-0} + 1 ))
     fi
   fi
 
   if [ "$declared" -eq 0 ]; then
-    report "I1 fix-declared: $log has no 'Fix Applied: yes|no' line"
+    report "fix-declared: $log has no 'Fix Applied: yes|no' line"
     continue
   fi
   if [ "$declared" -gt 1 ]; then
-    report "I1 fix-declared: $log has $declared 'Fix Applied:' lines, expected exactly 1"
+    report "fix-declared: $log has $declared 'Fix Applied:' lines, expected exactly 1"
     continue
   fi
 
   case "$applied" in
     yes|no) ;;
-    *) report "I1 fix-declared: $log has 'Fix Applied: $applied' — expected yes or no"
+    *) report "fix-declared: $log has 'Fix Applied: $applied' — expected yes or no"
        continue ;;
   esac
 
   if [ "$applied" = "yes" ]; then
-    [ -n "$cause" ]     || report "I2 root-cause: $log applied a fix with no 'Root Cause:'"
-    [ -n "$falsifier" ] || report "I3 falsifiable: $log applied a fix with no 'Falsifying Observation:'"
-    [ -n "$repro" ]     || report "I7 reproduced: $log applied a fix with no 'Reproduction:'"
+    [ -n "$cause" ]     || report "root-cause: $log applied a fix with no 'Root Cause:'"
+    [ -n "$falsifier" ] || report "falsifiable: $log applied a fix with no 'Falsifying Observation:'"
+    [ -n "$repro" ]     || report "reproduced: $log applied a fix with no 'Reproduction:'"
     if [ -n "$cause" ] && is_evasive "$cause"; then
-      report "I4 not-evasive: $log 'Root Cause: $cause' records no cause"
+      report "not-evasive: $log 'Root Cause: $cause' records no cause"
     fi
     if [ -n "$falsifier" ] && is_evasive "$falsifier"; then
-      report "I4 not-evasive: $log 'Falsifying Observation: $falsifier' names no observation"
+      report "not-evasive: $log 'Falsifying Observation: $falsifier' names no observation"
     fi
     if [ -n "$repro" ] && is_evasive "$repro"; then
-      report "I4 not-evasive: $log 'Reproduction: $repro' names no command"
+      report "not-evasive: $log 'Reproduction: $repro' names no command"
     fi
   else
     [ "$has_cause" -eq 1 ] &&
-      report "I5 omitted-when-no: $log declares no fix but carries 'Root Cause:' — omit the field, do not fill it"
+      report "omitted-when-no: $log declares no fix but carries 'Root Cause:' — omit the field, do not fill it"
     [ "$has_falsifier" -eq 1 ] &&
-      report "I5 omitted-when-no: $log declares no fix but carries 'Falsifying Observation:' — omit the field, do not fill it"
+      report "omitted-when-no: $log declares no fix but carries 'Falsifying Observation:' — omit the field, do not fill it"
     [ "$has_repro" -eq 1 ] &&
-      report "I5 omitted-when-no: $log declares no fix but carries 'Reproduction:' — omit the field, do not fill it"
+      report "omitted-when-no: $log declares no fix but carries 'Reproduction:' — omit the field, do not fill it"
   fi
 
-  # I6 reads only the list's own block: entries stop at the next label or blank
+  # eliminated-shape reads only the list's own block: entries stop at the next label or blank
   # line, so an unrelated bullet later in the log is not judged as a hypothesis.
   for entry in ${entries[@]+"${entries[@]}"}; do
     case "$entry" in
       *'->'*|*'→'*) ;;
-      *) report "I6 eliminated-shape: $log entry '$entry' names no eliminating observation (use '- <hypothesis> -> <observation>')" ;;
+      *) report "eliminated-shape: $log entry '$entry' names no eliminating observation (use '- <hypothesis> -> <observation>')" ;;
     esac
   done
 done
 
-# I8 same-failure — group logs by loop (filename minus its trailing
+# same-failure — group logs by loop (filename minus its trailing
 # -iter-<N>.md), order by N, and compare each Fix-Applied:yes log's
 # Reproduction against the very next iteration's. A log whose filename does
-# not carry -iter-<N>.md is skipped here (I8 needs the ordering; I1-I7 above
+# not carry -iter-<N>.md is skipped here (same-failure needs the ordering; the checks above
 # already judged its own content regardless of naming).
 # \037-separated and byte-order sorted: a TAB is IFS whitespace, so an empty
 # Fix Applied or Reproduction collapsed into its neighbour and shifted every
 # field after it, and a locale collation that ignores control characters can
 # interleave two loops whose names share a prefix.
-i8_rows=$(printf '%s' "$i8_input" | LC_ALL=C sort)
+same_failure_rows=$(printf '%s' "$same_failure_input" | LC_ALL=C sort)
 
 prev_key="" prev_applied="" prev_repro=""
-if [ -n "$i8_rows" ]; then
+if [ -n "$same_failure_rows" ]; then
   while IFS=$'\037' read -r key n applied repro log; do
     if [ "$key" = "$prev_key" ] && [ "$prev_applied" = "yes" ] &&
        [ -n "$prev_repro" ] && [ "$repro" = "$prev_repro" ]; then
-      report "I8 same-failure: $log reproduces the identical failure ($repro) the previous iteration already claimed to fix — escalate, do not retry"
+      report "same-failure: $log reproduces the identical failure ($repro) the previous iteration already claimed to fix — escalate, do not retry"
     fi
     prev_key="$key"; prev_applied="$applied"; prev_repro="$repro"
-  done <<< "$i8_rows"
+  done <<< "$same_failure_rows"
 fi
 
-for loop in "${!I9_FIXES[@]}"; do
-  if [ "${I9_FIXES[$loop]}" -gt "${I9_CEIL[$loop]}" ]; then
-    report "I9 ceiling: $loop applied ${I9_FIXES[$loop]} fixes, over its ceiling of ${I9_CEIL[$loop]} — escalate to a human"
+for loop in "${!LOOP_FIXES[@]}"; do
+  if [ "${LOOP_FIXES[$loop]}" -gt "${LOOP_CEILING[$loop]}" ]; then
+    report "ceiling: $loop applied ${LOOP_FIXES[$loop]} fixes, over its ceiling of ${LOOP_CEILING[$loop]} — escalate to a human"
   fi
 done
 

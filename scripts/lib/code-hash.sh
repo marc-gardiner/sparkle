@@ -3,7 +3,7 @@
 # as one value that can be compared.
 #
 # hooks/test-run-record.sh writes the hash of the working tree beside every test run it records,
-# and scripts/commit-guard.sh C10 compares the last run's hash with the hash of the commit under
+# and scripts/commit-guard.sh's tests-proven compares the last run's hash with the hash of the commit under
 # check. Equal means the tests ran on exactly the code the commit holds.
 #
 # What is hashed: the commit's tree as `git ls-tree -r` lists it (mode, object id, path per

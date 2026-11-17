@@ -16,10 +16,10 @@
 # change is visible in a diff when someone makes it, not to bless it.
 #
 # 2026-08-08 (Marc): the guard no longer checks that production code has a
-# paired test (the former "C2" check). Sparkle trusts the TDD mandate and the
+# paired test (a removed check). Sparkle trusts the TDD mandate and the
 # quality engineering strategy for that, backed by a human watching the work —
-# not a script classifying file types. C1 (clean tree) and C3 (reported files
-# present) are untouched; they never needed to know what a file *was*.
+# not a script classifying file types. clean-tree and reported-present
+# are untouched; they never needed to know what a file *was*.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -50,7 +50,7 @@ t "error: a non-git worktree exits 2"
 # to bypass a failing phase. A gate the caller can self-waive is not a gate,
 # so every unknown flag must exit 2 — never be ignored, never pass through.
 # The check that flag originally targeted (paired tests) is gone by design,
-# but the no-override property still governs C1 and C3.
+# but the no-override property still governs clean-tree and reported-present.
 # ---------------------------------------------------------------------------
 
 t "no-override: --test-optional is rejected, not honoured"
@@ -98,7 +98,7 @@ t "no-override: the flag is rejected wherever it sits in the argument list"
 # WAS A KNOWN GAP, closed 2026-08-15 (ROADMAP Phase 2). `--expect` used to take
 # the next argument unconditionally ("${2:-}"), so a flag placed after it was
 # swallowed as a filename and never reached the -*) rejection branch. EXPECT
-# then named a nonexistent file, C3 skipped it silently, and the run printed
+# then named a nonexistent file, reported-present skipped it silently, and the run printed
 # PASS — "any unknown flag exits 2" was simply false in this position, which is
 # the self-waive the whole no-override design exists to prevent.
 t "no-override: a flag in --expect's value position is rejected, not swallowed"
@@ -118,40 +118,40 @@ t "no-override: a short flag in --expect's value position is rejected too"
   expect_no_out "VERDICT"
 
 # ---------------------------------------------------------------------------
-# C1 — clean tree
+# clean-tree — clean tree
 # ---------------------------------------------------------------------------
 
-t "C1: a clean tree passes"
+t "clean-tree: a clean tree passes"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   run_guard "$repo"
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "C1: a modified tracked file fails"
+t "clean-tree: a modified tracked file fails"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   write_file "$repo" README.md "modified after the commit"
   run_guard "$repo"
   expect_exit 1
-  expect_out "C1 clean-tree"
+  expect_out "clean-tree"
 
-t "C1: a staged-but-uncommitted tracked change fails"
+t "clean-tree: a staged-but-uncommitted tracked change fails"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   write_file "$repo" README.md "staged"
   git -C "$repo" add README.md
   run_guard "$repo"
   expect_exit 1
-  expect_out "C1 clean-tree"
+  expect_out "clean-tree"
 
-t "C1: untracked files are ignored on purpose (operator scratch)"
+t "clean-tree: untracked files are ignored on purpose (operator scratch)"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   write_file "$repo" scratch/notes.txt
   run_guard "$repo"
   expect_exit 0
-  expect_no_out "C1 clean-tree"
+  expect_no_out "clean-tree"
 
 # ---------------------------------------------------------------------------
 # Trust model (2026-08-08): the guard does not classify files or require a
@@ -181,34 +181,34 @@ t "trust model: the summary line no longer reports prod/test counts"
   expect_no_out "test="
 
 # ---------------------------------------------------------------------------
-# C3 — reported files are present in the commit
+# reported-present — reported files are present in the commit
 # ---------------------------------------------------------------------------
 
-t "C3: all expected files present passes"
+t "reported-present: all expected files present passes"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py tests/test_a.py
   printf 'src/a.py\ntests/test_a.py\n' > "$TEST_TMP/expect1"
   run_guard "$repo" --expect "$TEST_TMP/expect1"
   expect_exit 0
 
-t "C3: an expected file missing from the commit fails"
+t "reported-present: an expected file missing from the commit fails"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py tests/test_a.py
   printf 'src/a.py\nsrc/forgotten.py\n' > "$TEST_TMP/expect2"
   run_guard "$repo" --expect "$TEST_TMP/expect2"
   expect_exit 1
-  expect_out "C3 reported-present"
+  expect_out "reported-present"
   expect_out "src/forgotten.py"
 
-t "C3: matching is exact, not substring (a bare basename does not satisfy it)"
+t "reported-present: matching is exact, not substring (a bare basename does not satisfy it)"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py tests/test_a.py
   printf 'a.py\n' > "$TEST_TMP/expect3"
   run_guard "$repo" --expect "$TEST_TMP/expect3"
   expect_exit 1
-  expect_out "C3 reported-present"
+  expect_out "reported-present"
 
-t "C3: blank lines in the expect file are ignored"
+t "reported-present: blank lines in the expect file are ignored"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py tests/test_a.py
   printf '\nsrc/a.py\n\n\n' > "$TEST_TMP/expect4"
@@ -217,9 +217,9 @@ t "C3: blank lines in the expect file are ignored"
 
 # Changed 2026-08-15 (ROADMAP Phase 2), from "a no-op, not an error". It was
 # pinned as harmless when a missing manifest was also a silent no-op; once that
-# exits 2, leaving this one passing is incoherent — a caller wanting to skip C3
+# exits 2, leaving this one passing is incoherent — a caller wanting to skip reported-present
 # would just drop the path and get the override the design refuses to give it.
-t "C3: --expect with no file path is an error, not a silent skip"
+t "reported-present: --expect with no file path is an error, not a silent skip"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   run_guard "$repo" --expect
@@ -227,21 +227,21 @@ t "C3: --expect with no file path is an error, not a silent skip"
   expect_out "--expect requires a file path"
   expect_no_out "VERDICT: PASS"
 
-# WAS A KNOWN GAP, closed 2026-08-15 (ROADMAP Phase 2). C3 compares with
+# WAS A KNOWN GAP, closed 2026-08-15 (ROADMAP Phase 2). reported-present compares with
 # `grep -Fxq`, a whole-line match that includes the trailing \r a CRLF manifest
 # carries, so a manifest written on Windows false-failed EVERY line and blocked
 # a phase whose files were all present. Same shape and blast radius as the
 # anchor bug this suite exists for: correct code, one invisible character, gate
 # fails closed. The \r is stripped now; a genuine miss must still fail.
-t "C3: a CRLF manifest whose files are all present passes"
+t "reported-present: a CRLF manifest whose files are all present passes"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py tests/test_a.py
   printf 'src/a.py\r\ntests/test_a.py\r\n' > "$TEST_TMP/expect-crlf"
   run_guard "$repo" --expect "$TEST_TMP/expect-crlf"
   expect_exit 0
-  expect_no_out "C3 reported-present"
+  expect_no_out "reported-present"
 
-t "C3: a CRLF manifest still fails on a genuinely missing file"
+t "reported-present: a CRLF manifest still fails on a genuinely missing file"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   printf 'src/a.py\r\nsrc/forgotten.py\r\n' > "$TEST_TMP/expect-crlf-miss"
@@ -253,7 +253,7 @@ t "C3: a CRLF manifest still fails on a genuinely missing file"
 # the same disappearing-check failure as the missing-manifest case below, one
 # line at a time, and the line most likely to be dropped is the last file the
 # phase wrote.
-t "C3: a manifest with no trailing newline still checks its last line"
+t "reported-present: a manifest with no trailing newline still checks its last line"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   printf 'src/a.py\nsrc/forgotten.py' > "$TEST_TMP/expect-no-eol"
@@ -263,9 +263,9 @@ t "C3: a manifest with no trailing newline still checks its last line"
 
 # WAS A CHARACTERIZATION, closed 2026-08-15 (ROADMAP Phase 2). A missing
 # --expect file was skipped silently ([ -f "$EXPECT" ]), so a caller that wrote
-# its manifest to the wrong path got a PASS with C3 never having run — the
+# its manifest to the wrong path got a PASS with reported-present never having run — the
 # check disappearing rather than failing.
-t "C3: a nonexistent expect file exits 2, it does not disappear"
+t "reported-present: a nonexistent expect file exits 2, it does not disappear"
   repo=$(mk_repo)
   commit_files "$repo" README.md
   run_guard "$repo" --expect "$TEST_TMP/no-such-manifest"
@@ -275,8 +275,8 @@ t "C3: a nonexistent expect file exits 2, it does not disappear"
 
 # A relative --expect path is read from the worktree being checked, not from the shell's
 # directory (run log item 27). The twin: a relative path with no such file in the worktree is
-# still the exit-2 "not found", and the same names still fail C3 when the commit lacks one.
-t "C3: a relative manifest path is read from the worktree, not the shell directory"
+# still the exit-2 "not found", and the same names still fail reported-present when the commit lacks one.
+t "reported-present: a relative manifest path is read from the worktree, not the shell directory"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   printf 'src/a.py\n' > "$repo/phase-files.txt"
@@ -284,7 +284,7 @@ t "C3: a relative manifest path is read from the worktree, not the shell directo
   expect_exit 0
   expect_out "VERDICT: PASS"
 
-t "C3: a relative manifest path with no such file in the worktree exits 2"
+t "reported-present: a relative manifest path with no such file in the worktree exits 2"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   printf 'src/a.py\n' > "$TEST_TMP/outside-manifest.txt"
@@ -292,7 +292,7 @@ t "C3: a relative manifest path with no such file in the worktree exits 2"
   expect_exit 2
   expect_out "--expect file not found"
 
-t "C3: a relative manifest that names a file missing from the commit still fails"
+t "reported-present: a relative manifest that names a file missing from the commit still fails"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   printf 'src/a.py\nsrc/forgotten.py\n' > "$repo/phase-files.txt"
@@ -300,9 +300,9 @@ t "C3: a relative manifest that names a file missing from the commit still fails
   expect_exit 1
   expect_out "src/forgotten.py"
 
-# A source file passed as the manifest used to be read line by line as paths: one C3 failure
+# A source file passed as the manifest used to be read line by line as paths: one reported-present failure
 # per code line (36 KB in the run). It is refused once, at the first line that cannot be a path.
-t "C3: a manifest that is a source file exits 2 with one short message, not a flood of C3 lines"
+t "reported-present: a manifest that is a source file exits 2 with one short message, not a flood of reported-present lines"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   {
@@ -313,10 +313,10 @@ t "C3: a manifest that is a source file exits 2 with one short message, not a fl
   run_guard "$repo" --expect "$TEST_TMP/source-as-manifest.py"
   expect_exit 2
   expect_out "is not a repo path"
-  expect_no_out "C3 reported-present"
+  expect_no_out "reported-present"
   expect_no_out "VERDICT"
 
-t "C3: an indented line, a brace, an absolute path and a .. path each make the manifest unusable"
+t "reported-present: an indented line, a brace, an absolute path and a .. path each make the manifest unusable"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   for bad in '    src/a.py' 'x = {1}' '/etc/passwd' '../outside.py' 'C:/Users/x.py' '# comment' 'a;b.py'; do
@@ -326,7 +326,7 @@ t "C3: an indented line, a brace, an absolute path and a .. path each make the m
     expect_out "line 2 is not a repo path"
   done
 
-t "C3: real repo paths with a space, brackets, parentheses or non-ASCII letters are still read as paths"
+t "reported-present: real repo paths with a space, brackets, parentheses or non-ASCII letters are still read as paths"
   repo=$(mk_repo)
   commit_files "$repo" "src/my file.py" "app/(auth)/[id]/page.tsx" "docs/caf$(printf '\303\251').md" src/a.py
   printf 'src/my file.py\napp/(auth)/[id]/page.tsx\ndocs/caf\303\251.md\nsrc/a.py\n' > "$TEST_TMP/odd-manifest"
@@ -339,7 +339,7 @@ t "C3: real repo paths with a space, brackets, parentheses or non-ASCII letters 
 #
 # `git diff-tree <merge>` prints NO files for a merge commit, so the guard used
 # to see an empty file list for one: an --expect manifest failed every entry,
-# and with no manifest C3 checked nothing at all. Sparkle lands work through PR
+# and with no manifest reported-present checked nothing at all. Sparkle lands work through PR
 # merges, so this is normal operation, not an edge case. The fix diffs a merge
 # against its FIRST parent — the files the merge brought in. Merges are built
 # with raw git here because the shape of the history IS what is under test.
@@ -363,7 +363,7 @@ t "merge: an --expect file the merge brought in is seen, not reported missing"
   printf 'src/side.py\n' > "$TEST_TMP/expect-merge"
   run_guard "$repo" --expect "$TEST_TMP/expect-merge"
   expect_exit 0
-  expect_no_out "C3 reported-present"
+  expect_no_out "reported-present"
 
 t "merge: an --expect file absent from the merge still fails"
   repo=$(mk_repo)
@@ -371,7 +371,7 @@ t "merge: an --expect file absent from the merge still fails"
   printf 'src/side.py\nsrc/forgotten.py\n' > "$TEST_TMP/expect-merge-miss"
   run_guard "$repo" --expect "$TEST_TMP/expect-merge-miss"
   expect_exit 1
-  expect_out "C3 reported-present"
+  expect_out "reported-present"
   expect_out "src/forgotten.py"
 
 # The first-parent diff, specifically — not `diff-tree -m`, which prints the
@@ -384,16 +384,16 @@ t "merge: the diff is against the first parent, not the union of all parents"
   printf 'src/main.py\n' > "$TEST_TMP/expect-merge-union"
   run_guard "$repo" --expect "$TEST_TMP/expect-merge-union"
   expect_exit 1
-  expect_out "C3 reported-present"
+  expect_out "reported-present"
   expect_out "src/main.py"
 
-t "merge: C1 and C5 still apply to a merge commit"
+t "merge: clean-tree and no-session-link still apply to a merge commit"
   repo=$(mk_repo)
   mk_merge "$repo"
   write_file "$repo" src/main.py "modified after the merge"
   run_guard "$repo"
   expect_exit 1
-  expect_out "C1 clean-tree"
+  expect_out "clean-tree"
 
 # ---------------------------------------------------------------------------
 # Argument handling and ref selection
@@ -464,48 +464,48 @@ t "worktree: a path containing a space is handled"
   write_file "$repo" README.md "modified after the commit"
   run_guard "$repo"
   expect_exit 1
-  expect_out "C1 clean-tree"
+  expect_out "clean-tree"
 
 # ---------------------------------------------------------------------------
 # Combined failures
 # ---------------------------------------------------------------------------
 
-t "C1 and C3 can both fail on one run, and both are reported"
+t "clean-tree and reported-present can both fail on one run, and both are reported"
   repo=$(mk_repo)
   commit_files "$repo" src/a.py
   write_file "$repo" src/a.py "modified after the commit"
   printf 'src/a.py\nsrc/forgotten.py\n' > "$TEST_TMP/expect-combined"
   run_guard "$repo" --expect "$TEST_TMP/expect-combined"
   expect_exit 1
-  expect_out "C1 clean-tree"
-  expect_out "C3 reported-present"
+  expect_out "clean-tree"
+  expect_out "reported-present"
   expect_out "VERDICT: FAIL"
 
 # ---------------------------------------------------------------------------
-# C5: no leaked account-gated session link in the commit message
-# (ROADMAP.md Phase 2 -- pairs with scripts/pr-body-guard.sh B2, which only
+# no-session-link: no leaked account-gated session link in the commit message
+# (ROADMAP.md Phase 2 -- pairs with scripts/pr-body-guard.sh's no-session-link, which only
 # checks PR bodies; a commit message is more permanent, baked into history.)
 # ---------------------------------------------------------------------------
 
-t "C5: a session link in the commit message subject fails"
+t "no-session-link: a session link in the commit message subject fails"
   repo=$(mk_repo)
   printf 'content\n' > "$repo/a.txt"
   git -C "$repo" add -A
   git -C "$repo" commit -qm "fix: close the gap https://claude.ai/code/session_abc123"
   run_guard "$repo"
   expect_exit 1
-  expect_out "C5 no-session-link"
+  expect_out "no-session-link"
 
-t "C5: a session link in a trailer (not the subject) still fails"
+t "no-session-link: a session link in a trailer (not the subject) still fails"
   repo=$(mk_repo)
   printf 'content\n' > "$repo/a.txt"
   git -C "$repo" add -A
   git -C "$repo" commit -qm "$(printf 'fix: close the gap\n\nClaude-Session: https://claude.ai/code/session_abc123\n')"
   run_guard "$repo"
   expect_exit 1
-  expect_out "C5 no-session-link"
+  expect_out "no-session-link"
 
-t "C5: a commit message with no session link passes"
+t "no-session-link: a commit message with no session link passes"
   repo=$(mk_repo)
   printf 'content\n' > "$repo/a.txt"
   git -C "$repo" add -A
@@ -513,7 +513,7 @@ t "C5: a commit message with no session link passes"
   run_guard "$repo"
   expect_exit 0
 
-t "C5: an ordinary claude.ai link with no session_ path segment passes"
+t "no-session-link: an ordinary claude.ai link with no session_ path segment passes"
   repo=$(mk_repo)
   printf 'content\n' > "$repo/a.txt"
   git -C "$repo" add -A
@@ -521,7 +521,7 @@ t "C5: an ordinary claude.ai link with no session_ path segment passes"
   run_guard "$repo"
   expect_exit 0
 
-t "C5 and C1 can both fail on one run, and both are reported"
+t "no-session-link and clean-tree can both fail on one run, and both are reported"
   repo=$(mk_repo)
   printf 'content\n' > "$repo/a.txt"
   git -C "$repo" add -A
@@ -529,10 +529,10 @@ t "C5 and C1 can both fail on one run, and both are reported"
   write_file "$repo" a.txt "modified after the commit"
   run_guard "$repo"
   expect_exit 1
-  expect_out "C1 clean-tree"
-  expect_out "C5 no-session-link"
+  expect_out "clean-tree"
+  expect_out "no-session-link"
 
-# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-03, set lookup for C3 -----
+# --- bug hunt 2026-09-27 (ROADMAP.md Phase 86): ENH-03, set lookup for reported-present -----
 
 t "ENH-03: exactly the one missing name among many is reported"
   R03=$(mk_repo)
@@ -569,12 +569,12 @@ t "ENH-03: a name that is a PREFIX of a committed name is not present"
   run_guard "$R03d" --expect "$TEST_TMP/e03d.txt"
   expect_exit 1
 
-# --- C6 workers-dispatched (ROADMAP.md Phase 96) ---------------------------------
+# --- workers-dispatched (ROADMAP.md Phase 96) ---------------------------------
 #
 # The first live full-pipeline run had the build orchestrator do the TDD,
 # verify, standards and adversarial steps itself and write a ledger saying they ran.
 # The ledger validator accepted it: it checks the ledger's shape, not that work was done.
-# C6 asks the dispatch log hooks/dispatch-record.sh keeps, one line per agent that ran.
+# workers-dispatched asks the dispatch log hooks/dispatch-record.sh keeps, one line per agent that ran.
 # It judges a spec task, one whose task file has an Implementation Roadmap; it reads no
 # workflow ledger (ROADMAP.md Phase 97).
 
@@ -595,9 +595,9 @@ mk_build() {
 
 # log_dispatch <repo> <agent> <slug> [epoch] — what the hook writes. The epoch defaults to
 # now, which is after every fixture commit, so it falls inside the phase being checked. A
-# standards dispatch also carries every lens file, unedited, as a normal run's does (C7 below),
+# standards dispatch also carries every lens file, unedited, as a normal run's does (lenses-delivered below),
 # and the standards and TDD dispatches carry the empty rules block, as a normal run's does in a
-# project with no agent rules (C9 below).
+# project with no agent rules (rules-delivered below).
 CG_ROOT=$(cd "$(dirname "$GUARD")/.." && pwd)
 # shellcheck source=../../scripts/lib/lens-block.sh
 . "$CG_ROOT/scripts/lib/lens-block.sh"
@@ -625,7 +625,7 @@ clean_results() {
   printf '%s' "$out"
 }
 # std_report <repo> <slug> <lenses= field> -- keep a clean report for a dispatch that carried those
-# lenses, where hooks/dispatch-record.sh keeps one, and print the report= field (C8 below).
+# lenses, where hooks/dispatch-record.sh keeps one, and print the report= field (report-agrees below).
 std_report() {
   local rid="std$RANDOM$RANDOM" ids
   ids=$(printf '%s' "${3#lenses=}" | tr ',' '\n' | cut -d: -f1 | tr '\n' ' ')
@@ -636,15 +636,15 @@ std_report() {
   printf 'report=%s' "$rid"
 }
 # write_reads <repo> <slug> <id> -- the list hooks/dispatch-record.sh files beside a report: every
-# file the repo holds, opened (standards-report-check SR10). Its own rule has its own tests.
+# file the repo holds, opened (standards-report-check reads). Its own rule has its own tests.
 write_reads() {
   git -C "$1" ls-files --cached --others --exclude-standard | sed "s#^#$(git -C "$1" rev-parse --show-toplevel)/#" \
     > "$1/.git/sparkle-reports/$2/$3.reads"
 }
 # log_tests <repo> <slug> [epoch] -- what hooks/test-run-record.sh writes for a phase whose tests
-# failed and then passed on the code HEAD holds (C10, below): a fail line, then a pass line with
+# failed and then passed on the code HEAD holds (tests-proven, below): a fail line, then a pass line with
 # HEAD's code hash. log_dispatch writes it with every TDD dispatch, as a real TDD agent's runs come
-# with its dispatch, so the C6-C9 cases are not about C10.
+# with its dispatch, so the workers-dispatched to rules-delivered cases are not about tests-proven.
 # shellcheck source=../../scripts/lib/code-hash.sh
 . "$CG_ROOT/scripts/lib/code-hash.sh"
 log_tests() {
@@ -667,7 +667,7 @@ log_dispatch() {
 # mk_fast <slug> <dropped-line> — a repo on feat/<slug> whose task file is a task that drops
 # spec's (context/build-steps/spec-dropped.md): no Implementation Roadmap. <dropped-line> is the
 # `dropped:` value /sparkle:build copies from Scout's graph entry into the task file's frontmatter;
-# "" writes no line. The repo has NO graph, so C6 owes all four workers except what that line excuses.
+# "" writes no line. The repo has NO graph, so workers-dispatched owes all four workers except what that line excuses.
 # The repo's first branch is origin/HEAD, and its sparkle-config.md names itself as the metadata
 # branch (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD:
 # the name is read there, not from the task branch).
@@ -689,29 +689,29 @@ mk_fast() {
   printf '%s' "$repo"
 }
 
-t "C6: a build whose workers were never dispatched fails, naming each worker"
+t "workers-dispatched: a build whose workers were never dispatched fails, naming each worker"
   R6=$(mk_build feat/demo)
   run_guard "$R6"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
   expect_out "build-tdd-agent"
   expect_out "build-adversarial-verifier-agent"
 
-t "C6: with all four workers logged for the item, it passes"
+t "workers-dispatched: with all four workers logged for the item, it passes"
   R6b=$(mk_build feat/demo)
   for w in $WORKERS6; do log_dispatch "$R6b" "$w" demo; done
   run_guard "$R6b"
   expect_exit 0
 
-t "C6: a prefix outside scripts/lib/task-branch.sh's set is untouched (task/, wip/, and the old feature/)"
+t "workers-dispatched: a prefix outside scripts/lib/task-branch.sh's set is untouched (task/, wip/, and the old feature/)"
   for pfx in task wip feature; do
     R6c=$(mk_build "$pfx/demo")
     run_guard "$R6c"
     expect_exit 0
-    expect_no_out "C6"
+    expect_no_out "workers-dispatched"
   done
 
-t "C6: every task-branch prefix is judged: fix/, refactor/, docs/, chore/ ... fail with no workers"
+t "workers-dispatched: every task-branch prefix is judged: fix/, refactor/, docs/, chore/ ... fail with no workers"
   for pfx in $(bash -c '. "$1"; tb_types' _ "$(dirname "$GUARD")/lib/task-branch.sh"); do
     R6t=$(mk_build "$pfx/demo")
     run_guard "$R6t"
@@ -719,7 +719,7 @@ t "C6: every task-branch prefix is judged: fix/, refactor/, docs/, chore/ ... fa
     expect_out "no dispatch log"
   done
 
-t "C6 on fix/<slug>: a spec build missing its standards and TDD dispatches fails, naming them"
+t "workers-dispatched on fix/<slug>: a spec build missing its standards and TDD dispatches fails, naming them"
   R6fx=$(mk_build fix/demo)
   for w in build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$R6fx" "$w" demo; done
   run_guard "$R6fx"
@@ -727,21 +727,21 @@ t "C6 on fix/<slug>: a spec build missing its standards and TDD dispatches fails
   expect_out "no dispatch of build-tdd-agent"
   expect_out "no dispatch of build-standards-agent"
 
-t "C6-C9 on fix/<slug>: all four workers, with their lenses, report and rules, pass (control)"
+t "workers-dispatched to rules-delivered on fix/<slug>: all four workers, with their lenses, report and rules, pass (control)"
   R6fy=$(mk_build fix/demo)
   for w in $WORKERS6; do log_dispatch "$R6fy" "$w" demo; done
   run_guard "$R6fy"
   expect_exit 0
 
-t "C6: the admin branches are not task branches: sparkle is not a type"
+t "workers-dispatched: the admin branches are not task branches: sparkle is not a type"
   for b in sparkle/admin sparkle/ignite; do
     R6ad=$(mk_build "$b")
     run_guard "$R6ad"
     expect_exit 0
-    expect_no_out "C6"
+    expect_no_out "workers-dispatched"
   done
 
-t "C6: one missing worker fails and names only that worker"
+t "workers-dispatched: one missing worker fails and names only that worker"
   R6d=$(mk_build feat/demo)
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6d" "$w" demo; done
   run_guard "$R6d"
@@ -749,19 +749,19 @@ t "C6: one missing worker fails and names only that worker"
   expect_out "build-adversarial-verifier-agent"
   expect_no_out "no dispatch of build-tdd-agent"
 
-t "C6: workers logged for a DIFFERENT item do not count"
+t "workers-dispatched: workers logged for a DIFFERENT item do not count"
   R6e=$(mk_build feat/demo)
   for w in $WORKERS6; do log_dispatch "$R6e" "$w" other-item; done
   run_guard "$R6e"
   expect_exit 1
 
-t "C6: a dispatch logged with no slug counts for nothing"
+t "workers-dispatched: a dispatch logged with no slug counts for nothing"
   R6f=$(mk_build feat/demo)
   for w in $WORKERS6; do log_dispatch "$R6f" "$w" ""; done
   run_guard "$R6f"
   expect_exit 1
 
-# C6 is per phase (v16.5.0): a dispatch counts only at or after the committer time of the
+# workers-dispatched is per phase (v16.5.0): a dispatch counts only at or after the committer time of the
 # commit the checked one is built on. mk_phases makes that timeline explicit: the previous
 # phase's commit at T1, this phase's commit at T3, so a dispatch at T2 is in this phase and
 # one at T0 belongs to an earlier one.
@@ -781,13 +781,13 @@ mk_phases() {
   printf '%s' "$repo"
 }
 
-t "C6 per phase: four workers dispatched during this phase pass"
+t "workers-dispatched per phase: four workers dispatched during this phase pass"
   P1=$(mk_phases feat/demo)
   for w in $WORKERS6; do log_dispatch "$P1" "$w" demo "$T2"; done
   run_guard "$P1"
   expect_exit 0
 
-t "C6 per phase: phase 1's dispatches do not cover phase 2 (a skipped worker fails)"
+t "workers-dispatched per phase: phase 1's dispatches do not cover phase 2 (a skipped worker fails)"
   P2=$(mk_phases feat/demo)
   for w in $WORKERS6; do log_dispatch "$P2" "$w" demo "$T0"; done
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$P2" "$w" demo "$T2"; done
@@ -796,20 +796,20 @@ t "C6 per phase: phase 1's dispatches do not cover phase 2 (a skipped worker fai
   expect_out "build-adversarial-verifier-agent was dispatched for demo only before this phase began"
   expect_no_out "build-tdd-agent was dispatched"
 
-t "C6 per phase: a dispatch in the same second as the phase's base commit counts"
+t "workers-dispatched per phase: a dispatch in the same second as the phase's base commit counts"
   P3=$(mk_phases feat/demo)
   for w in $WORKERS6; do log_dispatch "$P3" "$w" demo "$T1"; done
   run_guard "$P3"
   expect_exit 0
 
-t "C6 per phase: the boundary is the parent commit, not the checked commit itself"
+t "workers-dispatched per phase: the boundary is the parent commit, not the checked commit itself"
   P4=$(mk_phases feat/demo)
   for w in $WORKERS6; do log_dispatch "$P4" "$w" demo "$T2"; done
   run_guard "$P4"
   expect_exit 0
   expect_no_out "only before this phase began"
 
-t "C6 per phase: a root commit has no boundary, so every logged dispatch counts"
+t "workers-dispatched per phase: a root commit has no boundary, so every logged dispatch counts"
   P5=$(mktemp -d "$TEST_TMP/root.XXXXXX")
   _init_repo "$P5"
   git -C "$P5" checkout -qb feat/demo
@@ -821,7 +821,7 @@ t "C6 per phase: a root commit has no boundary, so every logged dispatch counts"
   run_guard "$P5"
   expect_exit 0
 
-# C6 and a background dispatch (B6-1). Claude Code starts a subagent in the background by
+# workers-dispatched and a background dispatch. Claude Code starts a subagent in the background by
 # default, and the Agent call returns when it starts. hooks/dispatch-record.sh writes the line
 # only when SubagentStop reports that agent id finished. These cases run the real hook on the
 # two payloads a probe on Claude Code 2.1.325 saw: the launch, then the finish.
@@ -836,21 +836,21 @@ bg_finish() {
     '{hook_event_name:"SubagentStop", stop_hook_active:false, agent_id:$id, agent_type:$a}' | bash "$CG_ROOT/hooks/dispatch-record.sh")
 }
 
-t "C6 background: a worker launched with no finish on record fails, named as launched"
+t "workers-dispatched background: a worker launched with no finish on record fails, named as launched"
   R6bg=$(mk_build feat/demo)
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6bg" "$w" demo; done
   bg_launch "$R6bg" build-adversarial-verifier-agent abg1
   run_guard "$R6bg"
   expect_exit 1
-  expect_out "C6 workers-dispatched: build-adversarial-verifier-agent was launched for demo (agent abg1) but its finish is not on record"
+  expect_out "workers-dispatched: build-adversarial-verifier-agent was launched for demo (agent abg1) but its finish is not on record"
 
-t "C6 background: the same launch, once its finish is on record, passes (twin)"
+t "workers-dispatched background: the same launch, once its finish is on record, passes (twin)"
   bg_finish "$R6bg" build-adversarial-verifier-agent abg1
   run_guard "$R6bg"
   expect_exit 0
-  expect_no_out "C6"
+  expect_no_out "workers-dispatched"
 
-t "C6 background: a finish for another agent id does not finish this launch"
+t "workers-dispatched background: a finish for another agent id does not finish this launch"
   R6bh=$(mk_build feat/demo)
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6bh" "$w" demo; done
   bg_launch "$R6bh" build-adversarial-verifier-agent abg1
@@ -859,7 +859,7 @@ t "C6 background: a finish for another agent id does not finish this launch"
   expect_exit 1
   expect_out "build-adversarial-verifier-agent was launched for demo (agent abg1)"
 
-t "C6 background: a launch for another task does not excuse this one"
+t "workers-dispatched background: a launch for another task does not excuse this one"
   R6bi=$(mk_build feat/demo)
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$R6bi" "$w" demo; done
   (cd "$R6bi" && jq -cn '{hook_event_name:"PostToolUse", tool_name:"Agent", tool_input:{subagent_type:"sparkle:build-adversarial-verifier-agent", prompt:"slug: other"},
@@ -868,20 +868,20 @@ t "C6 background: a launch for another task does not excuse this one"
   expect_exit 1
   expect_out "no dispatch of build-adversarial-verifier-agent is recorded for demo"
 
-t "C6: a branch that is not a task branch is untouched"
+t "workers-dispatched: a branch that is not a task branch is untouched"
   R6g=$(mk_repo)
   commit_files "$R6g" src/a.py
   run_guard "$R6g"
   expect_exit 0
 
-t "C6: a task branch with no task file is untouched"
+t "workers-dispatched: a task branch with no task file is untouched"
   R6h=$(mk_repo)
   git -C "$R6h" checkout -qb feat/demo
   commit_files "$R6h" src/a.py
   run_guard "$R6h"
   expect_exit 0
 
-t "C6: Implementation Roadmap named only in prose or a deeper heading does not make a spec task"
+t "workers-dispatched: Implementation Roadmap named only in prose or a deeper heading does not make a spec task"
   # It is a task that drops spec: the rule for one applies (it demands the agents it keeps), the spec rule does not.
   R6m=$(mk_fast demo "[build: no code]")
   printf '\nSee ## Implementation Roadmap later.\n\n### Implementation Roadmap notes\n' >> "$R6m/.sparkle/tasks/demo.md"
@@ -889,50 +889,50 @@ t "C6: Implementation Roadmap named only in prose or a deeper heading does not m
   run_guard "$R6m"
   expect_exit 0
 
-t "C6: a CRLF task file is still recognised as a spec task"
+t "workers-dispatched: a CRLF task file is still recognised as a spec task"
   R6i=$(mk_build feat/demo)
   sed -i 's/$/\r/' "$R6i/.sparkle/tasks/demo.md"
   git -C "$R6i" add -A; git -C "$R6i" commit -qm crlf
   run_guard "$R6i"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
 
-t "C6: with no dispatch log at all it fails closed and says why"
+t "workers-dispatched: with no dispatch log at all it fails closed and says why"
   R6j=$(mk_build feat/demo)
   run_guard "$R6j"
   expect_exit 1
   expect_out "no dispatch log"
 
-t "C6: it has no override — --skip-workers is rejected, not honoured"
+t "workers-dispatched: it has no override — --skip-workers is rejected, not honoured"
   R6k=$(mk_build feat/demo)
   run_guard "$R6k" --skip-workers
   expect_exit 2
 
-# --- C6 on a task that drops spec (ROADMAP.md Phases 100 and 110) -----------------------
+# --- workers-dispatched on a task that drops spec (ROADMAP.md Phases 100 and 110) -----------------------
 #
-# A task that drops spec has no Implementation Roadmap and never reaches build's phase commit, so C6 used to
+# A task that drops spec has no Implementation Roadmap and never reaches build's phase commit, so workers-dispatched used to
 # skip it: the quality steps its Scout graph entry says it keeps were not checked at all.
 # Now the same dispatch log must show an agent for each quality step the task KEEPS. A step
 # dropped with a reason is not demanded; a step dropped with no reason is.
 
-t "C6 spec dropped: a task that drops spec with no agent dispatched fails, naming each quality step's agent"
+t "workers-dispatched spec dropped: a task that drops spec with no agent dispatched fails, naming each quality step's agent"
   F1=$(mk_fast demo "")
   log_dispatch "$F1" other-agent other-item
   run_guard "$F1"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
   expect_out "no dispatch of build-tdd-agent"
   expect_out "no dispatch of build-verifier-agent"
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 spec dropped: with all four agents logged for the item it passes"
+t "workers-dispatched spec dropped: with all four agents logged for the item it passes"
   F2=$(mk_fast demo "")
   for w in $WORKERS6; do log_dispatch "$F2" "$w" demo; done
   run_guard "$F2"
   expect_exit 0
 
-t "C6 spec dropped: only the TDD agent logged (what the old inline path did) fails on the other three"
+t "workers-dispatched spec dropped: only the TDD agent logged (what the old inline path did) fails on the other three"
   F3=$(mk_fast demo "[]")
   log_dispatch "$F3" build-tdd-agent demo
   run_guard "$F3"
@@ -942,13 +942,13 @@ t "C6 spec dropped: only the TDD agent logged (what the old inline path did) fai
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 spec dropped: a step dropped WITH a reason is not demanded"
+t "workers-dispatched spec dropped: a step dropped WITH a reason is not demanded"
   F4=$(mk_fast demo "[spec: touches 1 file; adversarial: a rename, nothing to mutate]")
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F4" "$w" demo; done
   run_guard "$F4"
   expect_exit 0
 
-t "C6 spec dropped: dropping one step demands the others -- the dropped step excuses only itself"
+t "workers-dispatched spec dropped: dropping one step demands the others -- the dropped step excuses only itself"
   F5=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   log_dispatch "$F5" build-tdd-agent demo
   run_guard "$F5"
@@ -957,7 +957,7 @@ t "C6 spec dropped: dropping one step demands the others -- the dropped step exc
   expect_out "no dispatch of build-standards-agent"
   expect_no_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 spec dropped: a quality step named in dropped with NO reason is still demanded"
+t "workers-dispatched spec dropped: a quality step named in dropped with NO reason is still demanded"
   F6=$(mk_fast demo "[adversarial:; verifier: ]")
   for w in build-tdd-agent build-standards-agent; do log_dispatch "$F6" "$w" demo; done
   run_guard "$F6"
@@ -965,31 +965,31 @@ t "C6 spec dropped: a quality step named in dropped with NO reason is still dema
   expect_out "no dispatch of build-verifier-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 spec dropped: a dropped list that is not step: reason entries excuses nothing"
+t "workers-dispatched spec dropped: a dropped list that is not step: reason entries excuses nothing"
   F7=$(mk_fast demo "[verifier, standards, adversarial]")
   log_dispatch "$F7" build-tdd-agent demo
   run_guard "$F7"
   expect_exit 1
   expect_out "no dispatch of build-verifier-agent"
 
-t "C6 spec dropped: build dropped with a reason drops the quality steps with it"
+t "workers-dispatched spec dropped: build dropped with a reason drops the quality steps with it"
   F8=$(mk_fast demo "[build: docs only, no code to test]")
   run_guard "$F8"
   expect_exit 0
 
-t "C6 spec dropped: agents logged for a DIFFERENT item do not count"
+t "workers-dispatched spec dropped: agents logged for a DIFFERENT item do not count"
   F9=$(mk_fast demo "")
   for w in $WORKERS6; do log_dispatch "$F9" "$w" other-item; done
   run_guard "$F9"
   expect_exit 1
 
-t "C6 spec dropped: with no dispatch log at all it fails closed and says why"
+t "workers-dispatched spec dropped: with no dispatch log at all it fails closed and says why"
   F10=$(mk_fast demo "")
   run_guard "$F10"
   expect_exit 1
   expect_out "no dispatch log"
 
-t "C6 spec dropped: a CRLF task file still reads its dropped line"
+t "workers-dispatched spec dropped: a CRLF task file still reads its dropped line"
   F11=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   sed -i 's/$/\r/' "$F11/.sparkle/tasks/demo.md"
   git -C "$F11" add -A; git -C "$F11" commit -qm crlf
@@ -1015,7 +1015,7 @@ meta_graph() {
   git -C "$1" checkout -q "$cur"
 }
 
-t "C6 spec dropped: the approved graph's entry wins over a task file that claims more was dropped"
+t "workers-dispatched spec dropped: the approved graph's entry wins over a task file that claims more was dropped"
   F12=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
   meta_graph "$F12" <<'GRAPH'
 ---
@@ -1037,7 +1037,7 @@ GRAPH
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 spec dropped: the graph entry's own dropped list excuses a step"
+t "workers-dispatched spec dropped: the graph entry's own dropped list excuses a step"
   F13=$(mk_fast demo "")
   meta_graph "$F13" <<'GRAPH'
 ---
@@ -1055,7 +1055,7 @@ GRAPH
   expect_exit 0
 
 # A graph still waiting on the admin PR is not in the task branch's tree. The task file is
-# written by the model, so C6 reads Scout's approved graph where the other readers do -- the
+# written by the model, so workers-dispatched reads Scout's approved graph where the other readers do -- the
 # metadata branch, then the sparkle/admin tip -- and trusts the task file's copy only when
 # no graph has the entry (context/scout.md § Commit).
 
@@ -1086,7 +1086,7 @@ graph_on_branch() {
   git -C "$repo" checkout -q "$cur"
 }
 
-t "C6 spec dropped: a graph only on the admin branch waives MORE than the task file claims -> the claim is ignored"
+t "workers-dispatched spec dropped: a graph only on the admin branch waives MORE than the task file claims -> the claim is ignored"
   F15=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
   graph_on_branch "$F15" sparkle/admin "[]"
   log_dispatch "$F15" build-tdd-agent demo
@@ -1096,14 +1096,14 @@ t "C6 spec dropped: a graph only on the admin branch waives MORE than the task f
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 spec dropped: a graph only on the admin branch waives LESS than the task file claims -> its own drop is honoured"
+t "workers-dispatched spec dropped: a graph only on the admin branch waives LESS than the task file claims -> its own drop is honoured"
   F16=$(mk_fast demo "")
   graph_on_branch "$F16" sparkle/admin "[spec: a one-file fix; adversarial: a rename, nothing to mutate]"
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F16" "$w" demo; done
   run_guard "$F16"
   expect_exit 0
 
-t "C6 spec dropped: the remote-tracking admin ref is read too"
+t "workers-dispatched spec dropped: the remote-tracking admin ref is read too"
   F17=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
   graph_on_branch "$F17" sparkle/admin "[]"
   git -C "$F17" update-ref refs/remotes/origin/sparkle/admin sparkle/admin
@@ -1113,7 +1113,7 @@ t "C6 spec dropped: the remote-tracking admin ref is read too"
   expect_exit 1
   expect_out "no dispatch of build-verifier-agent"
 
-t "C6 spec dropped: a graph only on the metadata branch (named in origin/HEAD's sparkle-config.md) is read"
+t "workers-dispatched spec dropped: a graph only on the metadata branch (named in origin/HEAD's sparkle-config.md) is read"
   F18=$(mk_fast demo "[verifier: skip; standards: skip; adversarial: skip]")
   default_config "$F18" 'metadata_branch: dev    # truth lives here'
   graph_on_branch "$F18" dev "[]"
@@ -1122,7 +1122,7 @@ t "C6 spec dropped: a graph only on the metadata branch (named in origin/HEAD's 
   expect_exit 1
   expect_out "no dispatch of build-standards-agent"
 
-t "C6 spec dropped: the metadata branch is looked at before the admin tip"
+t "workers-dispatched spec dropped: the metadata branch is looked at before the admin tip"
   F19=$(mk_fast demo "")
   default_config "$F19" 'metadata_branch: dev'
   graph_on_branch "$F19" dev "[spec: a one-file fix; adversarial: a rename, nothing to mutate]"
@@ -1132,14 +1132,14 @@ t "C6 spec dropped: the metadata branch is looked at before the admin tip"
   run_guard "$F19"
   expect_exit 0
 
-t "C6 spec dropped: a graph on another branch with no entry for this task is not an answer -> the task file's copy is the fallback"
+t "workers-dispatched spec dropped: a graph on another branch with no entry for this task is not an answer -> the task file's copy is the fallback"
   F20=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   graph_on_branch "$F20" sparkle/admin "[]" some-other-task
   for w in build-tdd-agent build-verifier-agent build-standards-agent; do log_dispatch "$F20" "$w" demo; done
   run_guard "$F20"
   expect_exit 0
 
-t "C6 spec dropped: found nowhere, the fallback still needs a reason for each dropped step"
+t "workers-dispatched spec dropped: found nowhere, the fallback still needs a reason for each dropped step"
   F21=$(mk_fast demo "[adversarial:; verifier: ]")
   graph_on_branch "$F21" sparkle/admin "[]" some-other-task
   for w in build-tdd-agent build-standards-agent; do log_dispatch "$F21" "$w" demo; done
@@ -1148,7 +1148,7 @@ t "C6 spec dropped: found nowhere, the fallback still needs a reason for each dr
   expect_out "no dispatch of build-verifier-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 spec dropped: found nowhere and no dropped line at all demands all four"
+t "workers-dispatched spec dropped: found nowhere and no dropped line at all demands all four"
   F22=$(mk_fast demo "")
   graph_on_branch "$F22" sparkle/admin "[]" some-other-task
   run_guard "$F22"
@@ -1191,7 +1191,7 @@ t "metadata branch from origin/HEAD: with no origin/HEAD the task file's dropped
   expect_out "Scout's graph was not read"
   expect_out "git remote set-head origin --auto"
 
-t "metadata branch from origin/HEAD, control: with no origin/HEAD and all four agents dispatched, C6 passes"
+t "metadata branch from origin/HEAD, control: with no origin/HEAD and all four agents dispatched, workers-dispatched passes"
   F25=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   git -C "$F25" symbolic-ref --delete refs/remotes/origin/HEAD
   for w in $WORKERS6; do log_dispatch "$F25" "$w" demo; done
@@ -1202,7 +1202,7 @@ t "metadata branch from origin/HEAD, control: a task with no feature: key still 
   F26=$(mk_fast demo "[adversarial: a rename, nothing to mutate]")
   sed '/^feature: /d' "$F26/.sparkle/tasks/demo.md" > "$F26/t.tmp"; mv "$F26/t.tmp" "$F26/.sparkle/tasks/demo.md"
   git -C "$F26" add -A; git -C "$F26" commit -qm "no feature"
-  # The phase commit is built on a task file with no feature: key (C6 reads the parent's, BUG-400).
+  # The phase commit is built on a task file with no feature: key (workers-dispatched reads the parent's, BUG-400).
   printf 'def greet(): pass\n' > "$F26/greet.py"
   git -C "$F26" add -A; git -C "$F26" commit -qm "build(demo): implement"
   git -C "$F26" symbolic-ref --delete refs/remotes/origin/HEAD
@@ -1214,7 +1214,7 @@ t "metadata branch from origin/HEAD, control: a task with no feature: key still 
 # the task drops spec. Two things do: the task file's Implementation Roadmap, and Scout's approved
 # graph (read through scripts/lib/approved-graph.sh, never from the commit under check).
 
-t "C6 one prefix: a feat/ task whose graph entry drops spec owes the four workers"
+t "workers-dispatched one prefix: a feat/ task whose graph entry drops spec owes the four workers"
   F14=$(mk_fast demo "")
   meta_graph "$F14" <<'GRAPH'
 ---
@@ -1234,7 +1234,7 @@ GRAPH
   expect_out "no dispatch of build-standards-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 one prefix: that task passes when the four workers were dispatched"
+t "workers-dispatched one prefix: that task passes when the four workers were dispatched"
   F14b=$(mk_fast demo "")
   meta_graph "$F14b" <<'GRAPH'
 ---
@@ -1251,7 +1251,7 @@ GRAPH
   run_guard "$F14b"
   expect_exit 0
 
-t "C6 one prefix: a branch outside the set is no proof: the same task on task/ is not judged"
+t "workers-dispatched one prefix: a branch outside the set is no proof: the same task on task/ is not judged"
   F14c=$(mk_fast demo "")
   meta_graph "$F14c" <<'GRAPH'
 ---
@@ -1267,9 +1267,9 @@ GRAPH
   git -C "$F14c" branch -m feat/demo task/demo
   run_guard "$F14c"
   expect_exit 0
-  expect_no_out "C6"
+  expect_no_out "workers-dispatched"
 
-t "C6 one prefix: no graph at all owes all four workers, whatever the branch is called"
+t "workers-dispatched one prefix: no graph at all owes all four workers, whatever the branch is called"
   F14d=$(mk_repo)
   git -C "$F14d" checkout -qb feat/demo
   mkdir -p "$F14d/.sparkle/tasks"
@@ -1284,7 +1284,7 @@ t "C6 one prefix: no graph at all owes all four workers, whatever the branch is 
   expect_out "no dispatch of build-tdd-agent"
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 one prefix: a graph that KEEPS spec makes it a spec task even with no Implementation Roadmap"
+t "workers-dispatched one prefix: a graph that KEEPS spec makes it a spec task even with no Implementation Roadmap"
   F14e=$(mk_fast demo "[spec: the task file says spec was dropped; adversarial: so says the file]")
   meta_graph "$F14e" <<'GRAPH'
 ---
@@ -1302,7 +1302,7 @@ GRAPH
   expect_exit 1
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 one prefix: a graph that keeps spec and drops only a quality step still owes all four (a spec task excuses none)"
+t "workers-dispatched one prefix: a graph that keeps spec and drops only a quality step still owes all four (a spec task excuses none)"
   F14g=$(mk_fast demo "")
   meta_graph "$F14g" <<'GRAPH'
 ---
@@ -1320,7 +1320,7 @@ GRAPH
   expect_exit 1
   expect_out "no dispatch of build-adversarial-verifier-agent"
 
-t "C6 one prefix: a task file that claims spec was dropped is not proof when the graph keeps it"
+t "workers-dispatched one prefix: a task file that claims spec was dropped is not proof when the graph keeps it"
   F14f=$(mk_fast demo "[spec: claimed in the task file]")
   meta_graph "$F14f" <<'GRAPH'
 ---
@@ -1337,16 +1337,16 @@ GRAPH
   expect_exit 1
   expect_out "no dispatch of build-tdd-agent"
 
-# --- C7 lenses-delivered (docs/quality-programme-design.md § The lenses are pasted) ------------
+# --- lenses-delivered (docs/quality-programme-design.md § The lenses are pasted) ------------
 #
 # The standards agent used to be told to read its lens files; on the stock prompt, none of six
 # dispatches read every one, and its report still said `pass` for each. Now the session pastes
 # `scripts/quality-lenses.sh --inject` into the dispatch, hooks/dispatch-record.sh records each
-# pasted lens's hash, and C7 refuses the phase commit unless the LAST standards dispatch of the
+# pasted lens's hash, and lenses-delivered refuses the phase commit unless the LAST standards dispatch of the
 # phase carried every lens the loader lists as `load`, at the hash of the file on disk.
 
 # log_raw <repo> <agent> <slug> <epoch> <fifth field> -- one hook line, written as given, with a
-# clean report for the lenses it carried (C8 below) and the empty rules block (C9 below): C7's
+# clean report for the lenses it carried (report-agrees below) and the empty rules block (rules-delivered below): lenses-delivered's
 # cases are about the lenses alone.
 log_raw() { printf '%s\t%s\t%s\t\t%s\t%s\trules=none\n' "$4" "$2" "$3" "$5" "$(std_report "$1" "$3" "$5")" >> "$1/.git/sparkle-dispatches.log"; }
 # log_others <repo> <slug> -- the three workers other than standards, now.
@@ -1355,43 +1355,43 @@ log_others() {
   for w in build-tdd-agent build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$1" "$w" "$2"; done
 }
 
-t "C7: a standards dispatch that carried no lens text fails, naming each lens and the fix"
+t "lenses-delivered: a standards dispatch that carried no lens text fails, naming each lens and the fix"
   L1=$(mk_build feat/demo)
   log_others "$L1" demo
   log_raw "$L1" build-standards-agent demo "$(date +%s)" ""
   run_guard "$L1"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
+  expect_out "lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
   expect_out "lens resource-use"
   expect_out "paste the output of scripts/quality-lenses.sh --inject into the standards prompt"
-  expect_no_out "C6 workers-dispatched"
+  expect_no_out "workers-dispatched"
 
-t "C7: with every lens pasted at its file's hash, it passes"
+t "lenses-delivered: with every lens pasted at its file's hash, it passes"
   L2=$(mk_build feat/demo)
   for w in $WORKERS6; do log_dispatch "$L2" "$w" demo; done
   run_guard "$L2"
   expect_exit 0
-  expect_no_out "C7"
+  expect_no_out "lenses-delivered"
 
-t "C7: one lens left out fails and names only that lens"
+t "lenses-delivered: one lens left out fails and names only that lens"
   L3=$(mk_build feat/demo)
   log_others "$L3" demo
   log_raw "$L3" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use)"
   run_guard "$L3"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens resource-use "
+  expect_out "lenses-delivered: lens resource-use "
   expect_no_out "lens code-security"
 
-t "C7: a lens pasted with different text fails, and says the text differs"
+t "lenses-delivered: a lens pasted with different text fails, and says the text differs"
   L4=$(mk_build feat/demo)
   log_others "$L4" demo
   log_raw "$L4" build-standards-agent demo "$(date +%s)" "$(lens_field_except resource-use),resource-use:$(printf 'edited\n' | lens_canon | _lens_sha256):altered"
   run_guard "$L4"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens resource-use reached the last standards dispatch for demo with different text"
+  expect_out "lenses-delivered: lens resource-use reached the last standards dispatch for demo with different text"
   expect_out "paste scripts/quality-lenses.sh --inject's output unedited"
 
-t "C7: the last standards dispatch counts -- an earlier one that carried the lenses does not cover it"
+t "lenses-delivered: the last standards dispatch counts -- an earlier one that carried the lenses does not cover it"
   L5=$(mk_build feat/demo)
   log_others "$L5" demo
   now=$(date +%s)
@@ -1399,29 +1399,29 @@ t "C7: the last standards dispatch counts -- an earlier one that carried the len
   log_raw "$L5" build-standards-agent demo "$now" ""
   run_guard "$L5"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security "
+  expect_out "lenses-delivered: lens code-security "
 
-t "C7: lenses pasted before this phase began do not count"
+t "lenses-delivered: lenses pasted before this phase began do not count"
   L6=$(mk_phases feat/demo)
   for w in build-tdd-agent build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$L6" "$w" demo "$T2"; done
   log_raw "$L6" build-standards-agent demo "$T0" "$(lens_field_except)"
   log_raw "$L6" build-standards-agent demo "$T2" ""
   run_guard "$L6"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security "
+  expect_out "lenses-delivered: lens code-security "
 
-t "C7: a standards dispatch from an earlier phase is not judged -- C6 refuses, C7 adds nothing"
+t "lenses-delivered: a standards dispatch from an earlier phase is not judged -- workers-dispatched refuses, lenses-delivered adds nothing"
   # Only this phase's standards dispatch can be judged. Phase 1's, here with no lenses, is
-  # outside the phase; C7 must not reach back to it.
+  # outside the phase; lenses-delivered must not reach back to it.
   L6b=$(mk_phases feat/demo)
   for w in build-tdd-agent build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$L6b" "$w" demo "$T2"; done
   log_raw "$L6b" build-standards-agent demo "$T0" ""
   run_guard "$L6b"
   expect_exit 1
   expect_out "build-standards-agent was dispatched for demo only before this phase began"
-  expect_no_out "C7"
+  expect_no_out "lenses-delivered"
 
-t "C7: a lens the project's quality.md turns off is not demanded"
+t "lenses-delivered: a lens the project's quality.md turns off is not demanded"
   L7=$(mk_build feat/demo)
   mkdir -p "$L7/.sparkle"
   printf '# Quality\n\n```yaml\ndimensions:\n  - id: resource-use\n    mode: off\n```\n' > "$L7/.sparkle/quality.md"
@@ -1431,7 +1431,7 @@ t "C7: a lens the project's quality.md turns off is not demanded"
   run_guard "$L7"
   expect_exit 0
 
-t "C7: the phase's own files reach the loader -- an API schema demands the API lens"
+t "lenses-delivered: the phase's own files reach the loader -- an API schema demands the API lens"
   L8=$(mk_build feat/demo)
   printf 'openapi: 3.0.0\n' > "$L8/openapi.yaml"
   git -C "$L8" add -A; git -C "$L8" commit -qm "phase 2: api"
@@ -1439,7 +1439,7 @@ t "C7: the phase's own files reach the loader -- an API schema demands the API l
   log_raw "$L8" build-standards-agent demo "$(date +%s)" "$(lens_field_except api-security)"
   run_guard "$L8"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens api-security "
+  expect_out "lenses-delivered: lens api-security "
   # control: the same phase with no API file does not ask for it
   L8b=$(mk_build feat/demo)
   printf 'x\n' > "$L8b/notes.txt"
@@ -1449,7 +1449,7 @@ t "C7: the phase's own files reach the loader -- an API schema demands the API l
   run_guard "$L8b"
   expect_exit 0
 
-t "C7: a request handler in the phase demands the service lenses, and a CLI file does not"
+t "lenses-delivered: a request handler in the phase demands the service lenses, and a CLI file does not"
   L8c=$(mk_build feat/demo)
   printf 'from flask import Flask\napp = Flask(__name__)\n\n@app.route("/")\ndef index():\n    return "ok"\n' > "$L8c/app.py"
   git -C "$L8c" add -A; git -C "$L8c" commit -qm "phase 2: handler"
@@ -1457,7 +1457,7 @@ t "C7: a request handler in the phase demands the service lenses, and a CLI file
   log_raw "$L8c" build-standards-agent demo "$(date +%s)" "$(lens_field_except operability)"
   run_guard "$L8c"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens operability "
+  expect_out "lenses-delivered: lens operability "
   L8d=$(mk_build feat/demo)
   printf 'import sys\nprint(sys.argv)\n' > "$L8d/cli.py"
   git -C "$L8d" add -A; git -C "$L8d" commit -qm "phase 2: cli"
@@ -1466,15 +1466,15 @@ t "C7: a request handler in the phase demands the service lenses, and a CLI file
   run_guard "$L8d"
   expect_exit 0
 
-t "C7: a lens the loader rules out (no journey design, no API) is not owed -- and is once its condition holds"
+t "lenses-delivered: a lens the loader rules out (no journey design, no API) is not owed -- and is once its condition holds"
   # docs/quality-programme-design.md § Lenses decide their own n/a: the loader, not the agent, decides that these two
-  # lenses do not apply, and C7 owes only what it loads.
+  # lenses do not apply, and lenses-delivered owes only what it loads.
   L8c=$(mk_build feat/demo)
   log_others "$L8c" demo
   log_raw "$L8c" build-standards-agent demo "$(date +%s)" "$(lens_field_except functional-completeness documentation-accuracy api-security llm-security)"
   run_guard "$L8c"
   expect_exit 0
-  expect_no_out "C7"
+  expect_no_out "lenses-delivered"
   # control: a journey design for the task, committed in the phase, makes functional-completeness owed
   L8d=$(mk_build feat/demo)
   mkdir -p "$L8d/.sparkle/design"
@@ -1484,18 +1484,18 @@ t "C7: a lens the loader rules out (no journey design, no API) is not owed -- an
   log_raw "$L8d" build-standards-agent demo "$(date +%s)" "$(lens_field_except functional-completeness documentation-accuracy api-security llm-security)"
   run_guard "$L8d"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens functional-completeness "
+  expect_out "lenses-delivered: lens functional-completeness "
   expect_no_out "lens documentation-accuracy"
 
-t "C7: with no standards dispatch in the phase, C6 refuses it and C7 adds nothing"
+t "lenses-delivered: with no standards dispatch in the phase, workers-dispatched refuses it and lenses-delivered adds nothing"
   L9=$(mk_build feat/demo)
   log_others "$L9" demo
   run_guard "$L9"
   expect_exit 1
   expect_out "no dispatch of build-standards-agent"
-  expect_no_out "C7"
+  expect_no_out "lenses-delivered"
 
-t "C7: a quality.md that fails its own check refuses, with the fix"
+t "lenses-delivered: a quality.md that fails its own check refuses, with the fix"
   L10=$(mk_build feat/demo)
   mkdir -p "$L10/.sparkle"
   printf '# Quality\n\n```yaml\ndimensions:\n  - id: speed\n    mode: enforce\n```\n' > "$L10/.sparkle/quality.md"
@@ -1503,14 +1503,14 @@ t "C7: a quality.md that fails its own check refuses, with the fix"
   for w in $WORKERS6; do log_dispatch "$L10" "$w" demo; done
   run_guard "$L10"
   expect_exit 1
-  expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 1"
+  expect_out "lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 1"
 
-# --- C7 and the fill line (docs/quality-programme-design.md § The lenses are pasted, "The hook fills the blocks") --
+# --- lenses-delivered and the fill line (docs/quality-programme-design.md § The lenses are pasted, "The hook fills the blocks") --
 #
 # The session writes `=== FILL LENSES ...` and hooks/dispatch-fill.sh puts the loader's output in
 # its place before the agent starts; hooks/dispatch-record.sh then re-hashes the prompt that was
 # sent. These cases run both real hooks, in the order Claude Code runs them, so each case is what
-# C7 makes of one way a standards prompt can reach the agent. Twins: a filled line passes and an
+# lenses-delivered makes of one way a standards prompt can reach the agent. Twins: a filled line passes and an
 # unfilled one fails; a hand paste passes and a hand paste with one changed line fails.
 
 # std_send <repo> <prompt file> -- one standards dispatch: dispatch-fill.sh on PreToolUse (when it
@@ -1544,10 +1544,10 @@ fill_prompt() {
   printf 'slug: demo\n\n## Lenses\n%s\n\n## Agent Rules\n=== RULES 0 ===\n=== END RULES ===\n' "$2" > "$f"
   printf '%s' "$f"
 }
-# phase_files <repo> -- the files the phase commit changed, space-separated, as C7 gives the loader.
+# phase_files <repo> -- the files the phase commit changed, space-separated, as lenses-delivered gives the loader.
 phase_files() { git -C "$1" diff --name-only HEAD~1 HEAD | tr '\n' ' '; }
 
-t "C7 fill: a fill line the hook filled passes C7, and the whole guard"
+t "lenses-delivered fill: a fill line the hook filled passes lenses-delivered, and the whole guard"
   F1=$(mk_build feat/demo)
   log_others "$F1" demo
   pf=$(fill_prompt "$F1" "=== FILL LENSES dir=$F1 task=.sparkle/tasks/demo.md $(phase_files "$F1")===")
@@ -1555,9 +1555,9 @@ t "C7 fill: a fill line the hook filled passes C7, and the whole guard"
   OUTPUT=$FILL_DECISION; STATUS=0; expect_out allow
   run_guard "$F1"
   expect_exit 0
-  expect_no_out "C7"
+  expect_no_out "lenses-delivered"
 
-t "C7 fill: a fill line the hook could not fill fails C7: the dispatch carried no lens"
+t "lenses-delivered fill: a fill line the hook could not fill fails lenses-delivered: the dispatch carried no lens"
   F2=$(mk_build feat/demo)
   log_others "$F2" demo
   pf=$(fill_prompt "$F2" "=== FILL LENSES dir=$F2 task=\$(touch pwned) $(phase_files "$F2")===")
@@ -1565,9 +1565,9 @@ t "C7 fill: a fill line the hook could not fill fails C7: the dispatch carried n
   OUTPUT=$FILL_DECISION; STATUS=0; expect_out deny
   run_guard "$F2"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
+  expect_out "lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
 
-t "C7 fill: a hand paste of the loader's output still passes"
+t "lenses-delivered fill: a hand paste of the loader's output still passes"
   F3=$(mk_build feat/demo)
   log_others "$F3" demo
   # shellcheck disable=SC2046  # one file per word
@@ -1577,9 +1577,9 @@ t "C7 fill: a hand paste of the loader's output still passes"
   OUTPUT=$FILL_DECISION; STATUS=0; expect_out none
   run_guard "$F3"
   expect_exit 0
-  expect_no_out "C7"
+  expect_no_out "lenses-delivered"
 
-t "C7 fill: a hand paste with one line changed is still recorded altered, and fails"
+t "lenses-delivered fill: a hand paste with one line changed is still recorded altered, and fails"
   F4=$(mk_build feat/demo)
   log_others "$F4" demo
   # shellcheck disable=SC2046  # one file per word
@@ -1592,32 +1592,32 @@ t "C7 fill: a hand paste with one line changed is still recorded altered, and fa
   expect_out ":altered"
   run_guard "$F4"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security reached the last standards dispatch for demo with different text"
+  expect_out "lenses-delivered: lens code-security reached the last standards dispatch for demo with different text"
 
-t "C7 spec dropped: a kept standards step demands the lenses"
+t "lenses-delivered spec dropped: a kept standards step demands the lenses"
   L11=$(mk_fast demo "")
   log_others "$L11" demo
   log_raw "$L11" build-standards-agent demo "$(date +%s)" ""
   run_guard "$L11"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security "
+  expect_out "lenses-delivered: lens code-security "
 
-t "C7 spec dropped: standards dropped with a reason demands no lenses, even if it was dispatched"
+t "lenses-delivered spec dropped: standards dropped with a reason demands no lenses, even if it was dispatched"
   L12=$(mk_fast demo "[standards: a docs-only change]")
   log_others "$L12" demo
   log_raw "$L12" build-standards-agent demo "$(date +%s)" ""
   run_guard "$L12"
   expect_exit 0
 
-t "C7: the real hook, sent the real loader's --inject output, records what C7 accepts"
+t "lenses-delivered: the real hook, sent the real loader's --inject output, records what lenses-delivered accepts"
   if ! command -v jq >/dev/null 2>&1; then _ok; else
     L13=$(mk_build feat/demo)
     log_others "$L13" demo
     { printf 'slug: demo\n\n## Files Changed\n.sparkle/tasks/demo.md\n\n'
       (cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --inject --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md)
-      # ...and the rules block, empty here: the fixture has no agent rules (C9).
+      # ...and the rules block, empty here: the fixture has no agent rules (rules-delivered).
       (cd "$L13" && bash "$CG_ROOT/scripts/agent-rules-select.sh" --inject --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md 2>/dev/null); } > "$TEST_TMP/l13-prompt.txt"
-    # The agent's result: a clean report with a value for each lens it was handed (C8).
+    # The agent's result: a clean report with a value for each lens it was handed (report-agrees).
     l13_ids=$(cd "$L13" && bash "$CG_ROOT/scripts/quality-lenses.sh" --task .sparkle/tasks/demo.md .sparkle/tasks/demo.md \
       | awk -F'\t' '$1 == "load" { n = $2; sub(/^.*\//, "", n); sub(/\.md$/, "", n); print n }' | tr '\n' ' ')
     # shellcheck disable=SC2086  # one lens id per word
@@ -1627,24 +1627,24 @@ t "C7: the real hook, sent the real loader's --inject output, records what C7 ac
       | (cd "$L13" && bash "$CG_ROOT/hooks/dispatch-record.sh")
     run_guard "$L13"
     expect_exit 0
-    expect_no_out "C7"
-    expect_no_out "C8"
+    expect_no_out "lenses-delivered"
+    expect_no_out "report-agrees"
   fi
 
-t "C7: it has no override -- --skip-lenses is rejected, not honoured"
+t "lenses-delivered: it has no override -- --skip-lenses is rejected, not honoured"
   run_guard "$L1" --skip-lenses
   expect_exit 2
 
-# --- C7 under a bash too old for the loader --------------------------------------------------
-# The guard itself is written for macOS's bash 3.2 (see C3), but C7's loader,
+# --- lenses-delivered under a bash too old for the loader --------------------------------------------------
+# The guard itself is written for macOS's bash 3.2 (see reported-present), but lenses-delivered's loader,
 # scripts/quality-lenses.sh, uses associative arrays, which need bash 4. Under bash 3.2 the
-# loader used to print nothing and exit 0, so C7 owed no lens and passed a standards dispatch
-# that carried none. The loader now refuses with exit 2; C7 must fail on that, with the loader's
+# loader used to print nothing and exit 0, so lenses-delivered owed no lens and passed a standards dispatch
+# that carried none. The loader now refuses with exit 2; lenses-delivered must fail on that, with the loader's
 # reason and without the quality.md advice that fits exit 1. The first case stands in a `bash`
 # on PATH whose loader run says what a 3.2 loader now says; the second uses a real old bash
 # when SPARKLE_OLD_BASH names one (e.g. docker's bash:3.2 image).
 
-t "C7: a loader that cannot run (exit 2: bash too old) fails C7 with its reason, not the quality.md fix"
+t "lenses-delivered: a loader that cannot run (exit 2: bash too old) fails lenses-delivered with its reason, not the quality.md fix"
   L14=$(mk_build feat/demo)
   for w in $WORKERS6; do log_dispatch "$L14" "$w" demo; done
   OLD14="$TEST_TMP/oldbash-stub"; mkdir -p "$OLD14"
@@ -1657,13 +1657,13 @@ t "C7: a loader that cannot run (exit 2: bash too old) fails C7 with its reason,
   chmod +x "$OLD14/bash"
   OUTPUT=$(PATH="$OLD14:$PATH" "$real_bash" "$GUARD" "$L14" 2>&1); STATUS=$?
   expect_exit 1
-  expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
-  expect_out "C8 report-agrees: SR1 readable: scripts/quality-lenses.sh could not give the lenses' modes (exit 2"
+  expect_out "lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
+  expect_out "report-agrees: readable: scripts/quality-lenses.sh could not give the lenses' modes (exit 2"
   expect_out "then run the guard again"
   expect_no_out "fix .sparkle/quality.md"
   expect_no_out "VERDICT: PASS"
 
-t "C7 under a real bash older than 4 (SPARKLE_OLD_BASH): a dispatch with no lenses fails, never passes"
+t "lenses-delivered under a real bash older than 4 (SPARKLE_OLD_BASH): a dispatch with no lenses fails, never passes"
   if [ -z "${SPARKLE_OLD_BASH:-}" ]; then
     # shellcheck disable=SC2154  # _current is set by t() in tests/lib/assert.sh
     printf '  skip  %s -- set SPARKLE_OLD_BASH to a bash older than 4 to run it\n' "$_current"
@@ -1674,16 +1674,16 @@ t "C7 under a real bash older than 4 (SPARKLE_OLD_BASH): a dispatch with no lens
     OLD15="$TEST_TMP/oldbash-real"; mkdir -p "$OLD15"; ln -s "$SPARKLE_OLD_BASH" "$OLD15/bash"
     OUTPUT=$(PATH="$OLD15:$PATH" "$SPARKLE_OLD_BASH" "$GUARD" "$L15" 2>&1); STATUS=$?
     expect_exit 1
-    expect_out "C7 lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
+    expect_out "lenses-delivered: scripts/quality-lenses.sh could not list this phase's lenses (exit 2: quality-lenses: needs bash 4 or later"
     expect_no_out "VERDICT: PASS"
   fi
 
-# --- C8 report-agrees (docs/quality-programme-design.md § The standards report is kept, and
+# --- report-agrees (docs/quality-programme-design.md § The standards report is kept, and
 # § The standards report check) ---------------------------------------------------------------
 #
 # On the Item 7b small-cli run the standards agent filed a Major under a lens and wrote `pass` for
-# it. The hook keeps the report; C8 runs scripts/standards-report-check.sh on the LAST standards
-# dispatch of the phase, wherever C7 runs. Its rules have their own tests
+# it. The hook keeps the report; report-agrees runs scripts/standards-report-check.sh on the LAST standards
+# dispatch of the phase, wherever lenses-delivered runs. Its rules have their own tests
 # (tests/scripts/standards-report-check.test.sh); these pin the wiring.
 
 ALL_LENSES=$(for f in "$CG_ROOT"/context/lenses/*.md; do n="${f##*/}"; printf '%s ' "${n%.md}"; done)
@@ -1697,32 +1697,32 @@ log_report() {
   printf '%s\tbuild-standards-agent\t%s\t\t%s\treport=r8\trules=none\n' "$(date +%s)" "$2" "$(lens_field_except)" >> "$1/.git/sparkle-dispatches.log"
 }
 
-t "C8: a report whose Lens results contradict its findings fails the commit, naming the rule"
+t "report-agrees: a report whose Lens results contradict its findings fails the commit, naming the rule"
   C8a=$(mk_build feat/demo)
   log_others "$C8a" demo
   log_report "$C8a" demo '### Blocker · code-security · src/a.py:1 — eval on input'
   run_guard "$C8a"
   expect_exit 1
-  expect_out "C8 report-agrees: SR6 enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag -- dispatch the standards agent again"
-  expect_no_out "C7"
+  expect_out "report-agrees: enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag -- dispatch the standards agent again"
+  expect_no_out "lenses-delivered"
 
-t "C8 control: the same report with the Blocker counted passes"
+t "report-agrees control: the same report with the Blocker counted passes"
   C8b=$(mk_build feat/demo)
   log_others "$C8b" demo
   log_report "$C8b" demo '### Major · code-security · src/a.py:1 — a Major leaves it pass'
   run_guard "$C8b"
   expect_exit 0
-  expect_no_out "C8"
+  expect_no_out "report-agrees"
 
-t "C8: a standards dispatch that kept no report fails closed"
+t "report-agrees: a standards dispatch that kept no report fails closed"
   C8c=$(mk_build feat/demo)
   log_others "$C8c" demo
   printf '%s\tbuild-standards-agent\tdemo\t\t%s\n' "$(date +%s)" "$(lens_field_except)" >> "$C8c/.git/sparkle-dispatches.log"
   run_guard "$C8c"
   expect_exit 1
-  expect_out "C8 report-agrees: SR1 readable: the last standards dispatch for demo kept no report"
+  expect_out "report-agrees: readable: the last standards dispatch for demo kept no report"
 
-t "C8: only the last standards dispatch's report is judged"
+t "report-agrees: only the last standards dispatch's report is judged"
   C8d=$(mk_build feat/demo)
   log_others "$C8d" demo
   log_report "$C8d" demo '### Blocker · code-security · src/a.py:1 — eval on input'
@@ -1730,43 +1730,43 @@ t "C8: only the last standards dispatch's report is judged"
   run_guard "$C8d"
   expect_exit 0
 
-t "C8: with no standards dispatch in the phase, C6 refuses it and C8 adds nothing"
+t "report-agrees: with no standards dispatch in the phase, workers-dispatched refuses it and report-agrees adds nothing"
   C8e=$(mk_build feat/demo)
   log_others "$C8e" demo
   run_guard "$C8e"
   expect_exit 1
-  expect_no_out "C8"
+  expect_no_out "report-agrees"
 
-t "C8 spec dropped: a kept standards step has its report checked"
+t "report-agrees spec dropped: a kept standards step has its report checked"
   C8f=$(mk_fast demo "")
   log_others "$C8f" demo
   log_report "$C8f" demo '### Blocker · code-security · src/a.py:1 — eval on input'
   run_guard "$C8f"
   expect_exit 1
-  expect_out "C8 report-agrees: SR6 enforce: code_security is pass"
+  expect_out "report-agrees: enforce: code_security is pass"
 
-t "C8 spec dropped: standards dropped with a reason is not checked, even if it was dispatched"
+t "report-agrees spec dropped: standards dropped with a reason is not checked, even if it was dispatched"
   C8g=$(mk_fast demo "[standards: a docs-only change]")
   log_others "$C8g" demo
   log_report "$C8g" demo '### Blocker · code-security · src/a.py:1 — eval on input'
   run_guard "$C8g"
   expect_exit 0
 
-t "C8: a check that cannot run (exit 2) fails C8, never passes"
+t "report-agrees: a check that cannot run (exit 2) fails report-agrees, never passes"
   # A branch whose slug is not a canonical slug: the check refuses it as a usage error.
   C8h=$(mk_build feat/Demo)
   for w in $WORKERS6; do log_dispatch "$C8h" "$w" Demo; done
   run_guard "$C8h"
   expect_exit 1
-  expect_out "C8 report-agrees: scripts/standards-report-check.sh could not run (exit 2"
+  expect_out "report-agrees: scripts/standards-report-check.sh could not run (exit 2"
 
-# --- C9 rules-delivered (docs/quality-programme-design.md § Agent rules picked by a script, and
+# --- rules-delivered (docs/quality-programme-design.md § Agent rules picked by a script, and
 # § The rules a dispatch carried) -------------------------------------------------------------
 #
 # The TDD and standards agents used to pick their own .sparkle/agent-rules/ files, and nothing
 # recorded which ones they read. Now the session pastes `scripts/agent-rules-select.sh --inject`
 # into each dispatch, hooks/dispatch-record.sh records each pasted rule's hash in a `rules=` field
-# (`rules=none` for the empty block), and C9 refuses the phase commit unless the LAST dispatch of
+# (`rules=none` for the empty block), and rules-delivered refuses the phase commit unless the LAST dispatch of
 # each of the two agents carried every rule the selector selects now, at its file's hash, marked
 # ok, and nothing else. Most fixtures here build real rule files and a real index.
 
@@ -1796,7 +1796,7 @@ rr_field() {
   printf 'rules=%s' "${out:-none}"
 }
 # log_rr <agent> <rules field, or "" for none> -- one hook line for demo, now. A standards line
-# also carries every lens and a clean kept report, so C7 and C8 pass.
+# also carries every lens and a clean kept report, so lenses-delivered and report-agrees pass.
 log_rr() {
   local line
   line="$(date +%s)"$'\t'"$1"$'\tdemo\t'
@@ -1815,61 +1815,61 @@ log_rr_all() {
   log_rr build-standards-agent "$1"
 }
 
-t "C9: TDD and standards dispatches that carried every selected rule at its file's hash pass"
+t "rules-delivered: TDD and standards dispatches that carried every selected rule at its file's hash pass"
   mk_rules 1
   log_rr_all "$(rr_field python.md style.md)"
   run_guard "$RR"
   expect_exit 0
-  expect_no_out "C9"
+  expect_no_out "rules-delivered"
 
-t "C9: one selected rule left out fails and names only that rule, for each agent"
+t "rules-delivered: one selected rule left out fails and names only that rule, for each agent"
   mk_rules 1
   log_rr_all "$(rr_field python.md)"
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-tdd-agent dispatch recorded for demo in this phase -- paste the output of scripts/agent-rules-select.sh --inject"
-  expect_out "C9 rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-standards-agent dispatch"
+  expect_out "rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-tdd-agent dispatch recorded for demo in this phase -- paste the output of scripts/agent-rules-select.sh --inject"
+  expect_out "rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-standards-agent dispatch"
   expect_no_out "rule python.md"
 
-# C7, C8 and C9 run wherever C6 does, and C6 runs on every task-branch prefix
+# lenses-delivered, report-agrees and rules-delivered run wherever workers-dispatched does, and workers-dispatched runs on every task-branch prefix
 # (scripts/lib/task-branch.sh), not only feat/. Each case below is one already proven on feat/,
-# on fix/: a C6 that keyed on one prefix would let a fix/ build skip all three.
-t "C7 on fix/<slug>: a standards dispatch that carried no lens text fails"
+# on fix/: a workers-dispatched that keyed on one prefix would let a fix/ build skip all three.
+t "lenses-delivered on fix/<slug>: a standards dispatch that carried no lens text fails"
   L1f=$(mk_build fix/demo)
   log_others "$L1f" demo
   log_raw "$L1f" build-standards-agent demo "$(date +%s)" ""
   run_guard "$L1f"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
+  expect_out "lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch recorded for demo in this phase"
 
-t "C8 on fix/<slug>: a report whose Lens results contradict its findings fails"
+t "report-agrees on fix/<slug>: a report whose Lens results contradict its findings fails"
   C8f=$(mk_build fix/demo)
   log_others "$C8f" demo
   log_report "$C8f" demo '### Blocker · code-security · src/a.py:1 — eval on input'
   run_guard "$C8f"
   expect_exit 1
-  expect_out "C8 report-agrees: SR6 enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag"
+  expect_out "report-agrees: enforce: code_security is pass, and 1 Blocker(s) carry the code-security tag"
 
-t "C9 on fix/<slug>: one selected rule left out fails"
+t "rules-delivered on fix/<slug>: one selected rule left out fails"
   RR_BRANCH=fix/demo mk_rules 1
   log_rr_all "$(rr_field python.md)"
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-tdd-agent dispatch recorded for demo in this phase"
+  expect_out "rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-tdd-agent dispatch recorded for demo in this phase"
 
-t "C9 on fix/<slug>: every selected rule carried passes (control)"
+t "rules-delivered on fix/<slug>: every selected rule carried passes (control)"
   RR_BRANCH=fix/demo mk_rules 1
   log_rr_all "$(rr_field python.md style.md)"
   run_guard "$RR"
   expect_exit 0
-  expect_no_out "C9"
+  expect_no_out "rules-delivered"
 
 # --- INFO-3: a detached HEAD fails closed ------------------------------------------------------
 #
-# C6 keyed on `git branch --show-current`, which prints nothing on a detached HEAD, so C6-C9 never
-# ran: detach, commit, run the guard, PASS. Now a detached HEAD runs C6-C9 as on the task branch
+# workers-dispatched keyed on `git branch --show-current`, which prints nothing on a detached HEAD, so workers-dispatched to rules-delivered never
+# ran: detach, commit, run the guard, PASS. Now a detached HEAD runs workers-dispatched to rules-delivered as on the task branch
 # that holds the commit, and refuses when no task branch, or task branches of two tasks, hold it.
-t "INFO-3: detached on a task branch's commit, C6 runs as on that branch (no workers: FAIL)"
+t "INFO-3: detached on a task branch's commit, workers-dispatched runs as on that branch (no workers: FAIL)"
   D3a=$(mk_build fix/demo)
   git -C "$D3a" checkout -q --detach
   run_guard "$D3a"
@@ -1891,7 +1891,7 @@ t "INFO-3: a commit made on a detached HEAD, held by no branch, fails closed"
   git -C "$D3c" add -A; git -C "$D3c" commit -qm "detached phase"
   run_guard "$D3c"
   expect_exit 1
-  expect_out "C6 workers-dispatched: HEAD is detached and no task branch holds HEAD, so the guard cannot tell which task it is for"
+  expect_out "workers-dispatched: HEAD is detached and no task branch holds HEAD, so the guard cannot tell which task it is for"
 
 t "INFO-3: a commit two tasks' branches hold fails closed, naming both"
   D3d=$(mk_build fix/demo)
@@ -1909,7 +1909,7 @@ t "INFO-3 control: a detached commit only a non-task branch holds is refused too
   expect_exit 1
   expect_out "no task branch holds HEAD"
 
-t "C9: a rule whose file changed after the dispatch fails, and says the text differs"
+t "rules-delivered: a rule whose file changed after the dispatch fails, and says the text differs"
   mk_rules 1
   log_rr_all "$(rr_field python.md style.md)"
   printf '\nAlso: no tabs.\n' >> "$RR/.sparkle/agent-rules/style.md"
@@ -1917,33 +1917,33 @@ t "C9: a rule whose file changed after the dispatch fails, and says the text dif
   git -C "$RR" add -A && git -C "$RR" commit -q --amend --no-edit
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: rule style.md reached the last build-tdd-agent dispatch for demo with different text"
+  expect_out "rules-delivered: rule style.md reached the last build-tdd-agent dispatch for demo with different text"
   expect_no_out "rule python.md"
 
-t "C9: a rule the hook marked altered fails, even at its file's hash"
+t "rules-delivered: a rule the hook marked altered fails, even at its file's hash"
   mk_rules 1
   log_rr_all "$(rr_field python.md style.md | sed 's/:ok$/:altered/')"
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: rule style.md reached the last build-tdd-agent dispatch for demo edited"
+  expect_out "rules-delivered: rule style.md reached the last build-tdd-agent dispatch for demo edited"
   expect_no_out "rule python.md"
 
-t "C9: the empty block (rules=none) passes when the selector selects nothing"
+t "rules-delivered: the empty block (rules=none) passes when the selector selects nothing"
   mk_rules 0
   log_rr_all rules=none
   run_guard "$RR"
   expect_exit 0
-  expect_no_out "C9"
+  expect_no_out "rules-delivered"
 
-t "C9: the empty block (rules=none) fails when the selector selects a rule"
+t "rules-delivered: the empty block (rules=none) fails when the selector selects a rule"
   mk_rules 1
   log_rr_all rules=none
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: rule python.md (.sparkle/agent-rules/python.md) was not in the last build-tdd-agent dispatch"
-  expect_out "C9 rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-standards-agent dispatch"
+  expect_out "rules-delivered: rule python.md (.sparkle/agent-rules/python.md) was not in the last build-tdd-agent dispatch"
+  expect_out "rules-delivered: rule style.md (.sparkle/agent-rules/style.md) was not in the last build-standards-agent dispatch"
 
-t "C9: a dispatch with no rules= field carried no block and fails -- the TDD dispatch is judged too"
+t "rules-delivered: a dispatch with no rules= field carried no block and fails -- the TDD dispatch is judged too"
   mk_rules 1
   log_dispatch "$RR" build-verifier-agent demo
   log_dispatch "$RR" build-adversarial-verifier-agent demo
@@ -1951,27 +1951,27 @@ t "C9: a dispatch with no rules= field carried no block and fails -- the TDD dis
   log_rr build-standards-agent "$(rr_field python.md style.md)"
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block -- paste the output of scripts/agent-rules-select.sh --inject into its prompt (the empty block when it selects nothing)"
+  expect_out "rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block -- paste the output of scripts/agent-rules-select.sh --inject into its prompt (the empty block when it selects nothing)"
   expect_no_out "build-standards-agent dispatch recorded for demo in this phase carried no rules block"
 
-t "C9: a rule the standards dispatch carried that the selector does not select now fails, as a stale paste"
+t "rules-delivered: a rule the standards dispatch carried that the selector does not select now fails, as a stale paste"
   mk_rules 1
   log_rr_all "$(rr_field python.md style.md go.md)"
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: the last build-standards-agent dispatch for demo carried rule go.md, which scripts/agent-rules-select.sh does not select for this phase's files now"
+  expect_out "rules-delivered: the last build-standards-agent dispatch for demo carried rule go.md, which scripts/agent-rules-select.sh does not select for this phase's files now"
   expect_no_out "rule python.md"
 
-t "C9: the TDD dispatch may carry an extra rule (the tests-first step selects from the whole task's planned files)"
+t "rules-delivered: the TDD dispatch may carry an extra rule (the tests-first step selects from the whole task's planned files)"
   mk_rules 1
   log_dispatch "$RR" build-verifier-agent demo
   log_dispatch "$RR" build-adversarial-verifier-agent demo
   log_rr build-tdd-agent "$(rr_field python.md style.md go.md)"
   log_rr build-standards-agent "$(rr_field python.md style.md)"
   run_guard "$RR"
-  expect_no_out "C9 rules-delivered"
+  expect_no_out "rules-delivered"
 
-t "C9: an extra rule on the TDD dispatch does not excuse a missing one"
+t "rules-delivered: an extra rule on the TDD dispatch does not excuse a missing one"
   mk_rules 1
   log_dispatch "$RR" build-verifier-agent demo
   log_dispatch "$RR" build-adversarial-verifier-agent demo
@@ -1979,10 +1979,10 @@ t "C9: an extra rule on the TDD dispatch does not excuse a missing one"
   log_rr build-standards-agent "$(rr_field python.md style.md)"
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: rule python.md (.sparkle/agent-rules/python.md) was not in the last build-tdd-agent dispatch"
+  expect_out "rules-delivered: rule python.md (.sparkle/agent-rules/python.md) was not in the last build-tdd-agent dispatch"
   expect_no_out "carried rule go.md"
 
-t "C9: a stale index fails C9 with the selector's refusal and the fix, never passes"
+t "rules-delivered: a stale index fails rules-delivered with the selector's refusal and the fix, never passes"
   mk_rules 1
   log_rr_all "$(rr_field python.md style.md)"
   # A rule edited and committed without rebuilding the index: the selector refuses (exit 1).
@@ -1990,72 +1990,72 @@ t "C9: a stale index fails C9 with the selector's refusal and the fix, never pas
   git -C "$RR" add -A && git -C "$RR" commit -q --amend --no-edit
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: scripts/agent-rules-select.sh could not select this phase's rules (exit 1:"
+  expect_out "rules-delivered: scripts/agent-rules-select.sh could not select this phase's rules (exit 1:"
   expect_out "run scripts/rules-index.sh .sparkle, amend the phase commit with the new index"
   n=$(printf '%s\n' "$OUTPUT" | grep -c "could not select this phase's rules")
   if [ "$n" = 1 ]; then _ok; else _no "the selector's refusal should be reported once, not once per agent (got $n)"; fi
 
-t "C9: a project with no agent rules at all still owes the empty block -- a dispatch with none fails"
+t "rules-delivered: a project with no agent rules at all still owes the empty block -- a dispatch with none fails"
   R9=$(mk_build feat/demo)
   for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$R9" "$w" demo; done
   printf '%s\tbuild-tdd-agent\tdemo\n' "$(date +%s)" >> "$R9/.git/sparkle-dispatches.log"
   run_guard "$R9"
   expect_exit 1
-  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
+  expect_out "rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
   expect_no_out "build-standards-agent dispatch recorded for demo in this phase carried no rules block"
 
-t "C9: the last dispatch counts -- an earlier one that carried the rules does not cover it"
+t "rules-delivered: the last dispatch counts -- an earlier one that carried the rules does not cover it"
   mk_rules 1
   log_rr_all "$(rr_field python.md style.md)"
   log_rr build-tdd-agent ""
   run_guard "$RR"
   expect_exit 1
-  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
+  expect_out "rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
 
-t "C9: a later dispatch with the rules repairs an earlier one without them"
+t "rules-delivered: a later dispatch with the rules repairs an earlier one without them"
   mk_rules 1
   log_rr build-tdd-agent ""
   log_rr_all "$(rr_field python.md style.md)"
   run_guard "$RR"
   expect_exit 0
-  expect_no_out "C9"
+  expect_no_out "rules-delivered"
 
-t "C9 control: a phase with no TDD or standards dispatch does not run C9 -- C6 refuses it"
+t "rules-delivered control: a phase with no TDD or standards dispatch does not run rules-delivered -- workers-dispatched refuses it"
   mk_rules 1
   log_dispatch "$RR" build-verifier-agent demo
   log_dispatch "$RR" build-adversarial-verifier-agent demo
   run_guard "$RR"
   expect_exit 1
-  expect_out "C6 workers-dispatched: no dispatch of build-tdd-agent"
-  expect_no_out "C9"
+  expect_out "workers-dispatched: no dispatch of build-tdd-agent"
+  expect_no_out "rules-delivered"
 
-t "C9: a TDD dispatch from an earlier phase is not judged -- C6 refuses, C9 adds nothing"
+t "rules-delivered: a TDD dispatch from an earlier phase is not judged -- workers-dispatched refuses, rules-delivered adds nothing"
   P9=$(mk_phases feat/demo)
   printf '%s\tbuild-tdd-agent\tdemo\n' "$T0" >> "$P9/.git/sparkle-dispatches.log"
   for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$P9" "$w" demo "$T2"; done
   run_guard "$P9"
   expect_exit 1
   expect_out "build-tdd-agent was dispatched for demo only before this phase began"
-  expect_no_out "C9"
+  expect_no_out "rules-delivered"
 
-t "C9 spec dropped: a kept tests-first step demands the rules block on the TDD dispatch"
+t "rules-delivered spec dropped: a kept tests-first step demands the rules block on the TDD dispatch"
   F9=$(mk_fast demo "")
   for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$F9" "$w" demo; done
   printf '%s\tbuild-tdd-agent\tdemo\n' "$(date +%s)" >> "$F9/.git/sparkle-dispatches.log"
   run_guard "$F9"
   expect_exit 1
-  expect_out "C9 rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
+  expect_out "rules-delivered: the last build-tdd-agent dispatch recorded for demo in this phase carried no rules block"
 
-t "C9 spec dropped: tests-first and standards dropped with reasons owe no rules, even if dispatched"
+t "rules-delivered spec dropped: tests-first and standards dropped with reasons owe no rules, even if dispatched"
   F9b=$(mk_fast demo "[tests-first: docs only; standards: docs only]")
   for w in build-verifier-agent build-adversarial-verifier-agent; do log_dispatch "$F9b" "$w" demo; done
   printf '%s\tbuild-tdd-agent\tdemo\n' "$(date +%s)" >> "$F9b/.git/sparkle-dispatches.log"
   printf '%s\tbuild-standards-agent\tdemo\n' "$(date +%s)" >> "$F9b/.git/sparkle-dispatches.log"
   run_guard "$F9b"
   expect_exit 0
-  expect_no_out "C9"
+  expect_no_out "rules-delivered"
 
-t "C9: the real hook, sent the real selector's --inject output, records what C9 accepts"
+t "rules-delivered: the real hook, sent the real selector's --inject output, records what rules-delivered accepts"
   if ! command -v jq >/dev/null 2>&1; then _ok; else
     mk_rules 1
     log_dispatch "$RR" build-verifier-agent demo
@@ -2069,16 +2069,16 @@ t "C9: the real hook, sent the real selector's --inject output, records what C9 
     log_tests "$RR" demo
     run_guard "$RR"
     expect_exit 0
-    expect_no_out "C9"
+    expect_no_out "rules-delivered"
   fi
 
-t "C9: it has no override -- --skip-rules is rejected, not honoured"
+t "rules-delivered: it has no override -- --skip-rules is rejected, not honoured"
   run_guard "$RR" --skip-rules
   expect_exit 2
 
-# === C10 tests-proven ======================================================
+# === tests-proven ======================================================
 # hooks/test-run-record.sh logs each test run: <epoch> TAB <agent> TAB <slug> TAB pass|fail TAB
-# <code hash> TAB <command>. Where the task keeps tests-first, C10 wants a failing run before a
+# <code hash> TAB <command>. Where the task keeps tests-first, tests-proven wants a failing run before a
 # passing one in this phase, and the last run passed on the code the commit holds.
 
 # log_run <repo> <slug> <pass|fail> [hash] [epoch] -- one test-run line; the hash defaults to HEAD's.
@@ -2094,40 +2094,40 @@ others4() {
   printf '%s\tbuild-tdd-agent\tdemo\t\trules=none\n' "$(date +%s)" >> "$1/.git/sparkle-dispatches.log"
 }
 
-t "C10: every worker dispatched but no test-run log fails, saying the hooks need jq"
+t "tests-proven: every worker dispatched but no test-run log fails, saying the hooks need jq"
   T10a=$(mk_build feat/demo)
   others4 "$T10a"
   run_guard "$T10a"
   expect_exit 1
-  expect_out "C10 tests-proven: no test-run log at"
+  expect_out "tests-proven: no test-run log at"
   expect_out "they need jq"
 
-t "C10: passing runs only -- no failing run before a passing one -- fails (RED was never shown)"
+t "tests-proven: passing runs only -- no failing run before a passing one -- fails (RED was never shown)"
   T10b=$(mk_build feat/demo)
   others4 "$T10b"
   log_run "$T10b" demo pass; log_run "$T10b" demo pass
   run_guard "$T10b"
   expect_exit 1
-  expect_out "C10 tests-proven: no failing test run is recorded for demo before a passing one"
+  expect_out "tests-proven: no failing test run is recorded for demo before a passing one"
 
-t "C10: a failing run, then a passing one on the commit's code, passes (control)"
+t "tests-proven: a failing run, then a passing one on the commit's code, passes (control)"
   T10c=$(mk_build feat/demo)
   others4 "$T10c"
   log_run "$T10c" demo fail; log_run "$T10c" demo pass
   run_guard "$T10c"
   expect_exit 0
-  expect_no_out "C10"
+  expect_no_out "tests-proven"
 
-t "C10: a pass before the failing run does not count as GREEN -- fail then pass is the order"
+t "tests-proven: a pass before the failing run does not count as GREEN -- fail then pass is the order"
   T10d=$(mk_build feat/demo)
   others4 "$T10d"
   log_run "$T10d" demo pass; log_run "$T10d" demo fail
   run_guard "$T10d"
   expect_exit 1
   expect_out "no failing test run is recorded for demo before a passing one"
-  expect_out "C10 tests-proven: the last test run recorded for demo before this commit failed (main)"
+  expect_out "tests-proven: the last test run recorded for demo before this commit failed (main)"
 
-t "C10: the last passing run on other code than the commit's fails"
+t "tests-proven: the last passing run on other code than the commit's fails"
   T10e=$(mk_build feat/demo)
   others4 "$T10e"
   log_run "$T10e" demo fail; log_run "$T10e" demo pass
@@ -2135,9 +2135,9 @@ t "C10: the last passing run on other code than the commit's fails"
   git -C "$T10e" add -A && git -C "$T10e" commit -q --amend --no-edit
   run_guard "$T10e"
   expect_exit 1
-  expect_out "C10 tests-proven: the last passing test run for demo ran on other code than this commit holds"
+  expect_out "tests-proven: the last passing test run for demo ran on other code than this commit holds"
 
-t "C10: a change under .sparkle/ after the tests ran is not code -- it still passes"
+t "tests-proven: a change under .sparkle/ after the tests ran is not code -- it still passes"
   T10f=$(mk_build feat/demo)
   others4 "$T10f"
   log_run "$T10f" demo fail; log_run "$T10f" demo pass
@@ -2145,30 +2145,30 @@ t "C10: a change under .sparkle/ after the tests ran is not code -- it still pas
   git -C "$T10f" add -A && git -C "$T10f" commit -q --amend --no-edit
   run_guard "$T10f"
   expect_exit 0
-  expect_no_out "C10"
+  expect_no_out "tests-proven"
 
-t "C10: runs before the phase began, or for another task, do not count"
+t "tests-proven: runs before the phase began, or for another task, do not count"
   T10g=$(mk_phases feat/demo)
   others4 "$T10g"
   log_run "$T10g" demo fail "" "$T0"; log_run "$T10g" demo pass "" "$T0"
   log_run "$T10g" other fail; log_run "$T10g" other pass
   run_guard "$T10g"
   expect_exit 1
-  expect_out "C10 tests-proven: no test run is recorded for demo in this phase"
+  expect_out "tests-proven: no test run is recorded for demo in this phase"
 
-t "C10 spec dropped: tests-first dropped with a reason is not asked, even with no test-run log"
+t "tests-proven spec dropped: tests-first dropped with a reason is not asked, even with no test-run log"
   T10h=$(mk_fast demo "[spec: touches 1 file; tests-first: a docs-only change]")
   for w in build-verifier-agent build-standards-agent build-adversarial-verifier-agent; do log_dispatch "$T10h" "$w" demo; done
   run_guard "$T10h"
   expect_exit 0
-  expect_no_out "C10"
+  expect_no_out "tests-proven"
 
-t "C10 spec dropped: a task that keeps tests-first is asked"
+t "tests-proven spec dropped: a task that keeps tests-first is asked"
   T10i=$(mk_fast demo "[spec: touches 1 file]")
   others4 "$T10i"
   run_guard "$T10i"
   expect_exit 1
-  expect_out "C10 tests-proven: no test-run log at"
+  expect_out "tests-proven: no test-run log at"
 
 # mk_repro -- a bug fix whose test already exists (context/scout.md § Steps: "a failing test
 # defines done"). The base branch holds the bug and its repro test; fix/demo commits the task
@@ -2195,7 +2195,7 @@ mk_repro() {
   printf '%s' "$repo"
 }
 
-t "C10 repro: an existing test that fails, then passes after the fix, is the red run (spec dropped, test not in the diff)"
+t "tests-proven repro: an existing test that fails, then passes after the fix, is the red run (spec dropped, test not in the diff)"
   T10j=$(mk_repro)
   run_cmd git -C "$T10j" diff --name-only HEAD^ HEAD
   expect_out "greet.py"
@@ -2204,21 +2204,21 @@ t "C10 repro: an existing test that fails, then passes after the fix, is the red
   log_run "$T10j" demo pass
   run_guard "$T10j"
   expect_exit 0
-  expect_no_out "C10"
-  expect_no_out "C6"
+  expect_no_out "tests-proven"
+  expect_no_out "workers-dispatched"
 
-t "C10 repro twin: the same fix with the repro never seen failing is refused"
+t "tests-proven repro twin: the same fix with the repro never seen failing is refused"
   T10k=$(mk_repro)
   : > "$T10k/.git/sparkle-test-runs.log"
   others4 "$T10k"
   log_run "$T10k" demo pass
   run_guard "$T10k"
   expect_exit 1
-  expect_out "C10 tests-proven: no failing test run is recorded for demo before a passing one"
+  expect_out "tests-proven: no failing test run is recorded for demo before a passing one"
 
 # === --pending: the commit the hook builds before `git commit` runs ========
 # hooks/task-commit-guard.sh commits the work tree with `git commit-tree` on top of HEAD and runs
-# the guard on that commit with --pending. C1 then asks whether that commit IS the work tree.
+# the guard on that commit with --pending. clean-tree then asks whether that commit IS the work tree.
 
 # pending_commit <repo> -- the work tree as `git add -A` would stage it, committed on top of HEAD.
 pending_commit() {
@@ -2227,39 +2227,39 @@ pending_commit() {
   git -C "$1" commit-tree "$tree" -p HEAD -m pending
 }
 
-t "--pending: a commit that holds the work tree passes C1 though HEAD does not"
+t "--pending: a commit that holds the work tree passes clean-tree though HEAD does not"
   P1=$(mk_repo)
   printf 'new\n' > "$P1/greet.py"
   printf 'changed\n' > "$P1/.baseline"
   run_guard "$P1" "$(pending_commit "$P1")" --pending
   expect_exit 0
-  expect_no_out "C1"
+  expect_no_out "clean-tree"
 
-t "--pending: a commit that is not the work tree fails C1"
+t "--pending: a commit that is not the work tree fails clean-tree"
   P2=$(mk_repo)
   printf 'new\n' > "$P2/greet.py"
   pc=$(pending_commit "$P2")
   printf 'edited after\n' > "$P2/greet.py"
   run_guard "$P2" "$pc" --pending
   expect_exit 1
-  expect_out "C1 clean-tree: --pending, but"
+  expect_out "clean-tree: --pending, but"
 
-t "--pending turns no check off: on HEAD it is stricter than C1 -- an untracked file fails it"
+t "--pending turns no check off: on HEAD it is stricter than clean-tree -- an untracked file fails it"
   P3=$(mk_repo)
   printf 'scratch\n' > "$P3/scratch.txt"
   run_guard "$P3" HEAD
   expect_exit 0
   run_guard "$P3" HEAD --pending
   expect_exit 1
-  expect_out "C1 clean-tree: --pending"
+  expect_out "clean-tree: --pending"
 
-t "--pending: a spec task's pending commit is judged by C6 and C10 like the real one"
+t "--pending: a spec task's pending commit is judged by workers-dispatched and tests-proven like the real one"
   P4=$(mk_build feat/demo)
   printf 'def greet(): pass\n' > "$P4/greet.py"
   run_guard "$P4" "$(pending_commit "$P4")" --pending
   expect_exit 1
-  expect_out "C6 workers-dispatched"
-  expect_out "C10 tests-proven"
+  expect_out "workers-dispatched"
+  expect_out "tests-proven"
 
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
@@ -2267,18 +2267,18 @@ t "--pending: a spec task's pending commit is judged by C6 and C10 like the real
 # CHANGELOG.md; each case keeps the control beside it.
 
 # ---------------------------------------------------------------------------
-# BUG-04  commit-guard.sh (C3) — FIXED, kept as a regression test
+# BUG-04  commit-guard.sh (reported-present) — FIXED, kept as a regression test
 #
-# C3 used to compare the --expect manifest against `git diff-tree --name-only`,
+# reported-present used to compare the --expect manifest against `git diff-tree --name-only`,
 # which C-quotes any path with a non-ASCII byte ("caf\303\251.md"). The manifest
-# carries the raw UTF-8 name, so grep -Fxq never matched and C3 reported a file
+# carries the raw UTF-8 name, so grep -Fxq never matched and reported-present reported a file
 # that IS in the commit as missing. The gate has no override, so a phase that
 # touched an accented filename could not pass it at all.
 #
 # Both branches now read `-z` NUL-terminated names and compare whole names.
 # ---------------------------------------------------------------------------
 
-t "BUG-04: C3 finds a committed file whose name is non-ASCII"
+t "BUG-04: reported-present finds a committed file whose name is non-ASCII"
   repo=$(mk_repo "nonascii")
   printf 'x\n' > "$repo/café.md"
   git -C "$repo" add -A >/dev/null 2>&1
@@ -2300,7 +2300,7 @@ t "BUG-04 control: the same shape with an ASCII name passes"
 # --- bug hunt 2026-11-06 ------------------------------------------------------------------
 #
 # BUG-104: Scout's graph was read from the checked commit's own tree first, so ONE phase commit
-# could add its code and rewrite its own graph entry to `dropped: [build: ...]`, and C6 then
+# could add its code and rewrite its own graph entry to `dropped: [build: ...]`, and workers-dispatched then
 # demanded no worker: VERDICT PASS with no dispatch log at all. The graph is written only
 # through the sparkle/admin PR (context/scout.md), so a task branch's copy is never the
 # approved one; the lookup now starts at the metadata branch.
@@ -2332,14 +2332,14 @@ mk_waiver_repo() {
   printf '%s' "$d"
 }
 
-t "BUG-104: a phase commit that rewrites its own graph entry to drop 'build' does not pass C6"
+t "BUG-104: a phase commit that rewrites its own graph entry to drop 'build' does not pass workers-dispatched"
   R104=$(mk_waiver_repo "[build: trivial change]")
   run_guard "$R104"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
   expect_out "build-adversarial-verifier-agent"
 
-t "BUG-104 control: with the approved graph untouched, C6 demands all four workers"
+t "BUG-104 control: with the approved graph untouched, workers-dispatched demands all four workers"
   R104c=$(mk_waiver_repo "")
   run_guard "$R104c"
   expect_exit 1
@@ -2352,9 +2352,9 @@ t "BUG-104 control: with the approved graph untouched, C6 demands all four worke
 # CHANGELOG.md 19.23.0 (Fixed) names each bug's mechanism and fix.
 
 # ---------------------------------------------------------------------------
-# BUG-275  scripts/commit-guard.sh (which branch of C6 runs: c6_is_spec, c6_task_text)
+# BUG-275  scripts/commit-guard.sh (which branch of workers-dispatched runs: c6_is_spec, c6_task_text)
 #
-# Whether C6, C7 and C8 ran at all was decided from the commit under check:
+# Whether workers-dispatched, lenses-delivered and report-agrees ran at all was decided from the commit under check:
 #   * a feature/* branch was a spec task when the WORKING TREE's task file had a
 #     `## Implementation Roadmap` heading, so a phase commit that renamed or dropped that
 #     heading turned the spec checks off; on feature/* nothing else ran, and the guard
@@ -2368,7 +2368,7 @@ t "BUG-104 control: with the approved graph untouched, C6 demands all four worke
 
 # mk_spec_phase <edit> -- feat/demo with a spec task file (Implementation Roadmap) in its
 # base, then ONE phase commit that adds code; <edit> = rename also renames the heading in it.
-# No dispatch log exists, so C6 must fail. Sets CGR.
+# No dispatch log exists, so workers-dispatched must fail. Sets CGR.
 mk_spec_phase() {
   CGR=$(mk_repo cg)
   git -C "$CGR" checkout -qb feat/demo
@@ -2381,17 +2381,17 @@ mk_spec_phase() {
   git -C "$CGR" add -A && git -C "$CGR" commit -qm "phase 1"
 }
 
-t "BUG-275 control: a spec phase commit with no dispatch log fails C6"
+t "BUG-275 control: a spec phase commit with no dispatch log fails workers-dispatched"
   mk_spec_phase keep
   run_guard "$CGR"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
 
-t "BUG-275: a spec phase commit that renames its task file's Implementation Roadmap heading still fails C6"
+t "BUG-275: a spec phase commit that renames its task file's Implementation Roadmap heading still fails workers-dispatched"
   mk_spec_phase rename
   run_guard "$CGR"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
 
 t "BUG-275: a renamed Implementation Roadmap heading does not let the task file's own dropped: line excuse a worker"
   SPEC_FM='dropped: [adversarial: claimed in the file]' mk_spec_phase rename
@@ -2414,20 +2414,20 @@ mk_nospec_phase() {
   git -C "$CGR" commit -qm "build(demo): implement"
 }
 
-t "BUG-275 control: a no-roadmap phase commit with no dispatch log fails C6"
+t "BUG-275 control: a no-roadmap phase commit with no dispatch log fails workers-dispatched"
   mk_nospec_phase keep
   run_guard "$CGR"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
 
-t "BUG-275: a no-roadmap phase commit that deletes its own task file still fails C6"
+t "BUG-275: a no-roadmap phase commit that deletes its own task file still fails workers-dispatched"
   mk_nospec_phase delete
   run_guard "$CGR"
   expect_exit 1
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
 
 t "BUG-275 control: a no-roadmap task file deleted on the branch earlier, with no copy in the parent, is untouched"
-  # As 'C6: a task branch with no task file is untouched': neither the commit nor its parent
+  # As 'workers-dispatched: a task branch with no task file is untouched': neither the commit nor its parent
   # has a task file, so there is no task to judge.
   mk_nospec_phase keep
   git -C "$CGR" rm -q .sparkle/tasks/demo.md && git -C "$CGR" commit -qm "drop the task file"
@@ -2440,7 +2440,7 @@ t "BUG-275 control: a no-roadmap task file deleted on the branch earlier, with n
 #
 # The lenses the standards agent is owed came from scripts/quality-lenses.sh over the WORKING
 # TREE's .sparkle/quality.md. A session that set a dimension to `off` there before the
-# standards dispatch got a smaller lens set, and C7 agreed with it. The loader is now given
+# standards dispatch got a smaller lens set, and lenses-delivered agreed with it. The loader is now given
 # origin/HEAD's quality.md (scripts/lib/metadata-branch.sh mb_base_quality), as
 # docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD reads the
 # context budgets; a project with no origin remote has no base, and reads its own as before.
@@ -2470,29 +2470,29 @@ t "CR-1: a phase that sets code-security off in its own quality.md still owes th
   mk_cr1 1
   run_guard "$CR"
   expect_exit 1
-  expect_out "C7 lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch"
+  expect_out "lenses-delivered: lens code-security (context/lenses/code-security.md) was not in the last standards dispatch"
 
 t "CR-1 control: with no origin remote there is no base, and the working tree's quality.md is read"
   mk_cr1 0
   run_guard "$CR"
   expect_exit 0
 
-t "CR-1: an origin remote with no origin/HEAD fails C7 closed, with the fix"
+t "CR-1: an origin remote with no origin/HEAD fails lenses-delivered closed, with the fix"
   mk_cr1 0
   git -C "$CR" remote add origin "$TEST_TMP/no-such-remote"
   run_guard "$CR"
   expect_exit 1
-  expect_out "C7 lenses-delivered: origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"
+  expect_out "lenses-delivered: origin/HEAD is not set, so the quality rules cannot be read from the default branch -- run: git remote set-head origin --auto"
 
 # ---------------------------------------------------------------------------
-# BUG-400, BUG-401 (bug hunt 2026-11-13)  scripts/commit-guard.sh, which task file C6 reads
+# BUG-400, BUG-401 (bug hunt 2026-11-13)  scripts/commit-guard.sh, which task file workers-dispatched reads
 #
-# BUG-400: C6 read the task file's `feature:` and `dropped:` lines from the commit under check.
+# BUG-400: workers-dispatched read the task file's `feature:` and `dropped:` lines from the commit under check.
 # A phase commit that removed its `feature:` line (or pointed it at a feature with no graph) and
-# wrote `dropped: [build: ...]` had C6 demand no worker, so C7-C10 never ran. Now the parent's
+# wrote `dropped: [build: ...]` had workers-dispatched demand no worker, so lenses-delivered to tests-proven never ran. Now the parent's
 # copy is read, and a task file whose feature: does not name a graph that lists the task fails.
 # BUG-401: a task branch with no task file at all skipped every check, even when Scout's graph
-# lists the task. Now it fails C6; a branch whose slug no graph lists is still left alone.
+# lists the task. Now it fails workers-dispatched; a branch whose slug no graph lists is still left alone.
 # ---------------------------------------------------------------------------
 
 # mk_listed -- a repo whose base branch is origin/HEAD and the metadata branch, holding Scout's
@@ -2519,8 +2519,8 @@ demo_task() {
 }
 
 # The ratchet: whatever the phase commit edits of its own task (the graph entry on its branch,
-# its feature: line, its dropped: line, the task file itself), C6 still demands the four workers.
-t "BUG-400 ratchet: a phase commit that edits its own graph entry, feature:, dropped:, or deletes its task file still fails C6"
+# its feature: line, its dropped: line, the task file itself), workers-dispatched still demands the four workers.
+t "BUG-400 ratchet: a phase commit that edits its own graph entry, feature:, dropped:, or deletes its task file still fails workers-dispatched"
   for edit in graph nofeature repoint dropped delete; do
     RB=$(mk_listed)
     demo_task "$RB" $'feature: feat-x\ndropped: [spec: a one-file change]'
@@ -2550,7 +2550,7 @@ t "BUG-400: with no graph, the dropped: line is read from the parent's task file
   expect_exit 1
   expect_out "no dispatch of build-tdd-agent"
 
-t "BUG-400: a task file committed with the code that names no feature the graph lists for it fails C6"
+t "BUG-400: a task file committed with the code that names no feature the graph lists for it fails workers-dispatched"
   for fm in 'dropped: [build: done by hand]' $'feature: no-such-feature\ndropped: [build: done by hand]'; do
     RS=$(mk_listed)
     demo_task "$RS" "$fm"
@@ -2571,13 +2571,13 @@ t "BUG-400 control: a task file committed with the code that names the graph's f
   expect_no_out "but Scout's graph lists"
   expect_out "no dispatch of build-tdd-agent"
 
-t "BUG-401: a code commit on a task branch with no task file fails C6 when Scout's graph lists the task"
+t "BUG-401: a code commit on a task branch with no task file fails workers-dispatched when Scout's graph lists the task"
   RU=$(mk_listed)
   printf 'def greet(): pass\n' > "$RU/greet.py"
   git -C "$RU" add -A; git -C "$RU" commit -qm "build(demo): implement"
   run_guard "$RU"
   expect_exit 1
-  expect_out "C6 workers-dispatched: feat/demo is Scout's task demo (feature feat-x), but no task file is committed for it"
+  expect_out "workers-dispatched: feat/demo is Scout's task demo (feature feat-x), but no task file is committed for it"
 
 t "BUG-401: a graph only on the sparkle/admin tip counts too"
   RV=$(mk_fast other "")

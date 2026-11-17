@@ -11,7 +11,7 @@
 # fills.
 #
 # Twins in tests/scripts/commit-guard.test.sh run this hook and hooks/dispatch-record.sh together
-# and show what C7 makes of the result.
+# and show what commit-guard's lenses-delivered makes of the result.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"

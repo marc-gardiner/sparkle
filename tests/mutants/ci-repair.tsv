@@ -15,9 +15,9 @@ after-rewrite-allowed	scripts/ci-repair-gate.sh	elif ! git -C "$ROOT" merge-base
 after-force-push-allowed	scripts/ci-repair-gate.sh	     ! git -C "$ROOT" merge-base --is-ancestor "refs/remotes/origin/$BRANCH" "$head_sha"; then	     false; then	tests/scripts/ci-repair-gate
 after-trailer-number	scripts/ci-repair-gate.sh	want=$((before + 1))	want=$((before + 0))	tests/scripts/ci-repair-gate
 after-over-cap-allowed	scripts/ci-repair-gate.sh	if [ "$want" -gt "$MAX" ]; then	if false; then	tests/scripts/ci-repair-gate
-guard-ci-ceiling-raised	scripts/investigation-guard.sh	"CI repair"*) loop="$key (CI repair)"; I9_CEIL[$loop]=3 ;;	"CI repair"*) loop="$key (CI repair)"; I9_CEIL[$loop]=9 ;;	tests/scripts/investigation-guard
-guard-ci-ceiling-lowered	scripts/investigation-guard.sh	"CI repair"*) loop="$key (CI repair)"; I9_CEIL[$loop]=3 ;;	"CI repair"*) loop="$key (CI repair)"; I9_CEIL[$loop]=2 ;;	tests/scripts/investigation-guard
-guard-ci-trigger-unknown	scripts/investigation-guard.sh	"CI repair"*) loop="$key (CI repair)"; I9_CEIL[$loop]=3 ;;	<EMPTY>	tests/scripts/investigation-guard
+guard-ci-ceiling-raised	scripts/investigation-guard.sh	"CI repair"*) loop="$key (CI repair)"; LOOP_CEILING[$loop]=3 ;;	"CI repair"*) loop="$key (CI repair)"; LOOP_CEILING[$loop]=9 ;;	tests/scripts/investigation-guard
+guard-ci-ceiling-lowered	scripts/investigation-guard.sh	"CI repair"*) loop="$key (CI repair)"; LOOP_CEILING[$loop]=3 ;;	"CI repair"*) loop="$key (CI repair)"; LOOP_CEILING[$loop]=2 ;;	tests/scripts/investigation-guard
+guard-ci-trigger-unknown	scripts/investigation-guard.sh	"CI repair"*) loop="$key (CI repair)"; LOOP_CEILING[$loop]=3 ;;	<EMPTY>	tests/scripts/investigation-guard
 go-offer-without-yes	commands/go.md	offer the repair, and run it only on a yes	offer the repair, and run it	tests/context/ci-repair-wiring
 go-offer-line-no-flag	commands/go.md	repair: /sparkle:build <slug> --ci-repair   (up to 3 attempts; context/ci-repair.md)	repair: /sparkle:build <slug>   (up to 3 attempts; context/ci-repair.md)	tests/context/ci-repair-wiring
 go-polls	commands/go.md	Do not poll: the human	Poll until the checks settle: the human	tests/context/ci-repair-wiring

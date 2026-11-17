@@ -138,7 +138,7 @@ commits_paths() {
 
 # --- pattern set ------------------------------------------------------------
 # match_label and the patterns live in lib/secret-patterns.sh, which
-# scripts/profile-check.sh (P10) reads too, so the profile is scanned with the
+# scripts/profile-check.sh (its secrets check) reads too, so the profile is scanned with the
 # same patterns before ignite commits it.
 # shellcheck source=lib/secret-patterns.sh
 . "$(dirname "$0")/lib/secret-patterns.sh"

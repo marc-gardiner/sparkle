@@ -65,9 +65,9 @@ t "a code commit to a task branch whose guard fails is blocked, naming the check
   run_hook "git add -A && git commit -m 'build(greet): implement'" "$R2"
   expect_exit 2
   expect_out "task-commit-guard: blocked a commit to the task branch feat/greet"
-  expect_out "C6 workers-dispatched: no dispatch log at"
+  expect_out "workers-dispatched: no dispatch log at"
   expect_out "no dispatch of build-tdd-agent can be shown"
-  expect_out "C10 tests-proven"
+  expect_out "tests-proven"
   OUTPUT="$(git -C "$R2" rev-parse HEAD) $(git -C "$R2" diff --cached --name-only | tr '\n' ' ')"; STATUS=0
   [ "$OUTPUT" = "$head " ] && _ok || _no "HEAD moved or the index changed" "$OUTPUT"
 
@@ -84,11 +84,11 @@ t "RED then GREEN recorded by the real recorder, on the code being committed: th
   run_hook "git -C \"$R4\" add -A && git -C \"$R4\" commit -m 'build(greet): implement'" "$TEST_TMP"
   expect_exit 0
 
-t "a file changed after the last passing run blocks the commit with C10's line, until the tests run again"
+t "a file changed after the last passing run blocks the commit with tests-proven's line, until the tests run again"
   printf 'def greet(name): return name\n' > "$R4/greet.py"
   run_hook "git -C \"$R4\" add -A && git -C \"$R4\" commit -m 'build(greet): implement'" "$TEST_TMP"
   expect_exit 2
-  expect_out "C10 tests-proven: the last passing test run for greet ran on other code than this commit holds"
+  expect_out "tests-proven: the last passing test run for greet ran on other code than this commit holds"
   test_run PostToolUse "$R4"
   run_hook "git -C \"$R4\" add -A && git -C \"$R4\" commit -m 'build(greet): implement'" "$TEST_TMP"
   expect_exit 0
@@ -134,7 +134,7 @@ t "--amend is judged against HEAD's parent: amending a code commit with a .spark
   printf 'x\n' >> "$R10/.sparkle/tasks/greet.md"
   run_hook "git commit -a --amend --no-edit" "$R10"
   expect_exit 2
-  expect_out "C6 workers-dispatched"
+  expect_out "workers-dispatched"
   run_hook "git commit -am 'build(greet): record'" "$R10"
   expect_exit 0
 

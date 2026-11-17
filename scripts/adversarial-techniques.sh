@@ -192,7 +192,7 @@ CONTRACT=$( { [ -z "$TASK_HIT" ] || printf '%s\n' "$TASK_HIT"
   END { if (n > 3) out = out "; and " (n - 3) " more"; print out }')
 
 # Characterization, from the task file's first `Work Item Type:` field (bold or not,
-# as scripts/taxonomy-lint.sh reads it), matched exactly, as T-002 does.
+# as scripts/taxonomy-lint.sh reads it), matched exactly, as taxonomy-lint's work-item-type check does.
 CHAR_HIT=$(awk '
   { line = $0; sub(/\r$/, "", line) }
   tolower(line) ~ /^## (trust ledger|guard & recovery log)/ { exit }

@@ -1,6 +1,6 @@
 #!/bin/bash
 # The credential shapes Sparkle refuses: hooks/secrets-scan-guard.sh blocks a commit or push that
-# adds one, and scripts/profile-check.sh (P10) fails a profile that holds one, so ignite finds it
+# adds one, and scripts/profile-check.sh (its secrets check) fails a profile that holds one, so ignite finds it
 # when it writes the profile and not at the commit. Sourced, never run.
 #
 # label<TAB>regex. Case-sensitive: token prefixes are fixed-case by spec

@@ -29,15 +29,15 @@
 # WHAT IS PROVEN, AND BY WHOM. Nothing here records anything. hooks/dispatch-record.sh reads the
 # PostToolUse `tool_input.prompt`, which is the filled prompt, and re-hashes each block exactly as
 # it does a pasted one, so the `lenses=` and `rules=` fields come from what this hook put in.
-# scripts/commit-guard.sh C7 and C9 and scripts/quality-evidence.sh read those fields, unchanged.
+# scripts/commit-guard.sh's lenses-delivered and rules-delivered and scripts/quality-evidence.sh read those fields, unchanged.
 # A block pasted by hand still works and is still re-hashed: the hook touches only fill lines.
 #
 # A LINE IT CANNOT FILL. The words are handed to the loader as separate arguments, never through a
 # shell, and a line with any character outside a path's is refused (fill_parse). A refused line,
 # or a loader that fails, denies the dispatch with the reason, so the session learns at once and
-# not at the commit; nothing is sent, so no block is recorded, and C6 and C7 refuse the commit
+# not at the commit; nothing is sent, so no block is recorded, and commit-guard's workers-dispatched and lenses-delivered refuse the commit
 # until a dispatch carries the blocks. If this hook cannot run at all (no jq, a crash, a timeout),
-# the call goes out with the fill line in it: that is a dispatch with no lens block, which C7
+# the call goes out with the fill line in it: that is a dispatch with no lens block, which commit-guard's lenses-delivered
 # refuses, and the standards agent's lenses step stops on it. So hooks.json does not set
 # onFailure block here: a crash would otherwise stop every Agent call in every project.
 #

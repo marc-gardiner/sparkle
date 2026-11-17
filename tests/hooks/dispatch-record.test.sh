@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for hooks/dispatch-record.sh — the PostToolUse hook that records every
-# subagent dispatch that ran, for scripts/commit-guard.sh C6 (ROADMAP.md Phase 96).
+# subagent dispatch that ran, for scripts/commit-guard.sh's workers-dispatched (ROADMAP.md Phase 96).
 #
 # The record is the evidence that the TDD, verifier, standards and adversarial
 # agents actually ran, rather than the build session doing their steps itself and
@@ -241,7 +241,7 @@ t "a dispatch with no agent type leaves no record"
 t "an agent name that could forge a log line is not recorded"
   # A tab in the name would let one dispatch write a second, made-up record
   # (`x<TAB>build-tdd-agent<TAB>fix-auth`). Agent names are [a-z0-9-] by convention
-  # (scripts/agent-registry-guard.sh A1), so anything else is not a Sparkle agent.
+  # (scripts/agent-registry-guard.sh's agent-frontmatter), so anything else is not a Sparkle agent.
   repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(agent_call "$(printf 'x\tbuild-tdd-agent')" "slug: fix-auth")"
   expect_exit 0
@@ -271,7 +271,7 @@ t "a payload jq cannot parse is allowed"
 # The session pastes `scripts/quality-lenses.sh --inject` into the standards dispatch. The hook
 # sees the prompt that was actually sent, re-hashes each pasted lens and records
 # <id>:<hash>:ok (or :altered when the text no longer matches its header) as a fifth field.
-# scripts/commit-guard.sh C7 compares that with the lens files.
+# scripts/commit-guard.sh's lenses-delivered compares that with the lens files.
 
 # sha <stdin> -- hex SHA-256, independent of the hook's own helper.
 sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | cut -d' ' -f1; else shasum -a 256 | cut -d' ' -f1; fi; }
@@ -726,11 +726,11 @@ t "foreground, no hand-back: the finish comes first, the Agent call writes one l
   expect_no_out "2|"
   OUTPUT="[$(ls -A "$repo/.git/sparkle-launches" 2>/dev/null)$(ls -A "$repo/.git/sparkle-reports/.pending" 2>/dev/null)]"; STATUS=0
   expect_out "[]"
-# --- what the standards agent read (SR10) ---------------------------------------------
+# --- what the standards agent read (reads) ---------------------------------------------
 #
 # When the standards agent stops, the hook lists the files it opened with Read from the agent's own
 # transcript (SubagentStop's `agent_transcript_path`) and files the list beside its report, for
-# scripts/standards-report-check.sh SR10. Shape from a probe on Claude Code 2.1.325: one JSON line
+# scripts/standards-report-check.sh's reads check. Shape from a probe on Claude Code 2.1.325: one JSON line
 # per message; a tool call is a `tool_use` block (name, id, input) in an assistant line and its
 # result a `tool_result` block (tool_use_id, optional is_error) in the next user line.
 
@@ -808,7 +808,7 @@ t "reads: a transcript with no Read gives an empty list, which is not the same a
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"
   [ -f "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && [ ! -s "$repo/.git/sparkle-reports/fix-auth/a1b2c3.reads" ] && _ok || _no "empty list" "expected an empty a1b2c3.reads"
 
-t "reads: no transcript path in the payload writes no list (SR10 then fails closed)"
+t "reads: no transcript path in the payload writes no list (standards-report-check's reads then fails closed)"
   repo=$(on_branch feat/fix-auth)
   fire "$repo" "$(stop sparkle:build-standards-agent a1b2c3)"
   fire "$repo" "$(std_done sparkle:build-standards-agent "slug: fix-auth" a1b2c3 "STANDARDS CHECK: PASS")"

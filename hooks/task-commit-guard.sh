@@ -7,7 +7,7 @@
 # instruction. A session that skips that instruction, or pushes past a FAIL, used to land the
 # commit anyway. A hook runs whatever the model decides, and a PreToolUse hook that exits 2 stops
 # the tool call (https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event). The phase
-# commit still runs the guard on the real commit: it adds C3 (--expect), and the guard's verdict there is
+# commit still runs the guard on the real commit: it adds reported-present (--expect), and the guard's verdict there is
 # what the Trust Ledger records.
 #
 # HOW. The commit does not exist yet, so the hook makes the one it stands for: the work tree as

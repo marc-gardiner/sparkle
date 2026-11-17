@@ -6,7 +6,7 @@
 # <git common dir>/sparkle-dispatches.log, plus a field `lenses=...` when the prompt carried
 # lens blocks (WHICH LENSES, below), a field `report=<agentId>` when it kept the standards
 # agent's report (THE STANDARDS REPORT, below), and a field `rules=...` when it carried a rules
-# block (WHICH RULES, below). Read them by their key, not position. scripts/commit-guard.sh C6 reads it, so
+# block (WHICH RULES, below). Read them by their key, not position. scripts/commit-guard.sh's workers-dispatched reads it, so
 # "the TDD agent ran" is something a hook saw, not something the model claims. The
 # first live --full run (2026-10-28) had the build orchestrator do the TDD,
 # verify, standards and adversarial steps itself and write a record saying they ran,
@@ -33,7 +33,7 @@
 # A probe on Claude Code 2.1.325 (2026-11-14) showed SubagentStop's `agent_id` is the launch's
 # `agentId` character for character, that it fires in the main session after the launch, and
 # that a background agent stopped with TaskStop gets no SubagentStop. So a launched agent that
-# never finished leaves no line, and C6 refuses it as it refuses one never dispatched. A launch
+# never finished leaves no line, and commit-guard's workers-dispatched refuses it as it refuses one never dispatched. A launch
 # with no agentId cannot be tied to its finish and is not recorded at all.
 # Either hook can run first: a very quick agent can finish before its launch's hook runs. Each
 # writes its own marker (`.launch`, or `.stop` for a finish) and then tries to claim the pair by
@@ -73,7 +73,7 @@
 # § Worktree Location), outside the project, so the session dispatches from the main
 # checkout, on whatever branch that is. If it is on another task's
 # branch (say, mid spec-dropped task), a cwd-first rule files this build's dispatches under
-# the other task: this build's C6 fails, or the other task's C6 passes for work it did
+# the other task: this build's workers-dispatched fails, or the other task's passes for work it did
 # not get. The line-anchored prompt line names the item the dispatcher meant.
 #
 # This opens no new forgery path. The prompt line is written by a model, but so is the
@@ -93,7 +93,7 @@
 # output of `scripts/quality-lenses.sh --inject`: one `=== LENS <id> sha256:<hash> ===` block
 # per lens. This hook re-hashes the text each block actually carried (scripts/lib/lens-block.sh)
 # and records `<id>:<hash>:ok`, or `:altered` when it is not the hash the header declares,
-# comma-separated. C7 compares those hashes with the lens files, so "the agent was given the
+# comma-separated. commit-guard's lenses-delivered compares those hashes with the lens files, so "the agent was given the
 # lens" is something this hook saw in the prompt that was sent, not the agent's word.
 #
 # THE STANDARDS REPORT (docs/quality-programme-design.md § The standards report is kept). The standards agent's report is
@@ -128,9 +128,9 @@
 # standards agent stops, scripts/lib/lens-block.sh reads_from_transcript lists the files it opened
 # with Read, and the list is parked at sparkle-reports/.pending/<agent_id>.reads and filed beside
 # the report as sparkle-reports/<slug>/<agentId>.reads (an empty file means the transcript was read
-# and held no Read). scripts/standards-report-check.sh SR10 compares it with the phase's files. No
+# and held no Read). scripts/standards-report-check.sh's reads check compares it with the phase's files. No
 # transcript path, a name that is not agent-<agent_id>.jsonl, or a transcript that cannot be read
-# writes no list, and SR10 fails closed on a missing one.
+# writes no list, and that check fails closed on a missing one.
 #
 # WHICH RULES (ROADMAP.md Phase 56, item 56a). A dispatch can carry the output of
 # `scripts/agent-rules-select.sh --inject`: one `=== RULES <n> ===` block holding a
@@ -139,11 +139,11 @@
 # comma-separated, in a last field `rules=...`; `rules=none` when the block held no rule, so a
 # dispatch handed no rules differs from one handed no block. The lens and report fields are
 # written exactly as before; a line with no rules block has no rules field. scripts/commit-guard.sh
-# C9 reads the field (docs/quality-programme-design.md § The rules a dispatch carried).
+# commit-guard's rules-delivered reads the field (docs/quality-programme-design.md § The rules a dispatch carried).
 #
 # It never blocks. Failing to write is silent on purpose: this is evidence-gathering,
 # and a hook that blocks real work because a log was unwritable would be disabled.
-# C6 is the side that fails closed when the record is missing.
+# commit-guard's workers-dispatched is the side that fails closed when the record is missing.
 
 command -v jq >/dev/null 2>&1 || { cat >/dev/null; exit 0; }
 
@@ -253,7 +253,7 @@ fi
 
 AGENT="${HOOK_SUBAGENT#sparkle:}"
 [ -n "$AGENT" ] || exit 0
-# An agent name is [a-z0-9-] by convention (scripts/agent-registry-guard.sh A1 pins
+# An agent name is [a-z0-9-] by convention (scripts/agent-registry-guard.sh's agent-frontmatter check pins
 # it to the filename). Anything else is not a Sparkle agent, and a tab or newline in
 # it would let one dispatch write a second, made-up record.
 case "$AGENT" in *[!a-z0-9-]*) exit 0 ;; esac
@@ -264,7 +264,7 @@ line_slug() {
     | sed -nE 's/^[[:blank:]]*slug:[[:blank:]]*([a-z0-9][a-z0-9-]*)[[:blank:]]*$/\1/p' | head -1
 }
 # The task-branch prefixes come from scripts/lib/task-branch.sh, the one reader of the set. If
-# it cannot read them, sources 2 and 3 find no branch: the record then has no slug, and C6
+# it cannot read them, sources 2 and 3 find no branch: the record then has no slug, and workers-dispatched
 # fails closed on it.
 # shellcheck source=../scripts/lib/task-branch.sh
 . "$(dirname "$0")/../scripts/lib/task-branch.sh"

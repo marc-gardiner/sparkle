@@ -2,5 +2,5 @@
 loader-no-version-check	scripts/quality-lenses.sh	[ "${BASH_VERSINFO[0]:-0}" -ge 4 ] ||	true ||	tests/scripts/quality-lenses
 loader-accepts-bash-3	scripts/quality-lenses.sh	-ge 4 ] || die "needs bash 4	-ge 3 ] || die "needs bash 4	tests/scripts/quality-lenses
 loader-refusal-exits-0	scripts/quality-lenses.sh	-ge 4 ] || die "needs bash 4	-ge 4 ] || exit 0 || die "needs bash 4	tests/scripts/quality-lenses
-c7-passes-when-loader-cannot-run	scripts/commit-guard.sh	    add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list	    [ "$rc" -eq 1 ] && add_fail "C7 lenses-delivered: scripts/quality-lenses.sh could not list	tests/scripts/commit-guard
+c7-passes-when-loader-cannot-run	scripts/commit-guard.sh	    add_fail "lenses-delivered: scripts/quality-lenses.sh could not list	    [ "$rc" -eq 1 ] && add_fail "lenses-delivered: scripts/quality-lenses.sh could not list	tests/scripts/commit-guard
 c7-advice-ignores-exit-code	scripts/commit-guard.sh	if [ "$rc" -eq 1 ]; then fix=	if true; then fix=	tests/scripts/commit-guard

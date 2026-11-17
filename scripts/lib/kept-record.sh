@@ -5,7 +5,7 @@
 # Sparkle-files update reads the record back. HEAD does not move inside a phase, so a record tied
 # to HEAD alone still reads as current after code changed on disk: an adversarial-check fix, then
 # the standards check, run no verifier again. The record therefore carries the code hash of the
-# work tree too (scripts/lib/code-hash.sh, the value commit-guard C10 compares), and its reader
+# work tree too (scripts/lib/code-hash.sh, the value commit-guard's tests-proven compares), and its reader
 # refuses a record whose hash is not the work tree's now. The hash leaves out `.sparkle/`, so the
 # Sparkle-files update's own writes to the task file do not trip it.
 #

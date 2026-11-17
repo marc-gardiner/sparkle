@@ -9,7 +9,7 @@
 #   2. A `kept` block with `Variant run: pass` FAILS. That is the whole point: a
 #      test that caught nothing has not earned its place.
 #   3. `NO CANDIDATES:` is a pass ONLY with a reason attached.
-#   4. A placeholder in any field FAILS (AV6) — padding a proof is not proving.
+#   4. A placeholder in any field FAILS (not-evasive) — padding a proof is not proving.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -53,7 +53,7 @@ t "an empty log exits 2 — not a pass"
   expect_exit 2
   expect_out "empty"
 
-# --- AV1 candidates present ----------------------------------------------
+# --- candidates present ----------------------------------------------
 
 t "a log with a kept and a discarded block passes"
   mk "ok.md" "$KEPT_OK"$'\n\n'"$DISCARDED_OK"
@@ -61,11 +61,11 @@ t "a log with a kept and a discarded block passes"
   expect_exit 0
   expect_out "PASS"
 
-t "AV1: a log with no candidate blocks and no NO CANDIDATES line fails"
+t "candidates: a log with no candidate blocks and no NO CANDIDATES line fails"
   mk "av1.md" $'nothing structured here\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV1"
+  expect_out "candidates"
 
 t "NO CANDIDATES with a reason passes"
   mk "none.md" $'NO CANDIDATES: phase touched only markdown docs\n'
@@ -77,54 +77,54 @@ t "NO CANDIDATES with no reason fails"
   mk "none-bare.md" $'NO CANDIDATES:\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV1"
+  expect_out "candidates"
 
-# --- AV2 disposition -----------------------------------------------------
+# --- disposition -----------------------------------------------------
 
-t "AV2: a block with no Disposition fails"
+t "disposition: a block with no Disposition fails"
   mk "av2.md" $'CANDIDATE: something\nClean run: pass\nVariant run: fail (a mutant)\nKept as: tests/x.test.ts\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV2"
+  expect_out "disposition"
 
-# --- AV3 / AV4 / AV5 the kept-test proof --------------------------------
+# --- kept-clean / kept-variant / kept-path the kept-test proof --------------------------------
 
-t "AV4: a kept block whose Variant run is pass fails — it caught nothing"
+t "kept-variant: a kept block whose Variant run is pass fails — it caught nothing"
   mk "av4.md" $'CANDIDATE: weak test\nDisposition: kept\nClean run: pass\nVariant run: pass\nKept as: tests/x.test.ts\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV4"
+  expect_out "kept-variant"
 
-t "AV4: a kept block whose Variant run: fail has no parenthetical fails"
+t "kept-variant: a kept block whose Variant run: fail has no parenthetical fails"
   mk "av4b.md" $'CANDIDATE: unproven test\nDisposition: kept\nClean run: pass\nVariant run: fail\nKept as: tests/x.test.ts\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV4"
+  expect_out "kept-variant"
 
-t "AV3: a kept block whose Clean run is fail fails"
+t "kept-clean: a kept block whose Clean run is fail fails"
   mk "av3.md" $'CANDIDATE: broken test\nDisposition: kept\nClean run: fail\nVariant run: fail (a mutant)\nKept as: tests/x.test.ts\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV3"
+  expect_out "kept-clean"
 
-t "AV5: a kept block with no Kept as path fails"
+t "kept-path: a kept block with no Kept as path fails"
   mk "av5.md" $'CANDIDATE: homeless test\nDisposition: kept\nClean run: pass\nVariant run: fail (a mutant)\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV5"
+  expect_out "kept-path"
 
 t "a discarded block needs no Kept as path"
   mk "disc.md" "$DISCARDED_OK"
   run_guard "$LOG"
   expect_exit 0
 
-# --- AV6 not evasive ---------------------------------------------------
+# --- not-evasive ---------------------------------------------------
 
-t "AV6: a placeholder in a field fails"
+t "not-evasive: a placeholder in a field fails"
   mk "av6.md" $'CANDIDATE: padded\nDisposition: kept\nClean run: pass\nVariant run: fail (TBD)\nKept as: tests/x.test.ts\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV6"
+  expect_out "not-evasive"
 
 # --- Technique: (ROADMAP.md Phase 87 Wave 1a) ------------------------------
 # An optional field naming which pass wrote the candidate. Absent means
@@ -155,7 +155,7 @@ t "a fault-injection candidate that also passes the broken variant cannot be kep
   mk "fi-weak.md" $'CANDIDATE: tolerates a timeout\nTechnique: fault-injection\nDisposition: kept\nClean run: pass\nVariant run: pass\nKept as: tests/test_rates.py\n'
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV4"
+  expect_out "kept-variant"
 
 t "control: the same candidate, discarded, passes"
   mk "fi-disc.md" $'CANDIDATE: tolerates a timeout\nTechnique: fault-injection\nDisposition: discarded\nClean run: pass\nVariant run: pass\n'
@@ -175,7 +175,7 @@ t "a contract candidate that also passes the broken variant cannot be kept"
   mk "ct-weak.md" "${CT_KEPT/fail (removed the required-field check at rates_client.py:18)/pass}"
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV4"
+  expect_out "kept-variant"
 
 # Characterization inverts the proof: the clean run passes at head
 # and at the base ref (parity), and the variant is the pinned output changed by hand.
@@ -191,20 +191,20 @@ t "a characterization candidate that cannot tell base from head behaviour cannot
   mk "ch-weak.md" "${CH_KEPT/fail (rounded the pinned rate to one place in format.py:12)/pass}"
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV4"
+  expect_out "kept-variant"
 
-t "AV2: a Technique outside the closed set fails"
+t "disposition: a Technique outside the closed set fails"
   mk "tech-bad.md" "${FI_KEPT/fault-injection/chaos}"
   run_guard "$LOG"
   expect_exit 1
-  expect_out "FAIL  AV2"
+  expect_out "FAIL  disposition"
   expect_out "chaos"
 
-t "AV6: a placeholder Technique fails"
+t "not-evasive: a placeholder Technique fails"
   mk "tech-tbd.md" "${FI_KEPT/fault-injection/TBD}"
   run_guard "$LOG"
   expect_exit 1
-  expect_out "AV6"
+  expect_out "not-evasive"
 
 # --- Windows line endings --------------------------------------------------
 
@@ -219,24 +219,24 @@ t "BUG-70: a test NAMED for an unknown-input edge case is not a placeholder"
   mk "av70.md" $'CANDIDATE: rejects unknown currency code\nDisposition: kept\nClean run: pass\nVariant run: fail (killed the unknown-code branch)\nKept as: tests/currency.test.ts\n'
   run_guard "$TEST_TMP/av70.md"
   expect_exit 0
-  expect_no_out "FAIL  AV6"
+  expect_no_out "FAIL  not-evasive"
 
 t "BUG-70: a kept path under a 'tk/' or 'na/' directory is not a placeholder"
   mk "av70b.md" $'CANDIDATE: widget renders\nDisposition: kept\nClean run: pass\nVariant run: fail (a mutant)\nKept as: src/tk/na/widget.test.py\n'
   run_guard "$TEST_TMP/av70b.md"
   expect_exit 0
 
-t "BUG-70 control: a WHOLE-value placeholder still fails AV6"
+t "BUG-70 control: a WHOLE-value placeholder still fails not-evasive"
   mk "av70c.md" $'CANDIDATE: padded\nDisposition: kept\nClean run: pass\nVariant run: fail (a mutant)\nKept as: N/A\n'
   run_guard "$TEST_TMP/av70c.md"
   expect_exit 1
-  expect_out "AV6"
+  expect_out "not-evasive"
 
 t "BUG-70 control: 'fail (unknown)' is still a placeholder kill description"
   mk "av70d.md" $'CANDIDATE: padded\nDisposition: kept\nClean run: pass\nVariant run: FAIL (Unknown)\nKept as: tests/x.test.ts\n'
   run_guard "$TEST_TMP/av70d.md"
   expect_exit 1
-  expect_out "AV6"
+  expect_out "not-evasive"
 
 # === Bug-hunt regression cases ============================================
 # Moved here from tests/bug-hunt/ (ROADMAP.md Phase 54). Each BUG-id is a
@@ -250,10 +250,10 @@ t "BUG-70 control: 'fail (unknown)' is still a placeholder kill description"
 # whatever follows "CANDIDATE:" on the header line. A bare `CANDIDATE:` line
 # (nothing, or only whitespace, after the colon) made `name` empty, so the
 # entire block — Disposition, Clean run, Variant run, Kept as, the
-# placeholder scan — was skipped. AV1's count (`grep -c '^CANDIDATE:'`) still
-# included the block, so AV1 passed too. A "kept" test whose clean run FAILED
-# (should trip AV3), whose variant run PASSED — caught nothing (should trip
-# AV4) — and with no `Kept as:` path (should trip AV5) reported a clean PASS.
+# placeholder scan — was skipped. candidates's count (`grep -c '^CANDIDATE:'`) still
+# included the block, so candidates passed too. A "kept" test whose clean run FAILED
+# (should trip kept-clean), whose variant run PASSED — caught nothing (should trip
+# kept-variant) — and with no `Kept as:` path (should trip kept-path) reported a clean PASS.
 # ---------------------------------------------------------------------------
 
 t "BUG-34: an unnamed CANDIDATE block with a failed clean-run proof still blocks"
@@ -266,7 +266,7 @@ Kept as:
 EOF
   run_cmd bash "$ADVERSARIAL_GUARD" "$TEST_TMP/av-unnamed.log"
   expect_exit 1
-  expect_out "AV3"
+  expect_out "kept-clean"
 
 t "BUG-34 control: the identical block WITH a name is caught"
   cat > "$TEST_TMP/av-named.log" <<'EOF'
@@ -278,7 +278,7 @@ Kept as:
 EOF
   run_cmd bash "$ADVERSARIAL_GUARD" "$TEST_TMP/av-named.log"
   expect_exit 1
-  expect_out "AV3"
+  expect_out "kept-clean"
 
 # --- bug hunt 2026-11-06 (area A: hooks and commit gates) ---------------------
 #
@@ -289,9 +289,9 @@ EOF
 AVG="$AGUARD"
 
 # ---------------------------------------------------------------------------
-# BUG-111  scripts/adversarial-guard.sh:84-94 (AV1) vs :141-158 (AV6)
+# BUG-111  scripts/adversarial-guard.sh:84-94 (candidates) vs :141-158 (not-evasive)
 #
-# AV6 refuses a placeholder in any field of a candidate block, but the one line
+# not-evasive refuses a placeholder in any field of a candidate block, but the one line
 # that lets the verifier skip every block -- `NO CANDIDATES: <reason>` -- is
 # only checked for a non-blank reason. `NO CANDIDATES: n/a` and
 # `NO CANDIDATES: TBD` PASS, so "attacked nothing, said nothing" passes the gate
@@ -321,7 +321,7 @@ t "a failing run appends its rule ids to the check-failure log, under the branch
   run_guard "$R/.sparkle/.test-logs/adversarial-p1.md"
   expect_exit 1
   run_cmd cat "$R/.git/sparkle-check-failures.log"
-  expect_out "adversarial-guard	demo	AV1"
+  expect_out "adversarial-guard	demo	candidates"
 
 t "a passing run writes no check-failure log"
   R=$(mk_repo); git -C "$R" checkout -q -b feat/demo

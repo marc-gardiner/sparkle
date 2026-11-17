@@ -1,12 +1,12 @@
 #!/bin/bash
 # PostToolUse and PostToolUseFailure hook on Bash: record every test run, so
-# scripts/commit-guard.sh C10 can show a phase's tests failed and then passed (RED, then GREEN)
+# scripts/commit-guard.sh's tests-proven can show a phase's tests failed and then passed (RED, then GREEN)
 # from what ran, not from a line the TDD agent printed.
 #
 # One line per test run, appended to <git common dir>/sparkle-test-runs.log:
 #   <epoch> TAB <agent> TAB <slug> TAB pass|fail TAB <code hash> TAB <command>
 # It records, it never runs a test and never blocks (context/affected-test-selection.md says why
-# no hook runs tests). Failing to write is silent, as in hooks/dispatch-record.sh: C10 is the side
+# no hook runs tests). Failing to write is silent, as in hooks/dispatch-record.sh: commit-guard's tests-proven is the side
 # that fails closed when the record is missing.
 #
 # PASS OR FAIL. Claude Code sends PostToolUse when a Bash command succeeds and
@@ -45,7 +45,7 @@
 # (https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-test-vstest#options).
 # NO TEST RAN. pytest exits 4 on a usage error (a test path that does not exist yet) and 5 when
 # it collected no test (https://docs.pytest.org/en/stable/reference/exit-codes.html). Neither is a
-# failing test, so neither is recorded: a RED from a test that was never written would let C10
+# failing test, so neither is recorded: a RED from a test that was never written would let tests-proven
 # pass a phase whose new test never failed (BUG-302). Other runners do not tell "no test ran"
 # apart from "a test failed" by exit code, only by their output, which this hook does not read:
 # for them every non-zero exit is a failing run.
@@ -62,11 +62,11 @@
 # WHICH AGENT. The payload's agent_type, which Claude Code sets when the hook fires inside a
 # subagent (https://code.claude.com/docs/en/hooks#common-input-fields; plugin hooks run inside
 # subagents too, #hook-locations), with the `sparkle:` prefix removed; `main` when it is absent,
-# the session itself. C10 accepts a run from either, so the TDD agent's RED and a run by the
+# the session itself. tests-proven accepts a run from either, so the TDD agent's RED and a run by the
 # session itself count alike.
 #
 # THE CODE HASH. scripts/lib/code-hash.sh's hash of that work tree as `git add -A` would stage it,
-# `.sparkle/` left out: C10 compares it with the commit's own.
+# `.sparkle/` left out: tests-proven compares it with the commit's own.
 
 command -v jq >/dev/null 2>&1 || { cat >/dev/null; exit 0; }
 

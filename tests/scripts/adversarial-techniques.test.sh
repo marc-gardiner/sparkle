@@ -471,7 +471,7 @@ t "the not-run reason says Technology does not exist yet — and goes red the da
     expect_out "$CHAR_NOT_YET"
   fi
 
-t "the value is matched exactly, as T-002 does: not lower case, not a longer value"
+t "the value is matched exactly, as taxonomy-lint's work-item-type check does: not lower case, not a longer value"
   for v in technology 'Technology Upgrade' 'NFR Infrastructure (Technology)'; do
     run_tech "$repo" "$base" "$(task "**Work Item Type**: $v\n")"
     expect_out "$ALWAYS"$'\n'
