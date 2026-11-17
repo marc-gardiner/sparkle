@@ -127,4 +127,4 @@ t "B4 does not need a profile subsection: a trust package without one passes the
   } > "$body"
   OUTPUT=$(cd "$r2" && bash "$REPO_ROOT/scripts/pr-body-guard.sh" --require-trust-package "$body" HEAD 2>&1); STATUS=$?
   expect_exit 0
-  expect_out "ok    B4"
+  expect_out "ok    trust-package:"

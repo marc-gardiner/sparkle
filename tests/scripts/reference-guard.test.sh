@@ -333,7 +333,7 @@ t "declared-missing: an entry whose path now exists fails as stale"
   sed 's#^DECLARED_MISSING="$#DECLARED_MISSING="\nsentinel-dir/|test fixture entry#' "$GUARD_SH" > "$guard_copy"
   run_cmd bash "$guard_copy" "$root"
   expect_exit 1
-  expect_out "declared-missing entry is stale"
+  expect_out "declared-missing: entry is stale"
 
 # ---------------------------------------------------------------------------
 # The shipped plugin

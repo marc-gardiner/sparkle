@@ -5,7 +5,7 @@
 # workflow file, no stale_after row and no sparkle-readings file.
 #
 #   taxonomy and registry    CADENCE VALUES holds verify; latency's cadence is verify; the
-#                            stale_after block still takes only nightly, weekly and release (Q10)
+#                            stale_after block still takes only nightly, weekly and release (the registry's stale check)
 #   scripts/quality-topology-check.sh   QT7 accepts verify; QT11 does not treat it as scheduled;
 #                            --propose offers latency on a UI or an API; --effective prints it
 #   scripts/quality-profile.sh   a verify reading is judged as a per-phase one, with no --as-of
@@ -69,26 +69,26 @@ t "registry: the two eval dimensions stay per-phase"
   expect_out "output-accuracy-evals cadence per-phase"
   expect_out "grounding cadence per-phase"
 
-t "registry Q5: with verify taken out of CADENCE VALUES, latency's cadence is refused"
+t "registry values: with verify taken out of CADENCE VALUES, latency's cadence is refused"
   R=$(mk_root)
   sed -i '/^  verify      at \/sparkle:verify, on the running app$/d' "$R/context/canonical-taxonomy.md"
   run_cmd bash "$CHECK_SH" "$R"
   expect_exit 1
-  expect_out "Q5"
+  expect_out "FAIL  values "
   expect_out "latency"
   expect_out "verify"
 
-t "registry Q5 control: the copied root passes unbroken"
+t "registry values control: the copied root passes unbroken"
   R=$(mk_root)
   run_cmd bash "$CHECK_SH" "$R"
   expect_exit 0
 
-t "registry Q10: a verify row in stale_after is refused, since a verify reading is not scheduled"
+t "registry stale: a verify row in stale_after is refused, since a verify reading is not scheduled"
   R=$(mk_root)
   sed -i 's/^  weekly: 14 days$/  weekly: 14 days\n  verify: 2 days/' "$R/context/quality-registry.yaml"
   run_cmd bash "$CHECK_SH" "$R"
   expect_exit 1
-  expect_out "Q10 stale"
+  expect_out "FAIL  stale "
   expect_out "only nightly, weekly and release readings are kept on a schedule"
 
 # ---------------------------------------------------------------------------
