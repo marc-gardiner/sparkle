@@ -289,7 +289,7 @@ t "wiring: build's verifier step says the ci: line is report-only"
 
 t "wiring: doctor runs quality-ci.sh --check (its generated CI check)"
   grep -qF 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check' "$DOCTOR" && _ok || _no "commands/doctor.md does not run the validator"
-  grep -qF 'generated CI .' "$DOCTOR" && _ok || _no "the generated CI line is missing from doctor's output format"
+  grep -qF 'generated-ci ....' "$DOCTOR" && _ok || _no "the generated CI line is missing from doctor's output format"
 
 # === Bug-hunt regression cases ============================================
 # Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;

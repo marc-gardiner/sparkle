@@ -172,7 +172,7 @@ plan_refuses() {
     f=$(mk_graph "$r")
     run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
     expect_exit 1
-    expect_out "quality   $r/.sparkle/quality.md: enforce   $id"
+    expect_out "FAIL  quality         $r/.sparkle/quality.md: enforce   $id"
     expect_no_out "approval"
 
   t "$name: with an origin, the metadata branch's topology is checked, even when the branch has none"
@@ -185,7 +185,7 @@ plan_refuses() {
     f=$(mk_graph "$r")
     run_cmd bash "$GRAPH_CHECK" --root "$r" "$f"
     expect_exit 1
-    expect_out "quality   the metadata branch main ("
+    expect_out "FAIL  quality         the metadata branch main ("
     expect_out "'s .sparkle/quality.md: enforce   $id"
 
   t "$name: a spec task against it fails verification-method at /sparkle:spec"

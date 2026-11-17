@@ -110,7 +110,7 @@ t "ROADMAP: Phase 43 records that repair attempts join its ledger"
 t "the gate's cap, its trailer pattern, the guard's CI repair ceiling and the procedure agree on 3"
   gate_max=$(sed -nE 's/^MAX=([0-9]+)$/\1/p' "$GATE")
   gate_re=$(sed -nE "s/^TRAILER_RE='.* of ([0-9]+)'\$/\\1/p" "$GATE")
-  ivg_ceil=$(sed -nE 's/.*"CI repair"\*\).*I9_CEIL\[\$loop\]=([0-9]+).*/\1/p' "$IVG")
+  ivg_ceil=$(sed -nE 's/.*"CI repair"\*\).*LOOP_CEILING\[\$loop\]=([0-9]+).*/\1/p' "$IVG")
   if [ "$gate_max" = 3 ] && [ "$gate_re" = 3 ] && [ "$ivg_ceil" = 3 ]; then _ok
   else _no "gate MAX=$gate_max, trailer 'of $gate_re', guard ceiling=$ivg_ceil; expected all 3"; fi
   OUTPUT=$(tr -d '\r' < "$CR")
