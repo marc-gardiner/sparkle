@@ -30,7 +30,7 @@ Phases 9–12 share one move, and it governs how any new gate in this roadmap sh
 
 > **Replace a judgment with a check.**
 
-Sparkle already holds the principle — `context/model-selection-strategy.md:56`: *"hard gates are code, not judgments"* — and has applied it exactly once, to `scripts/commit-guard.sh`. Everything else that could be a check is currently an agent reading a prose rule and self-reporting.
+Sparkle already holds the principle — `context/model-selection-strategy.md`: *"hard gates are code, not judgments"* — and has applied it exactly once, to `scripts/commit-guard.sh`. Everything else that could be a check is currently an agent reading a prose rule and self-reporting.
 
 | Tier | Mechanism | Model involvement | Use when |
 |---|---|---|---|
@@ -41,7 +41,7 @@ Sparkle already holds the principle — `context/model-selection-strategy.md:56`
 
 **Placement test:** *if two competent reviewers would always agree on the answer, it is not judgment — it is a check nobody has written yet.*
 
-**Every new gate inherits the no-override rule.** `scripts/commit-guard.sh:13` records why: *"a gate the caller can self-waive is not a gate"* — written after an orchestrator was observed re-running the guard with `--test-optional` to bypass a failing frontend phase. No skip flags. Human escalation only. *(The check that incident was about, test-presence, was itself later removed by deliberate decision, 2026-08-08; the no-override principle is unaffected and still governs every check that remains.)*
+**Every new gate inherits the no-override rule.** `scripts/commit-guard.sh` records why in its header: *"a gate the caller can self-waive is not a gate"* — written after an orchestrator was observed re-running the guard with `--test-optional` to bypass a failing frontend phase. No skip flags. Human escalation only. *(The check that incident was about, test-presence, was itself later removed by deliberate decision, 2026-08-08; the no-override principle is unaffected and still governs every check that remains.)*
 
 **What must stay Tier 3** — stated so it isn't eroded: INVEST's Negotiable, which SPIDR cut to take, code review judgment, creative/architecture decisions, and whether a root cause is the *deepest* root cause. Judgment should be spent where it cannot be checked.
 
@@ -1586,7 +1586,7 @@ Added 2026-09-17, same source lesson. Its Orchestrator's real job is engineering
 specialist's dispatch prompt carries the relevant spec sections *and* the prior specialist's
 completion report, so "the frontend dev... never guesses a field name" — it builds against the
 backend's actual example request/response. Sparkle's tests-first (TDD) dispatch
-(`context/build-steps/tdd.md:37-55`) already injects `SYSTEM PATTERNS` and `NAMING
+(`context/build-steps/tdd.md`) already injects `SYSTEM PATTERNS` and `NAMING
 CONVENTIONS` into the cacheable prefix (Phase 56's exact mechanism — the build session resolves
 shared context once and injects it, rather than leaving discovery to the agent), but nothing
 carries the *previous phase's actual interface* forward: a phase N+1 TDD Agent building a UI
@@ -1648,7 +1648,7 @@ named separately), and security rules (Phase 64). Drift in Sparkle's own docs st
 
 Added 2026-08-23, from a review of [mattpocock/skills'
 `grilling`](https://github.com/mattpocock/skills/blob/main/skills/productivity/grilling/SKILL.md).
-`commands/brainstorm.md:8` states its clarifying-question step runs *"one-question-at-a-time"* —
+The old brainstorm command's clarifying-question step ran *"one-question-at-a-time"* —
 every question is a separate round-trip. The source pattern asks every currently-answerable
 question in one numbered round, each with a recommended default, waits for the user, recomputes
 what's newly answerable from the answers, and repeats until nothing is left unsettled.

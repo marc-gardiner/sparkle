@@ -54,7 +54,7 @@ flowchart LR
 
 Three ideas shape the rest of the guide:
 
-- **The session coordinates, and agents do the focused work.** A command runs the shared entry steps (the section on loading context). Then it runs its own steps in your session. It hands each focused job to a subagent or a script, where the context is fresh and narrow. `/sparkle:build` runs a whole pipeline this way (§3).
+- **The session coordinates, and agents do the focused work.** A command runs the shared entry steps (the section on loading context). Then it runs its own steps in your session. It hands each focused job to a subagent or a script, where the context is fresh and narrow. `/sparkle:build` runs a whole pipeline this way (§ Tiered orchestration).
 - **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or agent reads only the files its current step needs (the section on loading context).
 - **The `.sparkle/` folder and git are the only shared state.** There is no database and no server-side session. Everything Sparkle remembers is a file in `.sparkle/`, committed like any other change, or a git branch (§ The lifecycle).
 
@@ -444,7 +444,7 @@ On an existing codebase, the probe's `=== QUALITY ===` section lists config file
 
 `quality-profile.sh --verdict` gives one yes-or-no answer. It exits 0 when every counted `enforce` dimension meets its target with a fresh reading. It exits 1 and names each one that does not. A project with no evidence line yet gets exit 0 and "nothing measured yet — verdict not applied".
 
-The generated workflow runs it on every pull request. Its `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote the file. Each release's merge to main gets the tag `v<version>`. It uses the project's `SPARKLE_TOKEN` secret. Then `scripts/quality-ci-verdict.sh` lays the pull request's task file over the metadata branch (`docs/quality-programme-design.md` § 34).
+The generated workflow runs it on every pull request. Its `sparkle-verdict` job checks Sparkle out a second time, pinned at the release tag of the version that wrote the file. Each release's merge to main gets the tag `v<version>`. It uses the project's `SPARKLE_TOKEN` secret. Then `scripts/quality-ci-verdict.sh` lays the pull request's task file over the metadata branch (`docs/quality-programme-design.md` § Sparkle on the CI runner, and the verdict step).
 
 The takeaway: a project picks each quality dimension's mode in `.sparkle/quality.md`, and the PR shows one evidence line for each.
 
