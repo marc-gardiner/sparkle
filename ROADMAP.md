@@ -165,6 +165,12 @@ re-measure on the Phase 15 run before acting on a number.
       session copied it into the agent's prompt as output: one turn of 17k output tokens, about
       $0.80 with the context it adds to later turns. The copy is what lets commit-guard C7 prove
       every lens was sent, so a fix must keep that proof (a design question first, not a quick fix).
+- [ ] **A two-file fix took about 50 minutes of agents** (the Chronium run, 2026-11-15, task 1):
+      TDD agent 11 minutes; verifier 10 (told `suite: full`); standards 9 across two runs, the
+      second because SR10 refused the first; the adversarial agent on Opus at high effort ran
+      over 20 minutes and was stopped. Find which of these a small fix can pay less for without
+      dropping a check.
+
 **Measuring and capping cost** (merged 2026-11-10 from Phases 14 and 43)
 
 - [ ] **Turns removed per dispatch**, so whether a subagent is worth it is measured rather than
@@ -230,12 +236,13 @@ building a reproduction from nothing (Phase 47's catalog) matters most, and it n
 today's path and pay nothing: the same pay-only-when-fixing rule the agent already follows on
 re-entry.
 
-- [ ] **Decide what marks a task as a bug fix.** The question that used to decide it
-      (the complexity evaluation's Q1, *"Is this a bug fix, typo, or simple config change?"*) was
-      deleted with the levels in 10.0.0. Use a field Scout sets when the request
-      reports broken behaviour (the roadmap review's choice, 2026-11-10), so this does not wait
-      on Phase 60's work-item types; it adds no new judgment to the command. Typo and config tasks dispatch exactly as
-      today.
+**What marks a bug fix: `type: fix`** (decided after the Chronium run, 2026-11-15; no extra
+field). Typo and config tasks dispatch exactly as today.
+
+- [ ] **Prove the new spec-drop rule on a real bug-fix run** (the Chronium run, 2026-11-15): a
+      task drops `spec` when a named `repro:` test fails today, and keeps every quality step.
+      Run it on Chronium's remaining bugs first, and check C10 accepts the repro's failing run
+      as the red run.
 - [ ] **In defect mode, `build-tdd-agent` reads `iron-law.md` first and runs its four phases
       before GREEN.** The RED test is phase 1's reproduction (catalog rung 1), so the shapes
       already line up: the failing test is written, the root cause is established and
@@ -1153,6 +1160,10 @@ What the 2026-11-03 re-assessment found, so the work aims at what is really load
       `observability-requirements.md` (21 KB), `pr-conventions.md` (19 KB) and
       `c4-term-extraction.md` (19 KB). Confirm each loads only for the commands that need it.
       **Removing a load is a capability bet** — it needs a before/after quality comparison.
+- [ ] **Sparkle's own text was about a third of the main context** (the Chronium run,
+      2026-11-15): 30k tokens of command bodies, 50k of plugin files read, 17k of script output.
+      `step3-tdd.md`, `preflight.md` and `discovery.md` restate rules `commands/build.md`
+      already gives; give each rule one home.
 - [ ] **Verify cache hits empirically** (merged from Phase 21): `usage.cache_read_input_tokens`
       at zero across repeated runs means a silent invalidator, and the
       `context/cacheable-prompt-layout.md` convention has never been measured against a live run.
@@ -1766,7 +1777,10 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
     task's branch fixes that. Tasks run `together` share no files, so stacking does not help
     them. `docs/not-doing.md` turns down stacked PRs for this repo's batches (#245 landed in a
     dead branch); this is narrower and must answer that failure and the rebuild that follows a
-    change to a lower PR.
+    change to a lower PR. The Chronium run (2026-11-15): the owner asked for one PR for six
+    tasks and stacked branches by hand. The commit guard works out the task from the branch
+    name, so tasks sharing a branch need that changed. Reverses two `docs/not-doing.md` rows.
+    Marc to rule.
   - **One PR per task stays at any `max_parallel`.** If the trust package is what people review,
     PR size matters less, but each `Not covered` item still has to name one task. Revisit only
     with evidence.
@@ -1881,6 +1895,23 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   unfinished, and its description says 'finished work'. Open design questions: what it reads when
   there is no capture, and how the learning PR marks rules that came from a failed run. Source:
   Marc, 2026-11-14.
+- **Build's steps in a coordinator subagent.** Marc's call for one main session across a plan
+  (the Chronium run, 2026-11-15). Known: depth-2 Sparkle agents were recorded by
+  `dispatch-record.sh`; the improvised coordinator reached 198k tokens in 64 turns, polled with
+  `sleep`, and chose `suite: full`. History: `build-orchestrator-agent` was removed in 16.4.0
+  after it did the workers' steps itself (9.3.5). Open: how the person approves a phase, and a
+  paired cost run. Marc to rule.
+- **Mutation testing once per PR for a chain of tasks** (the Chronium run, 2026-11-15). The same
+  code is mutation-tested again each time a later task touches it. Conflicts with "machine checks
+  stay at every step"; needs Phase 77's code hash on each dispatch first. Running the read-only
+  standards check beside the test runs waits on the same item.
+- **Test health as facts at ignite** (the Chronium run, 2026-11-15). Which modules have no
+  mutation reading, recorded as a quality gap and shown by Scout on tasks that touch them. A
+  repro that fakes a fault and never checks it fired was found by a spec writer, not by any
+  check; no lens covers test code today.
+- **Two record gaps, no gate affected** (the Chronium run, 2026-11-15): parallel spec-writer
+  dispatches are all filed under the checkout's branch slug; a `.launch` file is left for every
+  non-Sparkle agent.
 
 ---
 
