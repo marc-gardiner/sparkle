@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.1.1: under macOS's bash 3.2 scripts/quality-lenses.sh printed nothing and exited 0, so commit-guard's `lenses-delivered` check owed no lens and passed. Each break undoes one part of the fix: the loader's bash-4 refusal, and `lenses-delivered` failing (with the right advice) when the loader cannot run.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Under macOS's bash 3.2 scripts/quality-lenses.sh printed nothing and exited 0, so commit-guard's `lenses-delivered` check owed no lens and passed. Each break undoes one part of the fix: the loader's bash-4 refusal, and `lenses-delivered` failing (with the right advice) when the loader cannot run.
 loader-no-version-check	scripts/quality-lenses.sh	[ "${BASH_VERSINFO[0]:-0}" -ge 4 ] ||	true ||	tests/scripts/quality-lenses
 loader-accepts-bash-3	scripts/quality-lenses.sh	-ge 4 ] || die "needs bash 4	-ge 3 ] || die "needs bash 4	tests/scripts/quality-lenses
 loader-refusal-exits-0	scripts/quality-lenses.sh	-ge 4 ] || die "needs bash 4	-ge 4 ] || exit 0 || die "needs bash 4	tests/scripts/quality-lenses

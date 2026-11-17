@@ -1,6 +1,6 @@
 # id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of Hello World driving /sparkle:spec first: the benchmark smoke checks, the harness defaults, the fixture's task and the headless lines in the spec and build commands.
-smoke-E6-dropped	benchmark/smoke.py	if "## Specification" not in task.stdout or "### Acceptance Criteria" not in task.stdout:	if False:	py:tests/python/test_benchmark_smoke.py fails_E6
-smoke-E7-dropped	benchmark/smoke.py	if approved < PHASES:	if False:	py:tests/python/test_benchmark_smoke.py fails_E7
+smoke-specification-dropped	benchmark/smoke.py	if "## Specification" not in task.stdout or "### Acceptance Criteria" not in task.stdout:	if False:	py:tests/python/test_benchmark_smoke.py fails_specification
+smoke-phase-gates-dropped	benchmark/smoke.py	if approved < PHASES:	if False:	py:tests/python/test_benchmark_smoke.py fails_phase_gates_approved
 harness-default-spec-dropped	benchmark/harness.py	            ("spec", "{slug}"),	            ("build", "{slug}"),	py:tests/python/test_benchmark_harness.py default_sequence
 harness-default-spec-answer-dropped	benchmark/harness.py	"spec": "A: approve the specification as written, then continue.",	"verify": "A: approve the specification as written, then continue.",	py:tests/python/test_benchmark_harness.py example_config_keeps
 fixture-task-drops-spec	benchmark/fixtures/hello-world/.sparkle/roadmap/hello-world-greeting.md	steps: [spec, build,	steps: [build,	tests/scripts/hello-world-check

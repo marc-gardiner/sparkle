@@ -26,7 +26,7 @@ agent-names-missing-script	context/api-llm-requirements.md	${CLAUDE_PLUGIN_ROOT}
 agent-names-missing-llm-checklist	context/lenses/llm-security.md	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirements.md` and apply	${CLAUDE_PLUGIN_ROOT}/context/api-llm-requirement.md` and apply	tests/scripts/reference-guard
 no-exits-0	scripts/llm-surface.sh	exit 1	exit 0	tests/scripts/llm-surface
 tool-loop-word-end-dropped	scripts/llm-surface.sh	"(tool_choice|toolChoice)${E}"	"(tool_choice|toolChoice)"	tests/scripts/llm-surface
-# Supported stacks (README.md § Honest Limits): the .NET/C#, TypeScript and Python patterns added in 19.21.0.
+# Supported stacks (README.md § Honest Limits): the .NET/C#, TypeScript and Python patterns.
 csharp-global-using-dropped	scripts/llm-surface.sh	'^[[:space:]]*(global[[:space:]]+)?using	'^[[:space:]]*using	tests/scripts/llm-surface
 csharp-using-static-dropped	scripts/llm-surface.sh	using[[:space:]]+(static[[:space:]]+)?(	using[[:space:]]+(	tests/scripts/llm-surface
 csharp-alias-dropped	scripts/llm-surface.sh	([A-Za-z_][A-Za-z0-9_]*[[:space:]]*=[[:space:]]*)?	<EMPTY>	tests/scripts/llm-surface

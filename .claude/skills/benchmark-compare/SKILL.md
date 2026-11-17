@@ -23,13 +23,13 @@ section before trusting a cost number).
   ```
   Drives `/sparkle:spec` → `/sparkle:build` → `/sparkle:verify` → `/sparkle:close`
   against the Hello World fixture, then checks what the run left in git
-  (`benchmark/smoke.py`'s `check_end_state()`, E0–E7): the task branch,
+  (`benchmark/smoke.py`'s `check_end_state()`, its eight end-state checks): the task branch,
   the task file on it with its specification, a commit that changes code
   outside `.sparkle/`, the approved phase gate, the verify capture, and the
   close-out. `close` halting at the PR step is
   expected (the fixture's `origin` is a local bare repository, not GitHub, so
   there is no PR to open; `docs/automation-notes.md § PR CLI must be authenticated, or Sparkle halts`), but
-  the halt is not the pass: a run passes only when all of E0–E7 hold.
+  the halt is not the pass: a run passes only when all eight end-state checks hold.
 
 - **Cost comparison against a baseline** — see below.
 

@@ -100,41 +100,41 @@ def test_a_complete_run_has_no_failures(tmp_path):
     assert smoke.check_end_state(make_sut(tmp_path), SLUG) == []
 
 
-def test_no_task_branch_fails_E1(tmp_path):
+def test_no_task_branch_fails_branch_exists(tmp_path):
     failures = smoke.check_end_state(make_sut(tmp_path, branch=False), SLUG)
-    assert [f[:2] for f in failures] == ["E1"]
+    assert [f.split(":")[0] for f in failures] == ["branch-exists"]
 
 
-def test_no_task_file_fails_E2(tmp_path):
+def test_no_task_file_fails_task_file(tmp_path):
     failures = smoke.check_end_state(make_sut(tmp_path, task_file=False), SLUG)
-    assert "E2" in [f[:2] for f in failures]
+    assert "task-file" in [f.split(":")[0] for f in failures]
 
 
-def test_a_task_file_with_no_specification_fails_E6(tmp_path):
+def test_a_task_file_with_no_specification_fails_specification(tmp_path):
     """spec stopped before it wrote its section (or was never run): the task file only
-    says the task started. Only E6 fails; the phase gate is still recorded."""
+    says the task started. Only specification fails; the phase gate is still recorded."""
     failures = smoke.check_end_state(make_sut(tmp_path, specification=False), SLUG)
-    assert [f[:2] for f in failures] == ["E6"]
+    assert [f.split(":")[0] for f in failures] == ["specification"]
 
 
-def test_a_specification_with_no_acceptance_criteria_fails_E6(tmp_path):
+def test_a_specification_with_no_acceptance_criteria_fails_specification(tmp_path):
     sut = make_sut(tmp_path, specification=False)
     wt = tmp_path / "wt"
     _write(wt, f".sparkle/tasks/{SLUG}.md",
            "# task\n\n## Specification\n\n### Invocation Method\nx\n" + APPROVED_GATE)
     _git(wt, "add", "-A")
     _git(wt, "commit", "-qm", "spec without criteria")
-    assert [f[:2] for f in smoke.check_end_state(sut, SLUG)] == ["E6"]
+    assert [f.split(":")[0] for f in smoke.check_end_state(sut, SLUG)] == ["specification"]
 
 
-def test_a_phase_gate_still_pending_fails_E7(tmp_path):
+def test_a_phase_gate_still_pending_fails_phase_gates_approved(tmp_path):
     """The second build run stopped at its phase gate and nobody approved it: verify would
     have run on a phase the human never approved."""
     failures = smoke.check_end_state(make_sut(tmp_path, approved=False), SLUG)
-    assert [f[:2] for f in failures] == ["E7"]
+    assert [f.split(":")[0] for f in failures] == ["phase-gates-approved"]
 
 
-def test_one_approved_phase_of_two_fails_E7(tmp_path):
+def test_one_approved_phase_of_two_fails_phase_gates_approved(tmp_path):
     """Only the first build run happened: the task has two phases, so one approval is short."""
     sut = make_sut(tmp_path)
     wt = tmp_path / "wt"
@@ -142,7 +142,7 @@ def test_one_approved_phase_of_two_fails_E7(tmp_path):
     _git(wt, "add", "-A")
     _git(wt, "commit", "-qm", "one phase")
     failures = smoke.check_end_state(sut, SLUG)
-    assert [f[:2] for f in failures] == ["E7"]
+    assert [f.split(":")[0] for f in failures] == ["phase-gates-approved"]
     assert "1 approved" in failures[0]
 
 
@@ -153,25 +153,25 @@ def test_a_changes_requested_gate_is_not_approval(tmp_path):
            SPECIFICATION + _gates("approved", "changes-requested"))
     _git(wt, "add", "-A")
     _git(wt, "commit", "-qm", "changes requested")
-    assert [f[:2] for f in smoke.check_end_state(sut, SLUG)] == ["E7"]
+    assert [f.split(":")[0] for f in smoke.check_end_state(sut, SLUG)] == ["phase-gates-approved"]
 
 
-def test_no_implementation_commit_fails_E3(tmp_path):
+def test_no_implementation_commit_fails_code_committed(tmp_path):
     """Only .sparkle/ bookkeeping on the branch: task ran but changed no code."""
     failures = smoke.check_end_state(make_sut(tmp_path, implementation=False), SLUG)
-    assert [f[:2] for f in failures] == ["E3"]
+    assert [f.split(":")[0] for f in failures] == ["code-committed"]
 
 
-def test_no_capture_fails_E4(tmp_path):
+def test_no_capture_fails_capture(tmp_path):
     """The third Hello World run's shape: the step before close wrote nothing."""
     failures = smoke.check_end_state(make_sut(tmp_path, capture=False), SLUG)
-    assert [f[:2] for f in failures] == ["E4"]
+    assert [f.split(":")[0] for f in failures] == ["capture"]
 
 
-def test_no_closeout_fails_E5(tmp_path):
+def test_no_closeout_fails_closeout(tmp_path):
     """close stopped before it wrote the close-out."""
     failures = smoke.check_end_state(make_sut(tmp_path, closeout=None), SLUG)
-    assert [f[:2] for f in failures] == ["E5"]
+    assert [f.split(":")[0] for f in failures] == ["closeout"]
 
 
 def test_a_closeout_on_the_admin_branch_counts(tmp_path):
@@ -187,7 +187,7 @@ def test_a_closeout_merely_named_in_prose_does_not_count(tmp_path):
     _git(repo, "add", "-A")
     _git(repo, "commit", "-qm", "note")
     failures = smoke.check_end_state(repo, SLUG)
-    assert [f[:2] for f in failures] == ["E5"]
+    assert [f.split(":")[0] for f in failures] == ["closeout"]
 
 
 # --- run_smoke: the hollow pass ---------------------------------------------------
@@ -198,11 +198,11 @@ def test_run_smoke_fails_when_every_step_returns_but_the_work_is_missing(monkeyp
     kept = []
     monkeypatch.setattr(smoke, "run_lifecycle", lambda config: [])
     monkeypatch.setattr(smoke, "check_end_state",
-                        lambda sut, slug: ["E4 no capture on feat/x"])
+                        lambda sut, slug: ["capture: no capture on feat/x"])
     monkeypatch.setattr(smoke, "teardown", lambda config, keep: kept.append(keep))
     assert smoke.run_smoke(label="t") is False
     assert kept == [True]
-    assert "E4 no capture" in capsys.readouterr().err
+    assert "capture: no capture" in capsys.readouterr().err
 
 
 def test_run_smoke_passes_when_the_work_is_all_there(monkeypatch):
@@ -216,7 +216,7 @@ def test_run_smoke_passes_when_the_work_is_all_there(monkeypatch):
 
 def test_a_missing_fixture_repository_is_a_failure_not_a_crash(tmp_path):
     failures = smoke.check_end_state(tmp_path / "no-such-sut", SLUG)
-    assert [f[:2] for f in failures] == ["E0"]
+    assert [f.split(":")[0] for f in failures] == ["fixture-exists"]
 
 
 def test_the_work_is_found_on_feature_slug_in_its_worktree(tmp_path):
@@ -229,7 +229,7 @@ def test_the_work_is_found_on_feature_slug_in_its_worktree(tmp_path):
 
 
 def test_a_task_branch_is_not_the_branch_any_more(tmp_path):
-    """The old task/<slug> prefix is gone: work on it is E1."""
+    """The old task/<slug> prefix is gone: work on it is branch-exists."""
     sut = make_sut(tmp_path, branch=False)
     _git(sut, "branch", f"task/{SLUG}")
-    assert [f[:2] for f in smoke.check_end_state(sut, SLUG)] == ["E1"]
+    assert [f.split(":")[0] for f in smoke.check_end_state(sut, SLUG)] == ["branch-exists"]

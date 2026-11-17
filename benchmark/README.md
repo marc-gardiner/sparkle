@@ -35,10 +35,10 @@ config for that fixture's sequence.
   `/sparkle:close`, then checks the fixture's git history for what each step
   must leave behind: the task branch and task file, the specification in it,
   a committed code change, the approved phase gate, the capture, and a commit
-  adding the task's close-out (`check_end_state()`, E0–E7). The fixture ships
+  adding the task's close-out (`check_end_state()`, its eight end-state checks). The fixture ships
   Scout's approved graph (`.sparkle/roadmap/hello-world-greeting.md`): one task
   that keeps every step, `spec` included, and whose description asks for two
-  phases, so `/sparkle:build` runs twice (one phase per run) and E7 wants two
+  phases, so `/sparkle:build` runs twice (one phase per run) and `phase-gates-approved` wants two
   approved phase gates. `spec` and `build` each end by asking
   the human (the specification's review, each phase's approval); a headless run
   prints `DECISION_NEEDED: ...` and the harness answers from `resolutions`.
