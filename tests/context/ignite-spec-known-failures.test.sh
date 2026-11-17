@@ -42,7 +42,7 @@ t "the verifier reads the list and reports known and now-passing tests separatel
   expect_out 'A listed id that ran and passed goes under `known_now_passing:`.'
   expect_out 'any failing test not listed is a failure as before'
 
-t "step 7 keeps the gate honest: a listed failure does not block, an unlisted one does"
+t "the verifier keeps the gate honest: a listed failure does not block, an unlisted one does"
   OUTPUT=$(tr -d '\r' < "$STEP7")
   expect_out 'does not count against `verdict`'
   expect_out 'A failing test that is not listed is a failure'

@@ -4,10 +4,10 @@
 #   - build's SYSTEM PATTERNS block (P3) is the output of
 #     `profile-check.sh --print principles,testing,layout --ref <metadata_branch>`, a script copy
 #     rather than a model trim
-#   - Step 7, the verifier and /sparkle:verify read the commands from profile.md § Commands and the
+#   - the verifier step, the verifier agent and /sparkle:verify read the commands from profile.md § Commands and the
 #     failing tests already known from § Known Failures
-#   - Step 8a writes a deferred security upgrade into a `proposed` roadmap item, not into a prose file
-#   - build's Step 10 edits only a profile section whose state is `value`
+#   - the standards check writes a deferred security upgrade into a `proposed` roadmap item, not into a prose file
+#   - build's Sparkle-files update edits only a profile section whose state is `value`
 #
 # The flow is prose, so these cases read the files that carry each rule. Each is paired with a row in
 # tests/mutants/build-reads-profile.tsv that takes the rule out.
@@ -37,7 +37,7 @@ t "the injection table names the same script call as P3's source"
   OUTPUT=$(flat "$LOADING")
   expect_out 'scripts/profile-check.sh --print principles,testing,layout --ref <metadata_branch>'
 
-t "Step 7 takes its commands from profile.md § Commands and its known failures from § Known Failures"
+t "the verifier takes its commands from profile.md § Commands and its known failures from § Known Failures"
   OUTPUT=$(flat "$S7")
   expect_out 'Take the command from `.sparkle/profile.md` § Commands § Test'
   expect_out 'Take the command from `.sparkle/profile.md` § Commands § Build'
@@ -60,14 +60,14 @@ t "the entry point takes the task's own Invocation Method first, and the profile
   expect_out "1. The task's own \`### Invocation Method\` in its \`## Specification\`"
   expect_out 'Use the first one found. Print which source it came from.'
 
-t "Step 8a writes a deferred security upgrade as a proposed roadmap item"
+t "the standards check writes a deferred security upgrade as a proposed roadmap item"
   OUTPUT=$(flat "$S8A")
   expect_out 'add it to the one roadmap item `.sparkle/roadmap/security-debt.md` (`status: proposed`)'
   expect_out 'route this write to `metadata_branch` (via `sparkle/admin`)'
   expect_out 'write no `tasks:` graph'
   expect_no_out 'append to `.sparkle/product.md`'
 
-t "Step 10 edits a profile section only when it is a value section"
+t "the Sparkle-files update edits a profile section only when it is a value section"
   OUTPUT=$(flat "$S10")
   expect_out 'Only a section whose state in `## Sources` is `value`'
   expect_out 'A `derived` section'

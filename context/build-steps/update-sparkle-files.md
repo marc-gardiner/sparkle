@@ -1,10 +1,10 @@
-### Step 10: Update Sparkle files (your action)
+### Update Sparkle's files (your action)
 
-**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch in Step 11. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline.
+**Purpose**: You make these Sparkle file updates yourself; no agent is dispatched for them. All edits happen in the build's worktree (the permitted exception to the git-show rule) and are committed to the item's branch at the phase commit. There is no registry file and no narrative progress log — the task file (ticked phases + Trust Ledger) is the execution record and `git log` on the branch is the timeline.
 
 **Perform in order:**
 
-#### 10.1: Update `.sparkle/tasks/<slug>.md`
+#### Update `.sparkle/tasks/<slug>.md`
 
 Edit the task file in the worktree:
 
@@ -32,7 +32,7 @@ Edit the task file in the worktree:
 **Standards Check**: PASS
 ```
 
-#### 10.2: Update `.sparkle/profile.md` if the phase changed it
+#### Update `.sparkle/profile.md` if the phase changed it
 
 Do this only when the phase changed a command, the layout, a test pattern or the stack. Edit the
 section yourself, in the worktree: § Commands, § Layout, § Testing or § Stack.
@@ -42,9 +42,9 @@ and the digest follows on the next ignite refresh. When the phase changed how th
 or run (a new command, a new setup step), update the project's README the same way. Sparkle runs no
 separate pass for inline comments.
 
-#### 10.3: Validation Checkpoint
+#### Validation checkpoint
 
-**BEFORE proceeding to Step 11, VERIFY:**
+**BEFORE proceeding to the phase commit, VERIFY:**
 
 1. ✓ `tasks/<slug>.md`: Phase checkbox changed from `[ ]` to `[x]` in Implementation Roadmap
 2. ✓ `tasks/<slug>.md`: this phase's `## Trust Ledger` block is present and its
@@ -56,21 +56,21 @@ separate pass for inline comments.
 **If any validation fails:**
 - Log: "⚠️ Sparkle validation failed: [which file]"
 - Fix the missing update before proceeding
-- Proceed to Step 11 (git operations) only after all validations above pass
+- Proceed to the phase commit (git operations) only after all validations above pass
 
 #### The Trust Ledger block (one per phase)
 
 The evidence a build phase produces — the verifier verdict, the standards result, the
 adversarial verifier's mutation score / survivors / kept tests — lives only in those
 workers' returns, and is gone by the time `/sparkle:close` runs. So this step appends one
-block per phase to the task file's `## Trust Ledger` section, and Step 11 commits it with
+block per phase to the task file's `## Trust Ledger` section, and the phase commit commits it with
 the phase. `/sparkle:close` reads the completed ledger back to assemble the trust package.
 
 ```yaml
 - phase: <N>
   verifier: {tests: <p>/<t>, build: pass|fail|n/a, lint: pass|fail|n/a, spec: pass|pass-with-warnings|n/a, preexisting_failures: <N>}
   runner_summary: "<the verifier's runner_summary line, verbatim>"   # the test runner's own last line; "n/a" when the verifier returned n/a
-  standards: {rule_violations_fixed: <N>, deferred_upgrades: <N>, llm_surface: yes|no|n/a}   # no lens values: quality-evidence.sh reads them from the kept standards report (step 8a)
+  standards: {rule_violations_fixed: <N>, deferred_upgrades: <N>, llm_surface: yes|no|n/a}   # no lens values: quality-evidence.sh reads them from the kept standards report (the standards check)
   adversarial:
     techniques_resolved: "<scripts/adversarial-techniques.sh's why: lines, joined with '; '>"
     techniques_run: [<the agent's techniques_run line>]
@@ -80,19 +80,19 @@ the phase. `/sparkle:close` reads the completed ledger back to assemble the trus
     adversarial_tests_kept: <N>
     adversarial_tests_discarded: <N>
     defects_found: <N>
-    guard: pass                   # scripts/adversarial-guard.sh's result at Step 8b (n/a — <reason> if 8b did not run)
+    guard: pass                   # scripts/adversarial-guard.sh's result at the adversarial check (n/a — <reason> if it did not run)
   deliberately_not_tested: [<the TDD agent's block for this phase, one line each>]
   doc_mismatch: [<the TDD agent's DOC MISMATCH: lines for this phase, one each>]   # omit when there are none; /sparkle:close keeps them in roadmap/doc-drift.md
   quality:   # dimension | mode | checker | measured | threshold | result   ← scripts/quality-evidence.sh writes these
     - <one line per dimension>
   quality_off_by_default: <N>
   quality_note: diff-coverage — not in the coverage report, so not counted: <paths>   # only when diff-coverage is on and left files out
-  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
+  phase_gate: {verdict: pending}   # filled by commands/build.md § The phase gate once the human answers
 ```
 
 **`phase_gate` starts `pending`.** The phase commit carries the block before the human is
-asked; `commands/build.md` Step 12 fills the field in place, in its own small commit, once
-the human answers (why: Step 12's opening note). That fills this phase's own still-open
+asked; `commands/build.md` § The phase gate fills the field in place, in its own small commit, once
+the human answers (why: the phase gate's opening note). That fills this phase's own still-open
 field; it is not an edit of a prior phase's block.
 
 `Trust Ledger` is a `taxonomy://TASK_SECTIONS` heading, so `taxonomy-lint.sh` T-009 accepts
@@ -128,6 +128,6 @@ A line still `pending` when the task closes is `not covered`, never met.
 Exit 1 means a field is not a reading, or
 `quality.md` fails its check: fix that, then run it again. It writes nothing on a failure.
 
-`process-integrity` also starts `pending`: its gate, `scripts/commit-guard.sh`, runs at Step 11,
-after this block is written. Step 12 fills it from the guard's exit code
+`process-integrity` also starts `pending`: its gate, `scripts/commit-guard.sh`, runs at the phase commit,
+after this block is written. The phase gate fills it from the guard's exit code
 (`quality-evidence.sh --guard-exit 0 ...`), in the same commit as the phase gate.

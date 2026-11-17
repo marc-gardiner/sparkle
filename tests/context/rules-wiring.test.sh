@@ -52,34 +52,34 @@ t "every file that dispatches the TDD or standards agent names agent-rules-selec
   else _no "dispatch sites [${sites//$'\n'/ }] without agent-rules-select.sh --inject:${bad:- (no site found)}"; fi
 
 # ---------------------------------------------------------------------------
-# Build Step 3: the TDD agent, and the section every re-entry points to
+# Build's tests-first step: the TDD agent, and the section every re-entry points to
 # ---------------------------------------------------------------------------
 
-t "step 3: the prompt has an Agent Rules section holding the selector's whole output"
+t "tests-first: the prompt has an Agent Rules section holding the selector's whole output"
   OUTPUT=$(tr -d '\r' < "$S3")
   expect_out "$PASTE"
 
-t "step 3: the Agent Rules section is in the variable suffix, after the variable marker"
+t "tests-first: the Agent Rules section is in the variable suffix, after the variable marker"
   OUTPUT=$(section "$S3" '^# VARIABLE SUFFIX' '^```$')
   expect_out '## Agent Rules'
 
-t "step 3: the session runs the selector before every TDD dispatch, re-entries included"
+t "tests-first: the session runs the selector before every TDD dispatch, re-entries included"
   OUTPUT=$(section "$S3" '^[*][*]The Rules block' '^[*][*]The dispatch blocks')
   expect_out "$RUN"
   OUTPUT=$(printf '%s' "$OUTPUT" | tr '\n' ' ' | tr -s ' ')
-  expect_out 'before every dispatch of the TDD agent: this step, and every fix-loop re-entry in Steps 7, 8a and 8b'
+  expect_out 'before every dispatch of the TDD agent: this step, and every fix-loop re-entry of the verifier, the standards check and the adversarial check'
 
-t "step 3: before code exists the files are Scout's, at a re-entry the phase's changed files"
+t "tests-first: before code exists the files are Scout's, at a re-entry the phase's changed files"
   OUTPUT=$(section "$S3" '^[*][*]The Rules block' '^[*][*]The dispatch blocks' | tr '\n' ' ' | tr -s ' ')
   expect_out 'pass the `files` of the task'"'"'s entry in Scout'"'"'s graph'
   expect_out 'At a fix-loop re-entry, pass every file the phase has changed so far'
 
-t "step 3: the output is pasted whole, the empty block too"
+t "tests-first: the output is pasted whole, the empty block too"
   OUTPUT=$(section "$S3" '^[*][*]The Rules block' '^[*][*]The dispatch blocks' | tr '\n' ' ' | tr -s ' ')
   expect_out 'Paste its whole output into the prompt'"'"'s `## Agent Rules` section, unedited'
   expect_out '`=== RULES 0 ===` is pasted too'
 
-t "step 3: a refusal rebuilds the index once, then stops the step without dispatching"
+t "tests-first: a refusal rebuilds the index once, then stops the step without dispatching"
   OUTPUT=$(section "$S3" '^[*][*]A refusal is not skipped' '^[*][*]The dispatch blocks' | tr '\n' ' ' | tr -s ' ')
   expect_out 'Exit 1: the index is missing or stale.'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle'
@@ -88,36 +88,36 @@ t "step 3: a refusal rebuilds the index once, then stops the step without dispat
   expect_out 'Exit 2: the selection could not be made'
   expect_out 'Never send the dispatch without the block'
 
-t "step 3: the startup reads tell the agent not to open the rules itself"
+t "tests-first: the startup reads tell the agent not to open the rules itself"
   OUTPUT=$(section "$S3" '^## Startup reads' '^## Output contract' | tr '\n' ' ' | tr -s ' ')
   expect_out 'Your agent rules are in the Agent Rules block below; do NOT open `.sparkle/agent-rules/`'
 
 # ---------------------------------------------------------------------------
-# The fix-loop re-entries: Steps 7, 8a and 8b
+# The fix-loop re-entries: the verifier, the standards check and the adversarial check
 # ---------------------------------------------------------------------------
 
-t "step 7: every TDD re-dispatch carries a fresh Rules block, refusal as Step 3"
+t "verifier: every TDD re-dispatch carries a fresh Rules block, refusal as in the tests-first step"
   OUTPUT=$(flat "$S7")
-  expect_out 'Any fix-loop re-dispatch in this step (always the TDD Agent) passes the task'"'"'s `model` and `effort`, as Step 3 does, carries a fresh Rules block (`scripts/agent-rules-select.sh --inject`'
+  expect_out 'Any fix-loop re-dispatch in this step (always the TDD Agent) passes the task'"'"'s `model` and `effort`, as the tests-first step does, carries a fresh Rules block (`scripts/agent-rules-select.sh --inject`'
   expect_out 'refusal handled as `tdd.md` § The Rules block says'
 
-t "step 8a: the Blocker fix loop's TDD dispatch carries a fresh Rules block"
+t "standards: the Blocker fix loop's TDD dispatch carries a fresh Rules block"
   OUTPUT=$(flat "$S8A")
-  expect_out 'Spawn TDD Agent with fixes (at the task'"'"'s `model` and `effort`, and with a fresh Rules block, as Step 3)'
+  expect_out 'Spawn TDD Agent with fixes (at the task'"'"'s `model` and `effort`, and with a fresh Rules block, as the tests-first step)'
 
-t "step 8a: the in-sprint upgrade's TDD dispatch carries a fresh Rules block"
+t "standards: the in-sprint upgrade's TDD dispatch carries a fresh Rules block"
   OUTPUT=$(flat "$S8A")
-  expect_out 'spawn TDD Agent to apply them (at the task'"'"'s `model` and `effort`, and with a fresh Rules block, as Step 3)'
+  expect_out 'spawn TDD Agent to apply them (at the task'"'"'s `model` and `effort`, and with a fresh Rules block, as the tests-first step)'
 
-t "step 8b: the defect fix's TDD dispatch carries a fresh Rules block"
+t "adversarial: the defect fix's TDD dispatch carries a fresh Rules block"
   OUTPUT=$(flat "$S8B")
-  expect_out 'with a fresh Rules block (`scripts/agent-rules-select.sh --inject`, as Step 3)'
+  expect_out 'with a fresh Rules block (`scripts/agent-rules-select.sh --inject`, as the tests-first step)'
 
 # ---------------------------------------------------------------------------
-# Build Step 8a: the standards agent
+# Build's standards check: the standards agent
 # ---------------------------------------------------------------------------
 
-t "step 8a: the prompt has an Agent Rules section, after the Lenses section"
+t "standards: the prompt has an Agent Rules section, after the Lenses section"
   OUTPUT=$(tr -d '\r' < "$S8A")
   # The session writes a fill line there, and hooks/dispatch-fill.sh puts the selector's whole
   # output in its place (docs/quality-programme-design.md § 20, "The hook fills the blocks").
@@ -128,7 +128,7 @@ t "step 8a: the prompt has an Agent Rules section, after the Lenses section"
   if [ -n "$ln" ] && [ -n "$rn" ] && [ "$rn" -gt "$ln" ]; then _ok
   else _no "expected ## Agent Rules after ## Lenses (lines: lenses=$ln, rules=$rn)"; fi
 
-t "step 8a: the selector runs with the Lenses block's task file and files, from the fill line"
+t "standards: the selector runs with the Lenses block's task file and files, from the fill line"
   OUTPUT=$(section "$S8A" '^[*][*]The Rules block' '^[*][*]The report check')
   expect_out "$RUN <changed-file-1>"
   expect_out '=== FILL RULES dir=[WORKTREE_PATH] task=.sparkle/tasks/<slug>.md <changed-file-1>'
@@ -137,18 +137,18 @@ t "step 8a: the selector runs with the Lenses block's task file and files, from 
   expect_out 'with the same task file and files as the Lenses block'
   expect_out 'unedited, `=== RULES 0 ===` included'
 
-t "step 8a: a refusal rebuilds the index once, then stops the step without dispatching"
+t "standards: a refusal rebuilds the index once, then stops the step without dispatching"
   OUTPUT=$(section "$S8A" '^[*][*]The Rules block' '^[*][*]The report check' | tr '\n' ' ' | tr -s ' ')
   expect_out '**A refusal is not skipped.** Exit 1: the index is missing or stale'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/rules-index.sh .sparkle'
   expect_out 'Exit 1 again: **do not dispatch**; stop the step'
   expect_out 'Exit 2: the selection could not be made; stop'
 
-t "step 8a: a report-check re-dispatch gets a fresh Rules block too"
+t "standards: a report-check re-dispatch gets a fresh Rules block too"
   OUTPUT=$(flat "$S8A")
   expect_out '(the same prompt, a fresh Lenses block and Rules block)'
 
-t "step 8a: the startup reads tell the agent not to open the rules itself"
+t "standards: the startup reads tell the agent not to open the rules itself"
   OUTPUT=$(section "$S8A" '^## Startup reads' '^.SYSTEM PATTERNS block here' | tr '\n' ' ' | tr -s ' ')
   expect_out 'Your agent rules are in the Agent Rules block below; do NOT open `.sparkle/agent-rules/`'
 
@@ -215,11 +215,11 @@ t "agent-rules-loading.md: rules arrive pasted, and it names each dispatch that 
   expect_out '| `build-standards-agent`, build Step 8a and each re-run | `build-steps/step8a-standards-check.md` § The Rules block |'
   expect_out '| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch |'
 
-t "agent-rules-loading.md: the Step 4 the agents point to is still there"
+t "agent-rules-loading.md: the heading the agents point to is still there"
   OUTPUT=$(tr -d '\r' < "$ARL")
   expect_out '### Step 4: Apply Rules While Working'
   OUTPUT=$(tr -d '\r' < "$TDD"; tr -d '\r' < "$STD")
-  expect_out 'agent-rules-loading.md` § Step 4'
+  expect_out 'agent-rules-loading.md` § Apply Rules While Working'
 
 # ---------------------------------------------------------------------------
 # The markers the agents read are the ones the selector prints
@@ -239,9 +239,9 @@ t "the real selector's --inject prints the markers the agents' text names"
   expect_out '`=== RULE <rule> sha256:<hash> ===` and `=== END RULE <rule> ===`'
   expect_out '`=== RULES <n> ===`'
 
-t "CR-523: Step 3 says a test file Scout did not list can make C9 refuse, and the fix is a second TDD dispatch"
+t "CR-523: the tests-first step says a test file Scout did not list can make C9 refuse, and the fix is a second TDD dispatch"
   OUTPUT=$(flat "$REPO_ROOT/context/build-steps/tdd.md")
   expect_out "test file that Scout's \`files\` did not list"
-  expect_out "C9 may select a rule the Step 3 dispatch did not carry"
+  expect_out "C9 may select a rule the tests-first dispatch did not carry"
   expect_out 'dispatch the TDD agent again with the selected rules'
   expect_out 'fails closed by design'

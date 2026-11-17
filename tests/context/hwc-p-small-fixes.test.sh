@@ -2,7 +2,7 @@
 # Tests for the Hello World cost run's small fixes (task P):
 #   - `.claude-logs/` (the verifier agent's saved output) is ignored beside `.sparkle/.test-logs/`:
 #     ignite adds it, doctor C2 checks it, the Hello World fixture ignores it (checked by git
-#     itself), and build's Step 11 says it needs no action;
+#     itself), and build's phase commit says it needs no action;
 #   - verify runs each case once, with stdout, stderr and the exit code written apart;
 #   - the build steps say what a hook records instead of sending the session to read it.
 
@@ -34,7 +34,7 @@ t "git ignores .claude-logs/ in the Hello World fixture"
   OUTPUT=$(git -C "$D" check-ignore .claude-logs/ci.log 2>&1) || STATUS=$?
   expect_exit 0
 
-t "step 11 says .claude-logs/ needs no action"
+t "the phase commit says .claude-logs/ needs no action"
   OUTPUT=$(flat context/build-steps/git-completion.md)
   expect_out '`.claude-logs/` (the verifier agent'"'"'s saved command output) is gitignored and needs no action'
 

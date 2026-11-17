@@ -70,7 +70,8 @@ saving comes from the person switching with `/model sonnet`, which lasts the who
 
 ## Applies to
 
-Every dispatch in `commands/` and `context/`: the build workers (`context/build-steps/`, step3
-TDD, step7 verifier, step8a standards, step8b adversarial, and the Recovery-Ladder
-re-dispatches), Scout, the spec writer, the research lanes, the c4 agents, and verify's runners
-and synthesizer. Step 0.5 dispatches nothing: it runs `scripts/worktree-setup.sh` directly.
+Every dispatch in `commands/` and `context/`: the build workers (`context/build-steps/`: the
+tests-first TDD agent, the verifier, the standards agent, the adversarial verifier, and the
+Recovery-Ladder re-dispatches), Scout, the spec writer, the research lanes, the c4 agents, and
+verify's runners and synthesizer. Build's worktree step dispatches nothing: it runs
+`scripts/worktree-setup.sh` directly.

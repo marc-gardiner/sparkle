@@ -1,13 +1,13 @@
-### Step 8a: Spawn Standards Agent
+### The standards check: spawn the standards agent
 
 The standards check. A Blocker verdict routes to the standards fix loop (fix → check
 again; ceiling 2, counted by `scripts/investigation-guard.sh` I9, escalates to a
 human, with the hand-off naming the assumption the failed fixes shared, per
-`${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue); a clean verdict goes on to Step 8b (adversarial verification).
+`${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue); a clean verdict goes on to the adversarial check.
 
 > This step runs the **conformance
 > and security half** — `build-standards-agent`. The *"are the tests any good?"* half
-> is Step 8b (`build-adversarial-verifier-agent`), which runs after this one.
+> is the adversarial check (`build-adversarial-verifier-agent`), which runs after this one.
 
 **Purpose**: Check the phase diff against the project's rules, guiding principles,
 architecture, security checklist, 12-factor/observability requirements, API-doc
@@ -41,7 +41,7 @@ Use absolute paths or tool flags (e.g., `git -C [WORKTREE_PATH]`) instead of `cd
 ## Startup reads (batch — per ${CLAUDE_PLUGIN_ROOT}/context/batched-context-loading.md)
 Your methodology is your **system prompt** (dispatched as `sparkle:build-standards-agent`) —
 already loaded; do NOT read it from disk. Your lenses are in the Lenses block below (your
-Step 0.5); do NOT read lens files from disk. Your agent rules are in the Agent Rules block
+lenses step); do NOT read lens files from disk. Your agent rules are in the Agent Rules block
 below; do NOT open `.sparkle/agent-rules/` or its index. Batch the changed files, and the
 `api-*-requirements.md` checklists a pasted lens names (api-security and documentation-accuracy
 do), into one parallel turn (Rule 1) — never one-per-turn. Do NOT read
@@ -144,9 +144,9 @@ second time: **stop**. Tell the human "The standards report still disagrees with
 (`docs/quality-programme-design.md` § 32).
 
 **LOOP LOGIC:**
-- If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, and with a fresh Rules block, as Step 3) → Re-run the affected tests → Integration verify → re-run this step
-- If no Blocker issues → handle security recommendations (below), then proceed to Step 8b
-- Maximum 2 fix iterations per phase, shared with Step 8b's (`investigation-guard.sh` I9 counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 8), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
+- If Blocker issues → Spawn TDD Agent with fixes (at the task's `model` and `effort`, and with a fresh Rules block, as the tests-first step) → Re-run the affected tests → Integration verify → re-run this step
+- If no Blocker issues → handle security recommendations (below), then proceed to the adversarial check
+- Maximum 2 fix iterations per phase, shared with the adversarial check's (`investigation-guard.sh` I9 counts the `tdd-<PHASE_SLUG>` logs whose `Trigger:` names Step 8), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
 **A blocking finding that describes a defect is debugging** — the TDD Agent's
 re-dispatch runs under `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md` and its records are
@@ -160,7 +160,7 @@ debugging — build it, and expect no investigation record.
 After the Standards Agent completes, parse the Security Section from its output:
 
 1. **IN-SPRINT Upgrades:**
-   - If any IN-SPRINT upgrades recommended, spawn TDD Agent to apply them (at the task's `model` and `effort`, and with a fresh Rules block, as Step 3)
+   - If any IN-SPRINT upgrades recommended, spawn TDD Agent to apply them (at the task's `model` and `effort`, and with a fresh Rules block, as the tests-first step)
    - Re-run the affected tests to verify upgrade doesn't break functionality
    - Re-run the Standards Agent to verify fixes
 
@@ -194,4 +194,4 @@ After the Standards Agent completes, parse the Security Section from its output:
    - Log: "✅ Security review passed - no upgrades required"
 
 **Record for the trust ledger.** After this step settles, note for the phase's
-`## Trust Ledger` block (Step 10): `standards: {rule_violations_fixed: N, deferred_upgrades: N, llm_surface: yes|no|n/a}`. `llm_surface` is `scripts/llm-surface.sh`'s answer as the agent's `LLM surface:` line quotes it, `n/a` when the project turns llm-security off. Copy no lens value from the `Lens results:` line: `scripts/quality-evidence.sh` reads each lens dimension's value from the report the hook kept for the phase's last standards dispatch, the one the report check above passed, and from nowhere else (`docs/quality-programme-design.md` § 41). With no kept report, or one the check fails, those lines read `not covered`. Whether a lens applies is the loader's answer, not the agent's: `quality-evidence.sh` runs `quality-lenses.sh` itself and writes `skipped — <its reason>` for a lens it skipped (§ 21). naming-glossary, readability-complexity and documentation-accuracy are scripts it runs (`glossary-lint.sh`, § 27; `structure-scan.sh --per-file`, § 33; `doc-accuracy.sh`, § 44).
+`## Trust Ledger` block (when you update Sparkle's files): `standards: {rule_violations_fixed: N, deferred_upgrades: N, llm_surface: yes|no|n/a}`. `llm_surface` is `scripts/llm-surface.sh`'s answer as the agent's `LLM surface:` line quotes it, `n/a` when the project turns llm-security off. Copy no lens value from the `Lens results:` line: `scripts/quality-evidence.sh` reads each lens dimension's value from the report the hook kept for the phase's last standards dispatch, the one the report check above passed, and from nowhere else (`docs/quality-programme-design.md` § 41). With no kept report, or one the check fails, those lines read `not covered`. Whether a lens applies is the loader's answer, not the agent's: `quality-evidence.sh` runs `quality-lenses.sh` itself and writes `skipped — <its reason>` for a lens it skipped (§ 21). naming-glossary, readability-complexity and documentation-accuracy are scripts it runs (`glossary-lint.sh`, § 27; `structure-scan.sh --per-file`, § 33; `doc-accuracy.sh`, § 44).

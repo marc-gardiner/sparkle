@@ -1,9 +1,9 @@
-### Step 7.4: Spec Validation (opt-in — projects with a Story Complete universe)
+### The spec check (opt-in — projects with a Story Complete universe)
 
 A project that set `universe_path` in `.sparkle/sparkle-config.md`
 keeps its specification as a Story Complete universe, and this step runs Story Complete's
 validator over it. **The verifier runs it; you decide.** It runs, on the config you
-materialized (`integration-verification.md` § Steps 7.4, 7.4b, 7.4d and 7.4e):
+materialized (`integration-verification.md` § The optional checks):
 
 ```bash
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/spec-gate.sh --config "$CFG" [WORKTREE_PATH]

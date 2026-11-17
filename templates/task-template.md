@@ -141,12 +141,12 @@ status: INITIALIZED
 
 <!--
   One block per build phase. The /sparkle:build session writes every field
-  except phase_gate at Step 10 and commits it with the phase; phase_gate
+  except phase_gate when it updates Sparkle's files and commits it with the phase; phase_gate
   starts `pending` because the phase commit is pushed before the human is
-  asked. Step 12 of commands/build.md fills phase_gate in a small follow-up
+  asked. The phase gate of commands/build.md fills phase_gate in a small follow-up
   commit once it has the human's answer — the same phase's own block, not a
   prior one. The quality: lines are written by scripts/quality-evidence.sh
-  at Step 10, never by hand; Step 12 fills process-integrity's from the
+  when the session updates Sparkle's files, never by hand; the phase gate fills process-integrity's from the
   commit guard's exit code, in the same commit as phase_gate.
   APPEND-ONLY beyond that — never edit a prior phase's block. Every field
   traces to a process that ran (the verifier, the standards agent, the
@@ -174,6 +174,6 @@ status: INITIALIZED
     - regression-safety | enforce | agents/build-verifier-agent.md | [failures] | 0 | pass
     - process-integrity | enforce | scripts/commit-guard.sh | - | yes | pending
   quality_off_by_default: [N]
-  phase_gate: {verdict: pending}   # filled by commands/build.md Step 12 once the human answers
+  phase_gate: {verdict: pending}   # filled by commands/build.md § The phase gate once the human answers
                                     # → {verdict: approved|changes-requested, by: human, at: [ISO-8601 UTC][, note: "..."]}
 ```

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the prose that wires the CI repair route (ROADMAP.md Phase 93; docs/quality-programme-design.md
 # § 58): /sparkle:go offers the repair on a failing check, /sparkle:build --ci-repair runs the one
-# procedure in context/ci-repair.md, and that procedure is Step 7's fix loop with a capped count.
+# procedure in context/ci-repair.md, and that procedure is the verifier's fix loop with a capped count.
 #
 # The wiring is prose, so these cases read it. The behaviour of the gate and of the I9 ceiling is
 # tested where the scripts are (tests/scripts/ci-repair-gate.test.sh, investigation-guard.test.sh).
@@ -48,12 +48,12 @@ t "build takes --ci-repair and diverts to the one procedure, running nothing els
 ' < "$BUILD")
   expect_out 'IF it contains `--ci-repair`:'
   expect_out 'Follow ${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md and'
-  expect_out 'Steps 0.2 onward do not run, whether the task keeps'
+  expect_out 'no step after this one runs, whether the task keeps'
   expect_out 'pass its slug'
 
-t "the procedure is Step 7's fix loop: same worker, same guard, a CI repair Trigger and its own slug"
+t "the procedure is the verifier's fix loop: same worker, same guard, a CI repair Trigger and its own slug"
   OUTPUT=$(tr -d '\r' < "$CR")
-  expect_out '**It is Step 7'"'"'s fix loop, entered with a different failure.**'
+  expect_out '**It is the verifier'"'"'s fix loop, entered with a different failure.**'
   expect_out '`PHASE_SLUG: ci-repair-<slug>`'
   expect_out '`Trigger: CI repair <check names>`'
   expect_out 'scripts/investigation-guard.sh'
@@ -63,7 +63,7 @@ t "the procedure is Step 7's fix loop: same worker, same guard, a CI repair Trig
 
 t "the procedure asks the gate before and after, and obeys its exit codes"
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-repair-gate.sh --base origin/<pr_target>'
-  expect_out 'ci-repair-gate.sh --base origin/<pr_target> --after <tip from step 2>'
+  expect_out 'ci-repair-gate.sh --base origin/<pr_target> --after <tip from the first gate call>'
   expect_out '`PROCEED attempt <n> of 3`'
   expect_out '`BLOCKED <kind> — you: <what the human has to do>`'
   expect_out '`NOTHING-TO-REPAIR <why>`'

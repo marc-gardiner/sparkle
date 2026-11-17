@@ -284,7 +284,7 @@ t "wiring: the verifier's return carries the ci: line, outside the verdict"
   grep -qE '^ci: +<ci-parity.sh' "$VERIFIER" && _ok || _no "no ci: line in the return contract"
   grep -qF '`ci` never changes `verdict`' "$VERIFIER" && _ok || _no "the return contract does not keep ci out of the verdict"
 
-t "wiring: build Step 7 says the ci: line is report-only"
+t "wiring: build's verifier says the ci: line is report-only"
   grep -qF '`ci:` is report-only' "$STEP7" && _ok || _no "integration-verification.md does not say ci: is report-only"
 
 t "wiring: doctor runs quality-ci.sh --check (C18)"

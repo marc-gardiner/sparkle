@@ -4,7 +4,7 @@
 #
 # The flow is prose, so most cases read it: context/ignite/quality-topology.md § 4 runs
 # scripts/quality-ci.sh into a temporary folder first, checks an existing workflow before
-# asking, asks before writing, takes the commands from where build Step 7 takes them, and
+# asking, asks before writing, takes the commands from where build's verifier takes them, and
 # carries on with setup when there is nothing to run. context/ignite/ignite-flow.md points at
 # it and lists it in the final summary. Where the workflow is committed is the rule for all of
 # ignite's .github/ writes, pinned by tests/context/ignite-github-routing.test.sh.
@@ -77,7 +77,7 @@ t "§ 4 records the install in profile.md's Install block, which both workflows 
   expect_out 'write it into the profile'
   expect_no_out '--setup'
 
-t "Step 7 still takes its commands from those same sections"
+t "the verifier still takes its commands from those same sections"
   OUTPUT=$(tr -d '\r' < "$STEP7")
   expect_out 'Take the command from `.sparkle/profile.md` § Commands § Test'
   expect_out 'Take the command from `.sparkle/profile.md` § Commands § Build'

@@ -220,9 +220,9 @@ invocations() {
     | grep -v "/context/ignite/"
 }
 
-t "ratchet: the invocation finder sees the prose (8a's lenses call is found)"
+t "ratchet: the invocation finder sees the prose (the standards check's lenses call is found)"
   OUTPUT=$(invocations 'quality-lenses\.sh'); STATUS=0
-  expect_out "step8a-standards-check.md"
+  expect_out "build-steps/standards-check.md"
 
 t "ratchet: no prose step fills a quality file by git show of the metadata branch"
   OUTPUT=$(grep -rn -E '(git show <metadata_branch>:|show-at\.sh" <metadata_branch> )\.sparkle/quality\.md >' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0

@@ -1,10 +1,10 @@
-### Step 11: Phase Git Completion
+### The phase commit
 
 **Purpose**: Commit phase changes to the **active task branch** (`<type>/<slug>`). No phase branches or PRs - one commit per phase (invariant 5) — the PR to `pr_target` is opened by `/sparkle:close`, not by the build.
 
-#### Step 11.1: Commit Phase Changes
+#### Commit the phase's changes
 
-**In the worktree, with `git -C` (your shell does not stay in the worktree; `commands/build.md` Step 0.5):**
+**In the worktree, with `git -C` (your shell does not stay in the worktree; `commands/build.md` § The worktree):**
 
 1. **Stage all changes:**
    ```bash
@@ -15,8 +15,8 @@
    `add -A` skips it, so leave it alone. A project that predates this line shows it as untracked;
    run `/sparkle:doctor` (C2) for the one-line fix.
 
-   Then run the affected tests once more, with the affected-test command Step 7.1 gave the
-   verifier, on its own (no pipe, `;` or `||` after it). Step 10 and the adversarial verifier can change files after Step 7's run,
+   Then run the affected tests once more, with the affected-test command the verifier's test run
+   used, on its own (no pipe, `;` or `||` after it). The Sparkle-files update and the adversarial verifier can change files after the verifier's run,
    and C10 (below) needs the last run to have passed on the code being committed.
 
 2. **Create commit with phase-labeled message:**
@@ -106,7 +106,7 @@ Act on the **exit code** mechanically:
 
 **Never override or second-guess the exit code** — the script is the gate.
 
-#### Step 11.2: Determine Next Action
+#### Determine the next action
 
 **Check if more phases remain:**
 
@@ -129,7 +129,7 @@ Phases done: [N/TOTAL]
 Next likely: /sparkle:build <slug>   (in a fresh session: earlier steps' context adds cost)
 ```
 
-**Then go to the phase gate** (`commands/build.md` Step 12): it shows the Trust Ledger block and what is left for the human to judge, and asks the human to approve the phase. Never start the next phase in this run. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
+**Then go to the phase gate** (`commands/build.md` § The phase gate): it shows the Trust Ledger block and what is left for the human to judge, and asks the human to approve the phase. Never start the next phase in this run. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
 
 **CASE B: All Phases Complete (or Single-Phase Task)**
 
@@ -148,4 +148,4 @@ Phases done: [N/N]
 Next likely: /sparkle:verify <slug>   (in a fresh session: earlier steps' context adds cost)
 ```
 
-**Then go to the phase gate** (`commands/build.md` Step 12) for this last phase. Do not run `/sparkle:verify` yourself. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.
+**Then go to the phase gate** (`commands/build.md` § The phase gate) for this last phase. Do not run `/sparkle:verify` yourself. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.

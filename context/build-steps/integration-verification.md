@@ -1,16 +1,16 @@
-### Step 7: Integration Verification (Tests + Build + Lint + Spec)
+### The verifier: integration verification (tests, build, lint and the spec check)
 
 The integration loop (run → check → on a failure, fix → run again; ceiling 2,
 escalates to a human). It bundles all three checks below into one loop rather than
 three, mirroring how `/sparkle:verify` already bundles the same three checks —
 matches build ∥ lint actually running concurrently, not sequentially.
 
-The verifier runs the tests, build and lint; its test run is the one after the TDD agent's. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (Step 7.4).
+The verifier runs the tests, build and lint; its test run is the one after the TDD agent's. **All three must pass** — and, for a project that set `universe_path` in `sparkle-config.md`, so must the spec check (§ The optional checks; `spec-check.md`).
 
 **Which suite runs.** Every phase runs the **affected tests**, per
 `${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`. The **full suite** runs once per task, at
 `/sparkle:verify` (before its browser run or entry-point run), so build does not pay for it in every
-phase. The one exception is a task that drops `verify`: nothing later would run it, so Step 7 runs the
+phase. The one exception is a task that drops `verify`: nothing later would run it, so the verifier runs the
 full suite in the task's **last phase** instead (for a task that drops `spec`, its one pass is its last
 phase). Ask the script, never the task file:
 
@@ -24,22 +24,22 @@ Exit 0 (verify dropped) in the task's last phase: `suite: full`. Any other case,
 **Each check runs only at its effective cadence.** A dimension's cadence is in the topology
 (`quality-topology-check.sh --effective "$Q"`, the cadence column, with `$Q` from
 `judged-quality.sh` as in the diff-coverage read below), and
-Step 7 runs a check only when that cadence is `per-phase` (or `per-pr` or `per-push`: nothing stores
+the verifier runs a check only when that cadence is `per-phase` (or `per-pr` or `per-push`: nothing stores
 those readings anywhere else yet, so they are read here, as per-phase ones are): the tests, build, lint,
-spec check, CI parity report, coverage, the API lint and breaking-change checks (Step 7.4d), the SBOM
-(Step 7.4b) and the evals (Step 7.4e). One whose cadence is `verify` (latency, Step 7.4c) is not run here,
+spec check, CI parity report, coverage, the API lint and breaking-change checks (the API checks), the SBOM
+check and the evals check. One whose cadence is `verify` (§ Latency) is not run here,
 and one that runs nightly, weekly or at release is not either. Its evidence line, written by
-`scripts/quality-evidence.sh` at Step 10, says where it does run (`pending`, or `skipped — runs <cadence>, not
+`scripts/quality-evidence.sh` when you update Sparkle's files, says where it does run (`pending`, or `skipped — runs <cadence>, not
 per phase`). Where a script decides whether a check applies, as `scripts/api-spec-lint.sh` or
 `scripts/eval-run.sh` does for its own dimension, that script still decides; nothing here re-derives it.
 Read the cadence column for `licence-compliance`, `output-accuracy-evals`, `grounding`, `interoperability`
 and `api-compatibility`, and put `skip: <steps>` (`sbom`, `evals`, `api`) in the verifier's dispatch for
 each whose dimension is on with a cadence of `verify`, `nightly`, `weekly` or `release`.
 
-#### Step 7.1: Run Tests (the affected tests; the full suite only when verify is dropped)
+#### The test run (the affected tests; the full suite only when verify is dropped)
 
 The verifier runs the phase's tests. Choose the suite as
-§ Step 7 above says, and tell the verifier which one it is in the dispatch (`suite: affected` or
+§ The verifier above says, and tell the verifier which one it is in the dispatch (`suite: affected` or
 `suite: full`):
 
 - **`suite: affected`** (every phase of a task that keeps `verify`, and every phase before the last
@@ -98,29 +98,29 @@ the coverage tool takes the same selection; otherwise the coverage command runs 
 `suite: full`).
 The verifier runs the command through `scripts/diff-coverage.sh --run`, whose exit code is the
 test result, and returns its `coverage:` line. The script keeps that reading for this HEAD, and
-Step 10's evidence script reads it from there (`--kept`), so nothing is copied by hand. The
-reading never gates Step 7 and starts no fix loop; under `enforce` a reading below the
+the Sparkle-files update's evidence script reads it from there (`--kept`), so nothing is copied by hand. The
+reading never gates the verifier and starts no fix loop; under `enforce` a reading below the
 threshold reads `fail` on the evidence line, which the human sees at the phase gate. With the
 dimension off, or no coverage command recorded, run the plain test command as before.
 
 **If test regressions found:**
 1. Spawn the TDD Agent with the failing tests (`Trigger: Step 7 regression`)
 2. Agent must fix without breaking other tests
-3. Dispatch the verifier again, on the suite this phase runs (§ Step 7)
+3. Dispatch the verifier again, on the suite this phase runs (§ The verifier)
 5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
-**Build ∥ Lint run CONCURRENTLY (P1-2):** Steps 7.2 (Build) and 7.3 (Lint) are
-independent — only the test gate (7.1) precedes them. Run them in parallel as two
+**Build ∥ Lint run CONCURRENTLY (P1-2):** the build check and the lint check are
+independent — only the test run precedes them. Run them in parallel as two
 concurrent **bash** invocations with PID-based management (build and lint are
 shell commands, not subagents). BOTH must pass; do not serialize lint behind build.
 Any fix-loop re-dispatch in this step (always the TDD Agent) passes the
-task's `model` and `effort`, as Step 3 does, carries a fresh Rules block
+task's `model` and `effort`, as the tests-first step does, carries a fresh Rules block
 (`scripts/agent-rules-select.sh --inject` on the files the phase has changed so far, with its
 refusal handled as `tdd.md` § The Rules block says), and is a
 subagent dispatch whose completion notification you wait for, then act on its structured
 return — see `${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md`.
 
-#### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch in this step, and in Steps 8a/8b)
+#### The fix-loop investigation gate (applies to every TDD-Agent re-dispatch in this step, and in the standards and adversarial checks)
 
 A re-dispatched TDD Agent is debugging, so `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`
 governs it and its iteration records are gated. Pass
@@ -165,7 +165,7 @@ fix** — escalate then, rather than spending the remaining attempts to reach th
 The hand-off to the human names the assumption the failed fixes shared, as
 `${CLAUDE_PLUGIN_ROOT}/context/model-map.md` § The rescue says.
 
-#### Step 7.2: Run Build Verification (parallel with 7.3 Lint)
+#### The build check (runs beside the lint check)
 
 Code must compile/build successfully. This catches issues that tests may not.
 
@@ -186,7 +186,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 |-------------------|-----------------|
 | TypeScript | `npm run build` or `npx tsc` |
 | JavaScript (Vite/Webpack) | `npm run build` |
-| Vue 3 (Vite) | `npm run build`, which runs `vite build` ([Vite CLI](https://vite.dev/guide/cli)). Vite does not type-check; that is `vue-tsc` in Step 7.3 ([Vue docs](https://vuejs.org/guide/typescript/overview.html)) |
+| Vue 3 (Vite) | `npm run build`, which runs `vite build` ([Vite CLI](https://vite.dev/guide/cli)). Vite does not type-check; that is `vue-tsc` in the lint check ([Vue docs](https://vuejs.org/guide/typescript/overview.html)) |
 | Bun | `bun run build` — runs the `build` script in `package.json` ([docs](https://bun.com/docs/runtime)) |
 | .NET (C#) | `dotnet build` — the solution or project in the current folder, or the one named ([docs](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-build)) |
 | Python | `python -m py_compile src/**/*.py` or `pip install -e .` |
@@ -203,7 +203,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 4. Re-run build verification
 5. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
-#### Step 7.3: Run Linting (parallel with 7.2 Build)
+#### The lint check (runs beside the build check)
 
 Code must pass linting. This catches style issues, potential bugs, and maintainability problems.
 
@@ -245,7 +245,7 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 5. Re-run lint verification
 6. Maximum 2 fix iterations across tests, build and lint together (I9), then escalate — or immediately on a same-failure recurrence (context/iron-law.md), regardless of iterations remaining
 
-#### Steps 7.4, 7.4b, 7.4d and 7.4e: the checks most projects have off
+#### The optional checks (most projects have them off)
 
 The verifier runs these on every dispatch, and each one's script decides whether its check
 applies, so you pass the same two files every phase. The spec config: you materialize it
@@ -257,41 +257,41 @@ CFG=$(mktemp "${TMPDIR:-/tmp}/sparkle-config.XXXXXX")
 bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/sparkle-config.md > "$CFG" || { rm -f "$CFG"; exit 1; }
 ```
 
-The quality file: the `$Q` of the coverage read in Step 7.1, passed as the verifier's quality
+The quality file: the `$Q` of the coverage read in § The test run, passed as the verifier's quality
 path. What each check's line means, and what you do with it, is on its own page. Read a page only
 when its check runs, since most projects never turn these on:
 
-| Step | Check | It runs when | Page |
+| Check | What it reads | It runs when | Page |
 |---|---|---|---|
-| 7.4 | Spec validation (Story Complete) | the verifier's `spec:` line is not `n/a` (the project set `universe_path`) | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-check.md` |
-| 7.4b | The SBOM | `licence-compliance` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/sbom.md` |
-| 7.4d | API design and breaking changes | `interoperability` or `api-compatibility` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/api-checks.md` |
-| 7.4e | Evals | `output-accuracy-evals` or `grounding` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/evals.md` |
+| the spec check | Spec validation (Story Complete) | the verifier's `spec:` line is not `n/a` (the project set `universe_path`) | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-check.md` |
+| the SBOM check | The SBOM | `licence-compliance` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/sbom.md` |
+| the API checks | API design and breaking changes | `interoperability` or `api-compatibility` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/api-checks.md` |
+| the evals check | Evals | `output-accuracy-evals` or `grounding` is on, at cadence `per-phase` | `${CLAUDE_PLUGIN_ROOT}/context/build-steps/evals.md` |
 
-The cadence is the column § Step 7 reads for `skip:`. Only the spec check can stop a phase; the
+The cadence is the column § The verifier reads for `skip:`. Only the spec check can stop a phase; the
 other three are report-only and never change the verdict.
 
-#### Step 7.4a: CI parity (report-only)
+#### CI parity (report-only)
 
-Steps 7.1-7.3 take their commands from `profile.md` and config files, and
+The test run, the build check and the lint check take their commands from `profile.md` and config files, and
 never read `.github/workflows/`, so a phase can pass here and fail on the pull request. The
 verifier runs `scripts/ci-parity.sh` over the worktree's workflows with the commands it ran,
 and returns its `ci:` line and a `ci_not_run:` list: each `run:` command in the workflows that
 this step did not run, with its file and line. **`ci:` is report-only.** It never changes the
 verdict, never starts a fix loop, and spends none of the loop's budget. Show the `ci_not_run:`
-lines to the human with the phase's evidence (`commands/build.md` Step 12), so a check CI runs and
+lines to the human with the phase's evidence (`commands/build.md` § The phase gate), so a check CI runs and
 this step does not can be added to `profile.md` § Commands. A failure on the pull
 request itself is repaired through `${CLAUDE_PLUGIN_ROOT}/context/ci-repair.md`.
 
-#### Step 7.4c: Latency (not run in build)
+#### Latency (not run in build)
 
 Latency is not measured in build. Its cadence is `verify`: a backend's Apdex
 and a UI's Core Web Vitals are read at `/sparkle:verify`, against the app it starts, where there is a
 running service to measure instead of a phase's half-built one. The verifier runs no latency step
-and returns no latency line; Step 10 writes latency's evidence line `pending`, and the verify capture
+and returns no latency line; the Sparkle-files update writes latency's evidence line `pending`, and the verify capture
 fills it (`docs/quality-programme-design.md` §§ 35 and 69).
 
-#### Step 7.5: Acceptance Criteria Verification (Tasks With a Spec)
+#### The acceptance criteria check (a task with a spec)
 
 **For user-facing features (a task that keeps spec)**, verify that acceptance criteria from the user journey document actually pass.
 
@@ -358,30 +358,30 @@ These must pass for the feature to work for users.
 Spawning TDD Agent to fix acceptance criteria failures...
 ```
 
-Proceed to the Step 8a standards check only once all `MUST` acceptance criteria pass. Passing unit tests alone does not make a feature complete, so a later step would be judging a phase that is not done.
+Proceed to the standards check only once all `MUST` acceptance criteria pass. Passing unit tests alone does not make a feature complete, so a later step would be judging a phase that is not done.
 
-#### Step 7.6: Verification Summary
+#### The verification summary
 
-**ALL of these must pass before proceeding to the Step 8a standards check:**
+**ALL of these must pass before proceeding to the standards check:**
 
 | Check | Status | Required |
 |-------|--------|----------|
 | Tests | PASS | ✅ Mandatory (`suite: affected`, or `suite: full` in the last phase of a task that drops verify) |
 | Build | PASS | ✅ Mandatory |
 | Lint | PASS | ✅ Mandatory |
-| Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (Step 7.4) |
-| CI parity | any | Report-only (Step 7.4a) |
-| SBOM | any | Report-only (Step 7.4b); read at Step 10 |
-| Latency | not run | Read at `/sparkle:verify` (Step 7.4c) |
-| API lint, breaking changes | any | Report-only (Step 7.4d); run again at Step 10 |
-| Evals | any | Report-only (Step 7.4e); read at Step 10 |
-| Coverage | any | Report-only here; Step 10's evidence line (Step 7.1) |
+| Spec | PASS or n/a | ✅ Mandatory when `universe_path` is set (the spec check) |
+| CI parity | any | Report-only (§ CI parity) |
+| SBOM | any | Report-only (the SBOM check); read when you update Sparkle's files |
+| Latency | not run | Read at `/sparkle:verify` (§ Latency) |
+| API lint, breaking changes | any | Report-only (the API checks); run again when you update Sparkle's files |
+| Evals | any | Report-only (the evals check); read when you update Sparkle's files |
+| Coverage | any | Report-only here; the Sparkle-files update's evidence line (§ The test run) |
 | Acceptance Criteria | PASS | ✅ Mandatory (a task that keeps spec) |
 
 **If any verification fails after max iterations:**
 ```markdown
 ### Current Build Step
-**Step**: Step 7 - Integration Verification
+**Step**: verifier (integration verification)
 **Status**: ESCALATE
 **Completed**: [timestamp]
 **Output**: [Which check failed] - requires human intervention
@@ -395,7 +395,7 @@ Proceed to the Step 8a standards check only once all `MUST` acceptance criteria 
 
 Log error to user and STOP build:
 ```
-Step 7 still fails after [N] fix attempts: [Failed Check]: [Error details]. [INTEGRATION VERIFICATION FAILED]
+The verifier still fails after [N] fix attempts: [Failed Check]: [Error details]. [INTEGRATION VERIFICATION FAILED]
 Remaining errors: [list]
 Fix: fix the remaining errors above (or tell me which one to try), then run /sparkle:build <slug> again.
 ```

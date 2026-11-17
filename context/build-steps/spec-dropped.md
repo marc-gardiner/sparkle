@@ -1,7 +1,7 @@
 # A task that drops spec: the quality steps
 
 `/sparkle:build` loads this page for a task whose graph drops `spec`. It is that task's version of
-build Steps 3, 7, 8a and 8b It does not restate those steps. It
+build's tests-first step, verifier, standards check and adversarial check. It does not restate those steps. It
 names the agent each one dispatches, the page that owns the prompt and the gate, and what differs
 because the task has no phases and no human phase approval. It runs in the task's worktree, on
 `<type>/<slug>`, like every build.
@@ -16,7 +16,7 @@ contract that can drift from the first.
 ## Which steps run
 
 Read the task file's frontmatter. `dropped:` is copied there from the task's graph entry
-(`commands/build.md` Step 0.6). A quality step listed in `dropped` with a reason is skipped, and
+(`commands/build.md` § The task file). A quality step listed in `dropped` with a reason is skipped, and
 the run prints `<step>: skipped — <reason>`. A step not listed is run. A task file with no
 `dropped:` line (a task with no graph entry) runs all four. `build` dropped with a reason skips
 all four, since they are parts of it (`context/scout.md` "Steps").
@@ -33,7 +33,7 @@ entry does it use the task file's `dropped:` line. A step you skip without a rea
 | # | Step | Agent | Prompt and gate: follow this page | What differs when spec is dropped |
 |---|---|---|---|---|
 | 1 | `tests-first` | `build-tdd-agent` | `build-steps/tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
-| 2 | `verifier` | `build-verifier-agent` | `build-steps/integration-verification.md`, incl. 7.1's coverage command and suite (the one pass is the task's last phase, so a task that also drops verify runs the full suite), 7.4, 7.4a, 7.4b, 7.4d and 7.4e | The verifier runs the spec check itself, so the separate inline spec check in `commands/build.md` § The spec check when the verifier is dropped runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. A test the verifier reports under `known_failures:` (listed in profile.md § Known Failures) does not fail the step; show the list, and a `known_now_passing:` entry means its row can go (`integration-verification.md` § Known failures). |
+| 2 | `verifier` | `build-verifier-agent` | `build-steps/integration-verification.md`, incl. the test run's coverage command and suite (the one pass is the task's last phase, so a task that also drops verify runs the full suite), the optional checks and CI parity | The verifier runs the spec check itself, so the separate inline spec check in `commands/build.md` § The spec check when the verifier is dropped runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's phase gate. A test the verifier reports under `known_failures:` (listed in profile.md § Known Failures) does not fail the step; show the list, and a `known_now_passing:` entry means its row can go (`integration-verification.md` § Known failures). |
 | 3 | `standards` | `build-standards-agent` | `build-steps/standards-check.md` | — |
 | 4 | `adversarial` | `build-adversarial-verifier-agent` | `build-steps/adversarial-verification.md`, incl. its bound check | The log is `.sparkle/.test-logs/adversarial-<slug>.md`. |
 
@@ -92,7 +92,7 @@ a guard exit 1 that a re-dispatch does not clear, **stop**: leave the work uncom
 `<type>/<slug>`. Tell the human "<the failing check> still fails after the fixes. [INVESTIGATION LIMIT]", show what failed and the assumption the failed fixes shared (`model-map.md` § The rescue), and end with "Fix: tell me which approach to try next, or fix it yourself and run /sparkle:build <slug> again". A survived mutant is recorded and does
 not block, as in build.
 
-Run `scripts/adversarial-guard.sh` over the adversarial log, as Step 8b says. You run it; the
+Run `scripts/adversarial-guard.sh` over the adversarial log, as the adversarial check says. You run it; the
 agent does not.
 
 ## What gets written
@@ -123,7 +123,7 @@ for the human, for `/sparkle:verify`'s capture and for the trust package.
   phase_gate: {verdict: n/a — spec dropped}
 ```
 
-The fields are the ones build Steps 7, 8a and 8b record in a Trust Ledger
+The fields are the ones build's verifier, standards check and adversarial check record in a Trust Ledger
 (`build-steps/update-sparkle-files.md` § The Trust Ledger block), copied from the same returns, and the
 block has the same shape. Two things differ: `phase` is `-`, and `phase_gate` is
 `{verdict: n/a — spec dropped}`, because no human approves a phase. A quality step that was

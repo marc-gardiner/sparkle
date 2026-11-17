@@ -23,12 +23,12 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
-**Note**: `/sparkle:spec` runs at two levels, and this gate covers the task spec. A feature spec (an idea, no task slug) and a question (`context/spec/research.md`) have no task file yet and skip these checks. The options stage (`context/spec/design-options.md`) is part of the task spec: it runs inside this gate's pass, ahead of the acceptance criteria, so it needs no gate of its own. `/sparkle:spec` auto-provisions tasks in Step 0/0.1 when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
+**Note**: `/sparkle:spec` runs at two levels, and this gate covers the task spec. A feature spec (an idea, no task slug) and a question (`context/spec/research.md`) have no task file yet and skip these checks. The options stage (`context/spec/design-options.md`) is part of the task spec: it runs inside this gate's pass, ahead of the acceptance criteria, so it needs no gate of its own. `/sparkle:spec` auto-provisions tasks in its routing step when given a feature slug or when the task file is missing. The phase gate runs AFTER auto-provisioning, so the task file should exist by this point.
 
 **Checks:**
 
 1. **Task file exists on the task branch tip**
-   - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md` (the branch created/used by Step 0)
+   - Run `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <branch> .sparkle/tasks/<slug>.md` (the branch created or used by `/sparkle:spec`'s routing step)
    - If the file does NOT exist on the branch tip:
      ```
      The task file .sparkle/tasks/<slug>.md is not on <branch>, and /sparkle:spec
@@ -120,7 +120,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
        --config "$CFG" <worktree path>
      ```
    - `--presence` confirms the universe directory exists, holds at least one node file,
-     and that `nsm-validate` is installed. It does not validate the spec — Step 7.4 does
+     and that `nsm-validate` is installed. It does not validate the spec — build's spec check does
      that once the phase's work exists (`${CLAUDE_PLUGIN_ROOT}/context/build-steps/spec-check.md`).
    - Obey the exit code. On exit 2:
      ```
@@ -139,7 +139,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
    - It fails when a ticked phase has no `## Trust Ledger` block (no record that its
      verifier, standards and adversarial steps ran), or when a block's `phase_gate` is
      not `approved`. Obey the exit code; there is no override flag.
-   - `commands/build.md` Step 0.4 runs the same script just before this gate and asks
+   - `commands/build.md` § Earlier phases are approved runs the same script just before this gate and asks
      the human for a `pending` or `changes-requested` verdict first, so reaching this
      check with one means that step was skipped. A phase with no Trust Ledger block was
      built without its evidence: tell the human, and do not write one. On exit 1:
@@ -156,7 +156,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
 
 **Runs at**: the phase gate (`${CLAUDE_PLUGIN_ROOT}/context/preflight.md`)
 
-> Note: `/sparkle:reflect` Step 1 also reads the Implementation Roadmap. This gate is the deterministic version of that check, plus each phase's evidence and approval.
+> Note: `/sparkle:reflect` § Verify Prerequisites also reads the Implementation Roadmap. This gate is the deterministic version of that check, plus each phase's evidence and approval.
 
 **Checks:**
 
@@ -234,7 +234,7 @@ Each command loads this file at its Phase Gate step and executes ONLY the sectio
      ```
      To drop it, add `verify: <one-line reason>` to the task's `dropped` list in
      .sparkle/roadmap/<feat-slug>.md (and take `verify` out of its `steps`), and get the graph
-     approved (context/scout.md S5).
+     approved (Scout's approval, `context/scout.md` § Approval).
      **STOP** — do not proceed.
 
 ---

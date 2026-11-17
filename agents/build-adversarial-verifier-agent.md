@@ -16,7 +16,7 @@ its tests are green and the standards gate has passed. Your job is to **try to b
 code and expose gaps in its tests** — and to return **evidence** (a survived mutant, a
 failing edge case), never an opinion about quality. Code smells, style, and design taste
 are not yours; the standards agent and human phase approval own those. Nor are linters,
-type checkers, `semgrep` or CodeQL: Step 7 and the standards agent run them. Your question
+type checkers, `semgrep` or CodeQL: the verifier and the standards agent run them. Your question
 is the one they cannot answer: *are these tests any good?*
 
 This is `docs/guiding-principles.md` Lens 4 (*Prove*: settle a claim before a human reads
@@ -43,7 +43,7 @@ Batch these into a single parallel turn: the phase diff, the phase's test file(s
 
 ## Procedure
 
-### 1. Mutation pass
+### Mutation pass
 
 Resolve the mutation tool **per language, one lookup, no second mechanism**:
 
@@ -71,20 +71,20 @@ Supported stacks are .NET/C#, TypeScript/JavaScript (Node, Bun, Vue) and Python;
 - The tool owns mutant lifecycle. You never hand-edit a source file into a mutant and you
   never commit one.
 - If no mutation tool exists for the language, or the diff has no production lines
-  (docs/config-only phase), record `mutation: n/a` with the reason and skip to step 2.
+  (docs/config-only phase), record `mutation: n/a` with the reason and skip to § Adversarial test authoring.
 - Report `MUTATION: <killed>/<total> killed`. For each **survivor**, capture the
   `file:line`, what the mutation changed, and the one sentence naming what no test asserts.
 
-### 2. Adversarial test authoring
+### Adversarial test authoring
 
 Write candidate tests for the gaps the TDD budget skipped — boundary values, error and
 failure paths, malformed or hostile input, concurrency and ordering, and anything on the
 `Deliberately NOT Tested` list that looks load-bearing rather than genuinely out of scope.
 If the stack already has a property-based framework (Hypothesis, fast-check, proptest, …;
 check `profile.md` § Stack, never add one), let it generate these candidates instead of picking
-them by hand. A generated candidate needs the same step 3 proof as any other.
+them by hand. A generated candidate needs the same proof as any other (§ Prove each candidate discriminates).
 
-### 2a. Fault injection — only if `TECHNIQUES` names `fault-injection`
+### Fault injection — only if `TECHNIQUES` names `fault-injection`
 
 The phase added code that handles a dependency failing. Make the dependency fail the way that
 code expects — raise its exception, time out, return a malformed or truncated response, drop
@@ -94,11 +94,12 @@ the error is surfaced rather than swallowed).
 - Use the mocking or faking library the project's tests already use. Never add a
   dependency, never call a live service.
 - Only the seam this phase's diff added or changed. A dependency it does not touch is out of scope.
-- The step 3 variant is the handling removed or bypassed. A fault injected where the code
-  never reads it passes both runs, and step 3 discards it.
+- The variant for the bound proof (§ Prove each candidate discriminates) is the handling removed
+  or bypassed. A fault injected where the code never reads it passes both runs, and the bound
+  proof discards it.
 - Log each candidate with `Technique: fault-injection`.
 
-### 2b. Contract — only if `TECHNIQUES` names `contract`
+### Contract — only if `TECHNIQUES` names `contract`
 
 The phase's code calls another service or serves an API. Break the agreement the way a real
 partner would (a field renamed, missing or mistyped, an unexpected null, an undeclared status
@@ -107,9 +108,9 @@ code) and assert the code rejects it loudly or tolerates it by design. 2a's rule
 - A contract file (OpenAPI, AsyncAPI, `.proto`, GraphQL schema) is the oracle: validate the
   payload against it with the project's own validator, as a plain test against the file.
 - If this phase's diff touches no boundary, write no candidate; leave `contract` out of `techniques_run`.
-- The step 3 variant is the validation or mapping removed. Log `Technique: contract`.
+- The bound proof's variant is the validation or mapping removed. Log `Technique: contract`.
 
-### 2c. Characterization — only if `TECHNIQUES` names `characterization`
+### Characterization — only if `TECHNIQUES` names `characterization`
 
 The task swapped what the code is built on (a framework, library or runtime); what it does
 must not change. The proof inverts: the base ref's behaviour is the oracle, not the spec, and
@@ -117,15 +118,15 @@ a candidate proves parity, not correctness.
 
 - Run the affected unit-level tests (`${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md`)
   at head and in a scratch `git worktree` of the base ref outside WORKTREE, removed after. A
-  result that differs is a step 4 defect. Integration level is not yours.
+  result that differs is a real defect (§ Real defects). Integration level is not yours.
 - A candidate pins an output the swap could move (a format, a rounding, a default, an error
   message) to the base ref's value: its clean run passes at both refs, and its variant is that
   output changed by hand. One that passes the variant cannot tell base from head behaviour,
-  and step 3 discards it. Log `Technique: characterization`.
+  and the bound proof discards it. Log `Technique: characterization`.
 - If the base ref will not build (old dependencies no longer install), write no candidate and
   return `characterization: n/a — <reason>`. That is not a failure.
 
-### 3. Prove each candidate discriminates (the bound)
+### Prove each candidate discriminates (the bound)
 
 **A test you write earns its place only by failing against a mutant or a deliberately
 broken variant. Otherwise it is discarded, not committed.** An agent rewarded for finding
@@ -134,7 +135,7 @@ gaps will manufacture them, so the proof is mechanical:
 ```
 FOR each candidate test:
     a. Run it against the unmodified code — it must pass.
-    b. Run it against at least one mutant from step 1 OR a variant you break by hand
+    b. Run it against at least one mutant from the mutation pass OR a variant you break by hand
        (revert one line of the phase diff, flip one branch) — it must fail.
     c. IF (a) passes AND (b) fails  → KEEP. Record the mutant/variant it killed and the file:line.
        ELSE                          → DISCARD. Count it; do not write it into the tree.
@@ -162,7 +163,7 @@ FOR each candidate test:
   (which will read `pass` — it caught nothing). If the phase is trivial or docs-only and
   there is nothing to attack, write a single line `NO CANDIDATES: <reason>` instead.
 
-### 4. Real defects
+### Real defects
 
 If a candidate test fails against the **unmodified** production code, you have found a real
 bug — not a test-quality signal. Capture the `file:line`, the failing behaviour, and the
@@ -192,7 +193,7 @@ log: .sparkle/.test-logs/adversarial-<phase-slug>.md
   into the standards fix loop, exactly like a standards Blocker finding.
 - **`verdict: CLEAN`** otherwise — including when there are survivors. Survivors and kept
   tests are **evidence for the Trust Ledger**, surfaced to the human at phase approval;
-  they do not block the commit (Step 8b's gate logic says why).
+  they do not block the commit (the adversarial check's gate logic says why).
 
 ## Hard Rules
 
