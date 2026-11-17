@@ -76,7 +76,7 @@ is a usage error (§ Choose the mode).
 | No argument | none | Print `Verify needs a task or a journey to run. [no argument]` and `Fix: /sparkle:verify <slug | journey-id>`, and stop |
 | A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
 | The argument is a journey id (a file in `.sparkle/e2e-journeys/`) | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
-| A task slug whose user-journey document exists, by the resolution order in `e2e.md § Parse Args + Resolve Journey` | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
+| A task slug whose user-journey document exists, by the resolution order in `context/verify/e2e.md § Parse Args + Resolve Journey` | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |
 
 A journey document is the signal that the task has a browser flow to run, so a task that
@@ -104,7 +104,7 @@ test, and a dropped verify ran the full suite in build's last phase (`integratio
 
 1. Take the command from `.sparkle/profile.md` § Commands, the `### Full Suite` block (the one
    `scripts/flake-scan.sh` reads, through `profile_command`). When the profile has no such block,
-   discover the command as `integration-verification.md § The test run` does.
+   discover the command as `context/build-steps/integration-verification.md § The test run` does.
    Run it from the task's checkout and tee its full output to a log; read back only the summary and
    the failing lines.
 2. A failing test listed in `.sparkle/profile.md` § Known Failures does not count, as in the verifier's

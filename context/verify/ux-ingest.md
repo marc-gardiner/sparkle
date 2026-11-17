@@ -1,6 +1,6 @@
 # Verify — drafting `ux-patterns.md` on the first run
 
-**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` (`§ Draft ux-patterns.md`) when the browser run
+**Loaded by** `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md § Draft ux-patterns.md` when the browser run
 ran with `ux_first_run` set: the phase gate found no `.sparkle/ux-patterns.md`
 (`${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`, the ux-patterns check). Verify sends
 `e2e-runner-agent` through the live app in its draft mode and drafts the file, so the next run's UX-conformance
