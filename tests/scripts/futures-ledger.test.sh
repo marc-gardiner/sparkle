@@ -189,7 +189,7 @@ t "baseline: the first reading fires no threshold even over every limit"
 t "baseline: the second reading fires again (twin: the baseline rule is for one row only)"
   mk_scan "$TEST_TMP/base-scan2" 9 2000 40 "src/god.ts"
   run_ledger "$led" append second-task "$TEST_TMP/base-scan2"
-  expect_out "THRESHOLD T3-import-count"
+  expect_out "THRESHOLD import-count"
 
 t "check: an empty ledger reports no trend rather than erroring"
   run_ledger "$TEST_TMP/never-written.md" check
@@ -197,144 +197,144 @@ t "check: an empty ledger reports no trend rather than erroring"
   expect_out "no readings yet"
 
 # ---------------------------------------------------------------------------
-# T1 — large-file count rising between consecutive close-outs
+# large-file-count — large-file count rising between consecutive close-outs
 # ---------------------------------------------------------------------------
 
-t "T1: fires when the large-file count rose since the previous close-out"
+t "large-file-count: fires when the large-file count rose since the previous close-out"
   led="$TEST_TMP/t1.md"; mk_ledger "$led"
   row "$led" 2 600 9
   row "$led" 4 620 9
   run_ledger "$led" check
   expect_exit 0
-  expect_out "THRESHOLD T1-large-file-count"
+  expect_out "THRESHOLD large-file-count"
   expect_out "2 → 4"
 
-t "T1: stays quiet when the count is unchanged"
+t "large-file-count: stays quiet when the count is unchanged"
   led="$TEST_TMP/t1b.md"; mk_ledger "$led"
   row "$led" 4 600 9
   row "$led" 4 600 9
   run_ledger "$led" check
-  expect_no_out "T1-large-file-count"
+  expect_no_out "large-file-count"
 
-t "T1: stays quiet when the count FELL — cleanup is not a finding"
+t "large-file-count: stays quiet when the count FELL — cleanup is not a finding"
   led="$TEST_TMP/t1c.md"; mk_ledger "$led"
   row "$led" 6 600 9
   row "$led" 3 600 9
   run_ledger "$led" check
-  expect_no_out "T1-large-file-count"
+  expect_no_out "large-file-count"
 
-t "T1: cannot fire on a single reading (there is nothing to compare against)"
+t "large-file-count: cannot fire on a single reading (there is nothing to compare against)"
   led="$TEST_TMP/t1d.md"; mk_ledger "$led"
   row "$led" 9 600 9
   run_ledger "$led" check
-  expect_no_out "T1-large-file-count"
+  expect_no_out "large-file-count"
 
 # ---------------------------------------------------------------------------
-# T2 — a file has reached the size where splitting is leverage, not churn
+# file-at-leverage-size — a file has reached the size where splitting is leverage, not churn
 # ---------------------------------------------------------------------------
 
-t "T2: fires on a file at or past 900 lines"
+t "file-at-leverage-size: fires on a file at or past 900 lines"
   led="$TEST_TMP/t2.md"; mk_ledger "$led"
   row "$led" 3 300 9
   row "$led" 3 940 9
   run_ledger "$led" check
-  expect_out "THRESHOLD T2-file-at-leverage-size"
+  expect_out "THRESHOLD file-at-leverage-size"
   expect_out "940 lines"
 
 # The phase's own argument: splitting a file at 340 lines is churn. A threshold that
 # fires early is the failure mode, not a conservative default.
-t "T2: stays quiet at 600 lines — big, but not yet worth the split"
+t "file-at-leverage-size: stays quiet at 600 lines — big, but not yet worth the split"
   led="$TEST_TMP/t2b.md"; mk_ledger "$led"
   row "$led" 3 600 9
   run_ledger "$led" check
-  expect_no_out "T2-file-at-leverage-size"
+  expect_no_out "file-at-leverage-size"
 
 # ---------------------------------------------------------------------------
-# T3 — import count crossing the God-object line
+# import-count — import count crossing the God-object line
 # ---------------------------------------------------------------------------
 
-t "T3: fires when one file's imports pass the limit"
+t "import-count: fires when one file's imports pass the limit"
   led="$TEST_TMP/t3.md"; mk_ledger "$led"
   row "$led" 1 300 9
   row "$led" 1 300 22
   run_ledger "$led" check
-  expect_out "THRESHOLD T3-import-count"
+  expect_out "THRESHOLD import-count"
   expect_out "22 modules"
   expect_no_out "now imports"
 
-t "T3: stays quiet exactly at the limit"
+t "import-count: stays quiet exactly at the limit"
   led="$TEST_TMP/t3b.md"; mk_ledger "$led"
   row "$led" 1 300 15
   run_ledger "$led" check
-  expect_no_out "T3-import-count"
+  expect_no_out "import-count"
 
 # ---------------------------------------------------------------------------
-# No T4. It was "health fell 10 points across 5 close-outs", and health is gone. A
+# There is no health threshold. One used to fire when "health fell 10 points across 5 close-outs", and health is gone. A
 # ledger whose components all worsen over a window fires nothing named after health.
 # ---------------------------------------------------------------------------
 
-t "no T4: a sliding ledger fires no health threshold"
-  led="$TEST_TMP/t4.md"; mk_ledger "$led"
+t "no health threshold: a sliding ledger fires no health threshold"
+  led="$TEST_TMP/health.md"; mk_ledger "$led"
   for l in 1 2 3 4 5; do row "$led" "$l" 300 9; done
   run_ledger "$led" check
   expect_exit 0
-  expect_no_out "T4"
+  expect_no_out "THRESHOLD health"
   expect_no_out "health"
 
 # ---------------------------------------------------------------------------
-# T5 — the same file in K consecutive close-outs
+# recurring-hotspot — the same file in K consecutive close-outs
 #
 # Three PRs each adding a near-duplicate helper are three clean diffs and one
 # duplication problem. This is the only reading that can notice.
 # ---------------------------------------------------------------------------
 
-t "T5: fires when one file appears in three consecutive close-outs"
+t "recurring-hotspot: fires when one file appears in three consecutive close-outs"
   led="$TEST_TMP/t5.md"; mk_ledger "$led"
   row "$led" 1 300 9 "src/god.ts src/a.ts"
   row "$led" 1 300 9 "src/god.ts src/b.ts"
   row "$led" 1 300 9 "src/god.ts src/c.ts"
   run_ledger "$led" check
-  expect_out "THRESHOLD T5-recurring-hotspot"
+  expect_out "THRESHOLD recurring-hotspot"
   expect_out "src/god.ts"
 
-t "T5: stays quiet at two consecutive appearances"
+t "recurring-hotspot: stays quiet at two consecutive appearances"
   led="$TEST_TMP/t5b.md"; mk_ledger "$led"
   row "$led" 1 300 9 "src/a.ts"
   row "$led" 1 300 9 "src/god.ts"
   row "$led" 1 300 9 "src/god.ts"
   run_ledger "$led" check
-  expect_no_out "T5-recurring-hotspot"
+  expect_no_out "recurring-hotspot"
 
-t "T5: a file touched three times but NOT consecutively does not fire"
+t "recurring-hotspot: a file touched three times but NOT consecutively does not fire"
   led="$TEST_TMP/t5c.md"; mk_ledger "$led"
   row "$led" 1 300 9 "src/god.ts"
   row "$led" 1 300 9 "src/other.ts"
   row "$led" 1 300 9 "src/other.ts"
   row "$led" 1 300 9 "src/god.ts"
   run_ledger "$led" check
-  expect_no_out "T5-recurring-hotspot"
+  expect_no_out "recurring-hotspot"
 
 # Matching must be on the whole path. Under substring matching the bare `a.ts` in
 # the newest row would match the `src/a.ts` in the two before it, inventing a
 # three-close-out streak out of two different files — and a threshold that invents
 # findings is the one failure mode that gets the whole ledger switched off.
-t "T5: matching is whole-path — a bare filename does not match a path ending in it"
+t "recurring-hotspot: matching is whole-path — a bare filename does not match a path ending in it"
   led="$TEST_TMP/t5d.md"; mk_ledger "$led"
   row "$led" 1 300 9 "src/a.ts"
   row "$led" 1 300 9 "src/a.ts"
   row "$led" 1 300 9 "a.ts"
   run_ledger "$led" check
-  expect_no_out "T5-recurring-hotspot"
+  expect_no_out "recurring-hotspot"
 
 # The other direction: the same path really repeated must still fire, so the fix for
 # the case above cannot be "never match anything".
-t "T5: the whole-path rule still fires on a genuine three-close-out streak"
+t "recurring-hotspot: the whole-path rule still fires on a genuine three-close-out streak"
   led="$TEST_TMP/t5e.md"; mk_ledger "$led"
   row "$led" 1 300 9 "src/a.ts other.ts"
   row "$led" 1 300 9 "src/a.ts"
   row "$led" 1 300 9 "src/a.ts"
   run_ledger "$led" check
-  expect_out "THRESHOLD T5-recurring-hotspot"
+  expect_out "THRESHOLD recurring-hotspot"
 
 # ---------------------------------------------------------------------------
 # check with a pending reading
@@ -346,7 +346,7 @@ t "check: a pending scan is evaluated as if it were the newest row"
   row "$led" 2 300 9
   mk_scan "$TEST_TMP/pending-scan" 5 300 9 ""
   run_ledger "$led" check "$TEST_TMP/pending-scan"
-  expect_out "THRESHOLD T1-large-file-count"
+  expect_out "THRESHOLD large-file-count"
   expect_out "2 → 5"
 
 t "check: a pending scan is NOT written to the ledger"
@@ -390,15 +390,15 @@ t "not-a-gate: a crossing routes to a roadmap item, not a task"
 # structure-scan already answers "is a file at roughly twice the limit?" and
 # publishes it as HUGE_FILES=, derived from the run's own --source-line-limit.
 # futures-ledger parses that key into SCAN_HUGE_FILES (line 62) and then never
-# reads it: T2 is re-derived from MAX_LINES against a hardcoded 900.
+# reads it: file-at-leverage-size is re-derived from MAX_LINES against a hardcoded 900.
 #
-# So for any project whose line limit is not the default 500, T2 — described in
+# So for any project whose line limit is not the default 500, file-at-leverage-size — described in
 # its own comment as "the leverage point the phase is built around" — cannot
 # fire. Verified: a 400-line file under a 200-line limit gives HUGE_FILES=1 and
 # no threshold at all.
 # ---------------------------------------------------------------------------
 
-t "BUG-30: T2 fires when the scanner itself reports a file at twice the limit"
+t "BUG-30: file-at-leverage-size fires when the scanner itself reports a file at twice the limit"
   repo=$(mktemp -d "$TEST_TMP/scan3.XXXXXX")
   mkdir -p "$repo/src"
   for n in $(seq 400); do echo "x = $n"; done > "$repo/src/big.py"
@@ -421,10 +421,10 @@ t "BUG-30: T2 fires when the scanner itself reports a file at twice the limit"
     mk_ledger "$TEST_TMP/ledger.md"; row "$TEST_TMP/ledger.md" 0 100 5
     OUTPUT=$(bash "$LEDGER_SH" "$TEST_TMP/ledger.md" check "$scan" 2>&1)
     STATUS=$?
-    expect_out "T2-file-at-leverage-size"
+    expect_out "file-at-leverage-size"
   fi
 
-t "BUG-30 control: at the default limit a 1000-line file does fire T2"
+t "BUG-30 control: at the default limit a 1000-line file does fire file-at-leverage-size"
   repo=$(mktemp -d "$TEST_TMP/scan4.XXXXXX")
   mkdir -p "$repo/src"
   for n in $(seq 1000); do echo "x = $n"; done > "$repo/src/big.py"
@@ -439,13 +439,13 @@ t "BUG-30 control: at the default limit a 1000-line file does fire T2"
   bash "$SCAN_SH" "$repo" > "$scan" 2>&1
   mk_ledger "$TEST_TMP/ledger2.md"; row "$TEST_TMP/ledger2.md" 0 100 5
   run_cmd bash "$LEDGER_SH" "$TEST_TMP/ledger2.md" check "$scan"
-  expect_out "T2-file-at-leverage-size"
+  expect_out "file-at-leverage-size"
 
 # --- bug hunt 2026-11-06 (area C) ---------------------------------------------------------
-# BUG-209: structure-scan.sh joined HOTSPOTS with spaces and T5 split the cell on spaces
-# (`for f in $l_hotspots`), so `src/my file.py` became two "files": T5 reported `src/my was
+# BUG-209: structure-scan.sh joined HOTSPOTS with spaces and recurring-hotspot split the cell on spaces
+# (`for f in $l_hotspots`), so `src/my file.py` became two "files": recurring-hotspot reported `src/my was
 # touched` with the slug refactor-src-my. structure-scan now percent-encodes a path in the
-# list (`src/my%20file.py`) and T5 reads the cell with read -a and prints the decoded name.
+# list (`src/my%20file.py`) and recurring-hotspot reads the cell with read -a and prints the decoded name.
 
 # streak <infix> <path> -- three commits each touching <path>, each scanned and appended;
 # prints the third append's output.
@@ -464,11 +464,11 @@ streak() {
 
 t "BUG-209: a recurring hotspot whose path has a space is named whole"
   OUTPUT=$(streak b209 "src/my file.py"); STATUS=0
-  expect_out "T5-recurring-hotspot"
+  expect_out "recurring-hotspot"
   expect_out "src/my file.py was touched in 3 consecutive close-outs"
   expect_out "refactor-src-myfile-py"
   expect_no_out "src/my was touched"
 
-t "BUG-209 control: a recurring hotspot with a plain path fires T5 with its name"
+t "BUG-209 control: a recurring hotspot with a plain path fires recurring-hotspot with its name"
   OUTPUT=$(streak b209c src/core.py); STATUS=0
   expect_out "src/core.py was touched in 3 consecutive close-outs"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/lib/metadata-branch.sh, the one reader of sparkle-config.md keys: the
 # metadata branch's name (approved-graph.sh, quality-evidence.sh) and the context budgets
-# (scout-graph-check.sh G8, scout-misses.sh). The callers' own tests cover what each does
+# (scout-graph-check.sh's `budget` check, scout-misses.sh). The callers' own tests cover what each does
 # with the answer; this file pins the reader.
 
 # shellcheck source=../../lib/assert.sh
@@ -100,12 +100,12 @@ t "BUG-202 control: no budget line, or an empty one, is the default"
   expect_exit 0
   expect_out "400000"
 
-# --- § 29: the name comes from origin/HEAD ------------------------------------------------
+# --- origin/HEAD names the metadata branch: the name comes from origin/HEAD ------------------------------------------------
 # mb_name read `metadata_branch:` from the commit under check, so a task commit could point it
 # at a branch it wrote. It now reads origin/HEAD's config, and fails closed without one
-# (docs/quality-programme-design.md § 29).
+# (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
 
-t "§ 29: the checked-out branch's own config does not name the metadata branch"
+t "origin/HEAD names the metadata branch: the checked-out branch's own config does not name the metadata branch"
   name_of 'metadata_branch: main'
   git -C "$NR" checkout -qb feat/x
   printf 'metadata_branch: feat/x\n' > "$NR/.sparkle/sparkle-config.md"
@@ -116,7 +116,7 @@ t "§ 29: the checked-out branch's own config does not name the metadata branch"
   expect_out "main"
   expect_no_out "feat/x"
 
-t "§ 29: no origin/HEAD is no name, and mb_why gives the fix"
+t "origin/HEAD names the metadata branch: no origin/HEAD is no name, and mb_why gives the fix"
   name_of 'metadata_branch: main'
   git -C "$NR" symbolic-ref --delete refs/remotes/origin/HEAD
   # shellcheck source=/dev/null
@@ -127,7 +127,7 @@ t "§ 29: no origin/HEAD is no name, and mb_why gives the fix"
   expect_out "origin/HEAD is not set"
   expect_out "git remote set-head origin --auto"
 
-t "§ 29: origin/HEAD with no sparkle-config.md is no name"
+t "origin/HEAD names the metadata branch: origin/HEAD with no sparkle-config.md is no name"
   r=$(mk_repo mb)
   set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
   # shellcheck source=/dev/null
@@ -137,17 +137,17 @@ t "§ 29: origin/HEAD with no sparkle-config.md is no name"
   expect_out "has no .sparkle/sparkle-config.md"
   expect_out "git remote set-head origin --auto"
 
-t "§ 29: no metadata_branch key on origin/HEAD is explained"
+t "origin/HEAD names the metadata branch: no metadata_branch key on origin/HEAD is explained"
   name_of 'pr_target: main'
   why_of "$NR"
   expect_out "has no metadata_branch key"
 
-t "§ 29 control: mb_why prints nothing when the name is found"
+t "origin/HEAD names the metadata branch, control: mb_why prints nothing when the name is found"
   name_of 'metadata_branch: main'
   why_of "$NR"
   if [ -z "$OUTPUT" ]; then _ok; else _no "mb_why printed something for a named branch" "$OUTPUT"; fi
 
-t "§ 29: a remote-tracking origin/HEAD (a real clone's) is read the same way"
+t "origin/HEAD names the metadata branch: a remote-tracking origin/HEAD (a real clone's) is read the same way"
   r=$(mk_repo mb)
   mkdir -p "$r/.sparkle"
   printf 'metadata_branch: dev\n' > "$r/.sparkle/sparkle-config.md"
@@ -162,10 +162,10 @@ t "§ 29: a remote-tracking origin/HEAD (a real clone's) is read the same way"
   expect_out "dev"
   expect_no_out "other"
 
-# --- § 39: the context budget comes from origin/HEAD too ------------------------------------
-# scout-graph-check.sh G8 and scout-misses.sh read context_budget_<model> from the commit under
+# --- origin/HEAD sets the budget: the context budget comes from origin/HEAD too ------------------------------------
+# scout-graph-check.sh's `budget` check and scout-misses.sh read context_budget_<model> from the commit under
 # check (or its working tree), so a task branch could raise its own budget. mb_budget reads
-# origin/HEAD's config instead (docs/quality-programme-design.md § 39).
+# origin/HEAD's config instead (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 
 # budget_in <repo> -- runs mb_budget for sonnet with default 400000, printing what it set.
 budget_in() {
@@ -175,7 +175,7 @@ budget_in() {
   STATUS=$?
 }
 
-t "§ 39: the budget is origin/HEAD's, not the checked-out branch's"
+t "origin/HEAD sets the budget: the budget is origin/HEAD's, not the checked-out branch's"
   name_of 'context_budget_sonnet: 200000'
   git -C "$NR" checkout -qb feat/x
   printf 'context_budget_sonnet: 900000\n' > "$NR/.sparkle/sparkle-config.md"
@@ -186,7 +186,7 @@ t "§ 39: the budget is origin/HEAD's, not the checked-out branch's"
   expect_out "from=read from origin/HEAD ("
   expect_no_out "900000"
 
-t "§ 39: origin/HEAD with no sparkle-config.md is the default"
+t "origin/HEAD sets the budget: origin/HEAD with no sparkle-config.md is the default"
   r=$(mk_repo mb)
   set_origin_head "$r" "$(git -C "$r" symbolic-ref --short HEAD)"
   budget_in "$r"
@@ -194,14 +194,14 @@ t "§ 39: origin/HEAD with no sparkle-config.md is the default"
   expect_out "budget=400000"
   expect_out "has no .sparkle/sparkle-config.md"
 
-t "§ 39: no origin remote and no origin/HEAD is the default, and says why"
+t "origin/HEAD sets the budget: no origin remote and no origin/HEAD is the default, and says why"
   r=$(mk_repo mb)
   budget_in "$r"
   expect_exit 0
   expect_out "budget=400000"
   expect_out "there is no origin remote"
 
-t "§ 39: an origin remote with no origin/HEAD is exit 2, with the fix"
+t "origin/HEAD sets the budget: an origin remote with no origin/HEAD is exit 2, with the fix"
   r=$(mk_repo mb)
   git -C "$r" remote add origin "https://example.invalid/project.git"
   budget_in "$r"
@@ -210,14 +210,14 @@ t "§ 39: an origin remote with no origin/HEAD is exit 2, with the fix"
   expect_out "origin/HEAD is not set"
   expect_out "git remote set-head origin --auto"
 
-t "§ 39: a malformed budget on origin/HEAD is exit 1, not the default"
+t "origin/HEAD sets the budget: a malformed budget on origin/HEAD is exit 1, not the default"
   name_of 'context_budget_sonnet: lots'
   budget_in "$NR"
   expect_exit 1
   expect_out "in origin/HEAD's .sparkle/sparkle-config.md is set but is not a whole number"
   expect_no_out "budget=400000"
 
-t "§ 39: a remote-tracking origin/HEAD (a real clone's) is read the same way"
+t "origin/HEAD sets the budget: a remote-tracking origin/HEAD (a real clone's) is read the same way"
   r=$(mk_repo mb)
   mkdir -p "$r/.sparkle"
   printf 'context_budget_sonnet: 250000\n' > "$r/.sparkle/sparkle-config.md"

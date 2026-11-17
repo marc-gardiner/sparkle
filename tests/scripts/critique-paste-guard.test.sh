@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/critique-paste-guard.sh — the Tier 0 non-canonical-token
-# scan for context/critique-paste-guard.md Step 1, replacing the model
+# scan for context/critique-paste-guard.md's scan, replacing the model
 # re-deriving the same scan from prose every time it fires.
 #
 # Runs against the REAL context/canonical-taxonomy.md by default (no mocking

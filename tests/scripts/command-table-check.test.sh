@@ -91,40 +91,40 @@ t "a CLAUDE.md with no command rows exits 2: an empty check must not pass"
   expect_exit 2
   expect_out "no command rows"
 
-t "T2: a Purpose that differs only at the end fails (a prefix match would pass it)"
+t "purpose-matches: a Purpose that differs only at the end fails (a prefix match would pass it)"
   T=$(mk_tree)
   sed -i 's/use `\/sparkle:go` again/use `\/sparkle:go` once more/' "$T/CLAUDE.md"
   run_check "$T"
   expect_exit 1
-  expect_out "T2 CLAUDE.md: /sparkle:close"
+  expect_out "purpose-matches CLAUDE.md: /sparkle:close"
 
-t "T1: a command file with no row fails"
+t "one-row: a command file with no row fails"
   T=$(mk_tree)
   add_cmd "$T" verify "Run it"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 commands/verify.md has no row in CLAUDE.md's table"
+  expect_out "one-row commands/verify.md has no row in CLAUDE.md's table"
 
-t "T1: a row naming no command file fails"
+t "one-row: a row naming no command file fails"
   T=$(mk_tree)
   sed -i 's#^Prose under the table.#| `/sparkle:phantom` | Nothing | All |#' "$T/CLAUDE.md"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 CLAUDE.md: table row /sparkle:phantom has no commands/phantom.md"
+  expect_out "one-row CLAUDE.md: table row /sparkle:phantom has no commands/phantom.md"
 
-t "T1: a duplicated row fails"
+t "one-row: a duplicated row fails"
   T=$(mk_tree)
   sed -i 's#^Prose under the table.#| `/sparkle:go` | Start here. Works out what to run next. | All |#' "$T/CLAUDE.md"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 CLAUDE.md: /sparkle:go has 2 rows"
+  expect_out "one-row CLAUDE.md: /sparkle:go has 2 rows"
 
-t "T1: a 'Moved to' stub gets no exemption -- it needs a row like any command"
+t "one-row: a 'Moved to' stub gets no exemption -- it needs a row like any command"
   T=$(mk_tree)
   add_cmd "$T" ship "Moved to /sparkle:close. Prints a redirect and stops"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 commands/ship.md has no row"
+  expect_out "one-row commands/ship.md has no row"
 
 t "a command file with no description: fails"
   T=$(mk_tree)
@@ -138,15 +138,15 @@ t "README: a Purpose that drifted from its description fails, naming README.md"
   sed -i 's/Works out what to run next. | Its own/Works out what runs next. | Its own/' "$T/README.md"
   run_check "$T"
   expect_exit 1
-  expect_out "T2 README.md: /sparkle:go Purpose differs"
-  expect_no_out "T2 CLAUDE.md"
+  expect_out "purpose-matches README.md: /sparkle:go Purpose differs"
+  expect_no_out "purpose-matches CLAUDE.md"
 
 t "README: a command missing from its table fails"
   T=$(mk_tree)
   sed -i '/^| `\/sparkle:close`/d' "$T/README.md"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 commands/close.md has no row in README.md's table"
+  expect_out "one-row commands/close.md has no row in README.md's table"
 
 t "README: the Tasks column is its own words; only Purpose is compared"
   T=$(mk_tree)
@@ -159,7 +159,7 @@ t "a subcommand row needs its command's file, not a Purpose match"
   sed -i 's#^README prose under the table.#| `/sparkle:phantom e2e` | whatever | - |#' "$T/README.md"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 README.md: subcommand row /sparkle:phantom e2e has no commands/phantom.md"
+  expect_out "one-row README.md: subcommand row /sparkle:phantom e2e has no commands/phantom.md"
 
 t "usage: a tree with no README.md exits 2"
   T=$(mk_tree)
@@ -181,8 +181,8 @@ t "every disagreement is reported in one run"
   sed -i 's/Works out what/Works out which/' "$T/CLAUDE.md"
   run_check "$T"
   expect_exit 1
-  expect_out "T1 commands/verify.md"
-  expect_out "T2 CLAUDE.md: /sparkle:go"
+  expect_out "one-row commands/verify.md"
+  expect_out "purpose-matches CLAUDE.md: /sparkle:go"
 
 t "the two tables as shipped agree with the commands"
   run_check

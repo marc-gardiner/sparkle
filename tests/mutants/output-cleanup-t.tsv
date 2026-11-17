@@ -1,12 +1,12 @@
 # id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the trust package that states evidence once (output-cleanup batch, D2, D3, D4): pr-body-guard.sh B7 and the pointer-only Verification, phase-approval-check.sh --deviations, quality-evidence.sh --render's fold, and the prose wiring (tests/context/trust-package-evidence-once.test.sh).
 b7-check-never-runs	scripts/pr-body-guard.sh	if [ -n "$TASK_FILE" ]; then	if false; then	tests/scripts/pr-body-guard
 b7-task-value-dropped	scripts/pr-body-guard.sh	TASK_FILE="$2"; shift 2 ;;	TASK_FILE=""; shift 2 ;;	tests/scripts/pr-body-guard
-b7-missing-line-ignored	scripts/pr-body-guard.sh	[[ $b7_have == *$'\n'"$line"$'\n'* ]] || b7_missing+=	true || b7_missing+=	tests/scripts/pr-body-guard
-b7-wrong-count-line-allowed	scripts/pr-body-guard.sh	[[ $b7_set == *$'\n'"$line"$'\n'* ]] || b7_extra+=	true || b7_extra+=	tests/scripts/pr-body-guard
-b7-case-insensitive	scripts/pr-body-guard.sh	b7_have=$'\n'	shopt -s nocasematch; b7_have=$'\n'	tests/scripts/pr-body-guard
-b7-missing-section-passes	scripts/pr-body-guard.sh	fail B7 "no '## Where it deviated' section (required by --task)"	pass B7 "no section"	tests/scripts/pr-body-guard
-d2-missing-package-passes-b4	scripts/pr-body-guard.sh	fail B4 "no '## Trust package' section (required by --require-trust-package)"	pass B4 "no package"	tests/scripts/pr-body-guard
-d2-empty-package-passes-b4	scripts/pr-body-guard.sh	fail B4 "'## Trust package' is empty apart from subheadings"	pass B4 "empty package"	tests/scripts/pr-body-guard
+b7-missing-line-ignored	scripts/pr-body-guard.sh	[[ $deviations_have == *$'\n'"$line"$'\n'* ]] || deviations_missing+=	true || deviations_missing+=	tests/scripts/pr-body-guard
+b7-wrong-count-line-allowed	scripts/pr-body-guard.sh	[[ $deviations_set == *$'\n'"$line"$'\n'* ]] || deviations_extra+=	true || deviations_extra+=	tests/scripts/pr-body-guard
+b7-case-insensitive	scripts/pr-body-guard.sh	deviations_have=$'\n'	shopt -s nocasematch; deviations_have=$'\n'	tests/scripts/pr-body-guard
+b7-missing-section-passes	scripts/pr-body-guard.sh	fail deviations "no '## Where it deviated' section (required by --task)"	pass deviations "no section"	tests/scripts/pr-body-guard
+d2-missing-package-passes-b4	scripts/pr-body-guard.sh	fail trust-package "no '## Trust package' section (required by --require-trust-package)"	pass trust-package "no package"	tests/scripts/pr-body-guard
+d2-empty-package-passes-b4	scripts/pr-body-guard.sh	fail trust-package "'## Trust package' is empty apart from subheadings"	pass trust-package "empty package"	tests/scripts/pr-body-guard
 d2-empty-verification-passes-b1	scripts/pr-body-guard.sh	[ -z "$stripped" ] && missing_or_empty+=" $s(empty)"	true	tests/scripts/pr-body-guard
 dev-flag-not-recognised	scripts/phase-approval-check.sh	--deviations) DEVIATIONS=1 ;;	--deviations) ;;	tests/scripts/phase-approval-check
 dev-never-prints	scripts/phase-approval-check.sh	if [ "$DEVIATIONS" -eq 1 ]; then	if false; then	tests/scripts/phase-approval-check

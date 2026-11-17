@@ -1,5 +1,5 @@
 <!--
-  Full convention: context/pr-conventions.md § 1 (universal).
+  Full convention: context/pr-conventions.md § Universal rules.
   Three sections, in this order: what you were trying to do, what happened,
   what's proven. scripts/pr-body-guard.sh checks that all three are present
   and non-empty, plus a couple of other facts about the diff — it does not
@@ -22,7 +22,7 @@
 <!--
   Chronological, oldest first — the order the work actually happened. One
   bullet per beat that mattered, each opening with a glyph (paired with its
-  word) from context/pr-conventions.md § 1.4:
+  word) from context/pr-conventions.md § The beat vocabulary:
     🎯 Goal      — what this was actually asked to do, before any code
     🔍 Found     — a constraint, existing convention, or conflict hit along the way
     🔀 Pivot     — direction changed once new information came in, and why

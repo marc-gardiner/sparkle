@@ -13,11 +13,11 @@
 #           at its own frontmatter.
 #   Exit 2  usage error
 #
-# The /sparkle:build session (Step 2) and the pass for a task that drops spec pass these two
+# The /sparkle:build session (its "Read the task's graph entry" step) and the pass for a task that drops spec pass these two
 # values on every TDD dispatch; commands/build.md shows the warnings.
 # The rule that sets the values, and what no script can detect, is context/model-map.md.
 #
-# The lookup is scripts/lib/approved-graph.sh, shared with commit-guard C6 and step-dropped.sh,
+# The lookup is scripts/lib/approved-graph.sh, shared with commit-guard's workers-dispatched check and step-dropped.sh,
 # so the three cannot disagree about where the graph is. ROADMAP.md Phase 89.
 
 set -o pipefail
@@ -42,7 +42,7 @@ taxonomy_load "$SCRIPT_DIR/../context/canonical-taxonomy.md" task-model SCOUT_MO
 feature=$(ag_task_feature "$slug") || exit 1
 fields=$(ag_approved_field "$slug" "$feature" model effort); rc=$?
 if [ "$rc" -eq 2 ]; then
-  # Fail closed: no graph is read, so the agents run at their frontmatter (docs/quality-programme-design.md § 29).
+  # Fail closed: no graph is read, so the agents run at their frontmatter (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD).
   echo "warning: Scout's graph was not read for $slug, so the agents run at their frontmatter: $(mb_why "$WT")"
   exit 1
 fi
@@ -50,7 +50,7 @@ fi
 model=${fields%%$'\t'*}
 effort=${fields#*$'\t'}
 
-# A value gets here only if someone edited the graph past G4. It would go into a dispatch, so
+# A value gets here only if someone edited the graph past the gate's `values` check. It would go into a dispatch, so
 # it is refused rather than passed on.
 if ! taxonomy_in_list "$model" SCOUT_MODELS || ! taxonomy_in_list "$effort" SCOUT_EFFORTS; then
   echo "warning: $slug has model '$model' and effort '$effort' in its graph, and one is not an allowed value. Running at the agents' frontmatter."

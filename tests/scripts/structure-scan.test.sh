@@ -533,7 +533,7 @@ t "BUG-209: a touched path with a space is one HOTSPOTS token, percent-encoded"
   expect_no_out "src/my file.py"
 
 # ---------------------------------------------------------------------------
-# --per-file: the phase's own files, at <ref> and now (docs/quality-programme-design.md § 33)
+# --per-file: the phase's own files, at <ref> and now (docs/quality-programme-design.md § Structure readings per phase)
 # ---------------------------------------------------------------------------
 # readability-complexity's evidence line is this mode's COUNTED_FILES, run by
 # scripts/quality-evidence.sh on the phase's changed files with <ref> = HEAD. A file counts when

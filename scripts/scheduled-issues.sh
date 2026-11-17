@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The issue step: one GitHub issue per dimension a scheduled run failed (ROADMAP.md Phase 87
-# Wave 3b item 1d; docs/quality-programme-design.md § 8 and § 54).
+# Wave 3b item 1d; docs/quality-programme-design.md § The CI generator and § A failed scheduled run opens an issue).
 #
-# A nightly or weekly run that fails goes red on the default branch, where nobody looks, so § 8
+# A nightly or weekly run that fails goes red on the default branch, where nobody looks, so docs/quality-programme-design.md § The CI generator
 # decided a failed scheduled run reports in an issue: one per failing dimension, a repeat failure
 # adds to the open issue rather than opening a new one, and the next passing run closes it. The
 # generated scheduled workflow (scripts/quality-ci.sh) runs this as its last step, after
@@ -10,8 +10,8 @@
 #
 # Which readings open an issue: the ones that turn the run red. An enforce reading that is `fail`
 # or `not covered — ...`, and any id whose evidence line is missing from the output or not in
-# § 14's shape (readings-record.sh refuses those, so the run is red too). An advise reading never
-# opens one, as it never turns the run red (§ 5), and a skipped reading neither.
+# the shape docs/quality-programme-design.md § Evidence lines gives (readings-record.sh refuses those, so the run is red too). An advise reading never
+# opens one, as it never turns the run red (docs/quality-programme-design.md § Does advise ever block), and a skipped reading neither.
 # A `pass` reading closes every open issue for its dimension. Anything else leaves an open issue
 # as it is.
 #
@@ -170,7 +170,7 @@ for id in "${IDS[@]}"; do
         printf 'gh failed %s: cannot comment on #%s (%s)\n' "$id" "$n" "$(first_err)" >&2; ex=1
       fi
     else
-      body=$(printf "The %s run on %s did not meet \`%s\`.\n\n%s\n\nSparkle's scheduled workflow opened this issue (Sparkle's docs/quality-programme-design.md § 54). Each later run that still fails adds a comment here, and the next run where %s passes closes it. The readings themselves are on the \`%s\` branch.\n" \
+      body=$(printf "The %s run on %s did not meet \`%s\`.\n\n%s\n\nSparkle's scheduled workflow opened this issue (Sparkle's docs/quality-programme-design.md § A failed scheduled run opens an issue). Each later run that still fails adds a comment here, and the next run where %s passes closes it. The readings themselves are on the \`%s\` branch.\n" \
         "$CADENCE" "$DATE" "$id" "$(facts "$reading")" "$id" "$READINGS_BRANCH")
       if made=$(gh issue create --title "$(title_of "$id")" --body "$body" < /dev/null 2> "$ERR"); then
         printf 'opened    %s: %s\n' "$id" "$(printf '%s\n' "$made" | tr -d '\r' | grep -v '^[[:space:]]*$' | tail -n 1)"

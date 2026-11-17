@@ -3,7 +3,7 @@
 # docs/quality-programme-design.md § 46): scripts/quality-profile.sh reading the sparkle-readings
 # branch against --as-of, QT11 narrowed in scripts/quality-topology-check.sh, the scheduled
 # workflow scripts/quality-ci.sh writes and checks (QC1, QC8, QC9, QC11), and the registry's
-# stale_after block (scripts/quality-registry-check.sh Q10). The record step has its own file,
+# stale_after block (scripts/quality-registry-check.sh's stale check). The record step has its own file,
 # tests/scripts/readings-record.test.sh; this one uses it to put readings on a real bare origin.
 #
 # Every case runs against the REAL registry and taxonomy: supply-chain (nightly, checker
@@ -346,7 +346,7 @@ t "verdict: a reading on the branch counts as measured; before it, nothing is"
   expect_out "nothing measured yet — verdict not applied (as of 2026-11-04)"
 
 # ---------------------------------------------------------------------------
-# Q10: the registry's stale_after block
+# stale: the registry's stale_after block
 # ---------------------------------------------------------------------------
 
 # mk_root -- a plugin root with the real taxonomy and registry, and an empty file at every
@@ -362,22 +362,22 @@ mk_root() {
 }
 reg_check() { OUTPUT=$(bash "$REPO_ROOT/scripts/quality-registry-check.sh" "$R" 2>&1); STATUS=$?; }
 
-t "Q10 control: the shipped block passes"
+t "stale control: the shipped block passes"
   mk_root; reg_check
   expect_exit 0
 
-t "Q10: a cadence missing from the block"
+t "stale: a cadence missing from the block"
   mk_root; sed -i '/^  weekly: 14 days$/d' "$R/context/quality-registry.yaml"; reg_check
   expect_exit 1
-  expect_out "Q10 stale    the stale_after block has no weekly row"
+  expect_out "FAIL  stale     the stale_after block has no weekly row"
 
-t "Q10: a limit with no unit, and release in days"
+t "stale: a limit with no unit, and release in days"
   mk_root; sed -i 's/^  nightly: 2 days$/  nightly: 2/; s/^  release: 2 releases$/  release: 2 days/' "$R/context/quality-registry.yaml"; reg_check
   expect_exit 1
-  expect_out "Q10 stale    nightly: '2'"
-  expect_out "Q10 stale    release: '2 days'"
+  expect_out "FAIL  stale     nightly: '2'"
+  expect_out "FAIL  stale     release: '2 days'"
 
-t "Q10: a cadence that is not scheduled, and no block at all"
+t "stale: a cadence that is not scheduled, and no block at all"
   mk_root; sed -i 's/^  weekly: 14 days$/  weekly: 14 days\n  per-pr: 1 days/' "$R/context/quality-registry.yaml"; reg_check
   expect_exit 1
   expect_out "'per-pr' — only nightly, weekly and release"

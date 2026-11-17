@@ -1,9 +1,9 @@
 # id	file	old	new	filter  -  see tests/mutants.sh. The Chronium ignite findings (.untracked/chronium-ignite/plan.md): ignite and c4 recommend Sonnet through hooks/session-notice.sh, profile-check P8 fails a <placeholder> in a command block but Test's, P10 fails a credential the secrets guard would block, and quality-ci.sh --summary names what the CI checks. Each break undoes one rule the tests pin.
 ignite-c4-not-recommended	hooks/session-notice.sh	  reflect|roadmap|ignite|c4) want=sonnet ;;	  reflect|roadmap) want=sonnet ;;	tests/hooks/session-notice
-p8-angle-never-fails	scripts/profile-check.sh	        fail "P8 filler: line $i, in ### $cur, holds a <placeholder>	        : "P8 filler: line $i, in ### $cur, holds a <placeholder>	tests/scripts/profile-check
+p8-angle-never-fails	scripts/profile-check.sh	        fail "filler: line $i, in ### $cur, holds a <placeholder>	        : "filler: line $i, in ### $cur, holds a <placeholder>	tests/scripts/profile-check
 p8-angle-test-not-exempt	scripts/profile-check.sh	      if [ "$cur" != Test ] && [[ "$l" =~ $ANGLE_PLACEHOLDER_RE ]]; then	      if [[ "$l" =~ $ANGLE_PLACEHOLDER_RE ]]; then	tests/scripts/profile-check
 p8-angle-catches-redirection	scripts/profile-check.sh	ANGLE_PLACEHOLDER_RE='<[A-Za-z][^<>]*[^<>[:space:]]>'	ANGLE_PLACEHOLDER_RE='<[A-Za-z][^<>]*>'	tests/scripts/profile-check
-p10-never-fails	scripts/profile-check.sh	  fail "P10 secrets: line $ln holds	  : "P10 secrets: line $ln holds	tests/scripts/profile-check
+p10-never-fails	scripts/profile-check.sh	  fail "secrets: line $ln holds	  : "secrets: line $ln holds	tests/scripts/profile-check
 p10-no-generic-pattern	scripts/profile-check.sh	grep -niE -- "$GENERIC_SECRET_RE" 2>/dev/null)	grep -niE -- "NO-SUCH-PATTERN-X" 2>/dev/null)	tests/scripts/profile-check
 p10-no-token-patterns	scripts/profile-check.sh	done <<< "$CASE_SENSITIVE_PATTERNS"	done <<< ""	tests/scripts/profile-check
 p10-every-match-a-line	scripts/profile-check.sh	  while IFS=: read -r ln _; do [ -n "${SECRET_AT[$ln]+x}" ] || SECRET_AT[$ln]=$label	  while IFS=: read -r ln _; do SECRET_AT[$ln.$label]=$label	tests/scripts/profile-check

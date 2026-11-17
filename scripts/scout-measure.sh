@@ -19,7 +19,7 @@
 # and, after the total, one more line when the task lists two or more files and one of them
 # is more than half the total tokens:
 #   large  <file>   <tokens>     <percent>%   -
-# Scout marks that task in its approval table (context/scout.md S5): its size, and so its
+# Scout marks that task in its approval table (context/scout.md § Approval): its size, and so its
 # model, may come from one big file the task only edits a little, and the human can lower
 # the model there. A flag, not a cap: nothing yet says what a cap should be. A one-file task
 # gets no line, because its measured_tokens already is that file's size.

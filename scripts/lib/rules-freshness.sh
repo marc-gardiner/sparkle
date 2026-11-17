@@ -2,7 +2,7 @@
 # The agent-rules index's Freshness line: how scripts/rules-index.sh stamps
 # .sparkle/agent-rules-index.md with what it was built from, and how a reader proves the index is
 # still what the indexer would write now without rebuilding it (ROADMAP.md Phase 56, item 56b;
-# docs/quality-programme-design.md § 55). Sourced by scripts/rules-index.sh (writes the line, and
+# docs/quality-programme-design.md § The rules index proves itself current by hash). Sourced by scripts/rules-index.sh (writes the line, and
 # --check) and scripts/agent-rules-select.sh (refuses a stale index).
 #
 # The line sits right under the index's `Generated:` line:

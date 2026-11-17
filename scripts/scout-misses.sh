@@ -4,7 +4,7 @@
 # It reads numbers already recorded and adds no telemetry path: the usage lines
 # scripts/closeout-usage.sh put in a close-out's ## Metadata, the task's `model` in Scout's
 # graph, and context_budget_<model> in the sparkle-config.md on origin/HEAD, read as
-# scripts/scout-graph-check.sh's G8 reads it (docs/quality-programme-design.md § 39). No model
+# scripts/scout-graph-check.sh's `budget` check reads it (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD). No model
 # decides anything here.
 #
 # Two modes, one decision:
@@ -14,7 +14,7 @@
 #     into its report. It warns and carries on. The hard stop is Phase 43's.
 #
 #   scout-misses.sh [--root <dir>] [--ref <ref>]
-#     The scouting report. context/scout.md S1 adds its output to the Scout agent's prompt. It
+#     The scouting report. context/scout.md § Trace adds its output to the Scout agent's prompt. It
 #     prints nothing when there is nothing to report, so the prompt is then what it always was.
 #     The instructions travel with the data, in the first lines of the output.
 #
@@ -22,11 +22,11 @@
 #     --ref <ref>   where close-outs and graphs are read from (default: HEAD). Callers pass
 #                   the metadata branch. The working tree is not read. The budgets are not
 #                   read from it either: they come from origin/HEAD, as in the gate, so the
-#                   warning and G8 cannot disagree about a task's budget (BUG-202).
+#                   warning and the graph gate's `budget` check cannot disagree about a task's budget (BUG-202).
 #
 # What counts as a miss. The 2x, the 100000 and the budget's "over, not at" are judgment, set
 # before any real task ran:
-#   over-budget     peak context is above the budget (exactly on it is within, as in G8)
+#   over-budget     peak context is above the budget (exactly on it is within, as in the graph gate's `budget` check)
 #   under-estimate  peak context is at least 2x the estimate, and at least 100000 tokens away
 #   over-estimate   peak context is at most 0.5x the estimate, and at least 100000 tokens away
 # The gap floor is there because a session's start-up cost is not in a small task's estimate,
@@ -50,7 +50,7 @@
 # newest 30 task close-outs, newest first by the commit that added the file. A close-out counts
 # when its `- Feature:` graph lists its task, which leaves out phase close-outs and tasks a
 # re-scout removed. It is context for Scout's estimate: not a rule, a gate, or a change to
-# `model`, `effort` or context/model-map.md (docs/guiding-principles.md Lens 6, Label).
+# `model`, `effort` or context/model-map.md (docs/guiding-principles.md § Label).
 #
 # A session that ran more than one Sparkle command. The peak is the largest context any agent
 # reached, so a session that ran this task's close after other commands has a peak that holds
@@ -103,7 +103,7 @@ show_at() {
   [ -n "$oid" ] && git -C "$ROOT" cat-file blob "$oid"
 }
 
-# The budget is lib/metadata-branch.sh's mb_budget: the reader scripts/scout-graph-check.sh's G8
+# The budget is lib/metadata-branch.sh's mb_budget: the reader scripts/scout-graph-check.sh's `budget` check
 # uses, from origin/HEAD's config. tests/scripts/scout-misses.test.sh pins the two together.
 
 # read_metadata — stdin: a close-out. Prints, tab-separated: feature, peak, estimate, measured,
@@ -164,7 +164,7 @@ ratio() {
 # budget_for <slug> <feature> — sets MODEL and BUDGET from the task's graph entry, or returns 1.
 # A budget that could not be read (set but not a whole number, or origin/HEAD not set while an
 # origin remote is) leaves BUDGET at - and sets BUDGET_BAD=1 and BUDGET_WHY to mb_budget's reason.
-# It is never the default then: G8 refuses the same graph, so the warning says it did not check.
+# It is never the default then: the `budget` check refuses the same graph, so the warning says it did not check.
 budget_for() {
   MODEL=""; BUDGET="-"; BUDGET_BAD=0; BUDGET_WHY=""
   [ "$2" != "-" ] || return 1
@@ -275,7 +275,7 @@ done < <(git -C "$ROOT" log --format= --name-only --diff-filter=A "$REF" -- .spa
 [ "$missed" -gt 0 ] || exit 0
 
 printf 'SCOUTING REPORT: earlier tasks in this repository whose peak context missed their budget or the estimate. Numbers from close-outs, written by scripts/scout-misses.sh.\n'
-printf 'Weigh it when you estimate each task in step 6. It is context for the estimate: your number still comes from tracing this request, and it says nothing about model or effort.\n'
+printf 'Weigh it when you estimate each task'\''s context use. It is context for the estimate: your number still comes from tracing this request, and it says nothing about model or effort.\n'
 printf '%s\n' "$LIMITS"
 printf 'Close-outs read %s: within limits %s, missed %s, could not be judged %s. Newest %s misses:\n' \
   "$read_count" "$within" "$missed" "$unreadable" "${#rows[@]}"

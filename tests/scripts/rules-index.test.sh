@@ -6,7 +6,7 @@
 # asserting is that the index is a FUNCTION of the rule files: same inputs, same
 # bytes, every count traceable to a file on disk.
 #
-# One case matters more than the rest. The old Step 4 asked a model to detect
+# One case matters more than the rest. The old conflict-check step asked a model to detect
 # semantic conflicts and publish a resolution table; that step was cut, not
 # ported. What replaced it — Pattern Overlaps — must state which rules meet and
 # in what order, and must claim nothing about their content. Both halves are
@@ -314,7 +314,7 @@ globs: ["*.ts"]'
   OUTPUT=$(index_of "$mem")
   expect_out "No token is claimed by more than one rule"
 
-# The point of cutting Step 4. The listing states that two rules meet; it must
+# The point of cutting the conflict check. The listing states that two rules meet; it must
 # not claim to know whether their content agrees, because it does not.
 t "overlaps: no conflict verdict is published, only the order"
   mem=$(mk_mem)
@@ -364,7 +364,7 @@ paths: ["src/"]'
   OUTPUT=$([ "$first" = "$second" ] && echo STABLE || printf '%s\n' "--- first ---" "$first" "--- second ---" "$second")
   expect_out "STABLE"
 
-# --- the Freshness line and --check (docs/quality-programme-design.md § 55) ---------
+# --- the Freshness line and --check (docs/quality-programme-design.md § The rules index proves itself current by hash) ---------
 
 # The selector proves an index current by recomputing these hashes, not by rebuilding it, so the
 # line has to be there, in one exact form, on every index the indexer writes.

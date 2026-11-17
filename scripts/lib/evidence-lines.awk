@@ -1,7 +1,7 @@
 # Reads a task file's quality evidence lines (ROADMAP.md Phase 87, Wave 2 item 4;
-# docs/quality-programme-design.md § 14). Shared by scripts/quality-evidence.sh --render, which
+# docs/quality-programme-design.md § Evidence lines). Shared by scripts/quality-evidence.sh --render, which
 # checks and prints them for the trust package, and scripts/quality-profile.sh, which reads the
-# latest reading per dimension across tasks (§ 22), so both see one file the same way.
+# latest reading per dimension across tasks (docs/quality-programme-design.md § The sparkle profile, first part), so both see one file the same way.
 #
 # The lines sit in a Trust Ledger block, under a `quality:` key, one `- <six fields>` line each.
 # The block is `- phase: <n>` for a phase, or `- phase: -` for a task that drops `spec`: it has

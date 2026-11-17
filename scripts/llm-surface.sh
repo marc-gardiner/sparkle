@@ -9,16 +9,16 @@
 #   Exit 2  usage error. The caller loads the checklist anyway (fail closed, below)
 #
 # The answer is a fact about the changed files or the task file, never the agent's judgment
-# (ROADMAP.md Phase 87; docs/quality-programme-design.md § 11, D3). Five kinds of signal, any one is enough:
+# (ROADMAP.md Phase 87; docs/quality-programme-design.md § The NFR record's open decisions). Five kinds of signal, any one is enough:
 #
 #   sdk-import    a changed code file imports a known LLM or agent SDK (by language, below)
 #   llm-endpoint  a changed code file names a hosted LLM endpoint (raw HTTP, no SDK)
 #   tool-loop     a changed code file drives a model's tool calls (offers tools, reads the
 #                 stop reason, sends a tool result back)
-#   declared      the task file says `LLM Integration: Yes` (context/stages/spec.md § 6)
+#   declared      the task file says `LLM Integration: Yes` (context/stages/spec.md § API analysis)
 #   uncertain     the task file named by --task could not be read. LLM security is a security
 #                 dimension, and those fail closed: when the surface is uncertain, the check
-#                 runs (docs/quality-programme-design.md § 7)
+#                 runs (docs/quality-programme-design.md § When applies_when misfires)
 #
 # It is a heuristic, and on purpose: the patterns are a list a test exercises
 # (tests/scripts/llm-surface.test.sh), and every answer, yes or no, prints why, so a miss or a

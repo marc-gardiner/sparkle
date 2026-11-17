@@ -8,12 +8,12 @@ a4-sonnet-letter	scripts/agent-registry-guard.sh	sonnet) ml=S	sonnet) ml=H	tests
 a4-medium-letter	scripts/agent-registry-guard.sh	medium) el=M	medium) el=L	tests/scripts/agent-registry-guard
 a4-window-ignores-next-dispatch	scripts/agent-registry-guard.sh	        flush()	        ;	tests/scripts/agent-registry-guard
 a4-window-ignores-blank-line	scripts/agent-registry-guard.sh	($0 ~ /^[[:space:]]*$/ || $0 ~ /^[[:space:]]*```/)	($0 ~ /^[[:space:]]*```/)	tests/scripts/agent-registry-guard
-l4-never-reports	scripts/model-tier-lint.sh	"") report "L4	"") : "L4	tests/scripts/model-tier-lint
+l4-never-reports	scripts/model-tier-lint.sh	"") report "agent-effort	"") : "agent-effort	tests/scripts/model-tier-lint
 l4-allows-xhigh	scripts/model-tier-lint.sh	low|medium|high) ;;	low|medium|high|xhigh) ;;	tests/scripts/model-tier-lint
-l5-never-reports	scripts/model-tier-lint.sh	report "L5 	echo "L5 	tests/scripts/model-tier-lint
+l5-never-reports	scripts/model-tier-lint.sh	report "built-in-dispatch 	echo "built-in-dispatch 	tests/scripts/model-tier-lint
 l5-model-alone-is-enough	scripts/model-tier-lint.sh	!(hasm && hase)	!hasm	tests/scripts/model-tier-lint
 l5-window-of-zero	scripts/model-tier-lint.sh	left = 6	left = 0	tests/scripts/model-tier-lint
 l5-placeholder-is-built-in	scripts/model-tier-lint.sh	if (s != "sparkle") {	if (1) {	tests/scripts/model-tier-lint
-l6-never-requires-effort	scripts/model-tier-lint.sh	|| report "L6 commands/$cmd.md: no 'effort:'	|| : "L6 commands/$cmd.md: no 'effort:'	tests/scripts/model-tier-lint
-l6-allows-a-model-pin	scripts/model-tier-lint.sh	  report "L6 commands/$cmd.md: model '$have' in frontmatter	  : "L6 commands/$cmd.md: model '$have' in frontmatter	tests/scripts/model-tier-lint
+l6-never-requires-effort	scripts/model-tier-lint.sh	|| report "command-model commands/$cmd.md: no 'effort:'	|| : "command-model commands/$cmd.md: no 'effort:'	tests/scripts/model-tier-lint
+l6-allows-a-model-pin	scripts/model-tier-lint.sh	  report "command-model commands/$cmd.md: model '$have' in frontmatter	  : "command-model commands/$cmd.md: model '$have' in frontmatter	tests/scripts/model-tier-lint
 l6-skips-other-commands	scripts/model-tier-lint.sh	for cf in "$ROOT"/commands/*.md; do	for cf in "$ROOT"/commands/ignite.md; do	tests/scripts/model-tier-lint

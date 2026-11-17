@@ -11,5 +11,5 @@ t012-unlisted-criterion-passes	scripts/taxonomy-lint.sh	[ -n "${TASK_HAS[$sc]+x}
 t012-dimension-block-judged	scripts/taxonomy-lint.sh	[ "${BLK_DIM[b]}" -eq 1 ] && continue	false && continue	tests/scripts/taxonomy-lint
 t012-none-demands-covers	scripts/taxonomy-lint.sh	[ "${#TASK_SC[@]}" -eq 0 ] && continue   # the task covers none	false && continue   # the task covers none	tests/scripts/taxonomy-lint
 t011-no-spec-judged	scripts/taxonomy-lint.sh	[ "$SPEC_LINE" -gt 0 ] && JUDGE_COVERS=1	JUDGE_COVERS=1	tests/scripts/taxonomy-lint
-t011-garbage-line-passes	scripts/taxonomy-lint.sh	add "$COVERS_LINE" ERROR T-011 "**Covers**: $COVERS_VAL"	add "$COVERS_LINE" WARNING T-011 "**Covers**: $COVERS_VAL"	tests/scripts/taxonomy-lint
+t011-garbage-line-passes	scripts/taxonomy-lint.sh	add "$COVERS_LINE" ERROR task-covers "**Covers**: $COVERS_VAL"	add "$COVERS_LINE" WARNING task-covers "**Covers**: $COVERS_VAL"	tests/scripts/taxonomy-lint
 t011-covers-outside-task-description	scripts/taxonomy-lint.sh	[ "$section" = "Task Description" ] \	[ -n "$section" ] \	tests/scripts/taxonomy-lint

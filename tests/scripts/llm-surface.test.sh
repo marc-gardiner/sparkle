@@ -188,7 +188,7 @@ t "declared: the task file alone is enough input"
   expect_out "declared"
 
 # LLM security is a security dimension, so an uncertain surface fails closed: the checklist
-# loads (docs/quality-programme-design.md § 7).
+# loads (docs/quality-programme-design.md § When applies_when misfires).
 t "declared: a missing task file fails closed: yes, marked uncertain"
   f=$(src app/x.py 'import os')
   run_guard --task "$TEST_TMP/nowhere/t.md" "$f"

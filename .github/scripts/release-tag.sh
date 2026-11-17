@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tags each Sparkle release, so a project's generated CI can check Sparkle out at the version
-# that generated it (docs/quality-programme-design.md § 34). Run by
+# that generated it (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step). Run by
 # .github/workflows/release-tag.yml on every push to main.
 #
 # It reads the version from .claude-plugin/plugin.json and, when origin has no tag

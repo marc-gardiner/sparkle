@@ -1,9 +1,9 @@
 # shellcheck shell=bash
 # tech-debt-freshness's second checker: is known debt shrinking? (ROADMAP.md Phase 87 Wave 3a;
-# docs/quality-programme-design.md § 52). Sourced by scripts/dependency-audit.sh, which runs it
+# docs/quality-programme-design.md § The tech-debt trend, nightly). Sourced by scripts/dependency-audit.sh, which runs it
 # beside the first half (scripts/lib/deps-dev.sh: are dependencies current); never run on its
 # own. Needs scripts/lib/readings.sh sourced first. The registry names this file as a checker
-# because one checker path belongs to one dimension (scripts/quality-registry-check.sh Q7), and
+# because one checker path belongs to one dimension (scripts/quality-registry-check.sh's `shared` check), and
 # scripts/structure-scan.sh, which does the counting, is readability-complexity's.
 #
 # The debt count is scripts/structure-scan.sh's own two numbers from a snapshot of the repo:

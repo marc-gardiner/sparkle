@@ -1,7 +1,7 @@
 # shellcheck shell=bash
 # Shared reader for the closed sets in context/canonical-taxonomy.md.
 #
-# Both scripts/taxonomy-lint.sh (the T-001..T-008 gate) and
+# Both scripts/taxonomy-lint.sh (the lint gate) and
 # scripts/critique-paste-guard.sh (the paste scan) read their allow-lists
 # through this file. Duplicating the parser is exactly how the two would drift:
 # a prefix could be canonical to the gate and non-canonical to the paste scan,
@@ -310,7 +310,7 @@ taxonomy_load() {
 # stripped before comparison, but a value under test gets no such latitude.
 # Stripping it on both sides is how "NFR Infrastructure (analytical deliverable)"
 # — the exact string taxonomy://WORK_ITEM_TYPE names as forbidden — used to pass
-# the paste scan while failing the lint gate's T-002.
+# the paste scan while failing the lint gate's `work-item-type` rule.
 taxonomy_trim_ws() {
   sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//'
 }

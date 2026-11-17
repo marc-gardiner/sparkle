@@ -6,7 +6,7 @@
 #
 # It lists the merge commits in <from>..<to> (`git log --merges`), takes each PR number from the
 # subject ("Merge pull request #N from ..."), reads the PR with `gh pr view <n> --json body,title`,
-# and uses the paragraph(s) under its `## Intent` heading (context/pr-conventions.md § 1.2) as the
+# and uses the paragraph(s) under its `## Intent` heading (context/pr-conventions.md § The PR body) as the
 # entry. The PR title's Conventional Commits prefix sorts the entry: feat is Added, fix is Fixed,
 # refactor, perf, docs, chore, test, build, ci and style are Changed. Removed is never guessed,
 # and an entry with no prefix, an unknown one, no Intent, or a PR gh could not read goes under

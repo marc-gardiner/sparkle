@@ -33,21 +33,21 @@ t "matching stamps pass and are counted; dated history is not a stamp"
   expect_exit 0
   expect_out "PASS (2 stamps, plugin.json 2.3.4)"
 
-t "V1: a markdown stamp one version behind fails and names the file and line"
+t "stamp-matches: a markdown stamp one version behind fails and names the file and line"
   T=$(mk_tree)
   sed -i 's/Sparkle 2\.3\.4 (Claude/Sparkle 2.3.3 (Claude/' "$T/docs/guide.md"
   run_check "$T"
   expect_exit 1
-  expect_out "V1 docs/guide.md:3 says it covers Sparkle 2.3.3; plugin.json is 2.3.4"
+  expect_out "stamp-matches docs/guide.md:3 says it covers Sparkle 2.3.3; plugin.json is 2.3.4"
 
-t "V1: an HTML stamp fails too"
+t "stamp-matches: an HTML stamp fails too"
   T=$(mk_tree)
   sed -i 's/Covers Sparkle 2\.3\.4/Covers Sparkle 2.2.0/' "$T/docs/page.html"
   run_check "$T"
   expect_exit 1
-  expect_out "V1 docs/page.html:1"
+  expect_out "stamp-matches docs/page.html:1"
 
-t "V1: a version bump with no stamp moved fails every stamp, in one run"
+t "stamp-matches: a version bump with no stamp moved fails every stamp, in one run"
   T=$(mk_tree)
   sed -i 's/"2\.3\.4"/"2.4.0"/' "$T/.claude-plugin/plugin.json"
   run_check "$T"
@@ -55,7 +55,7 @@ t "V1: a version bump with no stamp moved fails every stamp, in one run"
   expect_out "docs/guide.md:3"
   expect_out "docs/page.html:1"
 
-t "V1: a stamp that differs only in a longer number fails (a prefix match would pass it)"
+t "stamp-matches: a stamp that differs only in a longer number fails (a prefix match would pass it)"
   T=$(mk_tree)
   sed -i 's/Sparkle 2\.3\.4 (Claude/Sparkle 2.3.40 (Claude/' "$T/docs/guide.md"
   run_check "$T"
@@ -95,7 +95,7 @@ t "a stale stamp in a file that is tracked but not committed yet still fails"
   git -C "$T" add docs/new.md
   run_check "$T"
   expect_exit 1
-  expect_out "V1 docs/new.md:1"
+  expect_out "stamp-matches docs/new.md:1"
 
 t "no stamp anywhere passes, and says it found none"
   T=$(mk_tree)

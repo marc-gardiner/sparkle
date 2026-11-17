@@ -1,7 +1,7 @@
 # shellcheck shell=bash
-# Shared by scripts/licence-scan.sh and scripts/quality-topology-check.sh (QT9): the two things
+# Shared by scripts/licence-scan.sh and scripts/quality-topology-check.sh (its `allow-list` check): the two things
 # both read about licence-compliance (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 31). Sourced, never run. Needs bash 4 (${x,,}).
+# § Licence compliance, read from the SBOM). Sourced, never run. Needs bash 4 (${x,,}).
 #
 #   licence_table_load <licence-sbom-tools.md>
 #       LIC_MANIFESTS and LIC_LOCKFILES: the backticked names in the first two columns of the
@@ -12,14 +12,14 @@
 #       order, and LIC_ECO_NC holds, at the same index, why that ecosystem cannot be read (the
 #       text after `not covered:` in its Tool column, `bun`'s), or nothing. LIC_NAMES,
 #       LIC_NAME_ECO and LIC_NAME_KIND (M or L) are every name with its row's id and column
-#       (docs/quality-programme-design.md § 43). Returns 1, with LIC_ERR, when the file or a
+#       (docs/quality-programme-design.md § Every ecosystem in the repo is read). Returns 1, with LIC_ERR, when the file or a
 #       `| Manifest | Lockfiles | Ecosystem | Tool |` table is not there, or a row names no
 #       ecosystem id, so a reshaped table is an error, never an empty list.
 #
 #   licence_matches <path> <name>...
 #       0 when the file's own name (what follows its last `/`) is one of the names. A name with
 #       a `*` in it is a pattern: `*.csproj` names every project file (the .NET row,
-#       docs/quality-programme-design.md § 40). The other rows' names are literal file names.
+#       docs/quality-programme-design.md § .NET in the SBOM table). The other rows' names are literal file names.
 #
 #   licence_eco_of <path>
 #       0 when the file's own name is a name in the table, matched as licence_matches does,
