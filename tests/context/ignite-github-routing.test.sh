@@ -2,7 +2,7 @@
 # Tests for where /sparkle:ignite commits the files it writes under .github/ (ROADMAP.md Phase 87,
 # Wave 3b; the follow-up to 18.16.0's CI offer).
 #
-# Ignite writes one .github/ file: the CI workflow (quality-topology.md § 4). It is project
+# Ignite writes one .github/ file: the CI workflow (quality-topology.md § Offer the CI workflow). It is project
 # code, and when pr_target is a different branch than metadata_branch, the init PR's merge would
 # not put it where pull requests into pr_target see it.
 #
@@ -74,6 +74,6 @@ t "the rule is stated once: no other command, agent or context file restates it"
 
 
 t "the CI offer points at the rule"
-  OUTPUT=$(section "$QT" '^## 4[.]' '^## 5[.]')
+  OUTPUT=$(section "$QT" '^## Offer the CI workflow' '^## Show the first picture')
   expect_out 'It is a `.github/` write:'
   expect_out '`context/ignite/ignite-flow.md § Commit Init Writes (Branch Routing)` says where it is'

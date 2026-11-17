@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the Phase 15 run's ignite and small build fixes (batch 6, task H):
-#   - ignite keeps `.sparkle/.test-logs/` out of git beside `.sparkle/.local/`, and doctor C2
+#   - ignite keeps `.sparkle/.test-logs/` out of git beside `.sparkle/.local/`, and doctor's gitignore-entries check
 #     checks both (a fix-loop log un-ignored is swept into the task PR by `git add -A`);
 #   - ignite stops creating `sparkle/admin` (the first admin write does);
 #   - `spec-gate.sh --presence` is told the project root;
@@ -28,9 +28,9 @@ t "ignite adds both .sparkle/.local/ and .sparkle/.test-logs/ to .gitignore"
   expect_out '`.sparkle/.local/`, `.sparkle/.test-logs/` and `.claude-logs/` stay uncommitted'
   expect_out '- .gitignore - .sparkle/.local/, .sparkle/.test-logs/, .claude-logs/, .untracked/ entries added'
 
-t "doctor C2 checks .sparkle/.test-logs/ as well as .sparkle/.local/"
+t "doctor gitignore-entries checks .sparkle/.test-logs/ as well as .sparkle/.local/"
   OUTPUT=$(flat commands/doctor.md)
-  expect_out '### C2: .gitignore covers .sparkle/.local/, .sparkle/.test-logs/ and .claude-logs/'
+  expect_out '### gitignore-entries: .gitignore covers .sparkle/.local/, .sparkle/.test-logs/ and .claude-logs/'
   expect_out "grep -E '(^|/)\\.sparkle/\\.test-logs' .gitignore"
   expect_out "fix: \`Add '.sparkle/.local/' to .gitignore\` (or \`'.sparkle/.test-logs/'\`, \`'.claude-logs/'\`)"
 

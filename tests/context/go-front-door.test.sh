@@ -57,7 +57,7 @@ usage: $use"; fi
 t "C2: an argument that is not status is a request, run as /sparkle:build \"<request>\""
 OUTPUT=$(section "$GO" '^## Inference' '^## `status`' | flat)
 expect_out 'An argument that is not `status` is a request: run `/sparkle:build "<request>"`'
-expect_out "Step 0.2 sends the request to Scout"
+expect_out "Scout step sends the request to Scout"
 
 t "C2: a single bare word that is not status stops with the usage line"
 expect_out "A single bare word that is not \`status\` is not a request"

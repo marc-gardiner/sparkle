@@ -77,10 +77,10 @@ t "pr-conventions: on a Sparkle PR, Verification points at the trust package"
   expect_out '**`Verification` points at the trust package.**'
   expect_out '"See Trust package below"'
 
-t "pr-conventions: Where it deviated opens with lines printed from the task file, checked by B7"
+t "pr-conventions: Where it deviated opens with lines printed from the task file, checked by the deviations check"
   expect_out '**It opens with facts printed from the task file, not written.**'
   expect_out 'phase-approval-check.sh --deviations <task-file>'
-  expect_out '- **Also blocking (B7)**, only with `--task <task-file>`'
+  expect_out '- **Also blocking (`deviations`)**, only with `--task <task-file>`'
 
 t "pr-conventions: the evidence-class list names the single mutation and adversarial line"
   expect_out '**Mutation and adversarial tests** (with the test runner'"'"'s own summary line, quoted)'
