@@ -712,7 +712,7 @@ different failure mode, so it sits beside that check, not inside it.
 
 - [ ] **Add a scoped lint/typecheck step to `build-tdd-agent.md`'s RED→GREEN sequence**, immediately
       after GREEN is confirmed: run the project's lint and typecheck commands (already resolved
-      once per build and injected, per `context/build-steps/step7-integration-verification.md`'s
+      once per build and injected, per `context/build-steps/integration-verification.md`'s
       language table — do not re-derive them) scoped to the files just touched, not the full
       tree. Report `LINT: PASS|FAIL`, `TYPECHECK: PASS|FAIL|n/a`, the same terse shape as the
       existing `RED CONFIRMED` / `GREEN` lines.
@@ -749,7 +749,7 @@ survived, and the dispatch surface is a fixed list, so a fan-out ceiling would d
 `thinking: disabled`, per its [prompting guide](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-5#prompts-written-for-thinking-disabled),
 and a grep of `agents/`, `commands/` and `context/` found no dispatch pinned to an older model).
 
-- [ ] **Give severity a fast path to a human.** `context/build-steps/step8a-standards-check.md`
+- [ ] **Give severity a fast path to a human.** `context/build-steps/standards-check.md`
       escalates on the iteration count (2) or a same-failure recurrence, never on *what kind* of
       finding it is. A hardcoded credential found on iteration 1 loops through the same automatic
       TDD fix as a formatting nit. Some findings should skip the fix loop and reach a human at once,
@@ -1162,7 +1162,7 @@ What the 2026-11-03 re-assessment found, so the work aims at what is really load
       **Removing a load is a capability bet** — it needs a before/after quality comparison.
 - [ ] **Sparkle's own text was about a third of the main context** (the Chronium run,
       2026-11-15): 30k tokens of command bodies, 50k of plugin files read, 17k of script output.
-      `step3-tdd.md`, `preflight.md` and `discovery.md` restate rules `commands/build.md`
+      `tdd.md`, `preflight.md` and `discovery.md` restate rules `commands/build.md`
       already gives; give each rule one home.
 - [ ] **Verify cache hits empirically** (merged from Phase 21): `usage.cache_read_input_tokens`
       at zero across repeated runs means a silent invalidator, and the
@@ -1586,7 +1586,7 @@ Added 2026-09-17, same source lesson. Its Orchestrator's real job is engineering
 specialist's dispatch prompt carries the relevant spec sections *and* the prior specialist's
 completion report, so "the frontend dev... never guesses a field name" — it builds against the
 backend's actual example request/response. Sparkle's Step 3 TDD dispatch
-(`context/build-steps/step3-tdd.md:37-55`) already injects `SYSTEM PATTERNS` and `NAMING
+(`context/build-steps/tdd.md:37-55`) already injects `SYSTEM PATTERNS` and `NAMING
 CONVENTIONS` into the cacheable prefix (Phase 56's exact mechanism — the build session resolves
 shared context once and injects it, rather than leaving discovery to the agent), but nothing
 carries the *previous phase's actual interface* forward: a phase N+1 TDD Agent building a UI

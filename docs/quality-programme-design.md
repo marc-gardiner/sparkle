@@ -2264,7 +2264,7 @@ Decided 2026-11-06 (Marc):
 - **Step 7 runs the coverage command instead of the test command.** When `diff-coverage` is
   `enforce` or `advise`, the verifier's full-suite run is the coverage command, so its pass or
   fail is the test result: one run, not two. `agents/build-verifier-agent.md` and
-  `context/build-steps/step7-integration-verification.md` say so; the no-spec path follows the
+  `context/build-steps/integration-verification.md` say so; the no-spec path follows the
   same page. *Why:* a second full run would double the slowest step for one number.
 - **The evidence line is read by the script, as § 27's.** `scripts/quality-evidence.sh` reads
   the reading through `scripts/diff-coverage.sh` itself, so the number on the line is one no
@@ -3732,7 +3732,7 @@ Calls made while building it:
 - **My call; flagged. Where the command comes from: `.sparkle/standards.md` § Test Execution
   Strategy, the first fenced block under its `Full Suite` heading, read from the checkout when
   the nightly step runs.** That is where Step 7 takes its full-suite command
-  (`context/build-steps/step7-integration-verification.md` § 7.1) and where `/sparkle:ignite`
+  (`context/build-steps/integration-verification.md` § 7.1) and where `/sparkle:ignite`
   takes the per-pr file's `--test` (`context/ignite/quality-topology.md` § 4a), so no new config
   key. The per-pr file gets its commands as `--test`, `--build` and `--lint` arguments when it is
   generated; the scheduled file could not take them the same way, because § 46 compares a
@@ -4326,8 +4326,8 @@ replacement for the selector's stale-index check.
 **What was built.** Each dispatch of `build-tdd-agent` and `build-standards-agent` pastes
 `scripts/agent-rules-select.sh --inject`'s whole output into an `## Agent Rules` section, the way
 Step 8a pastes `scripts/quality-lenses.sh --inject` (§ 20). The instruction is written once per
-page, as the lens one is: `context/build-steps/step3-tdd.md` § The Rules block (the TDD agent,
-Step 3 and every fix-loop re-entry, which Steps 7, 8a and 8b each name), `step8a-standards-check.md`
+page, as the lens one is: `context/build-steps/tdd.md` § The Rules block (the TDD agent,
+Step 3 and every fix-loop re-entry, which Steps 7, 8a and 8b each name), `standards-check.md`
 § The Rules block (the standards agent, each re-run included) and `context/build-steps/spec-dropped.md`
 (the no-spec path, pointing to those two). The agents' own loading steps are gone; they apply what
 the block carries and open neither `.sparkle/agent-rules/` nor its index.
@@ -5273,7 +5273,7 @@ them than § 62 quoted.
   `[placeholder]` are not a command; two command lines are refused). `templates/technology-template.md`
   carries the section.
 - **`scripts/eval-run.sh`**, the same shape as `scripts/latency-apdex.sh` (§ 35). The verifier
-  runs it at Step 7 (`context/build-steps/step7-integration-verification.md` Step 7.4e) after
+  runs it at Step 7 (`context/build-steps/integration-verification.md` Step 7.4e) after
   build and lint, report-only: its `evals:` line never changes the verdict. It decides for
   itself whether either dimension is on (`quality-topology-check.sh --effective`) and whether
   the phase has an LLM surface (`scripts/llm-surface.sh` over the task file and the files

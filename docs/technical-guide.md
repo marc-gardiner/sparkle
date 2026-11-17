@@ -227,7 +227,7 @@ Sparkle has 17 agents. The other commands that dispatch agents have the same sin
 | `/sparkle:verify` | Runner (one per journey section) then Synthesizer, in browser mode only. Entry-point mode dispatches nothing | Sonnet |
 | `/sparkle:verify` (first run) | Runner in draft mode, to draft `ux-patterns.md` from a live app | Sonnet |
 | `/sparkle:reflect` | None. The session writes the reflection itself | The session's model |
-| `/sparkle:c4` | Code, component, container, backlink and verifier agents, plus the glossary aggregator. The session writes the context level itself (`context/c4-steps/step6-context.md`) | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
+| `/sparkle:c4` | Code, component, container, backlink and verifier agents, plus the glossary aggregator. The session writes the context level itself (`context/c4-steps/context-level.md`) | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
 
 `/sparkle:ignite` and `/sparkle:c4` are recommended on Sonnet and say so when your session is on another model; a frontmatter pin would last only until the first agent reported back ([`context/subagent-dispatch.md`](../context/subagent-dispatch.md)). Every command runs its session on your model. Each dispatch's description starts with two letters for the model and effort it runs at, such as `SM · …`.
 
@@ -318,7 +318,7 @@ Two more mechanics sit beside the routing:
 No command or agent reads `context/` wholesale. Two parts keep that true.
 
 - **The entry steps are written once.** Every command used to restate its own version of "check preconditions, sync the branch, resolve the slug". Now one chain does it: context line, discovery, version check, clean-tree check, flag check, slug resolution, branch sync, checkout, phase gate and agent-rules index. It lives in [`context/preflight.md`](../context/preflight.md). A step that does not apply to a command is not run. A read-only command, for example, skips the clean-tree check. A slug is a task's short name, such as `fix-blank-name-greeting`.
-- **Everything after those steps is branch-scoped.** A build step reads `context/build-steps/step<N>-*.md` (for example `step3-tdd.md`) only for the step it is running. `/sparkle:verify` loads one of `context/verify/e2e.md` (a browser run) or `context/verify/entry-point.md` (anything else).
+- **Everything after those steps is branch-scoped.** A build step reads one file in `context/build-steps/` (for example `tdd.md`) only for the step it is running. `/sparkle:verify` loads one of `context/verify/e2e.md` (a browser run) or `context/verify/entry-point.md` (anything else).
 
 The test for what goes inline and what goes behind a pointer is *branching*, not length. Put inline what every run needs. Put behind a pointer what only some runs reach.
 

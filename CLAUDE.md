@@ -186,7 +186,7 @@ branch by PR only (`context/branch-routing.md`; `hooks/protected-branch-guard.sh
 
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` has its Story Complete universe
 checked by `nsm-validate` through `scripts/spec-gate.sh`: at build entry (`--presence`), at Step 7.4
-of every phase (`context/build-steps/step7-spec-check.md`), and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
+of every phase (`context/build-steps/spec-check.md`), and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
 `ERROR`; an empty universe is refused. No key, no change. `/sparkle:ignite` offers the key when it
 finds a universes folder. It proves the universe is present and valid, not that tests follow it.
 

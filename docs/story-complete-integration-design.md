@@ -23,7 +23,7 @@ that makes each one worth having.
 |---|---|
 | The opt-in gate: set `universe_path` in `.sparkle/sparkle-config.md` and Sparkle runs `nsm-validate` over that universe. Pass or fail is an exit code, never a model's opinion | `scripts/spec-gate.sh` (Phase 18a, 9.2.0) |
 | `/sparkle:build` refuses to start for a project that set the key until the universe exists, holds a node file and `nsm-validate` is installed (`--presence`) | `context/phase-gates.md`, build gate check 3 |
-| Every build phase prints a `spec:` line (`n/a`, `PASS`, `FAIL`, `ERROR`). FAIL and ERROR escalate at once, with no fix loop: an agent must never edit the spec until the validator goes green | `context/build-steps/step7-integration-verification.md` Step 7.4, `agents/build-verifier-agent.md` |
+| Every build phase prints a `spec:` line (`n/a`, `PASS`, `FAIL`, `ERROR`). FAIL and ERROR escalate at once, with no fix loop: an agent must never edit the spec until the validator goes green | `context/build-steps/integration-verification.md` Step 7.4, `agents/build-verifier-agent.md` |
 | `/sparkle:task`'s no-spec path runs the same check (the verifier, or the command itself when Scout dropped the verifier) | `commands/task.md` |
 | The PR's trust package has a **Spec** line and, under **Not covered**, says a spec PASS proves the universe is valid, not that tests cover it | `context/close/trust-package.md` |
 | `/sparkle:ignite` finds a universes folder (`nsm-context root`, `.story-complete.toml` or `universes/`), asks which universe to gate on, writes `universe_path` and confirms it with `spec-gate.sh --presence` (19.30.0) | `context/ignite/ignite-flow.md` § Story Complete Spec Gate Offer |
