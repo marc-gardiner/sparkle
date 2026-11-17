@@ -326,7 +326,7 @@ expect_no_out "slug=d"
 expect_out "Close-outs read 4: within limits 1, missed 3, could not be judged 0"
 
 t "R6: the report tells Scout what it is for, and that it sets nothing"
-expect_out "step 6"
+expect_out "estimate each task's context use"
 expect_out "says nothing about model or effort"
 expect_out "this clone's sessions only"
 

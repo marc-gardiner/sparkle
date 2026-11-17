@@ -11,7 +11,7 @@
 #           fix, `git remote set-head origin --auto`.
 #   Exit 2  usage error
 #
-# /sparkle:close (phase-gates.md, close check 2) and /sparkle:verify (Step 0.2) ask this
+# /sparkle:close (phase-gates.md, the verify-ran check) and /sparkle:verify (its "Choose the mode" step) ask this
 # about `verify`. The answer comes only from Scout's graph, wherever it is (the metadata
 # branch, then the sparkle/admin tip; never the checked commit's own tree, which the
 # feature branch could have rewritten -- bug hunt 2026-11-06, BUG-104 -- and the metadata branch

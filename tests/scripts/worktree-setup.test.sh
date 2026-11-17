@@ -2,7 +2,7 @@
 # Tests for scripts/worktree-setup.sh — the deterministic worktree-creation
 # gate that replaces the freehand `mkdir -p`/`git worktree add` construction
 # the build-git-setup agent used to have the model do by hand. That agent is
-# gone (v16.3.3); commands/build.md Step 0.5b now calls the script itself.
+# gone (v16.3.3); commands/build.md § Create the worktree now calls the script itself.
 #
 # Pure exit-code-and-stdout testing against real throwaway repos, same
 # convention as tests/scripts/commit-guard.test.sh. No mocking.
@@ -194,7 +194,7 @@ WS="$WORKTREE_SETUP"
 # The worktree root is used two ways: `[ -e ]` and `mkdir -p` resolve it
 # against the CALLER's directory, while `git -C <repo> worktree add` resolves
 # it against <repo>. A root that is not absolute -- including a literal `~/...`,
-# which is what commands/build.md Step 0.5b's `"<worktree_root>"` produces when
+# which is what commands/build.md § Create the worktree's `"<worktree_root>"` produces when
 # the config default `~/sparkle-wt/<repo-slug>/` is pasted inside double quotes --
 # creates the worktree under <repo>/~/..., an empty directory under the
 # caller's cwd, and prints a WORKTREE_PATH that names neither. Either expanding

@@ -18,7 +18,7 @@
 #       — a named-section citation, checked ONLY in R3_SCOPE below. The `/sparkle:ignite`
 #       command family stopped numbering its steps there (2026-09-11, ROADMAP.md's own
 #       header already rejected numeric-only cross-references for phases — "name it,
-#       don't just number it") because a numeric label like "Step 4.9" tells a reader
+#       don't just number it") because a bare numeric label tells a reader
 #       nothing and nothing ever checked whether it still existed where cited;
 #       renumbering broke a live cross-reference during that same cleanup, silently,
 #       which is what R3 exists to catch automatically from now on. A citation may
@@ -98,7 +98,7 @@ EOF
 #
 # Files R3 actually checks (as the CITING file — the section being cited can be in
 # any file on disk). Widen this list as more of the plugin adopts named, non-numeric
-# section citations in place of "Step N" — each addition should follow its own
+# section citations in place of step numbers — each addition should follow its own
 # cleanup of that file's citations, the same way this list started with the
 # `/sparkle:ignite` command family.
 R3_SCOPE="

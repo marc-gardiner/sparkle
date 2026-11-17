@@ -191,7 +191,7 @@ case "$(line_for top.ts)" in
   *) _no "got: $(line_for top.ts)" ;;
 esac
 
-# A very large file is flagged, not capped (context/scout.md S5). After the total, a `large` line
+# A very large file is flagged, not capped (context/scout.md § Approval). After the total, a `large` line
 # names the file that is more than half the task's tokens, when the task lists two or more files.
 rL=$(mk_repo scoutL)
 mkdir -p "$rL/openapi" "$rL/src"

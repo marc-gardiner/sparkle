@@ -25,7 +25,7 @@
 # (docs/quality-programme-design.md § 55). No rule files at all is not an error: rules are
 # optional, and nothing is selected.
 #
-# HOW A RULE MATCHES (context/agent-rules-loading.md Step 2, made exact):
+# HOW A RULE MATCHES (context/agent-rules-loading.md § Identify Matching Rules, made exact):
 #   glob   against each changed file, git-ignore style: a glob with no `/` is matched against
 #          the file name, at any depth (`*.ts` matches src/a/b.ts); one with a `/` against the
 #          whole path from the project root. `*` and `?` stop at a `/`, `**` spans folders

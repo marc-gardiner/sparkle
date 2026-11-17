@@ -175,7 +175,7 @@ t "no task file at all -> exit 1"
   run_guard "$R" demo verify
   expect_exit 1
 
-# A graph still waiting on the admin PR is not in the task branch's tree (context/scout.md S6).
+# A graph still waiting on the admin PR is not in the task branch's tree (context/scout.md § Commit).
 t "a graph only on the admin branch is read"
   R=$(mk_task demo)
   graph_on_branch "$R" sparkle/admin demo "[verify: docs only]"

@@ -1231,8 +1231,8 @@ done
 PLUGIN_DIR="$(dirname "$GUARD")/.."
 t "MD1: the Scout agent is told to return a parallel line"
 if grep -q 'parallel: <n>' "$PLUGIN_DIR/agents/scout-agent.md"; then _ok; else _no "agents/scout-agent.md has no parallel: <n> line"; fi
-t "MD2: Scout's S4 says which tasks run alone"
-if grep -q '\*\*Runs alone:\*\*' "$PLUGIN_DIR/context/scout.md"; then _ok; else _no "context/scout.md S4 has no 'Runs alone' rule"; fi
+t "MD2: Scout's graph-writing step says which tasks run alone"
+if grep -q '\*\*Runs alone:\*\*' "$PLUGIN_DIR/context/scout.md"; then _ok; else _no "context/scout.md § Write the graph and gate it has no 'Runs alone' rule"; fi
 t "MD3: /sparkle:go says the together lines are held to max_parallel"
 if grep -q "graph's \`max_parallel\`" "$PLUGIN_DIR/commands/go.md"; then _ok; else _no "commands/go.md does not mention max_parallel"; fi
 t "MD3b: /sparkle:go says the tasks in progress count against max_parallel"

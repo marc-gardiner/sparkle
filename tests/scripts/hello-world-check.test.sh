@@ -58,7 +58,7 @@ t "BUG-212 control: with no claude CLI it stops before any Python runs"
 
 # --- the fixture's approved graph -----------------------------------------------------------
 # The run starts at `/sparkle:spec hello-world-greeting-arg`, which resolves its slug from the
-# graph the fixture ships (commands/spec.md Step 0), so that graph must be one Scout's gate
+# graph the fixture ships (commands/spec.md § Route by what was asked), so that graph must be one Scout's gate
 # accepts, and its task must keep `spec`. The gate re-measures the task's files (G10), so an edit
 # to hello.py, test_hello.py or a file that names them moves the numbers and fails here.
 FIXTURE="$(cd "$(dirname "$ASSERT")/../.." && pwd)/benchmark/fixtures/hello-world"

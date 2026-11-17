@@ -10,7 +10,7 @@
 # Safety validation was already a script (rules-safety-guard.sh) and is invoked
 # per rule; its exit code is the verdict, never re-judged here.
 #
-# WHAT WAS CUT, deliberately: semantic conflict detection. The old Step 4 asked a
+# WHAT WAS CUT, deliberately: semantic conflict detection. The old conflict-check step asked a
 # model to "compare content for similar topics" across rule pairs and emit a
 # Conflict Resolutions table. That table read as authoritative and was a guess —
 # the determinism ladder's own test failing in the other direction, where two
@@ -85,7 +85,7 @@ TMP=$(mktemp -d) || die "cannot create a temp directory"
 trap 'rm -rf "$TMP"' EXIT
 
 # ---------------------------------------------------------------------------
-# Step 1 — scan
+# Scan
 # ---------------------------------------------------------------------------
 if [ ! -d "$RULES_DIR" ]; then
   mkdir -p "$RULES_DIR" || die "cannot create $RULES_DIR"

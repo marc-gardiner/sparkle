@@ -970,7 +970,7 @@ t "§ 49: --quality is gone, so a caller cannot hand G16 a file of its own"
 # feature's `status` and got `G10 ... dependents is 6, but scout-measure.sh reports 8`.
 # Nothing told it to; these cases keep it that way and keep the instructions saying so.
 
-t "W1: Scout's S4 is the only instruction that runs the gate"
+t "W1: Scout's graph-writing step is the only instruction that runs the gate"
 OUTPUT=$(grep -rn 'bash .*scripts/scout-graph-check\.sh' "$ROOT_DIR/commands" "$ROOT_DIR/agents" "$ROOT_DIR/context" \
   | sed "s|^$ROOT_DIR/||")
 STATUS=0
@@ -983,8 +983,8 @@ section() {
   awk -v a="$2" -v b="$3" 'on && $0 ~ b { exit } $0 ~ a { on = 1 } on' "$1"
 }
 
-t "W2: S4 says the gate runs when Scout writes the graph and nowhere else"
-OUTPUT=$(section "$ROOT_DIR/context/scout.md" '^### S4[.]' '^### S5[.]')
+t "W2: Scout's graph-writing step says the gate runs when Scout writes the graph and nowhere else"
+OUTPUT=$(section "$ROOT_DIR/context/scout.md" '^### Write the graph and gate it' '^### Approval')
 expect_out "and nowhere else"
 expect_out "\`/sparkle:close\`"
 

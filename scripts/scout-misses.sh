@@ -14,7 +14,7 @@
 #     into its report. It warns and carries on. The hard stop is Phase 43's.
 #
 #   scout-misses.sh [--root <dir>] [--ref <ref>]
-#     The scouting report. context/scout.md S1 adds its output to the Scout agent's prompt. It
+#     The scouting report. context/scout.md § Trace adds its output to the Scout agent's prompt. It
 #     prints nothing when there is nothing to report, so the prompt is then what it always was.
 #     The instructions travel with the data, in the first lines of the output.
 #
@@ -275,7 +275,7 @@ done < <(git -C "$ROOT" log --format= --name-only --diff-filter=A "$REF" -- .spa
 [ "$missed" -gt 0 ] || exit 0
 
 printf 'SCOUTING REPORT: earlier tasks in this repository whose peak context missed their budget or the estimate. Numbers from close-outs, written by scripts/scout-misses.sh.\n'
-printf 'Weigh it when you estimate each task in step 6. It is context for the estimate: your number still comes from tracing this request, and it says nothing about model or effort.\n'
+printf 'Weigh it when you estimate each task's context use. It is context for the estimate: your number still comes from tracing this request, and it says nothing about model or effort.\n'
 printf '%s\n' "$LIMITS"
 printf 'Close-outs read %s: within limits %s, missed %s, could not be judged %s. Newest %s misses:\n' \
   "$read_count" "$within" "$missed" "$unreadable" "${#rows[@]}"

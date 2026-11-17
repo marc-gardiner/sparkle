@@ -13,7 +13,7 @@
 #           at its own frontmatter.
 #   Exit 2  usage error
 #
-# The /sparkle:build session (Step 2) and the pass for a task that drops spec pass these two
+# The /sparkle:build session (its "Read the task's graph entry" step) and the pass for a task that drops spec pass these two
 # values on every TDD dispatch; commands/build.md shows the warnings.
 # The rule that sets the values, and what no script can detect, is context/model-map.md.
 #

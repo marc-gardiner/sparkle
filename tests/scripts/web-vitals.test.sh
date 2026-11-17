@@ -419,7 +419,7 @@ t "evidence: --render passes the filled lines, and names a pending one as owed b
   expect_exit 0
   expect_out "phase 1: 0.66 vs 0.85: fail"
 
-t "evidence, end to end: a UI task writes pending at Step 10, and the run fills it"
+t "evidence, end to end: a UI task writes pending when Sparkle's files are updated, and the run fills it"
   L=$(mktemp -d "$TEST_TMP/l.XXXXXX")
   git -C "$L" init -q; git -C "$L" config core.autocrlf false
   mkdir -p "$L/.sparkle/tasks"; : > "$L/.base"
@@ -438,7 +438,7 @@ t "evidence, end to end: a UI task writes pending at Step 10, and the run fills 
   expect_out "latency: pending — a UI file changed (index.html)"
   OUTPUT=$(cd "$L" && bash "$QE" --quality "$Q" "$TK" - 2>&1); STATUS=$?
   got=$(grep 'latency |' "$TK" | tr -d '\r')
-  [ "$got" = "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | pending" ] && _ok || _no "Step 10 writes pending" "$got
+  [ "$got" = "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | pending" ] && _ok || _no "the Sparkle-files update writes pending" "$got
 $OUTPUT"
   gc "$L" add -A; gc "$L" commit -qm ui
   R="$L" SLUG=ui; report browser run-good

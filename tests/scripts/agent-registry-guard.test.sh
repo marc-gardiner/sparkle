@@ -240,7 +240,7 @@ t "A2: a dangling dispatch inside a context/ step file is caught (v16.4.1)"
   tree=$(mk_tree)
   add_agent "$tree" alpha-agent
   mkdir -p "$tree/context/build-steps"
-  printf -- '### Step 9\n\n- subagent_type: "sparkle:ghost-agent"\n' > "$tree/context/build-steps/step9-x.md"
+  printf -- '### Ghost dispatch\n\n- subagent_type: "sparkle:ghost-agent"\n' > "$tree/context/build-steps/ghost-dispatch.md"
   run_registry "$tree"
   expect_exit 1
   expect_out "dispatches sparkle:ghost-agent"

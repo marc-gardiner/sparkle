@@ -69,7 +69,7 @@
 #                    joined by `;`
 #   G13 quality      a dropped quality step carries a reason too. Separate from
 #                    G12 because this is the exception the human approves in its
-#                    own marked row (context/scout.md S5). Needs no reason when
+#                    own marked row (context/scout.md § Approval). Needs no reason when
 #                    `build` itself is dropped: the reason for that covers it.
 #   G14 accounted    every step is kept or dropped. A step in neither is dropped
 #                    without a word, which is the thing the reasons exist to stop.

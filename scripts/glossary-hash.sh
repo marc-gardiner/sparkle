@@ -2,7 +2,7 @@
 # Deterministic terms_input_hash for c4-glossary.md (ROADMAP.md Phase 16 item 4).
 #
 # The single canonical definition of the hash, so the two things that need
-# it — agents/c4-glossary-aggregator-agent.md (Step 7, when it writes the
+# it — agents/c4-glossary-aggregator-agent.md § Compute Summary Metrics (when it writes the
 # hash) and commands/doctor.md (C14, when it checks staleness) — cannot
 # silently drift into two different algorithms. One script, two callers.
 #
@@ -10,7 +10,7 @@
 #   Prints the sha-256 hex digest of every c4-code-*.md "## Terms" section
 #   and every c4-component-*.md "## Glossary (Bounded Context)" section,
 #   sorted by path, code docs first (the same order the aggregator's own
-#   Step 1 reads them in). Reads via `git ls-files` (tracked files only, so
+#   "Read All Term Sources" reads them in). Reads via `git ls-files` (tracked files only, so
 #   an untracked scratch doc never perturbs the hash) at <repo-root>.
 #
 # Prints an empty line (empty-string hash input -> the sha-256 of nothing)
