@@ -1,5 +1,5 @@
 // Sparkle's Core Web Vitals snippet (docs/quality-programme-design.md
-// § 69). The E2E runner (agents/e2e-runner-agent.md Step 4h) runs this file, unchanged, through
+// § Core Web Vitals, read from the browser walk). The E2E runner (agents/e2e-runner-agent.md § Core Web Vitals) runs this file, unchanged, through
 // mcp__claude-in-chrome__javascript_tool, whose "result of the last expression is returned
 // automatically". It is never written or edited by a model: the runner reads it and passes its
 // text as it is.

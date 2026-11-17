@@ -20,11 +20,11 @@ prints the wrong thing. Verify does not repeat build's lint, type, build and tes
    override flag.
 3. **EVIDENCE GATE.** Every finding carries the command that was run and the output (or
    exit code) it produced. A finding with neither is dropped.
-4. **A COMMAND THAT CANNOT BE FOUND IS NOT A PASS.** Stop and say what to record (Step 1).
+4. **A COMMAND THAT CANNOT BE FOUND IS NOT A PASS.** Stop and say what to record (§ Find the command a user would run).
 5. **STOP WHAT YOU START.** Kill a server by the PID you captured, never by pattern
    (`context/process-management.md`).
 
-## Step 0: Where to run
+## Where to run
 
 ```
 IF $ARGUMENTS names a task slug:
@@ -40,7 +40,7 @@ ELSE (journey-id, or nothing the preflight could resolve):
     "Fix: run /sparkle:verify <slug>."
 ```
 
-## Step 1: Find the command a user would run
+## Find the command a user would run
 
 The command comes from the first of these that has one:
 
@@ -60,7 +60,7 @@ Fix: record the command a user types (and anything it needs running first) in .s
 
 Run the command from `working_directory`.
 
-## Step 2: Choose what to exercise
+## Choose what to exercise
 
 Read the task's `## Specification` acceptance criteria (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <task-branch> .sparkle/tasks/<slug>.md`).
 Keep the criteria a user could see from outside: output, exit code, a response, a file
@@ -71,7 +71,7 @@ If none can be seen from outside, the change has no user-visible edge to run. Wr
 report with `Result: PASS`, `Criteria exercised: 0`, and the reason in the Summary, so the
 run is on record and a reader can disagree with it.
 
-## Step 3: Run each one
+## Run each one
 
 For each kept criterion, turn its Given/When into a concrete invocation, run it, and note:
 the exact command (or request), the exit code, and the output that bears on the Then.
@@ -88,15 +88,15 @@ the exact command (or request), the exit code, and the output that bears on the 
   for it to answer (a readiness poll, never a bare `sleep`), send the request, then
   kill that PID. Follow `${CLAUDE_PLUGIN_ROOT}/context/process-management.md`.
 - **A library with no executable:** run the example or smoke command recorded under
-  `### Running`. A library with none recorded is Step 1's "nothing found".
+  `### Running`. A library with none recorded is the "nothing found" case of § Find the command a user would run.
 - **Needs credentials or data it does not have:** record the criterion as `not run` with the
   reason. Do not invent fixtures.
 
-## Step 3.5: Backend latency
+## Backend latency
 
 Latency's cadence is `verify`: build wrote its evidence line `pending`, and this run reads it. The
 project's own latency command (`.sparkle/profile.md` § Commands § Latency) starts
-its own service, sends its requests and stops it, so first stop any server Step 3 left running
+its own service, sends its requests and stops it, so first stop any server § Run each one left running
 (by its PID), then run, from `working_directory`:
 
 ```bash
@@ -110,7 +110,7 @@ Keep the lines it printed for the report's Summary. It keeps a record
 (`<git dir>/sparkle-reports/<slug>/latency.txt`) that the capture's `quality-evidence.sh --verify`
 reads. Run it whether or not latency is on: with latency off it says so and stops.
 
-## Step 4: Judge
+## Judge the results
 
 Compare each result with the criterion's Then.
 
@@ -125,7 +125,7 @@ and cap that finding at Major. A criterion marked `not run` is listed, not judge
 
 Result: `FAIL` if any Blocker; `PASS_WITH_MAJOR_FINDINGS` if Majors only; otherwise `PASS`.
 
-## Step 5: Write the report
+## Write the report
 
 Use `${CLAUDE_PLUGIN_ROOT}/templates/e2e-report-template.md`, at the same path the browser
 run uses: `.sparkle/e2e/e2e-<slug>.md`. That path is what `/sparkle:close` looks for, so one
@@ -133,15 +133,15 @@ check covers both modes. Fill the header like this:
 
 - `Mode`: `entry-point`
 - `Journey`: `n/a`; `Sections Run`: `n/a`; `Accessibility target`: `n/a` (no browser, no axe)
-- `Environment`: the command from Step 1
-- `Counts` and `Result`: from Step 4
+- `Environment`: the command from § Find the command a user would run
+- `Counts` and `Result`: from § Judge the results
 
 In Findings, put the command and output where the template has Step(s) and What happened.
 Add a `Criteria exercised: N of M (not run: K)` line under Counts.
 
-## Step 6: Commit and report
+## Commit and report
 
-Commit the report on the task's branch the way `e2e.md` Step 7 does (the same worktree rule;
+Commit the report on the task's branch the way `e2e.md § Git Commit E2E Artifacts` does (the same worktree rule;
 no artifacts directory exists in this mode). Suggested message:
 
 ```

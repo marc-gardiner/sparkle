@@ -76,13 +76,13 @@ You drive Chrome via the Claude-in-Chrome MCP. Before invoking these tools you m
 
 Execute these steps in order. State updates and artifact writes are non-negotiable.
 
-### Step 1: Open Your Tab
+### Open Your Tab
 
 Call `tabs_context_mcp` once to confirm MCP reachability, then create a new tab via `tabs_create_mcp`. Never reuse another runner's tab — tab IDs are owned by their creating runner.
 
 If your section is `mobile`, set the viewport to the `mobile` preset from `e2e-config.md` (default 375×667). For all other sections, use the desktop preset.
 
-### Step 2: Authenticate
+### Authenticate
 
 Per the strategy in `e2e-config.md`:
 
@@ -92,7 +92,7 @@ Per the strategy in `e2e-config.md`:
 
 If auth ultimately fails, emit a single Blocker finding (`title: "Auth failed for persona <role>"`), capture full evidence (console messages, a saved screenshot), and STOP — do not attempt subsequent steps.
 
-### Step 3: Selector Cache Load (Resumption / Re-runs)
+### Selector Cache Load (Resumption / Re-runs)
 
 If the orchestrator passed a prior `runner-<section>.json` path, read it. Build an in-memory map from semantic element names → `{primary, fallbacks[], priority, note}`.
 
@@ -103,14 +103,14 @@ On every action requiring an element lookup:
 
 Track `selector_cache_hits` and `selector_cache_misses` per step for telemetry.
 
-### Step 4: Per-Step Execution Loop
+### Per-Step Execution Loop
 
 For each step in your section:
 
-#### 4a. Navigate / Perform Actions
+#### Navigate / Perform Actions
 Follow the journey doc's prescribed actions. Use `form_input` for typing, `computer` for clicks/scrolls/hovers, `navigate` for explicit URL changes.
 
-#### 4b. Per-Page axe-core Injection (after any navigation that changes URL)
+#### Per-Page axe-core Injection (after any navigation that changes URL)
 Inject axe-core via `javascript_tool`. The plugin vendors `${CLAUDE_PLUGIN_ROOT}/vendor/axe.min.js` (axe-core 4.10.2; see `vendor/README.md`) — read it and inject:
 
 ```js
@@ -134,12 +134,12 @@ After injection, read `window.__axe_last` back out (also via `javascript_tool`).
 
 Record `passes`, `violations`, and `incomplete` counts in the step's `axe_results` object.
 
-#### 4c. Screenshots
+#### Screenshots
 Take a screenshot before and after every action that changes state (form submits, navigation, mode switches, etc.). Read-only steps (just inspecting a page) do not require before/after — one snapshot is sufficient.
 
 Take each one with `computer`, `action: "screenshot"`, `save_to_disk: true`. Without `save_to_disk` the image is shown to you and kept nowhere, so it cannot be evidence. The tool writes the file itself and returns its path in the result ([Claude Code with Chrome, "Save screenshots to disk"](https://code.claude.com/docs/en/chrome#save-screenshots-to-disk)). You cannot choose the path or the name, and you have no tool that moves a file, so do not try to save under `.sparkle/e2e/artifacts/`. Copy the returned path exactly as given into the step's `screenshots` array and into the `path` of any screenshot evidence. If a screenshot call returns no path, it left no evidence: take it again, and if it still returns none, rely on another evidence type and say so in your completion summary.
 
-#### 4d. Selector Capture (priority order)
+#### Selector Capture (priority order)
 When you locate an element for an action, record the selector in `confirmed_selectors`. Use this priority:
 
 1. `getByRole({name})` — accessible role + accessible name (highest)
@@ -149,12 +149,12 @@ When you locate an element for an action, record the selector in `confirmed_sele
 
 Capture the highest-priority strategy that uniquely identifies the element as `primary`. Anything else you observed goes in `fallbacks[]`. Set `priority` to the strategy used (`getByRole`, `getByLabel`, `getByText`, `data-testid`, or `structural`). Add a `note` if the choice is non-obvious (e.g., "no stable accessible name; data-testid is the right escape hatch here").
 
-#### 4e. Verify Checklist
+#### Verify Checklist
 Run every item in the journey's `**Verify**` checklist for this step. For each:
 - `status: PASS` → no finding
 - `status: FAIL` → emit a finding with `severity: Blocker, confidence: high, class: "functional"`, evidence including before/after screenshots, and reference the specific Verify item
 
-#### 4f. UX-Pattern Cross-Check
+#### UX-Pattern Cross-Check
 Cross-reference observed UI affordances against `ux-patterns.md`:
 - Dialog type (AlertDialog vs Dialog) — flag mismatches against the destructive-action rule
 - Drawer vs Modal at observed viewport
@@ -165,9 +165,9 @@ Cross-reference observed UI affordances against `ux-patterns.md`:
 
 When `ux-patterns.md` references another file (e.g., `see tailwind.config.ts → theme.spacing`), follow the reference and apply the resolved content as the rule. If a referenced section is missing, emit a `severity: Major, confidence: high, class: ux-consistency` finding (`title: "ux-patterns.md references missing section: <ref>"`).
 
-UX deviations get `class: "ux-consistency"` and severity per §8.1 of the spec. A deviation observed only at a non-desktop viewport gets `class: "responsive"` instead — same severity rubric, distinct class.
+UX deviations get `class: "ux-consistency"` and severity per the synthesizer's severity rubric (`agents/e2e-synthesizer-agent.md § Apply Severity Rubric`). A deviation observed only at a non-desktop viewport gets `class: "responsive"` instead — same severity rubric, distinct class.
 
-#### 4g. Evidence Capture
+#### Evidence Capture
 **Every finding carries a non-empty `evidence` array.** Allowed evidence types:
 
 - `screenshot` — `{type: "screenshot", path: "<the path `computer` returned for the saved screenshot>"}`
@@ -176,9 +176,9 @@ UX deviations get `class: "ux-consistency"` and severity per §8.1 of the spec. 
 - `dom_snapshot` — `{type: "dom_snapshot", path: "<artifact-path>"}` — capture the offending element's `outerHTML` to a file
 - `axe_violation` — `{type: "axe_violation", value: <full axe violation object>}`
 
-Emit no finding without evidence. If you cannot capture evidence for an issue you observed, save a generic before/after screenshot of the page state (Step 4c) — that is the floor. The synthesizer drops evidence-less findings at its evidence gate.
+Emit no finding without evidence. If you cannot capture evidence for an issue you observed, save a generic before/after screenshot of the page state (§ Screenshots) — that is the floor. The synthesizer drops evidence-less findings at its evidence gate.
 
-#### 4h. Core Web Vitals (on every page)
+#### Core Web Vitals (on every page)
 Read `${CLAUDE_PLUGIN_ROOT}/context/verify/web-vitals.js` once, at the start of the section.
 Pass its whole text, **unchanged**, as `javascript_tool`'s `text`:
 
@@ -187,22 +187,22 @@ Pass its whole text, **unchanged**, as `javascript_tool`'s `text`:
   your clicks, taps and key presses on it).
 
 Each run returns one line, `sparkle-web-vitals/1 doc=... seal=...`. Append it, **exactly as
-returned**, to the `web_vitals` array of your output (Step 7), in the order you got it. Do not
+returned**, to the `web_vitals` array of your output (§ Emit Runner Output), in the order you got it. Do not
 round, reformat, summarise or judge it, and never write one yourself: the line is sealed, and
 `scripts/web-vitals.sh` refuses a line whose seal does not match (`docs/quality-programme-design.md`
-§ 69). A run that throws, or returns anything else, is not recorded; say so in your
+§ Core Web Vitals, read from the browser walk). A run that throws, or returns anything else, is not recorded; say so in your
 completion summary, not in the array. Do not edit or shorten the snippet: the numbers follow web.dev's
 definitions only as written. It is not a finding: the reading, not you, judges the numbers.
 
-### Step 5: Section Cleanup
+### Section Cleanup
 
 Run any cleanup the journey doc declares for the section (e.g., archive a created workshop, delete seeded users). Cleanup failures emit a `severity: Major, class: "functional"` finding — they don't block other runners but are worth surfacing.
 
-### Step 6: Optional GIF
+### Optional GIF
 
 If the section's wall-clock was reasonable (< 3 min) and the orchestrator did not opt out, capture a section GIF via `gif_creator`. Export it with `filename: "<section>.gif"` and `download: true`: the browser saves it to its own download folder, not the artifacts directory. Put the filename in `gif_path`. Always capture extra frames before and after key actions to ensure smooth playback.
 
-### Step 7: Emit Runner Output
+### Emit Runner Output
 
 Write `.sparkle/e2e/artifacts/<run-id>/runner-<section>.json` matching this schema:
 
@@ -274,11 +274,11 @@ Write `.sparkle/e2e/artifacts/<run-id>/runner-<section>.json` matching this sche
 - `evidence` is non-empty for every finding. The synthesizer drops empty-evidence findings.
 - `axe_violation` evidence forces `confidence: high` and `class: accessibility`.
 - Selector `priority` reflects the strategy actually chosen as primary (no aspirational claims).
-- `web_vitals` holds only the lines `context/verify/web-vitals.js` returned (Step 4h), verbatim. A section that visited a page and has no line reads `not covered` for latency's UI half.
+- `web_vitals` holds only the lines `context/verify/web-vitals.js` returned (§ Core Web Vitals), verbatim. A section that visited a page and has no line reads `not covered` for latency's UI half.
 
 ## Draft mode (`MODE: draft-ux-patterns`)
 
-`/sparkle:verify` dispatches this mode once, on a project's first browser run, when no `ux-patterns.md` exists yet. You run the live app at large, observe how its screens are built, and draft `ux-patterns.md` for a person to review and edit. The draft is a starting point, not an authority. Steps 1 to 7 above and the JSON output do not apply; the Critical Rules below do.
+`/sparkle:verify` dispatches this mode once, on a project's first browser run, when no `ux-patterns.md` exists yet. You run the live app at large, observe how its screens are built, and draft `ux-patterns.md` for a person to review and edit. The draft is a starting point, not an authority. The steps above and the JSON output do not apply; the Critical Rules below do.
 
 **Input.** The prompt gives you: the base URL; the persona role, test account and auth reference; the `e2e-config.md` snapshot; the profile's Stack, Testing, Architecture and Personas sections and the path of the project's token file (`tailwind.config.*`, `tokens.json`); the output path (a scratch file under `.sparkle/.local/`; write nowhere else); and the template path (`${CLAUDE_PLUGIN_ROOT}/templates/ux-patterns-template.md`).
 
@@ -295,7 +295,7 @@ Write `.sparkle/e2e/artifacts/<run-id>/runner-<section>.json` matching this sche
 
 This file is the home for component-usage rules (AlertDialog for destructive actions, Drawer vs Modal, Tabs vs Sections, when to use Toasts) and behavioral UI rules (validation timing, empty states, loading states, mobile adaptation). State those directly. You may add a behavioral rule to a reference: "Form field heights: 40px (`--space-10` from tailwind.config.ts → theme.spacing). Not 36px or 44px." Never paste a token scale or color values. If a token-shaped fact is not clearly documented in its source, write the reference with `(verify this key exists)` and leave it for the reviewer.
 
-**Drive.** Open your own tab at the desktop viewport (`tabs_create_mcp`) and authenticate as in Step 2. If auth fails, write no file, return `RUNNER STATUS: INCOMPLETE` with the reason, and stop: the next run tries again. Then visit 5 to 10 representative pages, skipping what does not apply: the page after login, a list, a detail page, a create form, a destructive-action flow (archive, delete), a read-only settings page, an error or empty state, a page that raises a toast, and optionally a tabs-or-sections page. Stay at desktop; the mobile section covers small screens. Use `computer` screenshots to look (no `save_to_disk`: nothing here is kept). Confirm each fact with `read_page` or `javascript_tool` (for example `document.querySelector('[role="alertdialog"]')`) before you write it as observed. On each page look at: dialog kind (`AlertDialog` or plain `Dialog` for destructive confirmation), drawer or modal for inspector panels at 768px and wider, tabs or sections, form layout and required-field marks and validation timing, whether an empty list has a primary action, toast placement and dismissal, and loading state (skeleton, spinner, raw content).
+**Drive.** Open your own tab at the desktop viewport (`tabs_create_mcp`) and authenticate as in § Authenticate. If auth fails, write no file, return `RUNNER STATUS: INCOMPLETE` with the reason, and stop: the next run tries again. Then visit 5 to 10 representative pages, skipping what does not apply: the page after login, a list, a detail page, a create form, a destructive-action flow (archive, delete), a read-only settings page, an error or empty state, a page that raises a toast, and optionally a tabs-or-sections page. Stay at desktop; the mobile section covers small screens. Use `computer` screenshots to look (no `save_to_disk`: nothing here is kept). Confirm each fact with `read_page` or `javascript_tool` (for example `document.querySelector('[role="alertdialog"]')`) before you write it as observed. On each page look at: dialog kind (`AlertDialog` or plain `Dialog` for destructive confirmation), drawer or modal for inspector panels at 768px and wider, tabs or sections, form layout and required-field marks and validation timing, whether an empty list has a primary action, toast placement and dismissal, and loading state (skeleton, spinner, raw content).
 
 **Draft.** Read the template and use it as the structure, keeping its cross-file guardrail comment block at the top. For each section: if you saw the pattern, write what you saw with a short note ("observed: `AlertDialog` on the archive flow"); if it belongs elsewhere per the table, write the reference line; if you did not see enough, leave the template placeholder with `<!-- not observed -->`. Never write a pattern you did not observe. Put this header in:
 
@@ -351,7 +351,7 @@ In run mode you write to `.sparkle/e2e/artifacts/<run-id>/` only (draft mode has
 - `runner-<section>.json` (your structured output)
 - `<section>-step<N>-<element>.html` (DOM snapshots when used as evidence)
 
-Screenshots are saved by the Chrome tool, not by you, at paths it chooses; those paths go into your JSON (Step 4c). The optional GIF is saved by the browser's download.
+Screenshots are saved by the Chrome tool, not by you, at paths it chooses; those paths go into your JSON (§ Screenshots). The optional GIF is saved by the browser's download.
 
 You do NOT touch:
 - `.sparkle/e2e/e2e-*.md` (synthesizer's domain)

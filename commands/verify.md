@@ -11,32 +11,32 @@ journey for a web app, the project's real command or request for anything else. 
 third stage: `spec -> build -> verify -> close`.
 
 It does one job: run the finished work the way a user would. The checks that read the code —
-lint, types, build, and the tests the phase affects — run inside `/sparkle:build` (Step 7), as the
+lint, types, build, and the tests the phase affects — run inside `/sparkle:build` (the verifier), as the
 code is written, and the taxonomy lint runs at the end of `/sparkle:spec`. Verify does not repeat
 either. The one test run it does own is the **full suite**, once, before it starts the app
-(§ Step 0.3): build runs only the affected tests each phase.
+(§ Run the full suite): build runs only the affected tests each phase.
 
 ## Entry
 
 Flags: --sections csv, --skip-ux-check, --max-tabs N, --persona-override role=email,...
 
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md` up to its phase gate,
-choose the mode (§ Step 0.2 below), then run the phase gate that mode names.** Verify writes a
+choose the mode (§ Choose the mode below), then run the phase gate that mode names.** Verify writes a
 report, so it is a mutating invocation, and the deltas are:
 
 - Discovery follows the mutating-command policy (cache-eligible, `--fresh` forces a fetch).
 - The clean-tree check runs for real.
 - Slug resolution accepts **either** a task slug or a journey id, and the resolution order
-  is specific to this command — see § Step 0 of `context/verify/e2e.md`. In `journey` mode
+  is specific to this command — see `context/verify/e2e.md § Parse Args + Resolve Journey`. In `journey` mode
   there is no work item, so slug resolution, the branch sync and the checkout do not apply.
 - The phase gate depends on the mode. A browser run executes
   `${CLAUDE_PLUGIN_ROOT}/context/phase-gates/e2e-gate.md`. An entry-point run has no
-  `phase-gates.md` section; `context/verify/entry-point.md` Step 0 checks what it needs. A
+  `phase-gates.md` section; `context/verify/entry-point.md § Where to run` checks what it needs. A
   dropped verify (below) needs no gate.
 
 Verify works on both v1 and v2 Sparkle structures — no v1 guard.
 
-## Step 0.1: Check Arguments
+## Check arguments
 
 **Arguments provided**: `$ARGUMENTS`
 
@@ -66,17 +66,17 @@ Fix: run the lint by hand:
 ```
 
 The lint, type, build and test checks the bare `/sparkle:verify` used to run are not
-replaced by anything here: `/sparkle:build` runs them in Step 7 of every phase. Empty `$ARGUMENTS`
-is a usage error (§ Step 0.2).
+replaced by anything here: `/sparkle:build` runs them in the verifier of every phase. Empty `$ARGUMENTS`
+is a usage error (§ Choose the mode).
 
-## Step 0.2: Choose the mode
+## Choose the mode
 
 | Situation | Mode | Load and execute in full |
 |---|---|---|
 | No argument | none | Print `Verify needs a task or a journey to run. [no argument]` and `Fix: /sparkle:verify <slug | journey-id>`, and stop |
 | A task slug whose approved graph drops `verify` (`bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh . <slug> verify "$(git rev-parse <branch>)"` exits 0) | none run; capture only | `${CLAUDE_PLUGIN_ROOT}/context/verify/capture.md` |
 | The argument is a journey id (a file in `.sparkle/e2e-journeys/`) | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
-| A task slug whose user-journey document exists, by `e2e.md` § Step 0's resolution order | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
+| A task slug whose user-journey document exists, by the resolution order in `e2e.md § Parse Args + Resolve Journey` | browser run | `${CLAUDE_PLUGIN_ROOT}/context/verify/e2e.md` |
 | A task slug with no user-journey document | entry-point run | `${CLAUDE_PLUGIN_ROOT}/context/verify/entry-point.md` |
 
 A journey document is the signal that the task has a browser flow to run, so a task that
@@ -90,25 +90,25 @@ A human approved the graph that drops `verify` (the gate prints `approval  requi
 the drop wins over a journey document. Nothing is run and no report is written; the capture says
 verify was dropped and gives the reason the script printed.
 
-For a task slug in either run mode, run the full suite first (§ Step 0.3). Then load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
-file's own step numbering; pass it the remaining arguments (the `e2e` token, if there was
+For a task slug in either run mode, run the full suite first (§ Run the full suite). Then load **one** file for the run. They are two modes, not two chapters. Everything after the load is that
+file's own steps; pass it the remaining arguments (the `e2e` token, if there was
 one, is already consumed).
 
-## Step 0.3: Run the full suite
+## Run the full suite
 
 The full suite runs once per task, here, so build does not pay for it in every phase.
 Run it **before** the browser run or the entry-point run, in the modes that
 load `e2e.md` or `entry-point.md` for a task slug. A journey id has no task and no code change to
-test, and a dropped verify ran the full suite in build's last phase (`step7-integration-verification.md`
-§ Step 7), so neither runs it here.
+test, and a dropped verify ran the full suite in build's last phase (`integration-verification.md`
+§ The verifier), so neither runs it here.
 
 1. Take the command from `.sparkle/profile.md` § Commands, the `### Full Suite` block (the one
    `scripts/flake-scan.sh` reads, through `profile_command`). When the profile has no such block,
-   discover the command as `step7-integration-verification.md` Step 7.1 does.
+   discover the command as `integration-verification.md § The test run` does.
    Run it from the task's checkout and tee its full output to a log; read back only the summary and
    the failing lines.
-2. A failing test listed in `.sparkle/profile.md` § Known Failures does not count, as in build
-   Step 7.1: show the list. Any other failing test **stops verify**: show the failures, do not start
+2. A failing test listed in `.sparkle/profile.md` § Known Failures does not count, as in the verifier's
+   test run: show the list. Any other failing test **stops verify**: show the failures, do not start
    the app, write no report and no capture, and stop with two parts. What happened: `The full
    suite has failing tests, so verify did not start. [full suite: FAIL]` and the failures. Then
    `Fix: /sparkle:build <slug>`, which takes the task back to build.
@@ -128,7 +128,7 @@ browser run reads each page's Core Web Vitals (LCP, INP, CLS) through a fixed sn
 against web.dev's "good" thresholds. A task that changed an API has its Apdex score taken by
 `scripts/latency-apdex.sh --verify` before the capture, in either mode. A line the capture
 cannot fill stays `pending`, and close reports it not covered
-(`docs/quality-programme-design.md` § 69).
+(`docs/quality-programme-design.md` § Core Web Vitals, read from the browser walk).
 
 ## Usage
 
@@ -144,7 +144,7 @@ The browser options (`--sections` and the rest) and their examples are at the en
 ## Notes
 
 - `/sparkle:close` requires this report (not FAIL), or a graph that drops `verify` with an
-  approved reason — `phase-gates.md` § Phase Gate: /sparkle:close, check 2.
+  approved reason — `phase-gates.md` § Phase Gate: /sparkle:close, the verify-ran check.
 - A browser run needs `.sparkle/e2e-config.md` and a running app. Nothing is set up beforehand:
   the first run asks for the config and drafts `.sparkle/ux-patterns.md`, and both land on the
   rolling `sparkle/admin` PR (`context/verify/e2e-init.md`, `context/verify/ux-ingest.md`).

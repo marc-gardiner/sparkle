@@ -8,7 +8,7 @@ step7-evals-no-tag	context/build-steps/evals.md	runs `scripts/eval-run.sh --tag 
 verifier-evals-no-tag	agents/build-verifier-agent.md	scripts/eval-run.sh --tag phase [--quality <quality>]	scripts/eval-run.sh [--quality <quality>]	tests/context/build-obeys-cadence
 step7-ignores-cadence	context/build-steps/integration-verification.md	the verifier runs a check only when that cadence is `per-phase`	the verifier runs every check	tests/context/build-obeys-cadence
 verifier-ignores-skip	agents/build-verifier-agent.md	Do not run a step it names	Run a step it names too	tests/context/build-obeys-cadence
-verify-full-suite-gone	commands/verify.md	## Step 0.3: Run the full suite	## Step 0.3: Nothing to run	tests/context/build-obeys-cadence
+verify-full-suite-gone	commands/verify.md	## Run the full suite	## Nothing to run	tests/context/build-obeys-cadence
 verify-failing-suite-continues	commands/verify.md	Any other failing test **stops verify**	Any other failing test is shown	tests/context/build-obeys-cadence
 verify-suite-after-the-run	commands/verify.md	Run it **before** the browser run or the entry-point run	Run it after the browser run or the entry-point run	tests/context/build-obeys-cadence
 tag-ignored	scripts/eval-run.sh	TAG="$2"; shift 2 ;;	TAG=""; shift 2 ;;	tests/scripts/eval-run

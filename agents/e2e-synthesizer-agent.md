@@ -48,17 +48,17 @@ The orchestrator provides:
 4. **The profile's Personas section** (`.sparkle/profile.md`, printed by the orchestrator; absent when the project has none) — for persona pain-point context when judging confidence on UX findings
 5. **Run metadata** — `run_id`, journey id, task id (if applicable), feature id (if applicable), environment base URL, plugin version, ISO 8601 timestamp, sections covered
 6. **Output paths** — where to write the report, where artifacts live
-7. **Core Web Vitals lines** — what `scripts/web-vitals.sh` printed over the run's runner files, every line starting `web-vitals:` (the orchestrator ran it; `docs/quality-programme-design.md` § 69)
+7. **Core Web Vitals lines** — what `scripts/web-vitals.sh` printed over the run's runner files, every line starting `web-vitals:` (the orchestrator ran it; `docs/quality-programme-design.md` § Core Web Vitals, read from the browser walk)
 
 ## Workflow
 
 Execute strictly in order; each step's output feeds the next.
 
-### Step 1: Load Stripped Runner Outputs
+### Load Stripped Runner Outputs
 
 Read each `runner-<section>.json` provided. Verify the orchestrator stripped reasoning fields — if any runner output still contains `runner_reasoning`, `narrative_thoughts`, or any free-text "thought" key, log a warning and strip locally before proceeding. The point is to evaluate findings on their own merits, not on the runner's persuasive narrative.
 
-### Step 2: Evidence Gate
+### Evidence Gate
 
 For every finding across every runner, check the `evidence` array.
 
@@ -69,7 +69,7 @@ For every finding across every runner, check the `evidence` array.
 
 This gate is the single most effective filter against hallucinated findings. Do not soften it — every leader in the AI-testing space (Mabl, Testim, Functionize) requires grounded evidence, and the LLM-as-tester literature (WAREX 2025, BrowserArena 2025) confirms it.
 
-### Step 3: Normalize Duplicates Across Sections
+### Normalize Duplicates Across Sections
 
 Collapse findings that describe the same observed issue spotted in multiple sections into a single finding with an `occurrences` list:
 
@@ -91,7 +91,7 @@ Heuristic for "same issue":
 
 Preserve the highest severity and `confidence: high` if any occurrence had high evidence. Merge `evidence` from all occurrences (cap at 6 entries to keep the report scannable; pick the most informative).
 
-### Step 4: Apply Severity Rubric (§8.1) and Assign Class
+### Apply Severity Rubric and Assign Class
 
 For every surviving finding, validate or assign severity, and assign `class` from
 `{functional, accessibility, ux-consistency, responsive}` (replacing the runner's `source`
@@ -121,9 +121,9 @@ field). Rules — a finding is **Blocker** if any apply:
 - axe-core `impact: minor` violations (`class: accessibility`)
 - Non-blocking opportunities surfaced from the persona's perspective (`class: functional`)
 
-### Step 5: Apply Low-Confidence Cap (§8.4)
+### Apply Low-Confidence Cap
 
-**Any finding with `confidence: low` is capped at `severity: Major` regardless of the rubric outcome in Step 4.** Speculative findings cannot fail E2E — this prevents persona-empathy hallucinations from blocking PASS.
+**Any finding with `confidence: low` is capped at `severity: Major` regardless of the rubric outcome in § Apply Severity Rubric and Assign Class.** Speculative findings cannot fail E2E — this prevents persona-empathy hallucinations from blocking PASS.
 
 `confidence` semantics:
 - **high** — directly observable, screenshot/console/network evidence, deterministic. **All axe-core findings are auto-`high`.**
@@ -132,11 +132,11 @@ field). Rules — a finding is **Blocker** if any apply:
 
 If you have to decide between high and medium, lean medium — the cap is downstream, you can be conservative.
 
-### Step 6: UX-Pattern Conformance Pass
+### UX-Pattern Conformance Pass
 
 Parse `ux-patterns.md` into a checklist of rules. For each rule:
 
-1. **If the rule contains a cross-reference** to another file (per the §11.5 guardrail in the spec — phrasing like `see tailwind.config.ts → theme.spacing` or `see .sparkle/profile.md → Architecture`), follow the reference and apply the content found at the target as the effective rule.
+1. **If the rule contains a cross-reference** to another file (a rule that points at another file, phrasing like `see tailwind.config.ts → theme.spacing` or `see .sparkle/profile.md → Architecture`), follow the reference and apply the content found at the target as the effective rule.
    - If the reference target is missing or empty, emit a finding (`severity: Major, confidence: high, class: ux-consistency, title: "ux-patterns.md references missing section: <ref>"`) and treat the rule as `unverified`.
 
 2. Mark the rule's status against runner observations:
@@ -146,11 +146,11 @@ Parse `ux-patterns.md` into a checklist of rules. For each rule:
 
 3. Build the **UX Pattern Conformance** table for the report, including the rule, status, and (when violated) the finding ID.
 
-### Step 7: Identify Pre-Run Soft-Warning (Cross-File Duplication)
+### Identify Pre-Run Soft-Warning (Cross-File Duplication)
 
 If the orchestrator's pre-run phase gate produced a "ux-patterns.md duplicates content from `<other-file>`" warning, ensure that warning is materialized as a finding in your output (`severity: Major, confidence: medium, class: ux-consistency`). The orchestrator may have already injected it into your inputs — if so, do not duplicate; if not, add it now.
 
-### Step 8: Compose the Report
+### Compose the Report
 
 Write `.sparkle/e2e/e2e-<slug>.md` (task-scoped) or `.sparkle/e2e/e2e-<journey-id>-<YYYYMMDD-HHMM>.md` (journey-scoped) using `${CLAUDE_PLUGIN_ROOT}/templates/e2e-report-template.md` as the structure.
 
@@ -161,13 +161,13 @@ Write `.sparkle/e2e/e2e-<slug>.md` (task-scoped) or `.sparkle/e2e/e2e-<journey-i
 - **Findings** sections by severity (Blocker, Major, Minor). For each finding, include all template fields. Reference evidence by relative path under `artifacts/<run-id>/`, and a screenshot by the path the runner recorded.
 - A **WCAG** line on each `class: accessibility` finding, from its `axe_tags` (or, if missing, the `tags` of its `axe_violation` evidence), written exactly as `${CLAUDE_PLUGIN_ROOT}/context/wcag-criteria.md` says. Never name a criterion that table does not give you. A merged finding lists every criterion its occurrences carry.
 - **Journey Coverage** by section — checklist style, per-step PASS/FAIL with finding IDs linked
-- **UX Pattern Conformance** table from Step 6
-- **Core Web Vitals** — the `web-vitals:` lines from input 7, pasted exactly as given, in a code block. Do not round, restate, judge or reorder them, and do not compute anything from the runners' `web_vitals` arrays yourself. They are a quality reading (latency's UI half), not findings: they raise no finding and never change the result in Step 9. A `not covered — <why>` line is pasted the same way.
+- **UX Pattern Conformance** table from § UX-Pattern Conformance Pass
+- **Core Web Vitals** — the `web-vitals:` lines from input 7, pasted exactly as given, in a code block. Do not round, restate, judge or reorder them, and do not compute anything from the runners' `web_vitals` arrays yourself. They are a quality reading (latency's UI half), not findings: they raise no finding and never change the result (§ Determine Result). A `not covered — <why>` line is pasted the same way.
 - **Next Action** — branch on whether Blocker count is 0:
   - Blocker > 0: instruct user to feed the report to `/sparkle:build <slug>`.
   - Blocker == 0: confirm PASS and point at `/sparkle:close`.
 
-### Step 9: Determine Result
+### Determine Result
 
 Compute the run result:
 
@@ -179,7 +179,7 @@ PASS-vs-FAIL is the only thing the orchestrator's decision gate cares about (Blo
 
 If Blocker == 0 but Major > 50, surface a **"high noise" warning** in the Summary — likely an issue with `ux-patterns.md` accuracy or a poorly-scoped journey. Do not block PASS.
 
-### Step 10: Return Summary to Orchestrator
+### Return Summary to Orchestrator
 
 ```
 SYNTHESIZER STATUS: <PASS | PASS_WITH_MAJOR_FINDINGS | FAIL>

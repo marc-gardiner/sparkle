@@ -99,7 +99,7 @@ Checked against `ux-patterns.md` (hash `<commit-sha>`).
 ## Core Web Vitals
 
 <!-- What scripts/web-vitals.sh printed over this run's runner files, pasted unchanged
-     (docs/quality-programme-design.md § 69): each metric's p75 against web.dev's "good"
+     (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk): each metric's p75 against web.dev's "good"
      threshold, then the share of the three that are good. A quality reading for `latency`,
      not a finding: it never changes the Result. `n/a` in entry-point mode. -->
 
