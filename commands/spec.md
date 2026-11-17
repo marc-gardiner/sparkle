@@ -17,28 +17,41 @@ idea ──► feature spec ──► Scout: split into tasks, ──► task sp
 question ──► research: graded outside evidence ──► (on a task slug) back into that task's spec
 ```
 
-What it is given decides which stage runs (Step 0). Each stage lives in its own file; this
-command runs the preflight once, and the stage files start after it.
+What it is given decides which stage runs (`§ Route by what was asked`). Each stage lives in its
+own file; this command runs the preflight once, and the stage files start after it.
+
+A task spec runs these steps, in this order. Each is a heading below, and the headings are the
+names to cite:
+
+1. Route by what was asked
+2. Resolve and Start the Task (write the task file, branch setup, research when asked for)
+3. Options, when a decision is open
+4. Generate the specification (spawn the spec writer agent, the taxonomy lint gate, human review,
+   open decisions, finalize the specification in the task file)
+5. Analyze Codebase
+6. Create Implementation Plan
+7. Taxonomy lint of the whole file
+8. Finalize and hand off
 
 ## Entry
 
 Flags: --topic, --mode landscape|architecture|build-vs-buy|evaluation|implementation-scope|deep
 
-**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then route. Step 0 is this
+**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`**, then route. Routing is this
 command's slug resolution; which later preflight steps run depends on the stage it picks:
 
 | Stage | Preflight deltas |
 |---|---|
 | Feature spec | No work item exists until the spec is approved, so the branch sync, the checkout, the phase gate and the rules-index check do not run (the rules-index check commits; `context/spec/feature-spec.md` reads the rules directly instead). The clean-tree check covers **the current checkout only**: other worktrees are other people's in-flight branches. |
 | Research on a topic | Research runs before a plan exists: the branch sync, the checkout and the phase gate do not run. |
-| Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after Step 1.1 has written the task file. The rules-index check is `context/agent-rules-loading.md` § Index Freshness, run in the task's checkout once Step 1.1 has made it: the index's hashes against the rule files, never commit or file times, which give different answers on different machines for the same commit (`docs/quality-programme-design.md` § 55). |
+| Task spec (research on a task slug included) | Every step. The phase gate runs the **Phase Gate: /sparkle:spec** section of `phase-gates.md`, after `§ Write the task file` has written it. The rules-index check is `context/agent-rules-loading.md` § Index Freshness, run in the task's checkout once that step has made it: the index's hashes against the rule files, never commit or file times, which give different answers on different machines for the same commit (`docs/quality-programme-design.md` § 55). |
 
 Hold the discovery
 index in memory and pass it to every subagent dispatched below.
 
 ---
 
-## Step 0: Route
+## Route by what was asked
 
 **Arguments provided**: `$ARGUMENTS`
 
@@ -60,11 +73,11 @@ IF the first word is a slug (kebab-case, no spaces), RESOLVE it:
     │                 OR bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/tasks/<slug>.md exists
     ├─> graph_match = git grep -l -F "  - slug: <slug>" <metadata_branch> -- .sparkle/roadmap/
     │                 (fall back to the same command on `origin/sparkle/admin`, where a graph waits until
-    │                 its admin PR merges — context/scout.md S6)
+    │                 its admin PR merges — `context/scout.md § Commit`)
     └─> feat_match  = bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<slug>.md exists
                       (same fallback)
 
-    task_match or graph_match → TASK SPEC (Step 1; with --mode, research runs at Step 1.3)
+    task_match or graph_match → TASK SPEC (resolve and start the task; with --mode, research runs at the research step)
     feat_match, with a tasks: graph → ask one question:
         "<slug> is a feature.
           A. Its next ready task: <task-slug>   (scripts/scout-ready.sh; when none is
@@ -92,7 +105,7 @@ ELSE (free text):
 
 ### The stages
 
-Load only the file for the stage Step 0 picked:
+Load only the file for the stage the routing step picked:
 
 - **FEATURE SPEC** — read `${CLAUDE_PLUGIN_ROOT}/context/spec/feature-spec.md` and follow it: the
   conversation, the approval before any file is written, the design doc, the numbered success criteria, and Scout.
@@ -101,9 +114,10 @@ Load only the file for the stage Step 0 picked:
   given; for a free-text question, derive a topic slug per
   `${CLAUDE_PLUGIN_ROOT}/context/slug-rules.md`, pass `--topic`, and give it the question as the
   research question. A topic run's handoff is read by no task spec, so tell the user where it is.
-- **TASK SPEC** — Step 1 below. It loads `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` only when
-  research is asked for (Step 1.3), `${CLAUDE_PLUGIN_ROOT}/context/spec/design-options.md` only
-  when a decision is open (Step 2), and dispatches the spec writer (Step 3).
+- **TASK SPEC** — `§ Resolve and Start the Task` below. It loads
+  `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` only when research is asked for
+  (`§ Research`), `${CLAUDE_PLUGIN_ROOT}/context/spec/design-options.md` only when a decision is
+  open (`§ Options`), and dispatches the spec writer (`§ Spawn the spec writer agent`).
 
 ---
 
@@ -119,24 +133,24 @@ task covers and that it fits one session; this stage does not re-scope it.
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/<feat-slug>.md` - The feature, its `success_criteria:` and Scout's `tasks:` graph (this task's goal, covers, steps, files, model)
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/design/<feat-slug>-design.md` - The approved design, when the feature has a feature spec
 - `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/roadmap/versions/<version-slug>.md` - Version gates and feature listings
-- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md`, `quality.md`, `agent-rules/_learned/*.md` - read by the spec writer (Step 3.1)
+- `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md`, `quality.md`, `agent-rules/_learned/*.md` - read by the spec writer (`§ Spawn the spec writer agent`)
 - `.sparkle/sparkle-config.md` - `metadata_branch`, `protected_branches`, plugin version (config bootstrap)
 
 **Updates (on `<type>/<slug>` — committed and pushed, no PR yet; `/sparkle:close` opens it):**
-`.sparkle/tasks/<slug>.md`, and the option records in `.sparkle/design/` when Step 2 runs. There is
+`.sparkle/tasks/<slug>.md`, and the option records in `.sparkle/design/` when the options step runs. There is
 no registry file: the task registry **is** `git ls-tree <metadata_branch> .sparkle/tasks/` plus the
 in-flight branch tips from discovery.
 
 **Before starting**: read `${CLAUDE_PLUGIN_ROOT}/context/stages/spec.md` — the spec steps and the
 task-file layout, the same for every task.
 
-### Step 1: Resolve and Start the Task
+### Resolve and Start the Task
 
 ```
 IF task_match:
     SET slug = identifier                       (a task already started)
     READ its graph entry too, when there is one
-    CONTINUE to Step 1.2 (Branch Setup)
+    CONTINUE to Branch setup
 
 IF graph_match:
     ├─> SET slug = identifier, feat_slug = the feature file's slug
@@ -146,15 +160,15 @@ IF graph_match:
     ├─> RUN scripts/scout-ready.sh --ref <metadata_branch> on the feature file:
     │       blocked → STOP with "<slug> waits on <the tasks it waits on>. [blocked]" then "Fix: /sparkle:go"
     │       done    → STOP with "<slug> has already landed. [done]" then "Fix: /sparkle:go"
-    │       in-progress → continue; its branch already exists and Step 1.1 uses it
-    └─> GOTO Step 1.1
+    │       in-progress → continue; its branch already exists and the task-file step uses it
+    └─> GOTO Write the task file
 ```
 
 **A design-question task** keeps `spec` and drops `build` (`steps: [spec, close]`): Scout split it
-out to answer an open design question for the tasks that wait on it. It runs Step 1 and Step 2,
-then ends (Step 2.1); it has no acceptance criteria to write.
+out to answer an open design question for the tasks that wait on it. It runs the steps up to and including Options,
+then ends (`§ A design-question task ends here`); it has no acceptance criteria to write.
 
-#### Step 1.1: Start the Task
+#### Write the task file (the first time a task from a graph is specified)
 
 Write the task file the first time a task from a graph is specified.
 
@@ -164,7 +178,7 @@ Write the task file the first time a task from a graph is specified.
    — on conflict offer (a) continue on the existing branch (b) re-scout the feature (c) abort.
    The slug is the graph entry's: never derive a second one.
 
-2. CREATE the task's branch (Step 1.2 mechanics):
+2. CREATE the task's branch (the mechanics of Branch setup):
    └─> <type>/<slug>, <type> the graph entry's `type` (feat, fix, docs ...; a design-question
        task is docs), branched off origin/<pr_target> (the task branch's base ref —
        branch-routing.md § Base Ref by Bucket; collapsed, == origin/<metadata_branch>)
@@ -191,7 +205,7 @@ Write the task file the first time a task from a graph is specified.
 
 The roadmap feature file is not edited: the graph already lists this task.
 
-#### Step 1.2: Branch Setup (invariant 5)
+#### Branch setup
 
 `/sparkle:spec` is where `<type>/<slug>` first comes into existence. Work-specific writes land on
 `<type>/<slug>` — never on a protected branch. Routing and mechanics:
@@ -214,25 +228,25 @@ is the file this command is about to write (the invariant-6 exception).
 
 Then run the preflight's phase gate (**Phase Gate: /sparkle:spec**).
 
-#### Step 1.3: Research (only when asked for)
+#### Research (only when asked for)
 
 Research runs on a task when `--mode` was passed with its slug, or when the human picks it at
-Step 2. Read `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` and run it on `<slug>` (with `--mode`
+the options step. Read `${CLAUDE_PLUGIN_ROOT}/context/spec/research.md` and run it on `<slug>` (with `--mode`
 when given), in this checkout: the task file now exists, so research scopes itself to it. When it
 ends with option A, its handoff (`.sparkle/research/<slug>-*-handoff.md`) is in this checkout, and
-this run carries on at Step 2; Step 3.1 pastes the handoff into the spec writer's prompt. Option B
+this run carries on at the options step; the spec writer's dispatch pastes the handoff into its prompt. Option B
 or C ends the run where research says.
 
 ---
 
-### Step 2: Options (when a decision is open)
+### Options (when a decision is open)
 
 A decision is open when the task is a design-question task, when the task file's Design Decisions
-section has a decision still pending, or when Step 3.2 or 3.3 flags one. Otherwise skip to Step 3.
+section has a decision still pending, or when human review or the open-decisions table flags one (`§ Human Review of Specification`, `§ Open Decisions`). Otherwise skip to `§ Generate the specification`.
 
 When the open question is one only outside evidence settles — build or buy, which library or
 service, an area this project has never touched — and research has not run in this invocation,
-ask once: "Research it first (Step 1.3), or lay out the options now?"
+ask once: "Research it first, or lay out the options now?"
 
 Read `${CLAUDE_PLUGIN_ROOT}/context/spec/design-options.md` and follow it for this task: it
 works through each open decision itself, with one lens file per kind (user journey, architecture,
@@ -241,9 +255,9 @@ done in the task file. The
 user-journey record keeps its path, `.sparkle/design/<slug>-*-user-journey.md`, because
 `/sparkle:verify`'s walk reads it there.
 
-#### Step 2.1: A design-question task ends here
+#### A design-question task ends here
 
-Commit the option records and the task file on `<type>/<slug>` and push (as Step 7, item 3), then
+Commit the option records and the task file on `<type>/<slug>` and push (as `§ Finalize and hand off`, item 3), then
 show:
 
 ```
@@ -257,7 +271,7 @@ Decision: [the option chosen, one line] → .sparkle/design/<slug>-<type>.md
 Next likely: /sparkle:close <slug>   (in a fresh session: earlier steps' context adds cost; its close-out unblocks the tasks waiting on this answer)
 ```
 
-Any other task carries on to Step 3, and the spec writer reads the options chosen.
+Any other task carries on to `§ Generate the specification`, and the spec writer reads the options chosen.
 
 ---
 
@@ -273,7 +287,7 @@ command:
 
 ---
 
-### Step 3: Generate the Specification
+### Generate the specification
 
 Load the acceptance criteria requirements, which say what a testable criterion contains:
 `${CLAUDE_PLUGIN_ROOT}/context/acceptance-criteria-requirements.md`
@@ -281,7 +295,7 @@ Load the acceptance criteria requirements, which say what a testable criterion c
 **Purpose**: Spawn the **Spec Writer Agent** to draft the specification from product context and
 codebase analysis, for human review.
 
-#### 3.1: Spawn Spec Writer Agent
+#### Spawn the spec writer agent
 
 **Model:** the agent's own frontmatter, because a poor spec costs every phase after it
 (`context/model-selection-strategy.md` § Scenario: Planning Phase). The task's `model` field is
@@ -313,7 +327,7 @@ Generate a draft specification for: [SLUG] - [TASK_NAME]
 the feature has a feature spec. PASTE it. Omit this whole section otherwise.]
 
 ## Options Chosen
-[ONLY when Step 2 recorded a decision for this task. PASTE each record's decision and
+[ONLY when the options step recorded a decision for this task. PASTE each record's decision and
 its reason from .sparkle/design/<slug>-*.md. Omit this whole section otherwise.]
 
 ## Research Handoff
@@ -355,7 +369,7 @@ Return a short summary and your "Needs the owner" list only; the full text stays
 Be honest about confidence levels — flag LOW confidence where a decision is still open.
 ```
 
-#### 3.2a: Taxonomy Lint Gate (runs before human review)
+#### Taxonomy lint gate (runs before human review)
 
 After the Spec Writer Agent writes the draft, immediately run the taxonomy linter against the
 just-written task file **before** presenting it to the human.
@@ -374,10 +388,10 @@ raises to `enforce` needs a criterion naming it, and a criterion may not name an
 is the copy the Spec Writer read (1b above). When `<metadata_branch>` has none, the linter
 uses the registry's defaults, which raise nothing.
 
-**If exit 0 and the report says CLEAN:** continue to Step 3.2 (Human Review) without comment.
+**If exit 0 and the report says CLEAN:** continue to human review without comment.
 Append `[Taxonomy: CLEAN]` to the spec summary header.
 
-**If exit 0 and the report says PASS WITH WARNINGS:** continue to Step 3.2, but surface the
+**If exit 0 and the report says PASS WITH WARNINGS:** continue to human review, but surface the
 warnings in the human review block so the human can decide whether to accept them.
 
 **If exit 2:** the linter could not read its allow-lists, or the topology check could not
@@ -428,9 +442,9 @@ linter once more (the linter still decides: a hint is a new draft to be re-check
 a waiver of the violation it came from)
 ```
 
-STOP — do not proceed to Step 3.2.
+STOP — do not proceed to human review.
 
-#### 3.2: Human Review of Specification
+#### Human Review of Specification
 
 **After the Spec Writer Agent completes**, present the specification to the human for review:
 
@@ -453,7 +467,7 @@ Key fields to validate:
 Options:
   [A] Approve — specification is concrete, proceed to codebase analysis
   [B] Adjust — I'll make changes, then approve
-  [C] Options needed — lay out the options for an open decision first (Step 2)
+  [C] Options needed — lay out the options for an open decision first
 ```
 
 With no one to ask (a headless `claude -p` run), end the reply with the review block and a line
@@ -461,28 +475,28 @@ that starts `DECISION_NEEDED: approve specification`, and stop. The caller answe
 (the benchmark harness does this from a declared resolution), and that answer is the human's
 choice among A, B and C. Never treat silence as approval.
 
-**If human approves (A)**: Proceed to Step 4.
-**If human adjusts (B)**: Wait for edits, then proceed to Step 4.
+**If human approves (A)**: Proceed to Analyze Codebase.
+**If human adjusts (B)**: Wait for edits, then proceed to Analyze Codebase.
 **If human picks options (C)**: Record the decision in the task file's Design Decisions section,
-run Step 2, then dispatch the spec writer again (Step 3.1, with its `## Options Chosen` block) and
+run the options step, then dispatch the spec writer again (with its `## Options Chosen` block) and
 review the new draft.
 
-#### 3.3: Open Decisions
+#### Open Decisions
 
 Based on the Spec Writer Agent's confidence assessment AND human review:
 
 | Spec Status | Action |
 |------------|--------|
 | All HIGH confidence, human approved | No decision open, proceed |
-| Any LOW confidence field, or human picked (C) | Record the decision the field needs, run Step 2, then re-dispatch the spec writer — and say plainly that Scout missed a design question, so the reflection can record it |
+| Any LOW confidence field, or human picked (C) | Record the decision the field needs, run the options step, then re-dispatch the spec writer — and say plainly that Scout missed a design question, so the reflection can record it |
 
-**Decisions that may be recorded** (the lens that answers each runs in Step 2):
+**Decisions that may be recorded** (the lens that answers each runs in the options step):
 - `User Journey` — when invocation or the done-when conditions need exploring
 - `Architecture` — when system design decisions are needed
 - `Algorithm` — when the algorithmic approach needs exploring
 - `UI/UX` — when interface design needs exploring
 
-#### 3.4: Finalize Specification in Task File
+#### Finalize Specification in Task File
 
 Ensure `tasks/<slug>.md` contains the complete specification with:
 
@@ -508,7 +522,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ---
 
-### Step 4: Analyze Codebase
+### Analyze Codebase
 
 1. **Read the profile** (`bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> .sparkle/profile.md`) for the Principles and Architecture sections: established patterns and Guiding Principles
 2. **Identify relevant files and components**
@@ -518,7 +532,7 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ---
 
-### Step 5: Create Implementation Plan
+### Create Implementation Plan
 
 1. **Follow the planning rules** in `context/stages/spec.md` (loaded before starting). One phase is the norm: Scout sized the task to one session
 
@@ -572,10 +586,10 @@ Ensure `tasks/<slug>.md` contains the complete specification with:
 
 ---
 
-### Step 6: Taxonomy Lint — the whole file
+### Taxonomy lint of the whole file
 
-Step 3.2a linted the draft Specification before a human saw it. The task file now also
-carries a Test Strategy and an Implementation Roadmap (Steps 4–5), and rules T-007 and
+The taxonomy lint gate linted the draft Specification before a human saw it. The task file now also
+carries a Test Strategy and an Implementation Roadmap (the two steps just above), and rules T-007 and
 T-009 check those, so lint the whole file once more before it is committed. This is the same
 check `/sparkle:build` runs again at its phase gate.
 
@@ -585,21 +599,21 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&
 bash ${CLAUDE_PLUGIN_ROOT}/scripts/taxonomy-lint.sh --quality "$Q" .sparkle/tasks/<slug>.md
 ```
 
-Obey the exit code, as in Step 3.2a:
+Obey the exit code, as in the taxonomy lint gate:
 
-- **Exit 0** (CLEAN or PASS WITH WARNINGS): continue to Step 7. Show any warnings in the
+- **Exit 0** (CLEAN or PASS WITH WARNINGS): continue to `§ Finalize and hand off`. Show any warnings in the
   final display.
 - **Exit 2**: the linter could not read its allow-lists. STOP and report its stderr, then
   `Fix: <the thing that stderr names>`.
 - **Exit 1** (ERROR): fix each violation in the section it names, then run the linter again.
   Two fixes at most, then STOP and report the remaining violations, then
   `Fix: correct <the sections they name> by hand and run /sparkle:spec <slug> again`. If a fix changed the
-  Specification, show the changed sections to the human again (Step 3.2) before committing.
+  Specification, show the changed sections to the human again (human review) before committing.
   Do NOT commit a file that fails the lint.
 
 ---
 
-### Step 7: Finalize
+### Finalize and hand off
 
 1. **VALIDATION GATE - Verify Specification is Concrete (BLOCKING)**
 
@@ -619,18 +633,18 @@ Obey the exit code, as in Step 3.2a:
    - [ ] Observable Location is concrete (exact dashboard/log, not "in metrics")
 
    **For ALL tasks:**
-   - [ ] Specification reviewed and approved by human (Step 3.2)
-   - [ ] Every open decision answered (Step 2), none still pending in Design Decisions
+   - [ ] Specification reviewed and approved by human
+   - [ ] Every open decision answered in the options step, none still pending in Design Decisions
    - [ ] Implementation approach respects the Principles in the profile
    - [ ] No undocumented deviations from established architectural patterns
 
-   **IF ANY checkbox fails**: Return to Step 3 and resolve, or run Step 2 for the open decision.
+   **IF ANY checkbox fails**: Return to `§ Generate the specification` and resolve, or run the options step for the open decision.
 
 2. **Say what comes next: build.** Every decision was answered in this run, so the plan view
    (`scripts/scout-ready.sh`) puts the task at build; there is nothing else to mark.
 
 3. **Commit and push the spec (invariant 5 — see branch-routing.md):**
-   - On `<type>/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records Step 2 wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
+   - On `<type>/<slug>` (Work-Specific), commit `.sparkle/tasks/<slug>.md`, and the `.sparkle/design/` records the options step wrote, with a conventional message, e.g. `spec(<slug>): specification complete ([N] phases)`
    - Push with `git push -u origin <type>/<slug>`
    - **Do NOT open a PR** for the task branch — the spec rides on it with the later implementation; `/sparkle:close` opens (or extends) the PR to `pr_target`
 
@@ -641,7 +655,7 @@ Obey the exit code, as in Step 3.2a:
    Task: <slug> ([feature name])
    Branch: <type>/<slug> (pushed to origin)
    Phases: [N]
-   Options: [the decisions recorded in Step 2 | none open]
+   Options: [the decisions recorded in the options step | none open]
 
    Next likely: /sparkle:build <slug>   (in a fresh session: earlier steps' context adds cost)
    ```

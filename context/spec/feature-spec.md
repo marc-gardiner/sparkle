@@ -110,7 +110,7 @@ as its `## Approved Design` block, so what was agreed here is not argued again f
 
 ### C. Scout
 
-Run Scout per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, S1 to S6, handing it the approved design,
+Run Scout per `${CLAUDE_PLUGIN_ROOT}/context/scout.md`, every step from the trace to the commit, handing it the approved design,
 the design doc's path and the numbered success criteria. The feature file carries the criteria in
 its frontmatter, ahead of `tasks:`, in exactly this shape:
 
@@ -126,7 +126,7 @@ uncovered criterion, the split is short of the design: re-split, or bring the cr
 human — the gate's verdict stands either way. The conversation settled the design, so a question
 the design doc answers is not an open design question and gets no design-question task.
 
-S6 commits the feature file and the design doc together through the rolling `sparkle/admin`
+Scout's commit step commits the feature file and the design doc together through the rolling `sparkle/admin`
 PR (`commands/roadmap.md` § Admin Write Path). The design doc rides with the graph rather than a
 task branch, because it belongs to the feature and every task's spec reads it. The admin PR carries
 the graph; each task's own branch carries its work, and `/sparkle:close` opens that task's PR

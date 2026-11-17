@@ -35,7 +35,7 @@ choice you show the human at once, so a separate agent would only add a handoff.
 
 Edge cases are handled below: uninitialized Sparkle (AC-ERROR-3), unknown work slug (AC-ERROR-2),
 and partial-run detection that moves a partial run aside before starting fresh, so it is never
-silently overwritten (AC-ASYNC-3, Step 1.5).
+silently overwritten (AC-ASYNC-3, `§ Partial-run detection`).
 
 ---
 
@@ -50,13 +50,13 @@ depth/lane preset; the classifier still runs. `--topic` and `--mode` mean exactl
 meant when they were arguments of a separate command.
 
 Slug resolution here resolves either a work slug or, with `--topic`, a free
-topic — see Step 1, which is this stage's own work. Its partial-run detection
-(Step 1.5) is not a resume: it exists so a half-written options analysis is never
+topic — see `§ Resolve work slug or topic`, which is this stage's own work. Its partial-run detection
+(`§ Partial-run detection`) is not a resume: it exists so a half-written options analysis is never
 overwritten, and it always starts the run fresh.
 
 ---
 
-## Step 0: Preconditions (REQUIRED)
+## Preconditions (REQUIRED)
 
 1. **Sparkle must be initialized.** Use **Glob** for `.sparkle/profile.md` (or the
    `.sparkle/` directory). If absent, **STOP** immediately with:
@@ -77,7 +77,7 @@ overwritten, and it always starts the run fresh.
 
 ---
 
-## Step 1: Resolve Work Slug or Topic (REQUIRED)
+## Resolve work slug or topic (REQUIRED)
 
 Let `ARG` be the first argument.
 
@@ -85,12 +85,12 @@ Let `ARG` be the first argument.
 IF --topic was passed:
     → Treat ARG as an ad-hoc topic slug. No work file is required.
       SET work_slug = ARG, work_file = (none), source = topic
-      CONTINUE to Step 2.
+      CONTINUE to problem framing.
 
 ELSE (ARG is interpreted as a work slug):
     IF .sparkle/tasks/<ARG>.md exists (Glob):
         SET work_slug = ARG, work_file = .sparkle/tasks/<ARG>.md, source = work
-        CONTINUE to Step 2.
+        CONTINUE to problem framing.
     ELSE:
         STOP immediately (no partial artifact written) with:
 
@@ -105,7 +105,7 @@ Derive `artifact_slug` from the work/topic (kebab-case, ≤60 chars). Re-runs us
 
 ---
 
-## Step 1.5: Partial-Run Detection (REQUIRED — AC-ASYNC-3)
+## Partial-run detection (REQUIRED — AC-ASYNC-3)
 
 A prior research run for `<work_slug>` may have stopped mid-phase (context reset, timeout,
 Ctrl-C). Before any framing or fan-out runs, detect a partial run and move it aside —
@@ -137,7 +137,7 @@ IF an -options-analysis.md exists with `status: approved`:
         approved one is never overwritten. [APPROVED ARTIFACT EXISTS]
         Fix: run the research again with a new artifact slug or a -v2 suffix (<artifact_slug>-v2).
 
-      (A different artifact_slug is a fresh re-run — fall through to Step 2.)
+      (A different artifact_slug is a fresh re-run — fall through to problem framing.)
 ```
 
 **3. Prompt — only when partial signals exist:**
@@ -156,23 +156,23 @@ Options:
 IF A:
     → Move every matched partial signal file to
       .sparkle/research/_interrupted/<work_slug>-<run_date>/ (create if absent) — never delete;
-      the human can recover them. Then CONTINUE to Step 2 as a clean run.
+      the human can recover them. Then CONTINUE to problem framing as a clean run.
 IF S:
     → STOP with "The partial research files were left where they are. [RESEARCH STOPPED]" and
       "Fix: run /sparkle:spec <work_slug> again and choose A to move them aside and start fresh."
       Nothing is moved or written.
 ```
 
-If **no** partial signal exists, this is a normal new run — CONTINUE to Step 2 without
+If **no** partial signal exists, this is a normal new run — CONTINUE to problem framing without
 prompting.
 
 *(Satisfies AC-ASYNC-3: partial-run detection by checking `.sparkle/research/`, an explicit
 prompt, and no silent overwrite of a partial artifact. Approved-artifact immutability is
-enforced here and re-stated at Step 7b.)*
+enforced here and re-stated at `§ Write the artifact`.)*
 
 ---
 
-## Step 2: Phase 0 — Problem Framing
+## Phase 0 — Problem Framing
 
 You frame the research yourself; no agent is dispatched. This is not research and it produces no
 findings. It classifies how uncertain the question is, then decides which lanes are worth running,
@@ -299,7 +299,7 @@ Naming a candidate library or approach as context is fine; assigning a verdict i
 
 ---
 
-## Step 3: Human Gate #1 — Proceed / Narrow / Abort  (Phase 0 gate)
+## Human Gate #1 — Proceed / Narrow / Abort  (Phase 0 gate)
 
 Present the framing brief to the human. The gate **must** show the **Ambiguity Profile** and
 the **Activated Lanes** (with research depth) side by side, because the profile is what controls
@@ -345,14 +345,14 @@ IF narrow:
       update the framing staging file, and RE-DISPLAY this gate. Loop until proceed or abort.
 IF proceed:
     → Hold the approved lane set + depth + per-probe gate_dispositions for the rest of the run, then
-      CONTINUE to Step 4 (Research Fan-Out). Approved probes run in Step 4b (Phase 1b).
+      CONTINUE to the fan-out. Approved probes run in the deep probes step (Phase 1b).
 ```
 
 *(Satisfies AC-ASYNC-1: framing gate with a working abort path.)*
 
 ---
 
-## Step 4: Phase 1 — Research Fan-Out
+## Phase 1 — Research Fan-Out
 
 **Run identity (compute once, at fan-out start)**: `framing_sha` = short hash of the framing brief
 (`git hash-object <brief>` or `sha256sum | cut -c1-12`); `run_id` = `<YYYYMMDD>-<framing_sha>`. These,
@@ -438,7 +438,7 @@ and effort:
 
 Write what Explore returns, unchanged, to `.sparkle/research/<work_slug>-codebase-card.md`. Check only
 that the header carries `run_id`, `framing_sha`, `approved_depth` and `approved_lanes`; add any that is
-missing, since Step 1.5 reuses a card only when they match. Do not regrade it.
+missing, since the contract's reuse rule accepts a card only when they match. Do not regrade it.
 
 - **Evidence grading (AC-VERIFY-7)**: every card carries A/B/C/D grades per source via the shared
   contract `${CLAUDE_PLUGIN_ROOT}/context/evidence-brief-contract.md`.
@@ -446,17 +446,17 @@ missing, since Step 1.5 reuses a card only when they match. Do not regrade it.
   point of use; the card header records `mcp_servers_available` and `fallback_used`. With all MCP
   servers absent the fan-out still completes on fallbacks, with no hard failure. SKIP lanes are
   recorded, never dispatched.
-- **Fresh cards only (AC-ASYNC-3)**: Step 1.5 moved any earlier partial cards aside, so every
+- **Fresh cards only (AC-ASYNC-3)**: partial-run detection moved any earlier partial cards aside, so every
   activated lane is dispatched and no run consumes a card from another run.
 
 After all activated lanes return, CONTINUE.
 
 ---
 
-## Step 4b: Phase 1b — Deep Research Probes (human-assist and agent-run)
+## Phase 1b — Deep Research Probes (human-assist and agent-run)
 
-Runs only when Gate #1 approved at least one probe; otherwise skip straight to Step 5. Cap 1–3 probes.
-Probes run alongside or just after the Step 4 fan-out and feed the same synthesis.
+Runs only when Gate #1 approved at least one probe; otherwise skip straight to synthesis. Cap 1–3 probes.
+Probes run alongside or just after the fan-out and feed the same synthesis.
 
 For each probe with `gate_disposition: approve` and `run_mode: human-assist`:
 
@@ -510,11 +510,11 @@ The Phase 4 artifact's `## Activated Lanes` lists each probe's gate disposition 
 (COMPLETE/SKIPPED/DEGRADED/PENDING) — *AC-VERIFY-6A*. Both paths emit the same staging-card shape that
 synthesis reads; synthesis does not branch on the probe path, only on card content and grades.
 
-After Step 4 and Step 4b complete, CONTINUE to Step 5.
+After the fan-out and the deep probes complete, CONTINUE to synthesis.
 
 ---
 
-## Step 5: Phase 2 — Synthesis
+## Phase 2 — Synthesis
 
 Dispatch it (`subagent_type: "sparkle:research-synthesis-agent"`, `description: "OH · Research synthesis <work_slug>"`). If its model is unavailable, **STOP and tell the
 user** "Synthesis needs <the agent's model>, which is not available. [MODEL UNAVAILABLE]" and
@@ -529,7 +529,7 @@ each rationale cites findings — AC-INTEGRATION-2), `## Knowns` / `## Unknowns 
 `.sparkle/research/<work_slug>-decisions-pending.md`. The **ADOPT evidence gate** (≥1 A or ≥2 independent
 B — AC-VERIFY-8) is enforced **excluding** `OUT-OF-WINDOW`/`[SOURCE UNVERIFIED]` rows (contract guard).
 
-## Step 6: Phase 3 — Adversarial + Phase 3b first-principles + peer-review
+## Phase 3 — Adversarial + Phase 3b first-principles + peer-review
 
 Run the passes that apply; all are evidence-anchored and **procedurally independent** (they read the
 staging file / draft surface, not the synthesis agent's reasoning):
@@ -552,9 +552,9 @@ staging file / draft surface, not the synthesis agent's reasoning):
    an explicit `## Phase 4 Overrides` item the human must accept. Record the missing-skill gap in
    provenance. Never let an unreviewed academic ADOPT stand silently.
 
-### Step 6.5 — Verdict-merge reconciliation  (HARD — AC-RISK-1)
+### Verdict-merge reconciliation  (HARD — AC-RISK-1)
 
-Before Step 7, reconcile every pass-1–3 disposition into the **draft verdict surface** — this is the
+Before the write-up gate, reconcile every disposition from the passes above into the **draft verdict surface** — this is the
 single point that guarantees no review is lost:
 
 - An adversarial **Revised** (or peer-review **FATAL**/overclaiming) disposition has to either **(a)** rewrite
@@ -565,14 +565,14 @@ single point that guarantees no review is lost:
   **explicitly accept** at the Phase 4 gate. **The final artifact must never contain an unchanged ADOPT
   after a Revised / hard-reject / FATAL disposition** (no silent ADOPT).
 - A first-principles **Unsupported** assumption under an ADOPT is added to `## Phase 4 Overrides` too.
-- Hold the reconciliation (verdicts changed; overrides pending) for Step 7, then CONTINUE.
+- Hold the reconciliation (verdicts changed; overrides pending) for the write-up gate, then CONTINUE.
 
-## Step 7: Phase 4 — Human Gate #2 + Artifact write + handoff
+## Phase 4 — Human Gate #2 + Artifact write + handoff
 
-### Step 7a — Human Gate #2 (AC-ASYNC-2)
+### Human Gate #2 (AC-ASYNC-2)
 
 Present a structured summary **before writing anything**:
-- Verdict counts by token: `ADOPT: N · BORROW: N · TRAP: N · DEFER: N` (post-Step-6.5 reconciled).
+- Verdict counts by token: `ADOPT: N · BORROW: N · TRAP: N · DEFER: N` (after verdict-merge reconciliation).
 - Adversarial: `N challenges · Upheld X · Revised Y`; first-principles `earned/revised/unsupported`; any
   `## Phase 4 Overrides` (OV-IDs) needing an explicit decision.
 - Top 3 Recommended Next Steps.
@@ -588,7 +588,7 @@ A/B/C, accept ONLY a structured contract: `action` ∈ {APPROVE, REVISE, RERUN, 
 (DR-ID / MVE-ID / PC-ID / lane / verdict row) + blocker notes + requested disposition. A malformed or
 unknown action triggers a **clarification question** — never an automatic repair.
 
-### Step 7b — Write the artifact (option A or B)
+### Write the artifact (option A or B)
 
 Assemble `${CLAUDE_PLUGIN_ROOT}/templates/options-analysis-template.md` from the **reconciled** decision
 surface + the lane/DRP card findings + framing brief:
@@ -605,9 +605,9 @@ Write to `.sparkle/research/<work_slug>-<artifact_slug>-options-analysis.md`, se
 the `decisions-pending.md` staging file** (folded into the artifact). Approved artifacts are **immutable** —
 re-run uses a new artifact slug or `-v2`.
 
-### Step 7c — Option A handoff (AC-ASYNC-4)
+### Option A handoff (AC-ASYNC-4)
 
-On **option A** only, after Step 7b has written the artifact, write the handoff yourself — no agent:
+On **option A** only, after the artifact write above, write the handoff yourself — no agent:
 you just wrote and reconciled the artifact, so you already hold everything it needs. It is a compact
 summary for the Spec Writer: `/sparkle:spec <slug>` finds
 `.sparkle/research/<slug>-*-handoff.md` in the checkout and pastes it into the Spec Writer's prompt
@@ -620,7 +620,7 @@ Minimum Viable Experiments and Provenance. Rules:
 
 1. **Distill only.** Everything traces to the approved artifact: no new entities, verdicts or sources.
    Do not re-research, re-verdict or re-grade.
-2. **Carry the post-review (Step 6.5 reconciled) verdicts verbatim**, including demotions: a DEFER that
+2. **Carry the post-review (reconciled) verdicts verbatim**, including demotions: a DEFER that
    came from an adversarial Revised stays DEFER. Never resurrect an ADOPT the artifact demoted.
 3. **Never promote Pattern Candidates.** PC-IDs stay candidates (promotion needs build evidence and
    human approval).
@@ -677,7 +677,7 @@ This stage runs end-to-end.
 
 **There is no automatic downgrade.** If a phase's model is unavailable, STOP and tell the
 user "<phase> needs <model>, which is not available. [MODEL UNAVAILABLE]" and "Fix: run /sparkle:spec <work_slug> again when that
-model is back" (Step 1.5 moves the partial run aside). Phases 2 and
+model is back" (partial-run detection moves the partial run aside). Phases 2 and
 3 assign the verdicts and then try to refute them — a weaker model produces output in the
 same shape, so a downgrade is invisible at the point where it matters most.
 

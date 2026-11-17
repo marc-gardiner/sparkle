@@ -401,7 +401,7 @@ full text is in the task file you wrote; do not paste it back.
 
 ## What NOT to Do
 
-- Don't design the implementation — that's Step 5 of /sparkle:spec
+- Don't design the implementation — that's the Create Implementation Plan step of /sparkle:spec
 - Don't explore multiple design options — that is the options stage's job
 - Don't write tests — that's the TDD Agent's job
 - Don't make major UX decisions when confidence is LOW — flag for design instead

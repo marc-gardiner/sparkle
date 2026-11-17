@@ -78,7 +78,7 @@ status: <draft|approved>
      notes (e.g. "(held as Override OV-2)"). Put any such annotation in the Rationale or the Provenance
      "Overrides accepted" field, never in the Verdict cell. -->
 
-<!-- Verdicts reflect the post-review reconciled surface (Step 6.5): any adversarial Revised / peer-review
+<!-- Verdicts reflect the post-review reconciled surface (verdict-merge reconciliation): any adversarial Revised / peer-review
      FATAL / first-principles Unsupported-under-ADOPT has already rewritten the cell or been resolved as a
      human override at the Phase 4 gate. No unchanged ADOPT survives a hard-reject disposition (AC-RISK-1). -->
 
