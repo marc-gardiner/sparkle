@@ -1,0 +1,9 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. Fewer questions (W): each row breaks one line and tests/context/fewer-questions must go red.
+reason-dropped-reflect	commands/reflect.md	(in a fresh session: earlier steps' context adds cost)   [omit	(in a fresh session)   [omit	tests/context/fewer-questions
+reason-dropped-close-phase	commands/close.md	(in a fresh session: earlier steps' context adds cost; continue	(in a fresh session, continue	tests/context/fewer-questions
+owner-list-dropped	commands/spec.md	the "Needs the owner" list the Spec Writer returned; nothing else is asked	the questions the Spec Writer flagged	tests/context/fewer-questions
+writer-sort-dropped	agents/spec-writer-agent.md	- **Choices I made**: a call	- **Notes**: a call	tests/context/fewer-questions
+feature-next-line	context/spec/feature-spec.md	(adds this task's own checklist and phases)	(the task keeps spec)	tests/context/fewer-questions
+own-rule-dropped	context/spec/feature-spec.md	A project's own rule on how to ask wins.	Rounds win.	tests/context/fewer-questions
+fallback-unnamed	commands/spec.md	fall back to the same command on `origin/sparkle/admin`	fall back to the tip	tests/context/fewer-questions
+reason-dropped-e2e-close	context/verify/e2e.md	Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)	Next likely: /sparkle:close   (in a fresh session)	tests/context/fewer-questions

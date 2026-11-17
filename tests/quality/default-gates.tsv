@@ -46,8 +46,8 @@ functional-completeness	context/lenses/functional-completeness.md	loaded	context
 regression-safety	agents/build-verifier-agent.md	dispatched	commands/build.md	build Step 7: the phase's tests, build, lint
 regression-safety	agents/build-verifier-agent.md	demanded	spec	build Step 11: the phase commit needs this dispatch
 regression-safety	agents/build-verifier-agent.md	demanded	spec-dropped	spec-dropped page: the task commit needs this dispatch
-regression-safety	context/affected-test-selection.md	referenced	context/build-steps/step7-integration-verification.md	build Step 7.0: the affected tests
-regression-safety	context/affected-test-selection.md	referenced	context/build-steps/spec-dropped.md	spec-dropped page: one affected-test run after the TDD agent
+regression-safety	context/affected-test-selection.md	referenced	context/build-steps/step7-integration-verification.md	build Step 7.1: the affected tests the verifier runs
+regression-safety	context/affected-test-selection.md	referenced	context/build-steps/spec-dropped.md	spec-dropped page: the affected-test run before the commit
 resource-use	context/lenses/resource-use.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: the obvious performance faults
 fault-tolerance	context/lenses/fault-tolerance.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: errors caught, passed on, never swallowed
 observability	context/lenses/observability.md	loaded	context/build-steps/step8a-standards-check.md	build Step 8a: the standards agent reads the observability lens

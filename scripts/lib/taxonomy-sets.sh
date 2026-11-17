@@ -25,6 +25,7 @@
 #   TEST_HEADERS         ### sub-headers legal under ## Test Strategy
 #   VERIFICATION_FIELDS  the required Verification Method field names (five)
 #   SCOUT_FIELDS         the fields every task in Scout's graph carries
+#   SCOUT_OPTIONAL_FIELDS  the fields a task in Scout's graph may carry (repro)
 #   SCOUT_STEPS          spec, design, build, verify, close
 #   SCOUT_QUALITY_STEPS  tests-first, verifier, standards, adversarial (build's parts)
 #   SCOUT_MODELS         sonnet, opus
@@ -243,6 +244,8 @@ taxonomy_load() {
   mapfile -t VERIFICATION_FIELDS < <(_tx_extract "taxonomy://VERIFICATION_METHOD_FIELDS" "REQUIRED FIELDS (exact bold-key strings):" \
     | sed -nE 's/^[[:space:]]*-[[:space:]]*\*\*([^*]+)\*\*:.*$/\1/p')
   mapfile -t SCOUT_FIELDS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "REQUIRED FIELDS:" \
+    | awk 'NF { print $1 }')
+  mapfile -t SCOUT_OPTIONAL_FIELDS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "OPTIONAL FIELDS:" \
     | awk 'NF { print $1 }')
   mapfile -t SCOUT_STEPS < <(_tx_extract "taxonomy://SCOUT_TASK_FIELDS" "STEP VALUES (exact strings, case-sensitive):" \
     | awk 'NF { print $1 }')

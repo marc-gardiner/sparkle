@@ -190,3 +190,32 @@ case "$(line_for top.ts)" in
   "top.ts"$'	'*$'	0	0	exists') _ok ;;
   *) _no "got: $(line_for top.ts)" ;;
 esac
+
+# A very large file is flagged, not capped (context/scout.md S5). After the total, a `large` line
+# names the file that is more than half the task's tokens, when the task lists two or more files.
+rL=$(mk_repo scoutL)
+mkdir -p "$rL/openapi" "$rL/src"
+for i in $(seq 1 200); do printf '  /bookings/%s:\n    get: {}\n' "$i"; done > "$rL/openapi/api.yaml"
+printf '%s\n' "export const route = 1" > "$rL/src/route.ts"
+printf '%s\n' "export const other = 2" > "$rL/src/other.ts"
+git -C "$rL" add -A && git -C "$rL" commit -qm "fixture"
+
+t "L1: one file over half the task's tokens gets a large line naming it, its tokens and its share (listed first, so the largest is kept, not the last)"
+run_guard --root "$rL" openapi/api.yaml src/route.ts
+expect_exit 0
+big=$(printf '%s\n' "$OUTPUT" | awk -F '\t' '$1 == "openapi/api.yaml" { print $2 }')
+all=$(line_for total | cut -f2)
+case "$(line_for large)" in
+  "large"$'\t'"openapi/api.yaml"$'\t'"$big"$'\t'"$((big * 100 / all))%"$'\t-') _ok ;;
+  *) _no "got: $(line_for large)" "$OUTPUT" ;;
+esac
+
+t "L1 twin: two files of the same size get no large line -- neither is over half"
+run_guard --root "$rL" src/route.ts src/other.ts
+expect_exit 0
+expect_no_out "large"
+
+t "L2: a one-file task gets no large line -- its measured tokens already are that file's size"
+run_guard --root "$rL" openapi/api.yaml
+expect_exit 0
+expect_no_out "large"

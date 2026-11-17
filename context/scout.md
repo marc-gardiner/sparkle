@@ -67,6 +67,9 @@ Copy the `total` line's three numbers into `measured_tokens`, `dependents` and
 does not match. The script counts a test by file name, and also when a test names the file's own
 folder path (src/auth for src/auth/login.ts); docs (markdown files) are not dependents.
 
+When it also prints a `large` line, one of the task's files is more than half its measured
+tokens. Keep that line for the approval table (S5).
+
 ### S3. Assign
 
 | Field | Rule |
@@ -76,6 +79,7 @@ folder path (src/auth for src/auth/login.ts); docs (markdown files) are not depe
 | `steps`, `dropped` | the agent's lists, checked by the gate (S4). Every step starts kept; see "Steps" below |
 | `type` | the agent's, checked by the gate (G4) against TYPE VALUES in `taxonomy://SCOUT_TASK_FIELDS`. It names the task's branch, `<type>/<slug>`, and its PR title's type, `<type>: …` or `<type>(<scope>): …` with the project's own scope (`context/pr-conventions.md` § 2.3) |
 | `est_context_tokens` | the agent's estimate, never below `measured_tokens` |
+| `repro` | optional: the failing tests the agent named, for a task that drops `spec` because a failing test defines done (see "Steps") |
 
 There is no `route` field. Which command starts a task
 is read from `steps`: a task that keeps `spec` starts at `/sparkle:spec`, and one that drops it
@@ -89,7 +93,8 @@ Its `type` is `docs`, and its `files` are the design record it will write
 (`.sparkle/design/<slug>-<design-type>.md`). It starts
 with `/sparkle:spec <slug>`, whose options stage records the decision.
 The tasks that depend on the answer list it in `blocked_by`, so none of them can start until the
-design task's close-out lands.
+design task's close-out lands. When a request leaves several rulings open between its fixes (a
+remediation document, say), they go in one such task, ahead of the fixes that need them.
 
 #### Covers
 
@@ -115,10 +120,21 @@ and the gate fails it.
   Dropping one is a stated exception, and the human approves it in its own marked row (S5), not
   as a side effect of the task being small. They are parts of `build`: a task that drops `build`
   drops them with it, and `build`'s reason covers them.
-- **Interim rule for `spec`.** A task that touches at most 3 files and has no open design
-  question drops it, with the reasons "touches at most 3 files" and "no open design
-  question" (the old Level 1 line, kept so `/sparkle:build`'s direct path does not move). Every
-  other task keeps it.
+- **When `spec` is dropped.** A task with no open design question drops it for one of two
+  reasons, and every other task keeps it:
+  - "touches at most 3 files": the old Level 1 line, kept so `/sparkle:build`'s direct path does
+    not move. The gate does not count the files.
+  - "a failing test defines done": the task names at least one existing test that fails today
+    and will pass when the task is done, in its `repro:` field. The gate (G19) fails this reason
+    when `repro:` names no test, or when the task drops `tests-first`, because
+    `scripts/commit-guard.sh` C10 is what proves the test failed before the fix and passed after
+    it, and C10 asks only a task that keeps `tests-first`. A task that keeps `spec` may name a
+    `repro:` too.
+
+  A task dropped for the second reason keeps all four quality steps. A passing repro shows the
+  bug is gone, not that the fix is whole: a fix can pass its repro and still leave half of it a
+  no-op, which only the quality steps are left to catch.
+- **A bug fix is `type: fix`.** No other field marks one.
 - **`steps` is what the task is meant to run, and `/sparkle:build` runs it for a task that drops
   `spec`.** It dispatches the agent for each quality step the task keeps, and
   `scripts/commit-guard.sh` C6 refuses the commit when a kept step has no dispatch recorded. It
@@ -198,7 +214,10 @@ The gate's last line before the verdict says whether there is anything for a hum
   nothing else needs a question). Ask, as follows.
 
 Show the graph as a table — slug, type, goal, covers, blocked by, steps dropped (each with its reason), files,
-measured tokens, estimate — and ask for approval. Under it, show the `max_parallel` Scout chose
+measured tokens, estimate — and ask for approval. Where S2 printed a `large` line for a task, mark
+its measured tokens with the file and its share (`310000, mostly openapi/api.yaml (97%)`): the
+task's size, and so perhaps its model, comes from one file it may only edit a little, and the
+human can lower `model` or `effort` here. Under it, show the `max_parallel` Scout chose
 and why, in one line, and name the tasks that run alone with the signal that put each there:
 `max_parallel: 2 — add-footer-links and add-search share no file and have no signal; add-login-form
 has 12 callers with no tests, so run it on its own`. The human may set it to 1 for close
@@ -249,7 +268,8 @@ one per task.
 The feature file is Core State, and it belongs to no one task: every task in the graph reads it,
 and each task has its own `<type>/<slug>` branch. So it is written through the rolling `sparkle/admin` PR
 (`commands/roadmap.md` § Admin Write Path), whichever command ran Scout, along with the
-feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. One commit:
+feature's line in `.sparkle/roadmap/versions/next.md` for a new feature. A missing `next.md` takes
+the shape of the `version create` block in `commands/roadmap.md` § Create Version. One commit:
 
 ```
 roadmap(<feat-slug>): Scout graph — <n> task(s)
@@ -304,8 +324,8 @@ tasks:
 ```
 
 `success_criteria:` is written by the feature spec and is absent from a feature with none. Every
-task field is required and its closed set is `taxonomy://SCOUT_TASK_FIELDS`. Lists are inline
-`[a, b]`; values may not span lines.
+task field above is required, `repro` is the one optional field, and the closed set is
+`taxonomy://SCOUT_TASK_FIELDS`. Lists are inline `[a, b]`; values may not span lines.
 
 `max_parallel` is a column-0 key beside `tasks:`, not a task field. It says how many tasks may be
 built at the same time: a positive whole number, written once (G18). Absent means 1, one task at
@@ -321,6 +341,16 @@ contain commas (it may not contain `;` or end in `]`). A task that drops steps l
     covers: []
     steps: [build, tests-first, verifier, standards, verify, close]
     dropped: [spec: touches 1 file, no new behaviour; adversarial: a rename, nothing to mutate]
+```
+
+A bug fix whose failing test already defines done:
+
+```yaml
+    type: fix
+    covers: []
+    steps: [build, tests-first, verifier, standards, adversarial, verify, close]
+    dropped: [spec: a failing test defines done, no open design question]
+    repro: [tests/Bookings/OverlapTests.cs]
 ```
 
 A design-question task keeps only `spec` and `close`:

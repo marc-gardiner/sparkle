@@ -48,7 +48,7 @@ Scripts a contributor meets first:
 | Script | What it holds |
 |---|---|
 | `commit-guard.sh` | The commit gate: C6 each kept quality step's agent ran, C7 the standards dispatch carried every lens, C8 its report agrees with itself, C9 the TDD and standards dispatches carried every selected rule, C10 a failing test run before a passing one, the last on the committed code. `--pending` judges a commit not yet made |
-| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (G1…G18) / the plan view read from git |
+| `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (G1…G19) / the plan view read from git |
 | `reference-guard.sh`, `command-table-check.sh`, `agent-registry-guard.sh`, `model-tier-lint.sh` | Paths resolve; command tables match frontmatter; agents match dispatch sites; tiers match the table |
 | `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting and no roadmap-phase history in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
@@ -92,8 +92,9 @@ when they differ. `ignite`, `c4` and `doctor` carry `disable-model-invocation: t
 starts them, so their descriptions stay out of the skill listing the model sees
 ([docs](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill); probed on Claude Code
 2.1.322). The other seven stay invocable because `/sparkle:go` runs the next step's command itself
-(`tests/context/model-invocation.test.sh`). A `--` flag a command does not list stops it with a
-usage message (`context/preflight.md`).
+(`tests/context/model-invocation.test.sh`). Each hint shows the usual call; the full list is the command's
+`Flags:` line, and a `--` flag not on it stops the command with a usage message
+(`context/preflight.md`).
 
 ## How a task runs
 
@@ -110,7 +111,7 @@ flight (in progress ones count; `scripts/scout-ready.sh` lists `together` only w
 
 | The task | Typically | Workflow |
 |----------|-----------|----------|
-| **drops `spec`** | At most 3 files, no open design question | `/sparkle:build <slug>` (one pass) -> `/sparkle:verify` -> `/sparkle:close` |
+| **drops `spec`** | No open design question, and at most 3 files or a test that fails today named in `repro:` (G19) | `/sparkle:build <slug>` (one pass) -> `/sparkle:verify` -> `/sparkle:close` |
 | **keeps `spec`** | Anything else | `/sparkle:spec <slug>` -> `/sparkle:build` (one phase at a time) -> `/sparkle:verify` -> `/sparkle:close` |
 
 An open design question becomes its own task (`spec` and `close` only), ahead of the tasks that need
@@ -119,7 +120,7 @@ its answer. A task is done when `.sparkle/completed/<slug>-closeout.md` is on th
 blocked, and which ready tasks can run `together`). Nothing records progress by hand.
 
 **Build** runs each phase's steps in the session and hands the work to agents: the TDD agent (RED,
-then GREEN), one run of the affected tests, the verifier (Step 7), the standards agent (8a) and the
+then GREEN), the verifier (Step 7, the one test run after it), the standards agent (8a) and the
 adversarial verifier (8b), then the commit (Step 11). **Proof, not claims:** the dispatch and
 test-run hooks record what ran, and `commit-guard.sh` refuses a commit when a kept step has no
 record or the tests did not go red before green. A task that drops `spec` builds in one pass
@@ -185,7 +186,7 @@ branch by PR only (`context/branch-routing.md`; `hooks/protected-branch-guard.sh
 
 A project that sets `universe_path` in `.sparkle/sparkle-config.md` has its Story Complete universe
 checked by `nsm-validate` through `scripts/spec-gate.sh`: at build entry (`--presence`), at Step 7.4
-of every phase, and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
+of every phase (`context/build-steps/step7-spec-check.md`), and before the one-pass commit. `nsm-validate` exit 1 and 2 map to `FAIL` and
 `ERROR`; an empty universe is refused. No key, no change. `/sparkle:ignite` offers the key when it
 finds a universes folder. It proves the universe is present and valid, not that tests follow it.
 

@@ -33,7 +33,6 @@ entry does it use the task file's `dropped:` line. A step you skip without a rea
 | # | Step | Agent | Prompt and gate: follow this page | What differs when spec is dropped |
 |---|---|---|---|---|
 | 1 | `tests-first` | `build-tdd-agent` | `build-steps/step3-tdd.md` | One pass for the whole task. Record `BASE=$(git rev-parse HEAD)` first. |
-| — | affected tests | none | `affected-test-selection.md` | One run after the TDD agent. Unchanged. |
 | 2 | `verifier` | `build-verifier-agent` | `build-steps/step7-integration-verification.md`, incl. 7.1's coverage command and suite (the one pass is the task's last phase, so a task that also drops verify runs the full suite), 7.4, 7.4a, 7.4b, 7.4d and 7.4e | The verifier runs the spec check itself, so the separate inline spec check in `commands/build.md` § The spec check when the verifier is dropped runs only when this step is dropped. Its `ci_not_run:` lines are shown to the human before `Next likely`, in place of build's Step 12. A test the verifier reports under `known_failures:` (listed in profile.md § Known Failures) does not fail the step; show the list, and a `known_now_passing:` entry means its row can go (`step7-integration-verification.md` § Known failures). |
 | 3 | `standards` | `build-standards-agent` | `build-steps/step8a-standards-check.md` | — |
 | 4 | `adversarial` | `build-adversarial-verifier-agent` | `build-steps/step8b-adversarial-verification.md`, incl. its bound check | The log is `.sparkle/.test-logs/adversarial-<slug>.md`. |
@@ -47,6 +46,9 @@ Substitutions in every prompt template on those pages:
   `git status --porcelain`, as the files changed. `scripts/adversarial-techniques.sh` takes `BASE`
   as it is (it reads uncommitted and untracked changes itself) and `.sparkle/tasks/<slug>.md`.
 - **Acceptance criteria**: the graph entry's goal. Scout writes none for a task that drops spec.
+  When the entry names `repro:` tests, add to the first TDD prompt: these tests fail today and
+  pass when the task is done; run them first, on their own, as the failing run, before writing
+  any new test. C10 needs that failing run on record.
 - **Add a `slug: <slug>` line** to each prompt, so `hooks/dispatch-record.sh` can attribute the
   dispatch even if the agent's working directory is not on `<type>/<slug>`.
 - **The standards prompt's Lenses block**: write the `=== FILL LENSES` line as
@@ -147,7 +149,7 @@ the graph did not drop reads `not covered — <step> was not run and Scout did n
 ## Then the commit is checked
 
 When the task keeps `tests-first`, run the affected tests once more right before the commit, with
-Step 7.0's command on its own (no pipe, `;` or `||` after it): the guard's C10 needs a failing run
+the affected-test command (`affected-test-selection.md`) on its own (no pipe, `;` or `||` after it): the guard's C10 needs a failing run
 before a passing one in this pass, and the last run passed on exactly the code being committed,
 and the adversarial verifier changes files after the earlier runs. `hooks/task-commit-guard.sh`
 runs the same guard on the commit before it is made and blocks it on a FAIL; a blocked commit was

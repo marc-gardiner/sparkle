@@ -15,8 +15,8 @@
    `add -A` skips it, so leave it alone. A project that predates this line shows it as untracked;
    run `/sparkle:doctor` (C2) for the one-line fix.
 
-   Then run the affected tests once more, with Step 7.0's command on its own (no pipe, `;` or
-   `||` after it). Step 10 and the adversarial verifier can change files after Step 7's run,
+   Then run the affected tests once more, with the affected-test command Step 7.1 gave the
+   verifier, on its own (no pipe, `;` or `||` after it). Step 10 and the adversarial verifier can change files after Step 7's run,
    and C10 (below) needs the last run to have passed on the code being committed.
 
 2. **Create commit with phase-labeled message:**
@@ -126,7 +126,7 @@ Task Branch: [task_branch]
 Commit: [commit id] "Phase [N]: [phase name]" ([pushed | not pushed])
 Phases done: [N/TOTAL]
 
-Next likely: /sparkle:build <slug>   (in a fresh session)
+Next likely: /sparkle:build <slug>   (in a fresh session: earlier steps' context adds cost)
 ```
 
 **Then go to the phase gate** (`commands/build.md` Step 12): it shows the Trust Ledger block and what is left for the human to judge, and asks the human to approve the phase. Never start the next phase in this run. The final display ends with the `Next likely: /sparkle:build <slug>` breadcrumb.
@@ -145,7 +145,7 @@ Task Branch: [task_branch]
 Commit: [commit id] ([pushed | not pushed])
 Phases done: [N/N]
 
-Next likely: /sparkle:verify <slug>   (in a fresh session)
+Next likely: /sparkle:verify <slug>   (in a fresh session: earlier steps' context adds cost)
 ```
 
 **Then go to the phase gate** (`commands/build.md` Step 12) for this last phase. Do not run `/sparkle:verify` yourself. The final display ends with the `Next likely: /sparkle:verify <slug>` breadcrumb.

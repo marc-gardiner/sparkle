@@ -46,7 +46,8 @@ a script, writes it, gates it, and shows it to a human.
      working around that shape.
    - An open design question becomes its own task, first, whose file is the design record it
      will produce (`.sparkle/design/<slug>-<type>.md`). Tasks that depend on the answer are
-     blocked by it.
+     blocked by it. When a request leaves several rulings open between its fixes, they go in
+     one such task, ahead of the fixes that need them.
    - **Cover the success criteria.** When the file has a `success_criteria:` list, give every
      task a `covers` list of the criterion ids it delivers. Every criterion must be in some
      task's `covers`, and you may not name an id that is not in the list. Never edit or add to
@@ -60,9 +61,14 @@ a script, writes it, gates it, and shows it to a human.
    - The quality steps are what proves the work. Drop one only as a stated exception, name the
      specific reason (for example "a rename, nothing to mutate"), and expect the human to be
      asked about it on its own. "The task is small" is not a reason to drop one.
-   - A task that touches at most 3 files and has no open design question drops `spec`
-     ("touches at most 3 files", "no open design question"); it then starts at `/sparkle:build`.
-     Every other task keeps it.
+   - A task with no open design question drops `spec` for one of two reasons, and then starts
+     at `/sparkle:build`; every other task keeps it. Either it touches at most 3 files ("touches
+     at most 3 files, no open design question"), or a failing test defines done ("a failing
+     test defines done, no open design question"): it names at least one existing test that
+     fails today and will pass when the task is done, in `repro:`. A task dropped for the second
+     reason keeps all four quality steps, `tests-first` above all: its failing run, then passing
+     run, is what proves that test. A passing repro shows the bug is gone, not that the fix is
+     whole.
    - A design-question task keeps `spec` and `close` and drops `build` and `verify`, each with
      the reason "a decision, no code": `steps: [spec, close]`.
    - Dropping `build` drops its four quality steps with it; do not list them.
@@ -90,6 +96,7 @@ Return only this, one block per task, in the order they should run:
   steps: [<each step kept, from the closed set>]
   dropped: [<step>: <one-line reason>; <step>: <one-line reason>]
   est_context_tokens: <whole number>
+  repro: [<test that fails today>, ...]   (only when spec is dropped because a failing test defines done)
   questions:
     - <each open design question, one line>
   why: <one or two lines: why this is one task and not two>
@@ -115,7 +122,7 @@ Then one line: `split: <n> task(s)`.
   task or a `covers` entry unless the request names it.
 - **Recommend how many tasks may be built at once.** After the `split:` line, add one line,
   `parallel: <n> — <reason>`. A task with a design question, many callers, callers with no
-  tests, or a long session (`context/model-map.md`) runs alone: a mistake in it spreads or goes
+  tests, or a long session (`${CLAUDE_PLUGIN_ROOT}/context/model-map.md`) runs alone: a mistake in it spreads or goes
   unseen, so nothing else is built beside it. The other tasks may share slots: `n` is the most of
   them that can be ready together with no `blocked_by` between them and no shared file, manifest,
   lockfile or migration. With fewer than two, `n` is 1. Name the tasks that run alone.

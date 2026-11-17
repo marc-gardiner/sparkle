@@ -146,7 +146,7 @@ t "guard-fail: an entry of another shape is counted, and its text is not copied"
 t "fix-loop: a loop that applied a fix is a finding, with the step its Trigger names"
   meta_repo '[]'; task_file 2; workers 2
   mkdir -p "$R/.sparkle/.test-logs"
-  printf 'Trigger: Step 7 affected tests\nFix Applied: yes\nRoot Cause: x\n' > "$R/.sparkle/.test-logs/tdd-p1-iter-1.md"
+  printf 'Trigger: Step 7 regression\nFix Applied: yes\nRoot Cause: x\n' > "$R/.sparkle/.test-logs/tdd-p1-iter-1.md"
   printf 'Trigger: Step 7 regression\nFix Applied: no\n'                  > "$R/.sparkle/.test-logs/tdd-p1-iter-2.md"
   printf 'Fix Applied: no\n'                                              > "$R/.sparkle/.test-logs/tdd-p2-iter-1.md"
   run_f t1 "$TASK"

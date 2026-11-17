@@ -41,6 +41,28 @@ explicitly in your output:
 If you cannot confirm RED (e.g. tests pass before implementation), STOP and report
 the contradiction — the tests are not exercising new behavior.
 
+## Running the tests
+
+Run each test command on its own: nothing piped after it (no `| tail`, `| grep` or `| tee`), no
+`;`, `||` or `&`, and not in the background. A hook records each run's pass or fail from the exit
+code of the whole command, and records nothing when that code could be another command's:
+`dotnet test 2>&1 | tail -30` exits with `tail`'s code. The commit is refused unless a failing run
+and then a passing one are on record, and a RED that was not recorded cannot be recorded later,
+once the code passes.
+
+When the output is long, send it to a file and read the file with Read or Grep, rather than
+piping it:
+
+```bash
+dotnet test [WORKTREE_PATH]/App.Tests.csproj > [WORKTREE_PATH]/.claude-logs/tdd-red-1.log 2>&1
+```
+
+`.claude-logs/` is gitignored, so the log is not part of the code the commit is checked against.
+Create it once before the first run, in a command of its own (`mkdir -p
+[WORKTREE_PATH]/.claude-logs`): a redirect into a missing folder fails before any test runs, and
+that failure would be recorded as a failing test run. For test commands this holds over the `tee`
+example in `${CLAUDE_PLUGIN_ROOT}/context/tool-usage-conventions.md`.
+
 ## Agent Rules (LOAD BEFORE WORKING)
 
 **FIRST — Critique-paste guard:** If the task context contains any of
@@ -367,8 +389,8 @@ matches implementation.
 
 ## Handling Test Failures (fix loop, when re-entered with failure details)
 
-You are re-entered here from Step 7 (a red affected-test run; integration verify: a test
-regression, a build error, an acceptance-criterion miss) or Step 8 (a code-review finding). **This is
+You are re-entered here from Step 7 (integration verify: a test regression, a build error, an
+acceptance-criterion miss) or Step 8 (a code-review finding). **This is
 debugging, and the Iron Law governs it: no fix without a root cause first.**
 
 **FIRST action on re-entry: read `${CLAUDE_PLUGIN_ROOT}/context/iron-law.md`.** It is
@@ -393,7 +415,7 @@ with no diagnosis behind it fails the step rather than passing quietly. The shap
 
 ```
 TDD FIX - [PHASE_SLUG] - Iteration [N]
-Trigger: [Step 7 affected tests | Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding | CI repair <check names>]
+Trigger: [Step 7 regression | Step 7 build | Step 7 lint | Step 7 acceptance criterion | Step 8 review finding | CI repair <check names>]
 Fix Applied: yes
 Reproduction: [the single-test or single-command invocation that re-triggers it]
 Root Cause: [what actually produced it]
@@ -494,7 +516,7 @@ Acceptance Criteria Covered (a task that keeps spec): [AC-id → test]  ← omit
 
 Source Files Created/Modified:
 - [file] - [description] → [test_file]
-Source → Test Mapping (for the affected-test run):
+Source → Test Mapping (for the affected-test selection):
 - [source_file] → [test_file]
 
 Dependencies Added: [package or None]
@@ -509,5 +531,5 @@ DOC MISMATCH: [one line per mismatch: the file, what it says, what the code show
 Fix Loop Logs: [.sparkle/.test-logs/tdd-<PHASE_SLUG>-iter-*.md — omit this line
   entirely when you were not re-entered in the fix loop]
 
-Ready for the affected-test run / code review.
+Ready for integration verification / code review.
 ```

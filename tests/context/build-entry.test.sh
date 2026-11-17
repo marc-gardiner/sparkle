@@ -69,6 +69,11 @@ t "a task that drops spec loads context/build-steps/spec-dropped.md, one pass"
   expect_out "Read \`$ROOT/context/build-steps/spec-dropped.md\` and follow it."
   expect_out 'There is no Step 0.4, Step 1, Step 10 tick or Step 12'
 
+t "a task that drops spec because a failing test defines done hands its repro tests to the TDD agent"
+  OUTPUT=$(tr -d '' < "$REPO_ROOT/context/build-steps/spec-dropped.md" | flat)
+  expect_out 'When the entry names `repro:` tests, add to the first TDD prompt'
+  expect_out 'run them first, on their own, as the failing run'
+
 t "a task that drops spec gets its task file at intake, with no Implementation Roadmap"
   OUTPUT=$(section "$BUILD" '^## Step 0.6' '^## Step 1:' | flat)
   expect_out '**Branch**: <type>/<slug>'

@@ -335,11 +335,9 @@ t "ENH-09: I8 still pairs iterations of the same loop across a log that fails I1
 
 # --- I9 ceiling (ROADMAP.md Phase 97) ---------------------------------------
 #
-# Each fix loop has a ceiling on applied fixes: per phase, 2 in Step 7 (integration,
-# which opens with the affected-test run) and 2 in Step 8 (review). Until v16.3.4 a
-# batch-<id> loop at build Step 6 had its own ceiling of 3; that loop and its agent are
-# gone, and a red affected-test run now re-enters the TDD agent with a Step 7 Trigger
-# (context/build-steps/step7-integration-verification.md Step 7.0). The workflow ledger
+# Each fix loop has a ceiling on applied fixes: per phase, 2 in Step 7 (integration) and 2
+# in Step 8 (review). Until v16.3.4 a batch-<id> loop at build Step 6 had its own ceiling of
+# 3; that loop and its agent are gone. The workflow ledger
 # used to carry these as loop budgets, counted from entries the orchestrator wrote
 # about itself. The iteration logs are written per fix and already gated here, so
 # the count comes from them.
@@ -353,7 +351,7 @@ fixlog() {
 }
 
 t "I9: a no-fix iteration (a passing run) does not count against the ceiling"
-  fixlog tdd-n1-iter-1.md "npm test a" "Step 7 affected tests"
+  fixlog tdd-n1-iter-1.md "npm test a" "Step 7 build"
   fixlog tdd-n1-iter-2.md "npm test b" "Step 7 regression"
   printf 'Trigger: Step 7 regression\nFix Applied: no\n' > "$TEST_TMP/tdd-n1-iter-3.md"
   run_guard "$TEST_TMP"/tdd-n1-iter-*.md
@@ -366,26 +364,6 @@ t "I9: two phases are counted apart"
   done
   run_guard "$TEST_TMP"/tdd-pa-iter-*.md "$TEST_TMP"/tdd-pb-iter-*.md
   expect_exit 0
-
-t "I9: a red affected-test run's fix is a Step 7 fix — with one more Step 7 fix it is at the ceiling, and passes"
-  fixlog tdd-af1-iter-1.md "npm test -- related src/a.ts" "Step 7 affected tests"
-  fixlog tdd-af1-iter-2.md "npm run build" "Step 7 build"
-  run_guard "$TEST_TMP"/tdd-af1-iter-*.md
-  expect_exit 0
-
-t "I9: an affected-test fix counts against Step 7's ceiling of 2 — a third Step 7 fix fails"
-  fixlog tdd-af2-iter-1.md "npm test -- related src/a.ts" "Step 7 affected tests"
-  fixlog tdd-af2-iter-2.md "npm test b" "Step 7 regression"
-  fixlog tdd-af2-iter-3.md "npm run lint" "Step 7 lint"
-  run_guard "$TEST_TMP"/tdd-af2-iter-*.md
-  expect_exit 1
-  expect_out "I9 ceiling: tdd-af2 (Step 7) applied 3 fixes, over its ceiling of 2"
-
-t "I9: two affected-test fixes alone fill Step 7's ceiling — a third fails"
-  for n in 1 2 3; do fixlog "tdd-af3-iter-$n.md" "npm test -- related src/a$n.ts" "Step 7 affected tests"; done
-  run_guard "$TEST_TMP"/tdd-af3-iter-*.md
-  expect_exit 1
-  expect_out "tdd-af3 (Step 7)"
 
 t "I9: two Step 7 fixes and two Step 8 fixes in one phase pass — separate loops"
   fixlog tdd-p1-iter-1.md "npm test a" "Step 7 regression"
@@ -519,7 +497,7 @@ IVG="$IGUARD"
 # ivlog <name> <root-cause> -- a Step 7 fix log with every field filled except as given.
 ivlog() {
   local f="$TEST_TMP/$1"
-  printf 'Trigger: Step 7 affected tests\nFix Applied: yes\nReproduction: bash tests/run.sh greet\nRoot Cause: %s\nFalsifying Observation: the fixture path was absolute in the failing run\nFix: made it relative\n' "$2" > "$f"
+  printf 'Trigger: Step 7 regression\nFix Applied: yes\nReproduction: bash tests/run.sh greet\nRoot Cause: %s\nFalsifying Observation: the fixture path was absolute in the failing run\nFix: made it relative\n' "$2" > "$f"
   printf '%s' "$f"
 }
 

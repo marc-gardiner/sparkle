@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.5.0 (Claude Code plugin)
+**Covers:** Sparkle 24.6.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -75,7 +75,7 @@ You see the list as a table and approve it, or change it first. Each task lists 
 
 | The task | What it looks like | Process it gets |
 |---|---|---|
-| **Drops the specification** | A typo or small fix: at most 3 files, nothing to decide | A tested fix in one pass |
+| **Drops the specification** | Nothing to decide, and either a small change (at most 3 files) or a bug fix whose failing test already exists (Scout names it in `repro:`) | A tested fix in one pass |
 | **Keeps the specification** | Anything bigger, or anything that needs a decision | A specification first, then the build |
 
 You never guess the size. Scout measures it.
@@ -249,7 +249,7 @@ Counts: Blocker=0 Major=0 Minor=0
 
 Report: .sparkle/e2e/e2e-fix-blank-name-greeting.md
 
-Next likely: /sparkle:close   (in a fresh session)
+Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)
 ```
 
 What to do next: run `/sparkle:close`. If the result is `FAIL`, run `/sparkle:build <slug>` to fix the blockers, then verify again.
@@ -532,7 +532,7 @@ Counts: Blocker=0 Major=0 Minor=0
 
 Report: .sparkle/e2e/e2e-hello-world-greeting-arg.md
 
-Next likely: /sparkle:close   (in a fresh session)
+Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)
 ```
 
 What to do next: read the report, then run `/sparkle:close`. On a `FAIL`, run `/sparkle:build <slug>` and verify again. Verify is required for every task, unless Scout's task list dropped it for a reason you approved, such as a docs-only change. Pass a journey id instead of a slug to run one user journey with no task.
@@ -553,7 +553,7 @@ Task Quality: Good
 Commit: 3f9a1c2 on feat/hello-world-greeting-arg
 Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
 
-Next likely: /sparkle:close hello-world-greeting-arg   (in a fresh session)
+Next likely: /sparkle:close hello-world-greeting-arg   (in a fresh session: earlier steps' context adds cost)
 ```
 
 What to do next: run the command on the last line. Reflect writes the reflection in your session with no helper agent, then proposes its lessons as rules on the learning PR.
@@ -573,7 +573,7 @@ Merge next:
   1. https://github.com/acme/hello-world/pull/54 → main
   2. Learning PR: https://github.com/acme/hello-world/pull/55 → main   (1 rule(s) added, 0 changed, 0 merged or retired)
 
-Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session
+Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session: earlier steps' context adds cost
 ```
 
 What to do next: merge the PRs in the order Merge next lists them. Read the learning PR too. A learned rule takes effect only after you merge that PR. The close-out also lists a warning if the task went over its size budget. If the build found a document that disagrees with the code, close adds that line to `.sparkle/roadmap/doc-drift.md`, so the mismatch outlives the PR. It never fails the close.

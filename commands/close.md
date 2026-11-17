@@ -177,7 +177,7 @@ Does not finish the task — bookkeeping inside the phase loop.
    <slug> · phase [N] close-out done
    Close-out: .sparkle/completed/<slug>-phase[N]-closeout.md
 
-   Next likely: /sparkle:build <slug> (in a fresh session, continue with Phase [N+1])
+   Next likely: /sparkle:build <slug> (in a fresh session: earlier steps' context adds cost; continue with Phase [N+1])
    ```
 
 ---
@@ -471,7 +471,7 @@ too — the capture wrote it and nobody would otherwise learn it went nowhere.]
   ⚑ NOT PROMOTED — <the observation, one line>
       names a code smell, not a future cost — left in the capture
 
-Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session
+Next likely: merge the PR(s), then /sparkle:build or /sparkle:spec for the next item, in a fresh session: earlier steps' context adds cost
 ```
 
 **Mode B output (local-merge):** there is no task PR to merge, so Merge next holds only the
@@ -487,7 +487,7 @@ Merge next:
 
 [The Sparkle findings line the learning step handed back, verbatim.]
 
-Next likely: /sparkle:build or /sparkle:spec for the next item, in a fresh session
+Next likely: /sparkle:build or /sparkle:spec for the next item, in a fresh session: earlier steps' context adds cost
 ```
 
 The close-out path, the futures-ledger counts and the worktree notice are not printed: the

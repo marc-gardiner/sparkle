@@ -117,9 +117,9 @@ web-vitals: [1.00 | 0.66 | 0.33 | 0.00] — [g] of 3 Core Web Vitals good at p75
 **If Blocker findings > 0**:
 Blocker findings detected. The build reads this report: .sparkle/e2e/e2e-[<task-slug>].md
 
-Next likely: /sparkle:build [<task-slug>]   (in a fresh session)
+Next likely: /sparkle:build [<task-slug>]   (in a fresh session: earlier steps' context adds cost)
 
 **If Blocker findings == 0**:
 E2E PASS.
 
-Next likely: /sparkle:close   (in a fresh session)
+Next likely: /sparkle:close   (in a fresh session: earlier steps' context adds cost)

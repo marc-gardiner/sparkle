@@ -12,6 +12,8 @@ Validates the project's Sparkle git and configuration state and reports green/ye
 
 ## Entry
 
+Flags: --normalize, --dry-run
+
 **Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.** Doctor
 is read-only and names no work item, so most of the preflight does not apply: the
 clean-tree check (doctor *reports* dirty Sparkle edits rather than refusing over

@@ -76,7 +76,7 @@ flowchart LR
     Scout --> Approve{"human approves the task graph<br/>(silent for one task that keeps<br/>every quality step and verify)"}
     Approve --> Keeps{"does the task keep spec?"}
 
-    Keeps -->|"no: at most 3 files,<br/>no open design question"| Task["/sparkle:build &lt;slug&gt;<br/>one pass: TDD, verifier, standards, adversarial (each unless dropped), commit"]
+    Keeps -->|"no: at most 3 files or a failing repro,<br/>no open design question"| Task["/sparkle:build &lt;slug&gt;<br/>one pass: TDD, verifier, standards, adversarial (each unless dropped), commit"]
     Keeps -->|"yes"| Plan["/sparkle:spec<br/>spec, acceptance criteria, tests;<br/>design options when a decision is open"]
     Plan --> Build["/sparkle:build<br/>one phase per run (§2b)"]
     Build --> Approval{"phase approval<br/>human reviews the phase"}
@@ -164,12 +164,10 @@ One phase's build is nested retry loops. Each has its own budget and its own gat
 flowchart TD
     Start(["one phase begins"]) --> Build["Step 3: TDD Agent<br/>tests RED, then GREEN"]
 
-    Build --> Aff
-    subgraph IntLoop["Step 7: affected tests, then build + lint (+ spec, opt-in), one ceiling of 2"]
-        Aff["7.0: affected tests<br/>one run, no agent"] --> AG{"pass?"}
-        AG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Aff
-        AG -->|"pass"| Int["Verifier Agent<br/>+ CI parity report, never a gate"] --> IG{"pass?"}
-        IG -->|"fail"| IF
+    Build --> Int
+    subgraph IntLoop["Step 7: affected tests, build + lint (+ spec, opt-in), one ceiling of 2"]
+        Int["Verifier Agent<br/>+ CI parity report, never a gate"] --> IG{"pass?"}
+        IG -->|"fail"| IF["TDD Agent: investigate, then fix"] --> Int
     end
 
     IG -->|"pass"| Standards
