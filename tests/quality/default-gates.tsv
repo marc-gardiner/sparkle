@@ -2,13 +2,13 @@
 # ROADMAP.md Phase 87, Wave 2 item 1. Read by tests/quality/default-gates.test.sh.
 #
 # "Unmodified" means a project with no .sparkle/quality.md and no opt-ins (no universe_path).
-# The dimension ids are the default topology in docs/quality-programme-design.md § 2: the
+# The dimension ids are the default topology in docs/quality-programme-design.md § The dimension list: the
 # fourteen enforced dimensions (six of the original seven; api-security and llm-security since
 # Wave 2 item 6b; six code-quality lenses since 6c). Each gate belongs to ONE dimension, the rule
 # Wave 2 item 2's registry validator applies to a checker. Two of the three dimensions advised by
 # default (readability-complexity, code-smells) never block, so they are not pinned here;
 # tests/scripts/quality-lenses.test.sh pins that their lenses load. The third, naming-glossary,
-# keeps its rows: it was one of the seven until § 37 made it advised by default, and an
+# keeps its rows: it was one of the seven until docs/quality-programme-design.md § One setting for naming made it advised by default, and an
 # unmodified project still runs both its gates (the lens loads, the lint runs).
 #
 # Columns, TAB-separated:
@@ -24,7 +24,7 @@
 #                loaded      the site runs scripts/quality-lenses.sh, and the loader, on a project
 #                            with no quality.md, lists the gate (a lens) as one to read, for a
 #                            task with every surface a lens can need (an API, an LLM, a journey
-#                            design; docs/quality-programme-design.md § 21)
+#                            design; docs/quality-programme-design.md § Lenses decide their own n/a)
 #                demanded    scripts/commit-guard.sh C6 refuses a commit with no dispatch of this
 #                            agent; the site is `spec` (a /sparkle:build phase) or `spec-dropped`
 #                            (/sparkle:build's path for a task that drops spec). The test also checks C6 demands
@@ -67,7 +67,7 @@ llm-security	scripts/llm-surface.sh	referenced	scripts/quality-lenses.sh	the LLM
 code-security	hooks/secrets-scan-guard.sh	registered	PreToolUse:Bash	every Bash call: blocks a commit or push carrying a credential
 structure-drift	context/lenses/structure-drift.md	loaded	context/build-steps/standards-check.md	build's standards check: the Guiding Principles, the architecture, file organization
 documentation-accuracy	context/lenses/documentation-accuracy.md	loaded	context/build-steps/standards-check.md	build's standards check: API docs and integration tests, when the phase has API work
-documentation-accuracy	scripts/doc-accuracy.sh	referenced	scripts/quality-evidence.sh	build's Sparkle-files update and the spec-dropped page: the evidence line reads its count (docs/quality-programme-design.md § 44)
+documentation-accuracy	scripts/doc-accuracy.sh	referenced	scripts/quality-evidence.sh	build's Sparkle-files update and the spec-dropped page: the evidence line reads its count (docs/quality-programme-design.md § Documentation accuracy, read from the docs)
 naming-glossary	context/lenses/naming-glossary.md	loaded	context/build-steps/standards-check.md	build's standards check: the standards agent reads the naming lens
 naming-glossary	scripts/glossary-lint.sh	invoked	context/lenses/naming-glossary.md	build's standards check (the naming lens's glossary check), when c4-glossary.md exists
 test-effectiveness	agents/build-adversarial-verifier-agent.md	dispatched	context/build-steps/adversarial-verification.md	build's adversarial check: mutation and edge-case tests

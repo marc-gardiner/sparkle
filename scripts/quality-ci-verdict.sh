@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The sparkle verdict on a pull request's runner (ROADMAP.md Phase 87, Wave 3c; design record
-# docs/quality-programme-design.md § 34). The workflow scripts/quality-ci.sh generates runs this
+# docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step). The workflow scripts/quality-ci.sh generates runs this
 # from a second checkout of Sparkle, pinned at the release tag of the version that generated it,
 # with the project checked out at the root with full history (fetch-depth: 0).
 #
@@ -20,7 +20,7 @@
 # Then it runs scripts/quality-profile.sh --verdict and exits with its code: 0 sparkles,
 # 1 does not (or the evidence fails its check), 2 could not run. It passes --as-of on, so a
 # nightly or weekly reading on the sparkle-readings branch is judged against the run's own
-# date (docs/quality-programme-design.md § 46).
+# date (docs/quality-programme-design.md § Scheduled readings get a home).
 #
 # Usage, from the project root:
 #   quality-ci-verdict.sh --ref <metadata_branch> --base <base_branch> --as-of <YYYY-MM-DD>

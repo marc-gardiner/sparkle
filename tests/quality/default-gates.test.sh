@@ -20,12 +20,12 @@
 REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 DATA="$REPO_ROOT/tests/quality/default-gates.tsv"
 
-# The default topology, docs/quality-programme-design.md § 2: the registry's default `enforce`
+# The default topology, docs/quality-programme-design.md § The dimension list: the registry's default `enforce`
 # set (context/quality-registry.yaml, Wave 2 item 2). tests/scripts/quality-registry-check.test.sh
 # pins that set to the fourteen, and checks each one's checkers against this file's gates.
 # ADVISED_DIMENSIONS is the default `advise` set. An advised dimension never blocks, so it needs
 # no gate here; one whose gates an unmodified project still runs keeps its rows (naming-glossary,
-# advised by default since § 37: its lens still loads and its lint still runs).
+# advised by default since docs/quality-programme-design.md § One setting for naming: its lens still loads and its lint still runs).
 DEFAULT_DIMENSIONS=$(awk -f "$REPO_ROOT/scripts/lib/quality-registry-parse.awk" "$REPO_ROOT/context/quality-registry.yaml" |
   awk -F'\t' '$1 == "F" && $4 == "id" { id = $5 } $1 == "F" && $4 == "default_mode" && $5 == "enforce" { printf "%s ", id }')
 ADVISED_DIMENSIONS=$(awk -f "$REPO_ROOT/scripts/lib/quality-registry-parse.awk" "$REPO_ROOT/context/quality-registry.yaml" |
@@ -68,7 +68,7 @@ check_row() {
       # The site runs the lens loader, and the loader, on a project with no quality.md, lists
       # the gate as a lens to read (Wave 2 item 6). Both halves, or the lens is not read. The
       # project's task has every surface a lens can need (an API, an LLM, a journey design,
-      # docs/quality-programme-design.md § 21), so a lens that loads only for some work is
+      # docs/quality-programme-design.md § Lenses decide their own n/a), so a lens that loads only for some work is
       # checked where that work is.
       local proj listed
       if ! grep -qF -e "bash \${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" -e "bash \"\${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh" "$root/$site"; then
@@ -298,10 +298,10 @@ for mode in spec spec-dropped; do
   t "C6 ($mode): passes once every pinned worker has a dispatch on record"
     repo=$(cat "$TEST_TMP/c6-$mode.repo" 2>/dev/null)
     # A standards dispatch also carries every lens, unedited, as the hook records a normal
-    # run's (commit-guard C7, docs/quality-programme-design.md § 20).
+    # run's (commit-guard C7, docs/quality-programme-design.md § The lenses are pasted).
     lenses=$(. "$REPO_ROOT/scripts/lib/lens-block.sh"
       for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; printf '%s:%s:ok,' "${i%.md}" "$(lens_hash_file "$f")"; done)
-    # ...and the hook keeps its report, which agrees with itself (commit-guard C8, § 32): nothing
+    # ...and the hook keeps its report, which agrees with itself (commit-guard C8, docs/quality-programme-design.md § The standards report check): nothing
     # found, so pass, or 0 for a lens that counts (the two advise-by-default lenses count).
     results=$(for f in "$REPO_ROOT"/context/lenses/*.md; do i="${f##*/}"; i="${i%.md}"
       case "$i" in readability-complexity|code-smells|process-integrity|naming-glossary) v=0 ;; *) v=pass ;; esac

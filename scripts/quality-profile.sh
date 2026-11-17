@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The sparkle profile, as rows, a text table and a verdict (ROADMAP.md Phase 87, Wave 3c items
-# 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md §§ 22, 25 and 63).
+# 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md § The sparkle profile, first part; § The sparkle verdict and § Gaps ordered by cost to close).
 #
 # A project sparkles when it meets its target on every dimension it chose. This script works
 # out, from git, where it stands: for each dimension the project chose (enforce or advise in
@@ -9,7 +9,7 @@
 # table shows in the trust package and in /sparkle:go. A script computes every number; a model
 # computes none.
 #
-# Where readings come from (§ 22 D1). Every task file on <ref> (the metadata branch), under
+# Where readings come from (docs/quality-programme-design.md § The sparkle profile, first part). Every task file on <ref> (the metadata branch), under
 # .sparkle/tasks/, ordered by the last commit on <ref> that touched it (commit order, read with
 # --topo-order, never commit dates); files touched by the same commit are ordered by path.
 # Inside a task, its `phase: -` Trust Ledger block (a task that drops spec) comes first, then its
@@ -18,21 +18,21 @@
 # Every task's evidence lines are first checked by `scripts/quality-evidence.sh --render`
 # (QE1-QE5); one bad line fails the profile.
 #
-# Which reading counts (§ 22 D2). A reading is a line whose result is pass or fail. Inside a
+# Which reading counts (docs/quality-programme-design.md § The sparkle profile, first part). A reading is a line whose result is pass or fail. Inside a
 # task the last such line wins. Across tasks, walking back from the newest: a task whose lines
 # for the dimension are all `skipped` is passed over (the dimension did not apply to it), and so
 # is a task with no evidence line for any dimension (it never built: a Scout design task); a task
 # with lines but none for the dimension, or only `not covered` / `pending` lines, is a miss. The first task with a
 # reading supplies it; two or more misses after it make it stale. No reading at all, with only
 # skips behind it, is `not-applied` ("did not apply lately") and is not counted; with any miss,
-# it is hollow. A human-attested one is hollow until an attestation record exists (§ 22 D7).
+# it is hollow. A human-attested one is hollow until an attestation record exists (docs/quality-programme-design.md § The sparkle profile, first part).
 #
 # A verify reading is not a scheduled one. A dimension whose effective cadence is verify (latency,
 # read at /sparkle:verify on the running app) is judged exactly as a per-phase one: its line is in
 # the task file, filled at verify's capture, and counted by the rules above. It has no
 # stale_after row and no sparkle-readings file, and it does not need --as-of.
 #
-# Scheduled readings (Wave 3b item 1b, § 46). A dimension whose effective cadence is nightly or
+# Scheduled readings (Wave 3b item 1b, docs/quality-programme-design.md § Scheduled readings get a home). A dimension whose effective cadence is nightly or
 # weekly is read from the sparkle-readings branch instead, with plain git like the task files:
 # readings/<id>.tsv on origin/sparkle-readings (or the local branch when there is no origin
 # copy), in scripts/lib/readings.sh's format. Lines dated after --as-of are left out, so a past
@@ -44,7 +44,7 @@
 # chooses a nightly or weekly dimension, and the script never reads a clock, so the same
 # inputs give the same bytes.
 #
-# Distance (§ 22 D3), from the reading's measured value and TODAY's effective threshold (D6):
+# Distance (docs/quality-programme-design.md § The sparkle profile, first part), from the reading's measured value and TODAY's effective threshold:
 #   yes/no                       1 when measured equals the target, else 0
 #   lower is better              1 when measured <= target, else target / measured (0 when 0)
 #   higher is better             1 when measured >= target, else measured / target
@@ -58,15 +58,15 @@
 #                today's). Printed in the text table's first line and the verdict's last line.
 #                Required when a chosen dimension is nightly or weekly; without one the script
 #                exits 2 rather than read a clock
-#     --rows    the machine rows below, for item 1b's drawing (stable; § 22 says what each is)
-#     --verdict  does the project sparkle? (§ 25) Exit 0 when every counted dimension is met;
+#     --rows    the machine rows below, for item 1b's drawing (stable; docs/quality-programme-design.md § The sparkle profile, first part says what each is)
+#     --verdict  does the project sparkle? (docs/quality-programme-design.md § The sparkle verdict) Exit 0 when every counted dimension is met;
 #                exit 1 otherwise, with one line per counted dimension that is below or hollow:
 #                  FAIL <family> <id> <state> <distance> <note>   (tab-separated)
 #                Counted = enforce, and not "did not apply lately". Advise is never counted
-#                (§ 22 D4); a dimension hollow by design (human-attested, scheduled) fails like
+#                (docs/quality-programme-design.md § The sparkle profile, first part); a dimension hollow by design (human-attested, scheduled) fails like
 #                any other hollow one. A below dimension with no note says what was measured
 #                against what target. No count of dimensions, no score. Usable as a CI step.
-#                Nothing measured yet (§ 30): when neither <ref> nor --task holds an evidence
+#                Nothing measured yet (docs/quality-programme-design.md § The verdict in the generated CI): when neither <ref> nor --task holds an evidence
 #                line, of any result, and sparkle-readings holds no line up to --as-of for a
 #                chosen scheduled dimension, it prints only `quality-profile: nothing measured yet —
 #                verdict not applied` and exits 0, whatever the dimensions say.
@@ -86,7 +86,7 @@
 #              one per chosen dimension that is below or hollow (advise too; not-applied is not
 #              a gap). cost: rerun | fix | raise | build; findings: for fix, how many the count
 #              is over its target (1 for a yes/no), else -.
-# Gaps, cheapest to close first (§ 63; the order is by kind of work, so it never needs a model's
+# Gaps, cheapest to close first (docs/quality-programme-design.md § Gaps ordered by cost to close; the order is by kind of work, so it never needs a model's
 # guess at effort):
 #   1 rerun  hollow, and the registry lists a checker that can read it: re-run it
 #   2 fix    below on a count or a yes/no: fix the findings the reading names
@@ -183,7 +183,7 @@ while IFS=$'\t' read -r id mode _ thr _ _ cad; do
   MODE[$id]="$mode"; THR[$id]="$thr"; CAD[$id]="$cad"
 done <<< "$(printf '%s\n' "$eff" | tr -d '\r')"
 
-# --- scheduled readings, from the sparkle-readings branch (§ 46) ----------------------------
+# --- scheduled readings, from the sparkle-readings branch (docs/quality-programme-design.md § Scheduled readings get a home) ----------------------------
 # SREAL[id] = "<measured>\x1f<line threshold>\x1f<result>\x1f<from>\x1f<date>" (the last pass or
 # fail line dated on or before --as-of); SNOTE[id] = why there is none.
 declare -A SREAL=() SNOTE=()
@@ -193,7 +193,7 @@ for id in "${IDS[@]}"; do
   [ "${EVI[$id]}" != human-attested ] || continue
   case "${CAD[$id]:-per-phase}" in nightly|weekly) SCHED+=("$id") ;; esac
 done
-SANY=0 # 1 once a chosen scheduled dimension has any line on the branch up to --as-of (§ 30)
+SANY=0 # 1 once a chosen scheduled dimension has any line on the branch up to --as-of (docs/quality-programme-design.md § The verdict in the generated CI)
 if [ "${#SCHED[@]}" -gt 0 ]; then
   [ -n "$AS_OF" ] || die "--as-of <YYYY-MM-DD> is needed: ${SCHED[*]} run(s) on a schedule, and a scheduled reading is judged by its age, counted back from a date the caller gives. The profile never reads a clock: pass the run's UTC date in CI, or today's (date -u +%Y-%m-%d) by hand"
   AS_DAY=$(readings_days "$AS_OF")
@@ -258,7 +258,7 @@ if [ -n "$TASKF" ]; then SLUGS+=("$overlay_slug"); FILES+=("$TASKF"); fi
 # TANY[t] = 1 when the task has any evidence line at all
 declare -A TREAL=() TSEEN=() TMISS=() TKEY=() TANY=()
 nt="${#FILES[@]}"
-ANY_LINE=0 # 1 once any task, on the branch or --task, holds an evidence line of any result (§ 30)
+ANY_LINE=0 # 1 once any task, on the branch or --task, holds an evidence line of any result (docs/quality-programme-design.md § The verdict in the generated CI)
 for ((t = 0; t < nt; t++)); do
   f="${FILES[$t]}" s="${SLUGS[$t]}"
   out=$(bash "$EVID" --render "$f" 2>&1 < /dev/null); rc=$?
@@ -334,7 +334,7 @@ sched_state() {
   else state=below; fi
 }
 
-# --- the gaps, cheapest to close first (§ 63) -----------------------------------------------
+# --- the gaps, cheapest to close first (docs/quality-programme-design.md § Gaps ordered by cost to close) -----------------------------------------------
 # over <measured> <threshold> <unit> <direction> -- how many findings a below count is over its
 # target (measured - target, or target - measured when higher is better); 1 for anything that
 # is not a count, which is one check failing (yes/no, or no threshold).
@@ -461,12 +461,12 @@ if [ "$ROWS" = 1 ]; then
   exit 0
 fi
 
-# --- the verdict: does the project sparkle? (§ 25) ------------------------------------------
+# --- the verdict: does the project sparkle? (docs/quality-programme-design.md § The sparkle verdict) ------------------------------------------
 # Only its own lines are printed: one FAIL line per counted dimension that is not met, then one
 # closing line. Nothing is counted or scored; one failing dimension is never hidden by others.
 ASOF_NOTE=""; [ -z "$AS_OF" ] || ASOF_NOTE=" (as of $AS_OF)"
 if [ "$VERDICT" = 1 ]; then
-  # Nothing measured yet (§ 30 D1): no evidence line anywhere, so the verdict is not applied.
+  # Nothing measured yet (docs/quality-programme-design.md § The verdict in the generated CI): no evidence line anywhere, so the verdict is not applied.
   # Not "nothing was counted" below, which is a project with lines but no enforced dimension
   # that applies. A CI step would otherwise fail every pull request until the first task closed.
   if [ "$ANY_LINE" = 0 ] && [ "$SANY" = 0 ]; then
@@ -534,7 +534,7 @@ for r in "${OUTROWS[@]}"; do
   printf '| %s | %s | %s | %s | %s | %s | %s | %s | %s |\n' "$id" "$fam" "$mode" "$(cell "$meas")" "$(cell "$thr")" \
     "$dist" "$(words "$state")" "$(from_words "$from")" "$(cell "$nw")"
 done
-# The gaps, in their rows' order: what closing each takes, cheapest first (§ 63).
+# The gaps, in their rows' order: what closing each takes, cheapest first (docs/quality-programme-design.md § Gaps ordered by cost to close).
 declare -A DNOTE=() DMEAS=() DTHR=()
 for r in "${OUTROWS[@]}"; do
   IFS=$'\t' read -r kind _ id _ _ _ meas thr _ _ note <<< "$r"

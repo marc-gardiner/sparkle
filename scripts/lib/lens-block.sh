@@ -1,6 +1,6 @@
 # shellcheck shell=bash
 # The lens block: how a lens's text travels into the standards agent's prompt, and how that
-# is proven (docs/quality-programme-design.md § 20). Sourced by scripts/quality-lenses.sh
+# is proven (docs/quality-programme-design.md § The lenses are pasted). Sourced by scripts/quality-lenses.sh
 # (--inject prints the blocks), hooks/dispatch-fill.sh (puts them in place of a fill line, below),
 # hooks/dispatch-record.sh (re-hashes what was sent),
 # scripts/commit-guard.sh C7 and scripts/quality-evidence.sh (compare with the file on disk), and
@@ -56,7 +56,7 @@ lens_last_standards() {
 # of the same dispatch lens_last_standards reads: the LAST build-standards-agent dispatch logged
 # for <slug> at or after epoch <since>. Prints nothing when that dispatch kept no report; exit 1
 # when there is no such dispatch. scripts/standards-report-check.sh reads
-# <git common dir>/sparkle-reports/<slug>/<id>.md with it (docs/quality-programme-design.md § 32).
+# <git common dir>/sparkle-reports/<slug>/<id>.md with it (docs/quality-programme-design.md § The standards report check).
 lens_last_report() {
   local out
   [ -f "$1" ] || return 1
@@ -135,7 +135,7 @@ reads_norm_path() {
     | awk '/^[A-Za-z]:/ { $0 = tolower(substr($0, 1, 1)) substr($0, 2) } { print }'
 }
 
-# THE FILL LINE (docs/quality-programme-design.md § 20, "The hook fills the blocks"). Instead of
+# THE FILL LINE (docs/quality-programme-design.md § The lenses are pasted, "The hook fills the blocks"). Instead of
 # typing the loader's output into the dispatch, the session writes one line naming the loader's
 # arguments, and hooks/dispatch-fill.sh runs the loader and puts its output in place of the line:
 #   === FILL LENSES dir=<worktree> quality=<quality.md> task=<task file> <changed file>... ===

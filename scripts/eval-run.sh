@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # The eval runner: output-accuracy-evals' and grounding's readings, from one eval command the
 # project declares (ROADMAP.md Phase 87 Wave 4, the AI-specific family; decided in
-# docs/quality-programme-design.md § 62, built in § 64). The same shape as latency's reading,
-# scripts/latency-apdex.sh (§ 35): a command declared in profile.md, run by build's verifier,
+# docs/quality-programme-design.md § The AI-specific family, design pass, built in § The eval runner). The same shape as latency's reading,
+# scripts/latency-apdex.sh (docs/quality-programme-design.md § Latency, read from a declared command): a command declared in profile.md, run by build's verifier,
 # its record read back at the Sparkle-files update.
 #
 # The project declares one command in .sparkle/profile.md § Commands § Evals. It
@@ -16,11 +16,11 @@
 # Words are separated by spaces or tabs. <case-id> is a letter or digit, then letters, digits and
 # . _ : / -. After it, a word holding `=` is a FIELD, never a tag: <key> is a letter, then
 # letters, digits and _, and <value> is not empty. One field is defined: `tokens=<n>`, a whole
-# number, at most once, what the case cost, for model-cost-drift later (§ 62); a `tokens=` that
+# number, at most once, what the case cost, for model-cost-drift later (docs/quality-programme-design.md § The AI-specific family, design pass); a `tokens=` that
 # is not a whole number makes the line malformed. Any other field is kept in the raw lines and
 # read by nothing yet. Every other word is a <tag>: a letter or digit, then letters, digits and
 # . _ -. A case id may appear once: a case the command repeats is still one line, its verdict
-# the command's (§ 64). Sparkle runs it from the checkout root, stdin closed, under a timeout.
+# the command's (docs/quality-programme-design.md § The eval runner). Sparkle runs it from the checkout root, stdin closed, under a timeout.
 #
 # The readings, from the same run:
 #   output-accuracy-evals   passing cases over all cases
@@ -66,7 +66,7 @@
 #                                  lines, printed a line in another shape, a case id twice, or
 #                                  no lines; no record for HEAD; for grounding, no case tagged
 #                                  grounding)
-# A non-zero exit WITH lines is read (§ 62): an eval runner commonly exits non-zero because a case
+# A non-zero exit WITH lines is read (docs/quality-programme-design.md § The AI-specific family, design pass): an eval runner commonly exits non-zero because a case
 # failed, and the failed case is on its line. The exit code is named on the run's line.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.

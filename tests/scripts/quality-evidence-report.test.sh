@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for the lens dimensions' evidence lines, which scripts/quality-evidence.sh reads from the
 # standards report hooks/dispatch-record.sh kept (ROADMAP.md Phase 87 Wave 3a;
-# docs/quality-programme-design.md § 41). They used to be read from the Trust Ledger, where the
+# docs/quality-programme-design.md § Lens values are read from the kept report). They used to be read from the Trust Ledger, where the
 # build session copied them by hand from the agent's `Lens results:` line.
 #
 # The report is the one commit-guard C8 checks: the LAST build-standards-agent dispatch logged
@@ -57,7 +57,7 @@ carried() {
   printf 'lenses=%s' "$out"
 }
 
-# findings <severity> <tag> <n> -- <n> finding headings, in the shape § 28 fixes.
+# findings <severity> <tag> <n> -- <n> finding headings, in the shape docs/quality-programme-design.md § The standards report is kept fixes.
 findings() {
   local i=1
   while [ "$i" -le "$3" ]; do printf '### %s · %s · src/a.py:%s — finding %s\n\nDetails.\n\n' "$1" "$2" "$i" "$i"; i=$((i + 1)); done
@@ -127,7 +127,7 @@ t "a ledger with no lens field reads every lens from the report"
   expect_line observability 'enforce | context/lenses/observability.md | - | 0 | skipped — the change touches no service code'
 
 t "control: the readings scripts make are not the report's"
-  # readability-complexity and naming-glossary keep their script readings (§§ 27, 33).
+  # readability-complexity and naming-glossary keep their script readings (docs/quality-programme-design.md § Naming-glossary is read from the script and § Structure readings per phase).
   expect_line readability-complexity 'advise | scripts/structure-scan.sh | - | 0 | skipped — no changed source file to measure (tests, docs and .sparkle/ files are not measured)'
   OUTPUT=$(line naming-glossary)
   expect_out "naming-glossary | advise | scripts/glossary-lint.sh | - | 0 | not covered — no glossary was read"
@@ -209,7 +209,7 @@ t "a lens the dispatch did not carry has no key, and reads not delivered"
 
 t "a value the check judged by another quality.md is not covered, not refused"
   # R has no .sparkle/quality.md, so the check judged fault-tolerance as enforce; --quality
-  # says advise, where pass is not a reading (§ 28).
+  # says advise, where pass is not a reading (docs/quality-programme-design.md § The standards report is kept).
   mk_rrepo
   Q="$TEST_TMP/q-$RANDOM.md"
   printf '# Quality\n\n## Topology\n\n```yaml\ndimensions:\n  - id: fault-tolerance\n    mode: advise\n```\n' > "$Q"

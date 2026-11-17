@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tests for the nightly eval run (ROADMAP.md Phase 111; docs/quality-programme-design.md §§ 46 and
+# Tests for the nightly eval run (ROADMAP.md Phase 111; docs/quality-programme-design.md § Scheduled readings get a home and
 # 62): scripts/eval-nightly.sh runs the one eval command a project declares in
 # .sparkle/profile.md § Commands § Evals, over the FULL set of cases (build's verifier runs only the cases
 # tagged `phase`), and prints one evidence line for output-accuracy-evals and one for grounding, in
@@ -117,7 +117,7 @@ t "every evidence line is in the shape readings-record.sh stores"
   run_en
   ok=1
   for l in "$(oae)" "$(grd)"; do readings_evidence_split "$l" || ok=0; done
-  [ "$ok" = 1 ] && _ok || _no "a line is not in § 14's shape" "$OUTPUT"
+  [ "$ok" = 1 ] && _ok || _no "a line is not in the shape of docs/quality-programme-design.md § Evidence lines" "$OUTPUT"
 
 t "the command's own output is never printed whole"
   mk_q "$Q_ON"; mk_l "$(lines "pass a" "pass b grounding")"
@@ -215,7 +215,7 @@ t "a command that outlives --timeout is stopped and not covered"
   expect_out "did not finish within 1s"
 
 # ---------------------------------------------------------------------------
-# The install (§ 53), as flake-scan.sh reads it
+# The install (docs/quality-programme-design.md § One recorded install), as flake-scan.sh reads it
 # ---------------------------------------------------------------------------
 
 t "install: a failed install is not covered, and the command is not run"

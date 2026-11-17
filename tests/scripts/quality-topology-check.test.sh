@@ -5,8 +5,8 @@
 # quality.md says, per dimension, whether the project enforces it, only reports it, turns it
 # off, or says it does not apply. A dimension it leaves out keeps the registry's default, so a
 # project with no quality.md must get exactly what it got before the file existed: the fourteen
-# dimensions the build already enforces and the three it only reports on (§ 16; naming-glossary
-# since § 37, whose RENAME only ever blocked under an opt-in setting). The last block
+# dimensions the build already enforces and the three it only reports on (docs/quality-programme-design.md § The standards agent's lenses; naming-glossary
+# since docs/quality-programme-design.md § One setting for naming, whose RENAME only ever blocked under an opt-in setting). The last block
 # pins that against the real registry.
 #
 # Every case writes a small quality.md and runs the check against the REAL registry and
@@ -20,7 +20,7 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 CHECK_SH="$REPO_ROOT/scripts/quality-topology-check.sh"
 TEMPLATE="$REPO_ROOT/templates/quality-template.md"
 
-# The default topology, docs/quality-programme-design.md § 2, in registry order. A literal on
+# The default topology, docs/quality-programme-design.md § The dimension list, in registry order. A literal on
 # purpose: it is what a project with no quality.md must still get.
 DEFAULT_ENFORCE="functional-correctness functional-completeness regression-safety resource-use fault-tolerance observability operability code-security api-security llm-security structure-drift documentation-accuracy test-effectiveness process-integrity"
 DEFAULT_ADVISE="readability-complexity code-smells testability naming-glossary"
@@ -632,7 +632,7 @@ t "propose: testability is advised by default, so it is never proposed as an ent
 
 # ---------------------------------------------------------------------------
 # --covered: what the probe found the project already covers (Wave 3c, the baseline;
-# docs/quality-programme-design.md § 26). A covered dimension is never proposed, and the
+# docs/quality-programme-design.md § The baseline). A covered dimension is never proposed, and the
 # proposal says who covers it instead of "not yet checkable". A config file is not a
 # reading: it adds no entry and changes no mode, so the output is still only comments for it.
 # ---------------------------------------------------------------------------

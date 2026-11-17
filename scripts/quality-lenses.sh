@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Which quality lenses the standards agent is given for this project (ROADMAP.md Phase 87, Wave 2
-# item 6; docs/quality-programme-design.md § 16 and § 20). The stopgap loader, until Phase 56.
+# item 6; docs/quality-programme-design.md § The standards agent's lenses and § The lenses are pasted). The stopgap loader, until Phase 56.
 #
 # A lens is one dimension's checklist, cut out of agents/build-standards-agent.md into
 # context/lenses/<dimension>.md and named as a checker of that dimension in
 # context/quality-registry.yaml. This script decides which of them apply, so the agent no
 # longer decides what to check. With --inject it also prints each `load` lens's text, which the
-# session pastes into the standards dispatch (§ 20): the agent is handed its lenses instead of
+# session pastes into the standards dispatch (docs/quality-programme-design.md § The lenses are pasted): the agent is handed its lenses instead of
 # being told to read them, and hooks/dispatch-record.sh re-hashes what was pasted.
 #
 # A lens loads when its dimension's effective mode is enforce or advise (the defaults merged
@@ -18,17 +18,17 @@
 # scripts/llm-surface.sh for `llm` (Wave 2 item 6b), the `service_surface` check below for
 # `service`, each given the task file and the changed files, and its first line is the reason. When every surface's script says no, the lens is
 # skipped. A surface with no fact script yet (ui, data-store, ...), or a script that could not
-# answer (exit 2), follows Wave 0 § 7: a security dimension (family protects-people-and-data)
+# answer (exit 2), follows docs/quality-programme-design.md § When applies_when misfires: a security dimension (family protects-people-and-data)
 # fails closed and loads, every other one fails open and is skipped. Either way the line says so.
 #
-# A lens that checks only part of its dimension has a condition of its own (§ 21), decided here
+# A lens that checks only part of its dimension has a condition of its own (docs/quality-programme-design.md § Lenses decide their own n/a), decided here
 # by a fact, never by the agent: functional-completeness needs a journey design for the task (a
 # <slug>-*-user-journey.md in the design folder beside the task file's folder, so
 # .sparkle/design/ for .sparkle/tasks/<slug>.md, and not owned by a longer task slug: see
 # context/slug-rules.md § Journey and design files), and documentation-accuracy needs
 # scripts/api-surface.sh to say yes. A lens that would load is skipped when its condition says
 # no, with the fact as the reason. A condition that cannot be answered (no --task to take the
-# slug from) follows § 7, as a surface does. scripts/commit-guard.sh C7 and
+# slug from) follows docs/quality-programme-design.md § When applies_when misfires, as a surface does. scripts/commit-guard.sh C7 and
 # scripts/quality-evidence.sh run this script, so a lens it skips is owed by neither, and its
 # evidence line reads `skipped — <the reason here>`.
 #
@@ -37,12 +37,12 @@
 #       --quality is the project's quality.md; left out, the topology check's own default,
 #       .sparkle/quality.md in the current directory, or the registry's defaults when there
 #       is none. A named file that is missing exits 2. --task and the changed files go to the
-#       surface scripts; with neither, no surface can be checked, and § 7 decides.
+#       surface scripts; with neither, no surface can be checked, and docs/quality-programme-design.md § When applies_when misfires decides.
 #
 # Output, one line per lens, in registry order, TAB-separated:
 #   load <TAB> <lens path> <TAB> <dimension> <TAB> <mode> <TAB> <why>
 #   skip <TAB> <lens path> <TAB> <dimension> <TAB> <mode> <TAB> <why>
-# An advise lens's findings report and never block (Wave 0 § 5); the agent reads the mode here.
+# An advise lens's findings report and never block (docs/quality-programme-design.md § Does advise ever block); the agent reads the mode here.
 #
 # --inject: after those lines, one block per `load` lens (each lens file once), in the same order:
 #   === LENS <id> sha256:<hash> ===  /  the lens text  /  === END LENS <id> ===
@@ -112,7 +112,7 @@ done < <(awk -f "$PARSE_AWK" "$REGISTRY" | awk -F'\t' '
 # by a service); a changed code file registers a route or handler; a changed code file starts a
 # background job or calls another service over HTTP. Documentation files are skipped. With no
 # changed code file to read and no API signal, the surface is uncertain (exit 2 in effect), and
-# § 7 decides. The patterns are a starting list a test exercises, not a complete one.
+# docs/quality-programme-design.md § When applies_when misfires decides. The patterns are a starting list a test exercises, not a complete one.
 SERVICE_PATTERNS='@(app|router|bp|blueprint)\.(get|post|put|patch|delete|route)\(|\b(app|router)\.(get|post|put|patch|delete|use)\(|\[Http(Get|Post|Put|Patch|Delete)|\.Map(Get|Post|Put|Patch|Delete)\(|createServer\(|http\.server|HTTPServer|FastAPI\(|Flask\(|express\(|@(Get|Post|Controller)\(|BackgroundService|IHostedService|celery|apscheduler|node-cron|bullmq|setInterval\(|requests\.(get|post|put|patch|delete)\(|httpx\.|urllib\.request|http\.client|aiohttp|\bfetch\(|axios|HttpClient|grpc'
 service_surface() {
   local f n=0 hit="" out rc
@@ -159,7 +159,7 @@ surface() {
   case "$SURF_RC" in 0|1) ;; *) SURF_RC=2 ;; esac
 }
 
-# lens_condition <lens path> -- the condition a lens adds to its dimension's (§ 21), or nothing.
+# lens_condition <lens path> -- the condition a lens adds to its dimension's (docs/quality-programme-design.md § Lenses decide their own n/a), or nothing.
 lens_condition() {
   case "$1" in
     context/lenses/functional-completeness.md) echo journey ;;
@@ -227,7 +227,7 @@ LISTED=$(while IFS=$'\t' read -r id mode _ _ chk _; do
         kind=skip why="applies to ${applies}; surface uncertain for ${open}, and a non-security dimension fails open"
       fi
     fi
-    # The lens's own condition, once its dimension applies (§ 21).
+    # The lens's own condition, once its dimension applies (docs/quality-programme-design.md § Lenses decide their own n/a).
     cond=$(lens_condition "$path")
     if [ "$kind" = load ] && [ -n "$cond" ]; then
       condition "$cond"

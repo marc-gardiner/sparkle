@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/diff-coverage.sh, the diff-coverage reading (ROADMAP.md Phase 87 Wave 3a;
-# docs/quality-programme-design.md § 36), and for the evidence line scripts/quality-evidence.sh
+# docs/quality-programme-design.md § Diff coverage per phase), and for the evidence line scripts/quality-evidence.sh
 # writes from it.
 #
 # Each case is a fresh repo R whose base commit holds src/a.py (six lines) and README.md. A case

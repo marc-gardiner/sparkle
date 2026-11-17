@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # api-compatibility's reading: breaking changes between HEAD's OpenAPI documents and the
-# phase's, found by oasdiff (ROADMAP.md Phase 91; docs/quality-programme-design.md § 45).
+# phase's, found by oasdiff (ROADMAP.md Phase 91; docs/quality-programme-design.md § API design conformance).
 #
 # oasdiff (https://github.com/oasdiff/oasdiff, Apache-2.0) compares two OpenAPI documents.
 # `oasdiff breaking <base> <revision>` reports the changes at level ERR ("definite breaking

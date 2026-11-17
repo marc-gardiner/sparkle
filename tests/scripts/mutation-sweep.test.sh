@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, was Phase 25;
-# docs/quality-programme-design.md § 59): scripts/mutation-sweep.sh picks one suspect module from
+# docs/quality-programme-design.md § The weekly mutation sweep): scripts/mutation-sweep.sh picks one suspect module from
 # git (most `fix:` commits in the 28 days to --as-of), mutation-tests it with the tool for its
 # ecosystem (StrykerJS, Stryker.NET, mutmut), and prints each survivor, a score per file, a
 # counts line and an always-advise evidence line for test-effectiveness. Its config,
@@ -358,7 +358,7 @@ t "js: a run past --timeout is stopped and not covered"
   expect_out "not covered — the StrykerJS run did not finish within 2s"
 
 # ---------------------------------------------------------------------------
-# The install (§ 53) and the pinned tool
+# The install (docs/quality-programme-design.md § One recorded install) and the pinned tool
 # ---------------------------------------------------------------------------
 
 t "install: a failed recorded install is not covered, and the tool never runs"

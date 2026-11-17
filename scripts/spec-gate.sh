@@ -12,7 +12,7 @@
 #     <project-root>   the checkout to validate in — the feature worktree at the verifier
 #     --config <file>  read `universe_path` from this file instead of
 #                      <project-root>/.sparkle/sparkle-config.md. Callers that must read
-#                      config from a branch tip (invariant 6) materialize it with
+#                      config from a branch tip, never the working tree, materialize it with
 #                      `scripts/show-at.sh <metadata_branch> .sparkle/sparkle-config.md > <file>`
 #                      (stopping when that fails). A file that is empty or unreadable is
 #                      `spec: ERROR`, never `n/a`: a failed read must not switch the gate off.

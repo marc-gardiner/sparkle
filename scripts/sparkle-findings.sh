@@ -5,7 +5,7 @@
 # Every lesson a task teaches lands in the project (agent-rules/_learned/). This is the one that
 # is about Sparkle: a step re-run, a fix loop, a guard that failed, a Scout estimate that missed,
 # a kept step with no agent on record. /sparkle:close runs it on every task and commits what it
-# prints on the rolling learning PR (context/learning.md § 5). Nothing is sent anywhere; a human decides whether it reaches the
+# prints on the rolling learning PR (context/learning.md § The Sparkle findings file). Nothing is sent anywhere; a human decides whether it reaches the
 # Sparkle repo. No model writes or rates a line: every finding is read from a record a script
 # or a hook wrote, through the readers the other scripts already use.
 #

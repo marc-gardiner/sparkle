@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # licence-compliance's reading: how many of the project's dependencies carry a licence its
-# allow-list does not allow (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 31,
-# and § 43 for several ecosystems in one repo).
+# allow-list does not allow (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § Licence compliance, read from the SBOM,
+# and docs/quality-programme-design.md § Every ecosystem in the repo is read for several ecosystems in one repo).
 #
 # The allow-list is licence-compliance's `standard:` in .sparkle/quality.md, read through
 # scripts/quality-topology-check.sh --standard, which checks it first (QT9):
@@ -38,14 +38,14 @@
 # It runs only when the phase changed a dependency file: a manifest or lockfile named in the
 # first two columns of licence-sbom-tools.md's table, anywhere in the repo, changed since HEAD (tracked or
 # untracked, as scripts/quality-evidence.sh's phase files are). A name there with a `*` is a
-# pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § 40).
+# pattern over the file's own name (`*.csproj`, docs/quality-programme-design.md § .NET in the SBOM table).
 #
-# Bun (§ 66): a bun.lock is the manifest of the `bun` row, built with cdxgen, which reads the lockfile
+# Bun (docs/quality-programme-design.md § Bun is read): a bun.lock is the manifest of the `bun` row, built with cdxgen, which reads the lockfile
 # itself (no install, no node_modules). A folder at or below a bun.lock is read from it, so the
 # Node row builds no SBOM of its own there: `npm sbom` reads node_modules, and fails without them.
 # Bun's binary lockfile, bun.lockb, has no tool (cdxgen does not parse it).
 #
-# Fail closed (§ 43): an ecosystem the scan could not read is never a pass for the repo. That is
+# Fail closed (docs/quality-programme-design.md § Every ecosystem in the repo is read): an ecosystem the scan could not read is never a pass for the repo. That is
 # an ecosystem with no SBOM tool (Bun's bun.lockb), lockfiles and no manifest, or for any one folder a
 # missing SBOM, one older than a changed dependency file (of any ecosystem: every SBOM is rebuilt
 # at each dependency change), or one that is not CycloneDX; or SBOMs that list no component. Any
@@ -60,7 +60,7 @@
 #         licence: skipped — no dependency change            exit 0
 #         licence: not covered — <why>                       exit 2 (an ecosystem not read, no jq,
 #                                                            no usable allow-list, no components)
-#       where <ecosystems> (a full read, § 50) is every ecosystem read, each its table id, in
+#       where <ecosystems> (a full read, docs/quality-programme-design.md § A full licence read names its ecosystems) is every ecosystem read, each its table id, in
 #       the order of context/licence-sbom-tools.md's table, `, ` between them; and
 #       <why>, when ecosystems were not read, is `<ecosystem>: <why>` for each, `; `
 #       between them, then `; read <ecosystem>: <N> violation(s) among <M> component(s)` for
@@ -121,7 +121,7 @@ done < <({ git -C "$ROOT" diff -z --name-only HEAD 2>/dev/null
 
 joined() { local IFS=,; printf '%s' "$*" | sed 's/,/, /g'; }
 
-# --- the SBOMs the repo needs, one per folder of an ecosystem (§ 43) ---------------------
+# --- the SBOMs the repo needs, one per folder of an ecosystem (docs/quality-programme-design.md § Every ecosystem in the repo is read) ---------------------
 # bun_covers <folder> -- 0 when the folder, or one above it, holds a bun.lock in the repo (tracked,
 # or untracked and not ignored: the same list plan_sources reads).
 bun_covers() {
@@ -164,7 +164,7 @@ plan_sources() {
     [ "${#mine[@]}" -gt 0 ] || continue
     covered=0
     if [ "$eco" = node ]; then
-      # A folder at or below a bun.lock is built with cdxgen from it (§ 66), not with npm sbom.
+      # A folder at or below a bun.lock is built with cdxgen from it (docs/quality-programme-design.md § Bun is read), not with npm sbom.
       kept=()
       for d in ${dirs[@]+"${dirs[@]}"}; do
         if bun_covers "$d"; then covered=1; else kept+=("$d"); fi
@@ -376,7 +376,7 @@ while IFS=$'\x1e' read -r eco grp name ver lics; do
   printf 'violation: %s — %s\n' "$who" "$WHY"
 done <<< "$rows"
 
-# --- the verdict: a partial read is never a pass (§ 43) --------------------------------
+# --- the verdict: a partial read is never a pass (docs/quality-programme-design.md § Every ecosystem in the repo is read) --------------------------------
 SUMMARY="" RLIST=""
 for k in "${!READ[@]}"; do
   e="${READ[k]}"
@@ -391,7 +391,7 @@ if [ "${#GAPS[@]}" -gt 0 ]; then
   nc "$why$SUMMARY"
 fi
 [ "$TOTAL" -gt 0 ] || nc "no dependency file of any ecosystem is left in the repo, so there was nothing to read"
-# A full read names every ecosystem it read (§ 50), in READ's order: plan_sources walks the
+# A full read names every ecosystem it read (docs/quality-programme-design.md § A full licence read names its ecosystems), in READ's order: plan_sources walks the
 # table's rows in order, so the list is the table's order, whatever order the SBOMs were written.
 printf 'licence: %s violation(s) among %s component(s) — read: %s\n' "$VIOL" "$TOTAL" "$RLIST"
 [ "$VIOL" -eq 0 ]

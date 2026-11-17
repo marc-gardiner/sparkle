@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the eval runner (ROADMAP.md Phase 87 Wave 4, the AI-specific family;
-# docs/quality-programme-design.md §§ 62 and 64): scripts/eval-run.sh runs the one eval command
+# docs/quality-programme-design.md § The AI-specific family, design pass and § The eval runner): scripts/eval-run.sh runs the one eval command
 # a project declares in .sparkle/profile.md § Commands § Evals and reads its `pass|fail <case-id> [tags]`
 # lines; scripts/lib/eval-grounding.sh counts the cases tagged grounding; and
 # scripts/quality-evidence.sh turns the run's record into output-accuracy-evals' and grounding's
@@ -159,7 +159,7 @@ t "a key=value word is a field, never a tag: grounding=1 is not the grounding ta
   t "an unknown field is kept in the raw lines"
   grep -q '^pass a model=x grounding=1$' "$L/.git/sparkle-reports/ev/evals.txt" && _ok || _no "the raw line was not kept"
 
-t "the fixture's example line reads (§ 62's format, with tokens=)"
+t "the fixture's example line reads (the format of docs/quality-programme-design.md § The AI-specific family, design pass, with tokens=)"
   mk_q "$Q_ON"; mk_l "pass invented-entity grounding tokens=42"
   run_er
   expect_out "evals: 1 of 1 case(s) passed (1.0000); grounding: 1 of 1 (1.0000); tokens: 42"

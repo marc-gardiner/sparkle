@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/ci-parity.sh, the report of the `run:` commands in a project's GitHub
 # workflows that /sparkle:build's verifier did not run (ROADMAP.md Phase 87, Wave 3b, "Drift and
-# parity"; docs/quality-programme-design.md § 19). Report-only: exit 0 whatever it finds, 2 on
+# parity"; docs/quality-programme-design.md § Drift and CI parity). Report-only: exit 0 whatever it finds, 2 on
 # bad input, never 1.
 #
 # The last block checks the wiring: the verifier runs the script and copies its `ci:` line,
@@ -245,7 +245,7 @@ VERDICT_JOB='
     steps:
       - run: make after'
 
-t "report: a generated file's sparkle-verdict job is Sparkle's own step, and is not listed (§ 34)"
+t "report: a generated file's sparkle-verdict job is Sparkle's own step, and is not listed (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step)"
   new_proj; wf sparkle-quality-per-pr.yml "jobs:
   project-checks:
     steps:

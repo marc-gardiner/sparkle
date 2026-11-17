@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Does the standards agent's report agree with itself? (ROADMAP.md Phase 87 Wave 3a;
-# docs/quality-programme-design.md § 28 and § 32.)
+# docs/quality-programme-design.md § The standards report is kept and § The standards report check.)
 #
 # hooks/dispatch-record.sh keeps the build-standards-agent's report at
 # <git common dir>/sparkle-reports/<slug>/<agentId>.md and logs `report=<agentId>` beside the
-# `lenses=` field of the dispatch (§ 28). Each finding opens with one heading line,
+# `lenses=` field of the dispatch (docs/quality-programme-design.md § The standards report is kept). Each finding opens with one heading line,
 # `### <Severity> · <tag> · <location> — <title>`, and the report's `Lens results:` line gives
 # one value per lens the prompt carried. On the Item 7b small-cli run the agent wrote
 # `documentation_accuracy: pass` under a lens it had filed a Major against, and nothing
@@ -21,7 +21,7 @@
 #                 tracked or untracked, and the phase began at HEAD's committer time.
 #
 # Which lenses were loaded is what the dispatch carried: the ids in the log's `lenses=` field,
-# which the hook re-hashed from the prompt that was sent (§ 20). A lens's mode is not in the log,
+# which the hook re-hashed from the prompt that was sent (docs/quality-programme-design.md § The lenses are pasted). A lens's mode is not in the log,
 # so it is recomputed with scripts/quality-lenses.sh, run from <worktree> as C7 runs it (a mode
 # is the effective topology's, whatever the files), over the metadata branch's quality.md, not the
 # working tree's (CR-1; a project with no origin remote reads the working tree's). A carried lens the loader lists as off or
@@ -57,9 +57,9 @@
 #                  only with no finding carrying the tag.
 #   SR9 naming     where the metadata branch has a glossary and the naming lens was carried, this
 #                  script runs scripts/glossary-lint.sh over the phase's files (less .sparkle/ and
-#                  files that are gone) as scripts/quality-evidence.sh does (§ 27): at least that
+#                  files that are gone) as scripts/quality-evidence.sh does (docs/quality-programme-design.md § Naming-glossary is read from the script): at least that
 #                  many RENAMEs must be findings tagged naming-glossary, and `n/a` is refused. An
-#                  agent that skipped the lens's glossary check no longer passes (§ 27's known gap).
+#                  agent that skipped the lens's glossary check no longer passes (the known gap in docs/quality-programme-design.md § Naming-glossary is read from the script).
 #   SR10 reads     every file of the phase that can be read as text was opened by the agent with
 #                  its Read tool. The hook lists what the agent opened from the agent's own
 #                  transcript when it stops (hooks/dispatch-record.sh, WHAT THE STANDARDS AGENT
@@ -68,7 +68,7 @@
 #                  Read that failed. Left out: files under .sparkle/, files the phase deleted, and
 #                  binary files (a NUL byte in the first 8000, as git decides). No list on record
 #                  fails closed. Run log item 21: the agent read 2 of 9 files and returned PASS.
-# The free-text summary ("Major Changes: 1") is not a record and is not read (§ 32).
+# The free-text summary ("Major Changes: 1") is not a record and is not read (docs/quality-programme-design.md § The standards report check).
 #
 # Bash 3.2 itself, but the loader needs bash 4: under an older bash it exits 2 and SR1 fails.
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
@@ -232,7 +232,7 @@ awk -F'\t' '
 RENAMES=-1 NAMING_WHY=""
 if grep -q '^naming-glossary	' "$TMPD/lenses"; then
   if mb=$(mb_name "$WT") && mbid=$(mb_commit "$WT" "$mb"); then
-    # The lens's one setting is its mode (§ 37): off never loads it, so SR9 never sees it.
+    # The lens's one setting is its mode (docs/quality-programme-design.md § One setting for naming): off never loads it, so SR9 never sees it.
     if git -C "$WT" show "$mbid:.sparkle/c4/c4-glossary.md" > "$TMPD/glossary" 2>/dev/null; then
       lint=()
       while IFS= read -r -d '' f; do

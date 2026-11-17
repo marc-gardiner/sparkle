@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Tests for licence-compliance (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 31): scripts/licence-scan.sh, the reading; scripts/quality-topology-check.sh's QT9 and
+# § Licence compliance, read from the SBOM): scripts/licence-scan.sh, the reading; scripts/quality-topology-check.sh's QT9 and
 # --standard, which check and hand it the allow-list; the general --propose rule ignite uses to
 # recommend it (and every other dimension that can be checked); and its evidence line, which
 # scripts/quality-evidence.sh reads by running the scan itself.
 #
 # Each scan case is a fresh repo R with `.sparkle/.local/` ignored, as /sparkle:ignite sets a
 # project up, a quality.md Q outside it, and its SBOMs written where the verifier writes them
-# (§ 43: one per folder that holds an ecosystem's manifest, one per project for .NET).
+# (docs/quality-programme-design.md § Every ecosystem in the repo is read: one per folder that holds an ecosystem's manifest, one per project for .NET).
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"
@@ -60,7 +60,7 @@ change_deps() { printf '{"name":"app","dependencies":{"x":"1"}}\n' > "$R/package
 run_scan() { run_cmd bash "$SCAN" --quality "$Q" "$@" "$R"; }
 
 # expect_last <line> -- the scan's last non-empty line is exactly <line> (expect_out matches a
-# part, so the bare count line would pass a check for the count line with its list, § 50).
+# part, so the bare count line would pass a check for the count line with its list, docs/quality-programme-design.md § A full licence read names its ecosystems).
 expect_last() {
   local got
   got=$(printf '%s\n' "$OUTPUT" | tr -d '\r' | grep . | tail -n 1)
@@ -89,7 +89,7 @@ t "every licence allowed: 0 violations, exit 0, and the project's own licence is
   expect_exit 0
   expect_out "licence: 0 violation(s) among 2 component(s)"
 
-t "a full read of one ecosystem names it on the count line (§ 50)"
+t "a full read of one ecosystem names it on the count line (docs/quality-programme-design.md § A full licence read names its ecosystems)"
   mk_r; mk_q "$ALLOW"; change_deps
   sbom "$(comp a "$(lid MIT)")" "$(comp copyleft "$(lid GPL-3.0-only)")"
   run_scan
@@ -235,7 +235,7 @@ t "a file named like a manifest but not in the table is not a dependency change"
   run_scan
   expect_out "licence: skipped — no dependency change"
 
-# --- .NET (docs/quality-programme-design.md § 40) --------------------------------------
+# --- .NET (docs/quality-programme-design.md § .NET in the SBOM table) --------------------------------------
 # The table's .NET names are patterns (`*.csproj`), matched against a file's own name.
 
 t ".NET: a changed project file in a subfolder is a dependency change, and --needs-sbom names it"
@@ -343,7 +343,7 @@ t ".NET: the probe lists the solution and project files, each named by the table
   OUTPUT="unmatched:${unmatched:- none}"
   expect_out "unmatched: none"
 
-# --- several ecosystems in one repo (docs/quality-programme-design.md § 43) ----------------
+# --- several ecosystems in one repo (docs/quality-programme-design.md § Every ecosystem in the repo is read) ----------------
 # mk_rd -- R, mk_r's repo with a committed .NET project beside its package.json.
 API=dotnet/src/Api/Api.csproj.cdx.json
 mk_rd() {
@@ -464,7 +464,7 @@ t ".NET: a packages.config is its own SBOM; central package files alone give not
   run_scan --needs-sbom
   expect_out "cannot build: dotnet: no project file or packages.config to build an SBOM from"
 
-# --- one ecosystem in several folders: one SBOM per folder (§ 43) ----------------------
+# --- one ecosystem in several folders: one SBOM per folder (docs/quality-programme-design.md § Every ecosystem in the repo is read) ----------------------
 # mk_rn -- R, a repo with two committed Node folders, web/ and e2e/, and no root manifest.
 WEB=node/web.cdx.json E2E=node/e2e.cdx.json
 mk_rn() {
@@ -671,7 +671,7 @@ python="
 bun=
 bun-lockb=cdxgen does not parse Bun's binary lockfile"
 
-# --- Bun: cdxgen's SBOM of bun.lock (docs/quality-programme-design.md § 66) --------------
+# --- Bun: cdxgen's SBOM of bun.lock (docs/quality-programme-design.md § Bun is read) --------------
 # tests/fixtures/bun-cdxgen/bom.cdx.json is what `@cyclonedx/cdxgen@12.9.1 -t bun --spec-version 1.6`
 # printed for that folder's package.json and bun.lock (FETCH_LICENSE=true, a folder with no
 # node_modules), recorded once; its only edit is the path in its SrcFile properties. These cases
@@ -894,7 +894,7 @@ t "--standard on a failing file prints no standard, and refuses an unknown id or
   expect_exit 2
 
 # ---------------------------------------------------------------------------
-# --propose: ignite recommends what can be checked (§ 31)
+# --propose: ignite recommends what can be checked (docs/quality-programme-design.md § Licence compliance, read from the SBOM)
 # ---------------------------------------------------------------------------
 
 t "propose: an always dimension fits with no surface at all; with a checker but no target it is only counted"
@@ -1037,7 +1037,7 @@ t "evidence: Bun's binary lockfile beside Node names it and what was read"
   expect_exit 0
   expect_lc "    - licence-compliance | enforce | scripts/licence-scan.sh | - | 0 | not covered — bun-lockb: cdxgen does not parse Bun's binary lockfile (bun.lockb); read node: 0 violation(s) among 1 component(s)"
 
-t "evidence: a full read of two ecosystems carries both on the checker field, and --render reads the line (§ 50)"
+t "evidence: a full read of two ecosystems carries both on the checker field, and --render reads the line (docs/quality-programme-design.md § A full licence read names its ecosystems)"
   mk_rd; mk_q "$ALLOW"; change_deps; mk_task
   sbom "$(comp left-pad "$(lid MIT)")"
   sbom_at "$API" "$(comp Newtonsoft.Json "$(lid MIT)")"

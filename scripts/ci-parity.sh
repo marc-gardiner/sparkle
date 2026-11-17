@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The commands a project's CI runs that /sparkle:build's verifier did not (ROADMAP.md Phase 87,
-# Wave 3b, "Drift and parity"; docs/quality-programme-design.md § 19).
+# Wave 3b, "Drift and parity"; docs/quality-programme-design.md § Drift and CI parity).
 #
 # The verifier finds its checks from profile.md § Commands and config files, and never reads
 # .github/workflows/. So a phase can be green in the session and red on the pull request. This
@@ -24,7 +24,7 @@
 # those). The generated sparkle-quality-*.yml files ARE read: they are meant to run exactly
 # the verifier's commands, so a line there that the verifier did not run means their commands went stale,
 # which their own --check cannot see. Their sparkle-verdict job is skipped: it runs Sparkle's
-# own verdict from a pinned Sparkle checkout (docs/quality-programme-design.md § 34), never a
+# own verdict from a pinned Sparkle checkout (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step), never a
 # project check the verifier could run, so listing it would add the same lines to every phase.
 # A `uses:` step (an action) is not a `run:` command and is not listed.
 #
@@ -98,7 +98,7 @@ FNR == 1 { finish(); fname = FILENAME; gen = (FILENAME ~ /(^|\/)sparkle-quality-
     if (blank || ind > kc) { content(line, ind, blank); next }
     finish()
   }
-  # A generated file's sparkle-verdict job is Sparkle's own step, not a project check (§ 34).
+  # A generated file's sparkle-verdict job is Sparkle's own step, not a project check (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step).
   if (gen && line ~ /^  [A-Za-z0-9_-]+:[ \t]*$/) { k = line; gsub(/[ :\t]/, "", k); skipjob = (k == "sparkle-verdict") }
   if (skipjob) next
   if (!match(line, /^ *(- +)?run:([ \t]|$)/)) next

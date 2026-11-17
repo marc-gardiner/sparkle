@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for latency's reading (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md
-# § 35): scripts/latency-apdex.sh runs the command a project declares in .sparkle/profile.md
+# § Latency, read from a declared command): scripts/latency-apdex.sh runs the command a project declares in .sparkle/profile.md
 # and scores what it prints by the Apdex Technical Specification 1.1; QT10 in
 # scripts/quality-topology-check.sh refuses a standard with no readable T; and
 # scripts/quality-evidence.sh turns the run's record into latency's evidence line.
@@ -175,7 +175,7 @@ t "latency off (the default) is skipped, and the command is not run"
   expect_out "latency: skipped — latency is off in quality.md"
   [ ! -e "$L/ran.flag" ] && _ok || _no "the command ran"
 
-t "a UI-only phase is pending: its Core Web Vitals are read from /sparkle:verify's run (§ 69)"
+t "a UI-only phase is pending: its Core Web Vitals are read from /sparkle:verify's run (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf 'export const A = 1\n' > "$L/page.tsx"
   run_la
@@ -276,7 +276,7 @@ t "--standard prints the file's standard, else the registry's"
   run_cmd bash "$TOPO" --standard latency
   expect_out "Apdex Technical Specification 1.1 (service, T=300ms)"
 
-t "propose: latency needs its command (API) or a browser run (UI alone, § 69) first; with that, it is proposed"
+t "propose: latency needs its command (API) or a browser run (UI alone, docs/quality-programme-design.md § Core Web Vitals, read from the browser walk) first; with that, it is proposed"
   run_cmd bash "$TOPO" --propose api
   expect_no_out "  - id: latency"
   expect_out "  #   latency — needs the latency command"
@@ -369,7 +369,7 @@ t "evidence: no verifier run is not covered, never a pass"
   run_qe
   expect_lat "    - latency | enforce | scripts/latency-apdex.sh | - | 0.85 | not covered — no latency run is recorded for this phase: build-verifier-agent runs scripts/latency-apdex.sh in the verifier"
 
-t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (§ 69)"
+t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk)"
   mk_q "$Q_ON"; API=no mk_l "10"
   printf '<p>hi</p>\n' > "$L/index.html"
   run_qe

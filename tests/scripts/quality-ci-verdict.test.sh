@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-ci-verdict.sh, the step the generated CI's sparkle-verdict job runs
-# (ROADMAP.md Phase 87, Wave 3c; docs/quality-programme-design.md § 34).
+# (ROADMAP.md Phase 87, Wave 3c; docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step).
 #
 # Each case builds what a pull request's runner holds: an upstream repo with the metadata
 # branch, and a clone of it checked out detached at the pull request's head, with no local
@@ -56,7 +56,7 @@ runner() {
 }
 
 # run_v <args>... -- run the script from the PR clone's root, with the run's date as the
-# generated step passes it (§ 46). run_v_bare passes only what it is given.
+# generated step passes it (docs/quality-programme-design.md § Scheduled readings get a home). run_v_bare passes only what it is given.
 run_v() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 run_v_bare() { OUTPUT=$(cd "$PR" && bash "$VERDICT" "$@" 2>&1); STATUS=$?; }
 
@@ -143,7 +143,7 @@ t "task file: only the pull request's own changes count, not what moved on the b
   expect_out "--task .sparkle/tasks/mine.md"
 
 # ---------------------------------------------------------------------------
-# --as-of: the run's date, required and passed on (docs/quality-programme-design.md § 46)
+# --as-of: the run's date, required and passed on (docs/quality-programme-design.md § Scheduled readings get a home)
 # ---------------------------------------------------------------------------
 
 t "as-of: without --as-of the step cannot run, rather than read a clock"
@@ -209,7 +209,7 @@ t "real profile: the commit id it is given as --ref is one quality-profile.sh ac
 # judged by that edit: the verdict counts only enforce, so a code-security reading of 2
 # Blockers on the metadata branch stopped failing it. The step now reads the base branch's
 # quality.md (the registry defaults when it has none) and passes it as --quality.
-# docs/quality-programme-design.md § 29 and § 39 refuse to read the metadata-branch name and
+# docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD and § Scout's context budget comes from origin/HEAD refuse to read the metadata-branch name and
 # the context budget from the commit under check for the same reason.
 # Red against the script as it stood (a gated repro in tests/bug-hunt/).
 # ---------------------------------------------------------------------------

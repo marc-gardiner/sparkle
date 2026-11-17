@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # The nightly eval run: output-accuracy-evals' and grounding's full-set readings, taken on a
-# schedule (ROADMAP.md Phase 111; docs/quality-programme-design.md §§ 46 and 62). Both dimensions
+# schedule (ROADMAP.md Phase 111; docs/quality-programme-design.md § Scheduled readings get a home and § The AI-specific family, design pass). Both dimensions
 # are per-phase in context/quality-registry.yaml: build's verifier runs only the cases tagged `phase`
 # (scripts/eval-run.sh --tag phase), so the cases that are not tagged `phase` are run here, with
 # the rest, every night. The generated sparkle-quality-nightly.yml (scripts/quality-ci.sh) runs
 # this, then scripts/readings-record.sh stores the evidence lines on the sparkle-readings branch
-# (§ 46) and scripts/scheduled-issues.sh opens an issue for one that fails. It prints; it writes
+# (docs/quality-programme-design.md § Scheduled readings get a home) and scripts/scheduled-issues.sh opens an issue for one that fails. It prints; it writes
 # nothing.
 #
 # It is not scripts/eval-run.sh: that script is a phase's check. It needs a task file, asks
 # scripts/llm-surface.sh whether the phase touched an LLM surface, and prints `evals:` lines for
 # build. A scheduled run has no task and no phase, and the record step needs evidence lines
-# (docs/quality-programme-design.md § 14), as scripts/flake-scan.sh prints. The eval command and
+# (docs/quality-programme-design.md § Evidence lines), as scripts/flake-scan.sh prints. The eval command and
 # its line format are the same: the first fenced block under `### Evals` in
 # .sparkle/profile.md § Commands (lib/profile.sh), one command, run from the repo root with no
 # input, printing one `pass|fail <case-id> [<tag>...] [<key>=<value>...]` line per case (the
@@ -24,7 +24,7 @@
 #                           (scripts/lib/eval-grounding.sh: grounding's checker)
 # The threshold is the effective one. pass is a ratio at or above it; fail is below it.
 #
-# The install, as scripts/flake-scan.sh reads it (§ 53): --install <file> is
+# The install, as scripts/flake-scan.sh reads it (docs/quality-programme-design.md § One recorded install): --install <file> is
 # scripts/recorded-install.sh's output; its last line `install: ok` or `install: none — ...`
 # goes on, and anything else (a failed install, or no result line) is not covered, and nothing is
 # run. The project's own command may need keys or services (a model API key, say): the generated
@@ -128,7 +128,7 @@ if ! on output-accuracy-evals && ! on grounding; then
   exit 0
 fi
 
-# --- the install (§ 53) ---------------------------------------------------------------------
+# --- the install (docs/quality-programme-design.md § One recorded install) ---------------------------------------------------------------------
 if [ -n "$INSTALL" ]; then
   il=$(tr -d '\r' < "$INSTALL" 2>/dev/null | grep -av '^[[:space:]]*$' | tail -n 1)
   case "$il" in

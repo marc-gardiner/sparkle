@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # interoperability's reading: the project's OpenAPI documents linted by Spectral against the
-# project's own ruleset (ROADMAP.md Phase 91; docs/quality-programme-design.md § 45).
+# project's own ruleset (ROADMAP.md Phase 91; docs/quality-programme-design.md § API design conformance).
 #
 # Spectral is the OpenAPI linter: rules are YAML, `extends: spectral:oas` pulls in its built-in
 # OpenAPI rules, and a project adds its own (https://github.com/stoplightio/spectral/blob/develop/docs/guides/4-custom-rulesets.md).
@@ -17,7 +17,7 @@
 # exits 1 when a result is at --fail-severity or above, 0 when none is, and 2 when it could not
 # run (packages/cli/src/commands/lint.ts). The reading is the count of `error` results; a
 # warning is printed and counted, never read as a failure. Which rule is an error is the
-# ruleset's choice, so the project decides what blocks (Phase 91's D2, inside the ruleset;
+# ruleset's choice, so the project decides what blocks (inside the ruleset;
 # the dimension's mode decides whether a failed reading blocks the phase).
 #
 # Whether the phase is API work is decided here, from facts, never by a model:

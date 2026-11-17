@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The check on a project's quality topology, .sparkle/quality.md (ROADMAP.md Phase 87, Wave 2
-# item 3; docs/quality-programme-design.md § 4).
+# item 3; docs/quality-programme-design.md § Where the topology lives).
 #
 # quality.md says, for each quality dimension the project has a view on, whether it is
 # enforced, only reported, off, or does not apply, and may name a standard, a threshold and a
@@ -20,7 +20,7 @@
 #       argument and no file, the project has no topology of its own: it passes, and the
 #       defaults are printed. A file named on the command line must exist.
 #   quality-topology-check.sh --propose <surface>[,<surface>...]
-#       Sort what ignite can recommend (docs/quality-programme-design.md § 31). Every dimension
+#       Sort what ignite can recommend (docs/quality-programme-design.md § Licence compliance, read from the SBOM). Every dimension
 #       that is off by default and fits the project goes in one of three buckets. It fits when
 #       its applies_when is `always`, or names a surface ignite detected (ui, api, llm,
 #       data-store, dependencies); the list may be empty (`--propose ""`), and the `always`
@@ -45,7 +45,7 @@
 #       given as id=path pairs. A config file is not a reading: it adds no entry, changes no mode,
 #       and moves no dimension out of its bucket above, where it is shown as a hint beside the
 #       dimension. The files are also listed, in registry order, as `covered outside Sparkle by
-#       <path>` (docs/quality-programme-design.md § 26). With no --propose, only that list is printed.
+#       <path>` (docs/quality-programme-design.md § The baseline). With no --propose, only that list is printed.
 #   quality-topology-check.sh --effective [quality.md]
 #       The same check; on a pass, instead of the summary, one tab-separated row per registry
 #       dimension, in registry order: id, effective mode (n/a with its reason), `named` when the
@@ -83,10 +83,10 @@
 #   QT8 enforce   an enforced dimension has a checker in the registry
 #   QT9 allow-list licence-compliance, when enforce or advise, has an effective standard that
 #                 is an allow-list naming at least one SPDX licence id, with well-formed
-#                 exceptions (scripts/lib/licence.sh; docs/quality-programme-design.md § 31)
+#                 exceptions (scripts/lib/licence.sh; docs/quality-programme-design.md § Licence compliance, read from the SBOM)
 #   QT10 apdex T  latency, when enforce or advise, has an effective standard that names its
 #                 Apdex target once, as T=<whole number>ms (scripts/lib/apdex.sh;
-#                 docs/quality-programme-design.md § 35)
+#                 docs/quality-programme-design.md § Latency, read from a declared command)
 #   QT11 scheduled a dimension the registry runs nightly, weekly or at release is enforced only
 #                 when a generated scheduled workflow runs it and records its reading: the file
 #                 for its effective cadence, .github/workflows/sparkle-quality-<cadence>.yml under
@@ -100,7 +100,7 @@
 #                 cadence is verify is never scheduled: its reading lives in the task file, like a
 #                 per-phase one, so QT11 does not apply to it. Release has no generated job,
 #                 so an enforced release dimension is always refused
-#                 (docs/quality-programme-design.md §§ 38 and 45). The workflow half is
+#                 (docs/quality-programme-design.md § The dependency audit, nightly and § API design conformance). The workflow half is
 #                 asked only of the current directory's own .sparkle/quality.md (or a file
 #                 with the same text, or any file where there is none): a file from another
 #                 commit, such as the metadata branch's copy a reader is handed as --quality,
@@ -208,7 +208,7 @@ if [ "$PROPOSING" = 1 ]; then
       die "unknown surface '$s' — expected one or more of: $(printf '%s\n' "${QUALITY_SURFACES[@]}" | grep -vx always | paste -sd, - | sed 's/,/, /g')"
     fi
   done
-  # What the probe found the project already covers: id -> its paths, comma-separated (§ 26).
+  # What the probe found the project already covers: id -> its paths, comma-separated (docs/quality-programme-design.md § The baseline).
   declare -A COV_BY=()   # assigned, so ${#COV_BY[@]} is 0 under set -u, not unbound (BUG-160)
   add_covered() {
     taxonomy_in_list "$1" QUALITY_IDS \
@@ -446,7 +446,7 @@ else
     if [ "$known" = 1 ] && [ "$base" = enforce ] && ! has_checker "$id"; then
       fail "QT8 enforce   $id: mode is enforce, and nothing checks it yet (the registry lists no checker) — set it to advise or off until one lands"
     # QT11: an enforced scheduled dimension needs a generated job that records its reading
-    # (§ 46). The registry's cadence decides whether it applies; the check itself runs once,
+    # (docs/quality-programme-design.md § Scheduled readings get a home). The registry's cadence decides whether it applies; the check itself runs once,
     # after the loop, when the file's cadences are all read.
     elif [ "$known" = 1 ] && [ "$base" = enforce ]; then
       case "${REG_CAD[$id]}" in
@@ -454,12 +454,12 @@ else
       esac
     fi
 
-    # QT9: licence-compliance's allow-list, the file's standard or the registry's (§ 31)
+    # QT9: licence-compliance's allow-list, the file's standard or the registry's (docs/quality-programme-design.md § Licence compliance, read from the SBOM)
     if [ "$known" = 1 ] && [ "$id" = licence-compliance ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
        && ! licence_allow_parse "${STD_OF[$id]:-${REG_STANDARD[$id]}}"; then
       for e in "${LA_ERRS[@]}"; do fail "QT9 allow-list $id: $e"; done
     fi
-    # QT10: latency's Apdex target, from the file's standard or the registry's (§ 35)
+    # QT10: latency's Apdex target, from the file's standard or the registry's (docs/quality-programme-design.md § Latency, read from a declared command)
     if [ "$known" = 1 ] && [ "$id" = latency ] && { [ "$base" = enforce ] || [ "$base" = advise ]; } \
        && ! apdex_t "${STD_OF[$id]:-${REG_STANDARD[$id]}}" > /dev/null; then
       fail "QT10 apdex T  $id: $APDEX_T_ERR"
@@ -467,7 +467,7 @@ else
   done
 fi
 
-# --- QT11: the scheduled workflow that records an enforced scheduled dimension (§ 46) -------
+# --- QT11: the scheduled workflow that records an enforced scheduled dimension (docs/quality-programme-design.md § Scheduled readings get a home) -------
 # Not under --ci-rows: quality-ci.sh writes and checks that workflow from those rows.
 # The workflow half (is the file there, does it run the dimension, does --check pass) asks about
 # THIS checkout's .github/workflows, which were generated from this checkout's own

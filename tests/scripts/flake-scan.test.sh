@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Tests for flake detection (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 51):
+# Tests for flake detection (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § Flake detection, nightly):
 # scripts/flake-scan.sh runs the project's Full Suite command (.sparkle/profile.md § Commands, the command
 # /sparkle:build's verifier runs) 5 times and reads how many runs'
 # exit codes disagreed with the rest: 5/0 and 0/5 are 0, 4/1 and 1/4 are 1, 3/2 and 2/3 are 2.
 # A hung run, or a command that cannot be found or run, is not covered, never a pass or a flake.
 # Also the registry entry, QT11 and --propose for flake-detection, and the install that runs
-# before it on a fresh runner (§ 53): scripts/recorded-install.sh, and flake-scan.sh --install.
+# before it on a fresh runner (docs/quality-programme-design.md § One recorded install): scripts/recorded-install.sh, and flake-scan.sh --install.
 #
 # The suite under test is a fake: fake-suite.sh counts its runs in a counter file and exits with
 # the code FAKE_CODES gives for that run ("hang" sleeps 30s), so the runs differ
@@ -235,7 +235,7 @@ t "the command runs in the repo root, with no input"
   expect_out "(5 passed, 0 failed)"
 
 # ---------------------------------------------------------------------------
-# The install (docs/quality-programme-design.md § 53): scripts/recorded-install.sh runs the
+# The install (docs/quality-programme-design.md § One recorded install): scripts/recorded-install.sh runs the
 # Install block of profile.md once, and flake-scan.sh --install reads its last line
 # ---------------------------------------------------------------------------
 

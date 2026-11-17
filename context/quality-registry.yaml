@@ -1,6 +1,6 @@
 # The quality registry: every quality dimension Sparkle knows, one entry each.
-# Decided in docs/quality-programme-design.md § 2 (the 53
-# ids) and § 3 (the entry's fields). The closed sets every field is checked against are
+# Decided in docs/quality-programme-design.md § The dimension list (the 53
+# ids) and docs/quality-programme-design.md § The registry entry (the entry's fields). The closed sets every field is checked against are
 # taxonomy://QUALITY_DIMENSIONS in context/canonical-taxonomy.md.
 #
 # Checked by scripts/quality-registry-check.sh (run by tests/scripts/quality-registry-check.test.sh
@@ -8,24 +8,24 @@
 # project's own choices, .sparkle/quality.md, against it and proposes entries for /sparkle:ignite.
 #
 # What an unmodified project gets is default_mode: what the build already checks, so nothing
-# changes until a project opts in. It is `enforce` on exactly fourteen dimensions (§ 2's default
+# changes until a project opts in. It is `enforce` on exactly fourteen dimensions (docs/quality-programme-design.md § The dimension list gives the default
 # topology): six of the seven Sparkle has always enforced; api-security and llm-security, which
 # the standards agent applied on API and LLM work before they became lenses; and the six whose
 # standards-agent section could raise a Blocker before it became a lens (functional-completeness,
-# resource-use, fault-tolerance, operability, structure-drift, documentation-accuracy; § 16).
+# resource-use, fault-tolerance, operability, structure-drift, documentation-accuracy; docs/quality-programme-design.md § The standards agent's lenses).
 # Each lists as `checker` the gates pinned for it in tests/quality/default-gates.tsv. It is
 # `advise` on three: readability-complexity and code-smells, whose section only ever raised
 # Major, and naming-glossary, whose RENAME was only info under the default of the naming setting
-# sparkle-config.md used to hold (§ 37: the mode is now naming's one setting).
+# sparkle-config.md used to hold (docs/quality-programme-design.md § One setting for naming: the mode is now naming's one setting).
 # Five dimensions (accessibility, api-security, llm-security, latency, availability-slo) name a
 # pinned standard; the other three default to `off`. The remaining 33 are legal ids, also
-# `off`; eleven (technique-breadth, licence-compliance, diff-coverage since § 36, supply-chain
-# and tech-debt-freshness since § 38, interoperability and api-compatibility since § 45,
-# flake-detection since § 51, output-accuracy-evals and grounding since § 64, and testability,
+# `off`; eleven (technique-breadth, licence-compliance, diff-coverage since docs/quality-programme-design.md § Diff coverage per phase, supply-chain
+# and tech-debt-freshness since docs/quality-programme-design.md § The dependency audit, nightly, interoperability and api-compatibility since § API design conformance,
+# flake-detection since docs/quality-programme-design.md § Flake detection, nightly, output-accuracy-evals and grounding since § The eval runner, and testability,
 # read by scripts/testability-scan.sh) name a
 # checker, the rest have none yet.
 # latency, one of those five, names two (scripts/latency-apdex.sh, an API's Apdex; and
-# scripts/web-vitals.sh, a UI's Core Web Vitals from /sparkle:verify's run, § 69) and stays `off`.
+# scripts/web-vitals.sh, a UI's Core Web Vitals from /sparkle:verify's run, docs/quality-programme-design.md § Core Web Vitals, read from the browser walk) and stays `off`.
 #
 # checker is a LIST because a dimension can have several gates (process-integrity has six). One
 # path still belongs to one dimension only: the validator fails a path two entries both list.
@@ -38,30 +38,30 @@
 # Pinned standards, checked 2026-11-03:
 #   OWASP ASVS 5.0.0                  https://github.com/OWASP/ASVS/releases/tag/v5.0.0_release (as agents/build-standards-agent.md cites it)
 #   WCAG 2.2 AA                       https://www.w3.org/TR/WCAG22/ (also context/wcag-criteria.md)
-#   OWASP Top 10:2025                 https://top10.owasp.org/2025/ (checked 2026-11-08, § 68)
+#   OWASP Top 10:2025                 https://top10.owasp.org/2025/ (checked 2026-11-08, docs/quality-programme-design.md § The OWASP Top 10:2025 in)
 #   OWASP API Security Top 10 2023    https://api-security.owasp.org/editions/2023/en/0x11-t10
 #   OWASP Top 10 for LLM Apps 2025    https://genai.owasp.org/llm-top-10/
-#   OWASP Top 10 for Agentic Apps 2026 https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ (checked 2026-11-08, § 67)
+#   OWASP Top 10 for Agentic Apps 2026 https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/ (checked 2026-11-08, docs/quality-programme-design.md § The OWASP Top 10 for Agentic Applications)
 #   Apdex Technical Specification 1.1 https://en.wikipedia.org/wiki/Apdex (links the Apdex Alliance spec, V11)
 #   Core Web Vitals (LCP, INP, CLS)   https://web.dev/articles/vitals (INP replaced FID in 2024)
 #   Google SRE book, ch. 4 SLOs       https://sre.google/sre-book/service-level-objectives/
-# Pinned 2026-11-06 (§ 38):
+# Pinned 2026-11-06 (docs/quality-programme-design.md § The dependency audit, nightly):
 #   OSV-Scanner 2 (2.7.0 then)        https://google.github.io/osv-scanner/output/ (exit codes, JSON)
 #   CVSS v3.1 rating scale            https://www.first.org/cvss/v3.1/specification-document (Table 14)
 #   deps.dev API v3                   https://docs.deps.dev/api/v3/ (GetPackage, isDefault)
-# Pinned 2026-11-07 (§ 45):
+# Pinned 2026-11-07 (docs/quality-programme-design.md § API design conformance):
 #   Spectral CLI 6.17.0               https://github.com/stoplightio/spectral/blob/develop/docs/guides/2-cli.md
 #   oasdiff v1.34.1                   https://github.com/oasdiff/oasdiff/blob/main/docs/BREAKING-CHANGES.md
-# Pinned 2026-11-08 (§§ 62 and 64):
+# Pinned 2026-11-08 (docs/quality-programme-design.md § The AI-specific family, design pass and § The eval runner):
 #   OWASP AI Testing Guide v1         https://owasp.org/www-project-ai-testing-guide/ (AITG-APP-05, -11, -12)
 #   NIST AI 600-1 (July 2024)         https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf (§ 2.2 Confabulation)
-# Read 2026-11-08 (§ 69): latency's UI half, Core Web Vitals, "good" at the 75th percentile
+# Read 2026-11-08 (docs/quality-programme-design.md § Core Web Vitals, read from the browser walk): latency's UI half, Core Web Vitals, "good" at the 75th percentile
 #   https://web.dev/articles/vitals, /lcp (<= 2.5 s), /inp (<= 200 ms), /cls (<= 0.1)
 # The latency and availability thresholds (Apdex 0.85, SLO 99.5%) are Sparkle's defaults,
 # not the standards' own.
 
-# How old a scheduled reading may be and still count (docs/quality-programme-design.md § 46,
-# from § 22 D2: twice the cadence). A reading on the sparkle-readings branch older than this,
+# How old a scheduled reading may be and still count (docs/quality-programme-design.md § Scheduled readings get a home,
+# from docs/quality-programme-design.md § The sparkle profile, first part, where freshness is counted in runs: twice the cadence). A reading on the sparkle-readings branch older than this,
 # counted back from the --as-of date scripts/quality-profile.sh is given, is stale: hollow.
 # One row per scheduled cadence, the same for every project; a project's quality.md does not
 # change it. Read through scripts/lib/readings.sh; scripts/quality-registry-check.sh Q10 holds
@@ -160,7 +160,7 @@ dimensions:
   # The default threshold is the Apdex one.
   # Both halves are read at /sparkle:verify, on the running app: Apdex for an API, from a command
   # the project declares (T is read from the standard, `T=<n>ms`, docs/quality-programme-design.md
-  # § 35), and Core Web Vitals for a UI, from the browser run. Build leaves the line `pending`;
+  # § Latency, read from a declared command), and Core Web Vitals for a UI, from the browser run. Build leaves the line `pending`;
   # verify's capture fills it. The reading lives in the task file, like a per-phase one.
   - id: latency
     family: performs-and-scales
@@ -328,7 +328,7 @@ dimensions:
     direction: lower
 
   # Read by scripts/dependency-audit.sh from one OSV-Scanner run over the project's lockfiles
-  # (docs/quality-programme-design.md § 38): the vulnerability groups at or above the standard's
+  # (docs/quality-programme-design.md § The dependency audit, nightly): the vulnerability groups at or above the standard's
   # min-severity=<low|medium|high|critical>. Nightly, and nothing stores a scheduled reading
   # unless a generated scheduled workflow runs it, so QT11 refuses enforce without one; advise reports it.
   - id: supply-chain
@@ -344,7 +344,7 @@ dimensions:
     threshold: "0"
     direction: lower
 
-  # The standard is the project's allow-list (docs/quality-programme-design.md § 31); its
+  # The standard is the project's allow-list (docs/quality-programme-design.md § Licence compliance, read from the SBOM); its
   # default is the empty one /sparkle:ignite proposes, which QT9 refuses until it is filled.
   - id: licence-compliance
     family: protects-people-and-data
@@ -482,7 +482,7 @@ dimensions:
 
   # --- 6. fits-surroundings ---------------------------------------------------------------
 
-  # The API's OpenAPI documents (§ 45), read per phase by the verifier and again at the Sparkle-files update,
+  # The API's OpenAPI documents (docs/quality-programme-design.md § API design conformance), read per phase by the verifier and again at the Sparkle-files update,
   # and by the generated CI on every pull request. interoperability is Spectral's lint against the
   # project's own .spectral.yaml (its error count); api-compatibility is oasdiff's breaking
   # changes against HEAD's documents (its ERR count).
@@ -544,8 +544,8 @@ dimensions:
   # below, and of functional-completeness, resource-use, fault-tolerance and operability above,
   # are the standards agent's code-quality sections, cut out into lenses. Each
   # default is what its section could raise: enforce where it could block, advise where it only
-  # raised Major (docs/quality-programme-design.md § 16). readability-complexity's reading is
-  # scripts/structure-scan.sh's own count, run by scripts/quality-evidence.sh (§ 33); its lens
+  # raised Major (docs/quality-programme-design.md § The standards agent's lenses). readability-complexity's reading is
+  # scripts/structure-scan.sh's own count, run by scripts/quality-evidence.sh (docs/quality-programme-design.md § Structure readings per phase); its lens
   # still reviews, and its count is no longer the reading.
   - id: readability-complexity
     family: easy-to-change
@@ -604,12 +604,12 @@ dimensions:
     threshold: "0"
     direction: lower
 
-  # Two halves (§ 44). The reading is scripts/doc-accuracy.sh's count, run by
+  # Two halves (docs/quality-programme-design.md § Documentation accuracy, read from the docs). The reading is scripts/doc-accuracy.sh's count, run by
   # scripts/quality-evidence.sh: the paths, anchors and package scripts the project's README,
   # CONTRIBUTING and docs/ name that do not resolve after the change. The lens is the half a
   # script cannot judge, whether the prose still describes the code, on API work only; its value
   # on the report is no longer the reading. Citation staleness and API spec against code
-  # have no checker yet; a "covers X.Y.Z" stamp is read by scripts/doc-accuracy.sh (§ 61).
+  # have no checker yet; a "covers X.Y.Z" stamp is read by scripts/doc-accuracy.sh (docs/quality-programme-design.md § A "covers X.Y.Z" stamp).
   - id: documentation-accuracy
     family: easy-to-change
     asks: "Do the project's docs still match what the code does?"
@@ -625,12 +625,12 @@ dimensions:
 
   # Both halves, one line, from scripts/dependency-audit.sh's nightly run. "Are dependencies
   # current": the npm and NuGet packages OSV-Scanner lists that are a major version or more
-  # behind deps.dev's default version, asked by scripts/lib/deps-dev.sh (§ 38). "Is known debt
+  # behind deps.dev's default version, asked by scripts/lib/deps-dev.sh (docs/quality-programme-design.md § The dependency audit, nightly). "Is known debt
   # shrinking": scripts/structure-scan.sh's TODO_MARKERS plus LARGE_FILES, against the stored
   # reading from 30 or more days before the run on the sparkle-readings branch, by
-  # scripts/lib/debt-trend.sh (§ 52). The measured value is the packages behind plus the debt
+  # scripts/lib/debt-trend.sh (docs/quality-programme-design.md § The tech-debt trend, nightly). The measured value is the packages behind plus the debt
   # items added, so with threshold 0 either half missing misses. Nightly, so QT11 allows enforce
-  # only beside the generated nightly workflow (§ 46).
+  # only beside the generated nightly workflow (docs/quality-programme-design.md § Scheduled readings get a home).
   - id: tech-debt-freshness
     family: easy-to-change
     asks: "Are dependencies current, and is known debt shrinking?"
@@ -673,7 +673,7 @@ dimensions:
   # --- 8. evidence-quality ----------------------------------------------------------------
 
   # The per-phase mutation check. The weekly mutation sweep (scripts/mutation-sweep.sh,
-  # docs/quality-programme-design.md § 59) is a second checker of this same dimension at another
+  # docs/quality-programme-design.md § The weekly mutation sweep) is a second checker of this same dimension at another
   # cadence. An entry has one cadence, so the sweep's `weekly` is not here: scripts/quality-ci.sh
   # schedules it when this dimension is enforce or advise and the project keeps
   # .sparkle/mutation.md. It is not in `checker` either, which lists the per-phase gates
@@ -704,7 +704,7 @@ dimensions:
     threshold: "0.8"
     direction: higher
 
-  # The whole suite, 5 runs, exit codes compared (docs/quality-programme-design.md § 51). The
+  # The whole suite, 5 runs, exit codes compared (docs/quality-programme-design.md § Flake detection, nightly). The
   # nightly workflow scripts/quality-ci.sh generates runs it; its readings go on sparkle-readings.
   - id: flake-detection
     family: evidence-quality
@@ -789,7 +789,7 @@ dimensions:
   # --- 9. ai-specific ---------------------------------------------------------------------
 
   # Both read from one run of the eval command profile.md § Commands § Evals declares, at build's verifier
-  # on an LLM phase (docs/quality-programme-design.md §§ 62 and 64): all cases, and the cases
+  # on an LLM phase (docs/quality-programme-design.md § The AI-specific family, design pass and § The eval runner): all cases, and the cases
   # tagged grounding. Off by default: a run costs model calls and needs the project's API key.
   # grounding's code-side check stays in llm-security's LLM09 row.
   # Build runs the cases tagged `phase` (all of them, when none carries the tag); a nightly job in

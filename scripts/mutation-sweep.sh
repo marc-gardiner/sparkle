@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The weekly mutation sweep: one suspect module of the project, mutation-tested with the tool
 # for its ecosystem, and its score recorded as a trend (ROADMAP.md Phase 87 Wave 4, was Phase 25;
-# docs/quality-programme-design.md § 59). It is a second checker of test-effectiveness, whose
+# docs/quality-programme-design.md § The weekly mutation sweep). It is a second checker of test-effectiveness, whose
 # per-phase check is build's adversarial check. It is never a standing gate: its
 # evidence line is always `advise`, so scripts/readings-record.sh never turns the weekly run red
 # over a score, scripts/scheduled-issues.sh never opens an issue for one, and
@@ -52,7 +52,7 @@
 # package.json above a TS/JS module, no single .sln or .slnx for a .NET one, or a project that
 # configures mutmut itself (pyproject.toml [tool.mutmut] or setup.cfg [mutmut], which mutmut
 # would read instead); --install given and its file not ending in `install: ok` or
-# `install: none — ...` (scripts/recorded-install.sh's result, § 53); the tool's install
+# `install: none — ...` (scripts/recorded-install.sh's result, docs/quality-programme-design.md § One recorded install); the tool's install
 # failing (--install-tool); the tool missing; the run not finishing within --timeout; the tool
 # writing no report, or one that cannot be read.
 #
@@ -81,7 +81,7 @@
 #     survivor: ... and <m> more in the report                    when there are more
 #     sweep: <file> killed=<k> survived=<s> ... score <x>          one per file
 #     sweep: not covered — <why>                                   instead, when it is
-#   then the counts line and the evidence line (§ 14), last:
+#   then the counts line and the evidence line (docs/quality-programme-design.md § Evidence lines), last:
 #     test-effectiveness counts: killed=<n> survived=<n> timeout=<n> no-coverage=<n> errors=<n> ignored=<n> excluded=<n> score-pct=<n>
 #     test-effectiveness | advise | scripts/mutation-sweep.sh | <score> (<module>) | 0.6 | <result>
 #   The counts ride the readings line's counts field (scripts/lib/readings.sh), and the module
@@ -310,7 +310,7 @@ fi
 printf 'sweep: %s over %d file(s) of %s\n' "$TOOL" "${#MFILES[@]}" "$MODULE"
 report_line "Tool: $TOOL, over ${#MFILES[@]} file(s)."
 
-# --- the install (§ 53) ---------------------------------------------------------------------
+# --- the install (docs/quality-programme-design.md § One recorded install) ---------------------------------------------------------------------
 if [ -n "$INSTALL" ]; then
   il=$(tr -d '\r' < "$INSTALL" 2>/dev/null | grep -av '^[[:space:]]*$' | tail -n 1)
   case "$il" in

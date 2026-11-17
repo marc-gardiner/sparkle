@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The Hello World fixture under two quality topologies (ROADMAP.md Phase 87, Wave 2 item 7,
-# its first part; docs/quality-programme-design.md § 16).
+# its first part; docs/quality-programme-design.md § The standards agent's lenses).
 #
 # benchmark/topologies/ holds two .sparkle/quality.md files for the fixture: a small CLI and a
 # UI plus an API. benchmark/harness.py stages one into the fixture when a run's config sets

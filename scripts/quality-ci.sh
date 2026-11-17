@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The CI a project's quality topology asks for: generated, then checked (ROADMAP.md Phase 87,
-# Wave 3b item 1a; docs/quality-programme-design.md § 8 and § 17).
+# Wave 3b item 1a; docs/quality-programme-design.md § The CI generator and § The generated CI, first part).
 #
 # It writes .github/workflows/sparkle-quality-per-pr.yml from the effective topology, which
 # scripts/quality-topology-check.sh --effective gives (the project's .sparkle/quality.md over
@@ -17,12 +17,12 @@
 #     § Commands records in the working tree, read by lib/profile.sh: Full Suite is the tests,
 #     Build the build, Lint then Type Check the lint (a category with none reads `n/a`). Before
 #     them it runs the project's install, which the verifier never needs (the developer's machine is set
-#     up): the Install block of the same section (§ 53). The scheduled file's
+#     up): the Install block of the same section (docs/quality-programme-design.md § One recorded install). The scheduled file's
 #     scripts/recorded-install.sh reads the same block when it runs, so the two install the same
 #     thing; QC12 fails the per-pr file once the block changes, and recorded-install.sh refuses to
 #     run while they differ.
 #   - When interoperability or api-compatibility is enforce or advise (ROADMAP.md Phase 91,
-#     § 45), project-checks also runs the API checks the verifier runs, from tools the project does
+#     docs/quality-programme-design.md § API design conformance), project-checks also runs the API checks the verifier runs, from tools the project does
 #     not need Sparkle for: Spectral over the OpenAPI documents with the project's .spectral.yaml
 #     (api-spec-lint), and oasdiff's breaking changes against the base branch (api-breaking).
 #     The documents and the ruleset are found when the file is written (QC10 re-checks them);
@@ -36,7 +36,7 @@
 #     checker the registry names for it. Most checkers cannot run in CI: a script needs
 #     arguments from a task or a phase, and an agent or a lens needs a model. The file says so,
 #     rather than running a check that is not real.
-#   - A second job, sparkle-verdict (§ 34): does the project sparkle? It checks the project out
+#   - A second job, sparkle-verdict (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step): does the project sparkle? It checks the project out
 #     with full history, fails by name when the SPARKLE_TOKEN repository secret is not set,
 #     checks Sparkle out a second time (marc-gardiner/sparkle, private) at the tag of the version
 #     running this script, v<plugin.json version>, with that secret as its token, and runs
@@ -45,12 +45,12 @@
 #     file is generated, from .sparkle/sparkle-config.md in the working tree (ignite generates
 #     before its init commit), and written into the step. The step passes --as-of, the UTC date
 #     the runner reads when the step starts, so the profile judges scheduled readings against the
-#     run's own date, never a clock inside a script (§ 46).
+#     run's own date, never a clock inside a script (docs/quality-programme-design.md § Scheduled readings get a home).
 #
-# The scheduled files (Wave 3b item 1b, § 46). For each of nightly and weekly, when an enforce
+# The scheduled files (Wave 3b item 1b, docs/quality-programme-design.md § Scheduled readings get a home). For each of nightly and weekly, when an enforce
 # or advise dimension at that effective cadence has a script that reads it on a schedule (the
 # table in scheduled_runner below; today scripts/dependency-audit.sh, for supply-chain and
-# tech-debt-freshness, and scripts/flake-scan.sh, for flake-detection, § 51),
+# tech-debt-freshness, and scripts/flake-scan.sh, for flake-detection, docs/quality-programme-design.md § Flake detection, nightly),
 # sparkle-quality-<cadence>.yml: on a cron schedule and by hand, two jobs. `readings` (contents:
 # read, its project checkout keeps no credentials) checks the project out into project/, Sparkle
 # at the same pin, runs each script (the ones that run the project's code, today flake-scan.sh,
@@ -58,12 +58,12 @@
 # (contents: write, issues: write) runs no project code: it downloads the artifact, runs
 # scripts/readings-record.sh, which appends the run's readings to the sparkle-readings branch
 # and pushes it, then scripts/scheduled-issues.sh, which opens one GitHub issue per failing
-# dimension, comments on it while it fails and closes it when it passes (§ 54). The split keeps
+# dimension, comments on it while it fails and closes it when it passes (docs/quality-programme-design.md § A failed scheduled run opens an issue). The split keeps
 # the write token out of reach of the project's install scripts and tests. Every action is
 # pinned to a commit SHA (scripts/lib/pins.sh; QC13). A scheduled file no dimension needs any
 # more is removed when the script runs.
 #
-# The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, § 59). test-effectiveness is per-phase
+# The weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, docs/quality-programme-design.md § The weekly mutation sweep). test-effectiveness is per-phase
 # (build's adversarial check checks it), and its registry entry has one cadence, so no cadence decides this:
 # when test-effectiveness is enforce or advise at its per-phase cadence and the project keeps
 # the sweep's config, .sparkle/mutation.md in the working tree, the weekly file also runs
@@ -116,7 +116,7 @@
 #                 Sparkle runs that older Sparkle's verdict
 #   QC10 api      the project-checks job lints and compares the OpenAPI documents in the working
 #                 tree today, with the ruleset there today, as interoperability's and
-#                 api-compatibility's modes ask (§ 45): a document added, moved or deleted since
+#                 api-compatibility's modes ask (docs/quality-programme-design.md § API design conformance): a document added, moved or deleted since
 #                 the file was written is caught here
 #   QC11 scheduled each scheduled file has the generated header (QC2), is unedited (QC3) and
 #                 current (QC4), and its body is byte for byte what this Sparkle generates for
@@ -144,7 +144,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 FILE_NAME="sparkle-quality-per-pr.yml"
 MARKER="# Generated by Sparkle's scripts/quality-ci.sh. Do not edit this file by hand."
-# Where the verdict job gets Sparkle from (§ 34): this repository, at the tag of this version,
+# Where the verdict job gets Sparkle from (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step): this repository, at the tag of this version,
 # read with this secret, into this folder of the runner's workspace.
 SPARKLE_REPO="marc-gardiner/sparkle"
 SECRET_NAME="SPARKLE_TOKEN"
@@ -207,7 +207,7 @@ VERSION=$(tr -d '\r' < "$SCRIPT_DIR/../.claude-plugin/plugin.json" 2>/dev/null \
 PIN="v$VERSION"
 MB=$(metadata_branch) \
   || die "no metadata_branch in .sparkle/sparkle-config.md (or not a plain branch name) — the verdict job reads that branch; run from the project root"
-# The project's commands (§ 53), from .sparkle/profile.md in the working tree, as quality.md and
+# The project's commands (docs/quality-programme-design.md § One recorded install), from .sparkle/profile.md in the working tree, as quality.md and
 # the metadata branch are: the install, and the three categories the verifier names. A category
 # with no command stays unset and reads n/a.
 INSTALL_CMD=$(profile_command .sparkle/profile.md Install)
@@ -225,7 +225,7 @@ fi
 
 # --- the effective topology ------------------------------------------------------
 
-# --ci-rows: every rule but QT11, which asks for the scheduled files this script writes (§ 46).
+# --ci-rows: every rule but QT11, which asks for the scheduled files this script writes (docs/quality-programme-design.md § Scheduled readings get a home).
 eff=$(bash "$TOPO" --ci-rows ${QUALITY:+"$QUALITY"} 2>&1); rc=$?
 if [ "$rc" = 2 ]; then die "scripts/quality-topology-check.sh could not run: $eff"; fi
 if [ "$rc" != 0 ]; then
@@ -239,7 +239,7 @@ if [ -n "$QUALITY" ]; then SOURCE="$QUALITY"
 elif [ -f .sparkle/quality.md ]; then SOURCE=".sparkle/quality.md"
 fi
 
-# --- scheduled readings (Wave 3b item 1b, § 46) ------------------------------------
+# --- scheduled readings (Wave 3b item 1b, docs/quality-programme-design.md § Scheduled readings get a home) ------------------------------------
 # Kept in this one section, apart from the per-pr file's code: the per-pr file only stops
 # listing a dimension a scheduled file runs (sched_take, in the loop below).
 
@@ -254,7 +254,7 @@ SCHED_CADENCES=(nightly weekly)
 # of what can run unattended: a script that needs no task and no phase. A dimension it does not
 # name stays "not covered" in the per-pr file. flake-scan.sh reads the Full Suite command from
 # the checkout's own .sparkle/profile.md when it runs, so nothing in the scheduled file comes
-# from the project's commands and QC11 can still compare the whole body (§ 51).
+# from the project's commands and QC11 can still compare the whole body (docs/quality-programme-design.md § Flake detection, nightly).
 scheduled_runner() {
   case "$1" in
     supply-chain|tech-debt-freshness) printf 'scripts/dependency-audit.sh\n' ;;
@@ -282,9 +282,9 @@ runner_path() {
 }
 
 # runner_args <script> -- arguments the run step passes the script before the project, or
-# nothing. dependency-audit.sh's debt trend counts 30 days back from the run's UTC date (§ 52);
-# flake-scan.sh reads the install step's result (§ 53); mutation-sweep.sh reads it too, counts
-# its window back from the run's UTC date, installs its pinned tool and writes its report (§ 59).
+# nothing. dependency-audit.sh's debt trend counts 30 days back from the run's UTC date (docs/quality-programme-design.md § The tech-debt trend, nightly);
+# flake-scan.sh reads the install step's result (docs/quality-programme-design.md § One recorded install); mutation-sweep.sh reads it too, counts
+# its window back from the run's UTC date, installs its pinned tool and writes its report (docs/quality-programme-design.md § The weekly mutation sweep).
 # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
 runner_args() {
   case "$1" in
@@ -295,7 +295,7 @@ runner_args() {
 }
 
 # runner_after <script> -- steps after the script's run step (none for most). The sweep's score
-# report is uploaded as a CI artifact, never committed (§ 59): even when the sweep read not
+# report is uploaded as a CI artifact, never committed (docs/quality-programme-design.md § The weekly mutation sweep): even when the sweep read not
 # covered, but not on a cancel, as the issue step.
 # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
 runner_after() {
@@ -306,7 +306,7 @@ runner_after() {
 }
 
 # runner_installs <script> -- 0 when the script runs the project's own code, so the project's
-# install must run first (§ 53): flake-scan.sh runs the test suite, and mutation-sweep.sh runs
+# install must run first (docs/quality-programme-design.md § One recorded install): flake-scan.sh runs the test suite, and mutation-sweep.sh runs
 # it once per mutant. dependency-audit.sh reads lockfiles and tracked files, and runs before the
 # install, so its reading is the same whether or not flake detection is on.
 runner_installs() { case "$1" in scripts/flake-scan.sh|scripts/mutation-sweep.sh|scripts/eval-nightly.sh) return 0 ;; esac; return 1; }
@@ -340,7 +340,7 @@ sched_take() {
 }
 
 # sweep_take <id> <mode> <cadence> -- notes test-effectiveness in the weekly file when it is at
-# its registry cadence, per-phase, and the sweep's config exists (§ 59). The loop calls it for
+# its registry cadence, per-phase, and the sweep's config exists (docs/quality-programme-design.md § The weekly mutation sweep). The loop calls it for
 # enforce and advise only. Its per-phase check is unchanged; with a cadence override the profile
 # would read the sweep's line as the dimension's reading, so none is taken.
 sweep_take() {
@@ -364,7 +364,7 @@ eval_take() {
 # sched_body <cadence> -- the scheduled file's body, below the header.
 sched_body() {
   local cad="$1" l id r out froms="" runners=() installed='' outs=''
-  printf '#\n# The %s readings (Sparkle'"'"'s docs/quality-programme-design.md § 46). Each run measures\n' "$cad"
+  printf '#\n# The %s readings (Sparkle'"'"'s docs/quality-programme-design.md § Scheduled readings get a home). Each run measures\n' "$cad"
   printf '# the dimensions below with the script named, then %s appends one\n' "$READINGS_RECORD"
   printf '# reading per dimension to the sparkle-readings branch, where scripts/quality-profile.sh\n'
   printf '# reads it. A reading older than the registry'"'"'s stale_after limit for %s counts as\n' "$cad"
@@ -373,7 +373,7 @@ sched_body() {
   printf '# contents: read, its checkout keeps no credentials, and it hands the checkers'"'"' output on as\n'
   printf '# an artifact. The record job runs no project code: it pushes the one sparkle-readings branch,\n'
   printf '# never a protected one (contents: write), then opens, updates or closes one issue per failing\n'
-  printf '# dimension (§ 54, issues: write), and asks for nothing else. Both jobs need the %s\n' "$SECRET_NAME"
+  printf '# dimension (docs/quality-programme-design.md § A failed scheduled run opens an issue; issues: write), and asks for nothing else. Both jobs need the %s\n' "$SECRET_NAME"
   printf '# repository secret, as the per-pr file'"'"'s sparkle-verdict job does.\n'
   while IFS= read -r l; do printf '#   runs: %s\n' "$l"; done <<< "${SC_RUNS[$cad]}"
   cat <<EOF
@@ -441,7 +441,7 @@ EOF
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
   printf '        run: bash ../%s/%s --date "$(date -u +%%Y-%%m-%%d)" --run "$RUN_ID"%s %s\n' \
     "$PLUGIN_DIR" "$READINGS_RECORD" "$froms" "${SC_IDS[$cad]}"
-  # The issue step (§ 54): after the record step, and even when it failed, but not on a cancel.
+  # The issue step (docs/quality-programme-design.md § A failed scheduled run opens an issue): after the record step, and even when it failed, but not on a cancel.
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
   printf '      - name: issues\n        if: ${{ !cancelled() }}\n        working-directory: project\n        env:\n          GH_TOKEN: ${{ github.token }}\n          GH_REPO: ${{ github.repository }}\n          RUN_ID: ${{ github.run_id }}\n          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}\n'
   # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
@@ -464,7 +464,7 @@ sched_secret_check() {
 EOF
 }
 
-# sched_sparkle_checkout -- the Sparkle checkout, as the verdict job's (§ 34). Written with
+# sched_sparkle_checkout -- the Sparkle checkout, as the verdict job's (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step). Written with
 # printf, not in a heredoc, so its lines are not the per-pr body's word for word (tests/mutants
 # rows edit those).
 # shellcheck disable=SC2016  # written into the workflow, expanded on the runner
@@ -582,7 +582,7 @@ step() {
   fi
 }
 
-# install_step -- the install step (§ 53), from the Install block profile.md records, or a
+# install_step -- the install step (docs/quality-programme-design.md § One recorded install), from the Install block profile.md records, or a
 # comment saying none is. lib/profile.sh's perpr_install_lines reads it back.
 install_step() {
   if [ -n "$INSTALL_CMD" ]; then
@@ -614,10 +614,10 @@ body() {
 #
 # The first job runs what /sparkle:build's verifier runs: the project's own test, build and lint
 # commands, so a pull request is held to the checks each phase already passed. It installs
-# first, with the Install command .sparkle/profile.md records (§ 53).
+# first, with the Install command .sparkle/profile.md records (docs/quality-programme-design.md § One recorded install).
 #
 # The second, sparkle-verdict, asks whether the project sparkles: every dimension it enforces at
-# target and fresh (Sparkle's docs/quality-programme-design.md §§ 25 and 34). It runs Sparkle's
+# target and fresh (Sparkle's docs/quality-programme-design.md § The sparkle verdict and § Sparkle on the CI runner, and the verdict step). It runs Sparkle's
 # own scripts from a second checkout of marc-gardiner/sparkle, a private repository, pinned at
 # the release that wrote this file. That checkout needs the SPARKLE_TOKEN repository secret: a
 # fine-grained personal access token with read-only Contents access to marc-gardiner/sparkle
@@ -643,7 +643,7 @@ EOF
   verdict_job
 }
 
-# api_steps -- the API steps for project-checks (§ 45), from the modes in the effective topology
+# api_steps -- the API steps for project-checks (docs/quality-programme-design.md § API design conformance), from the modes in the effective topology
 # and the OpenAPI documents and Spectral ruleset in the working tree. Prints nothing when both
 # dimensions are off or n/a.
 #   Spectral: npx's second form, `npx --package=<pkg>@<version> -- <cmd> [args]`
@@ -699,7 +699,7 @@ api_steps() {
   esac
 }
 
-# verdict_job -- the sparkle-verdict job (§ 34).
+# verdict_job -- the sparkle-verdict job (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step).
 verdict_job() {
   cat <<EOF
 
@@ -906,11 +906,11 @@ else
     fail "QC7 job       $F's project-checks job runs no test, build or lint command"
   fi
 
-  # QC12: the install step is the Install block profile.md records today (§ 53).
+  # QC12: the install step is the Install block profile.md records today (docs/quality-programme-design.md § One recorded install).
   [ "$(printf '%s\n' "$text" | perpr_install_lines)" = "$INSTALL_CMD" ] \
     || fail "QC12 install  $F does not install what .sparkle/profile.md § Commands' Install block records today, and the scheduled file installs that — run scripts/quality-ci.sh again"
 
-  # QC10: the API steps, as they would be written today (§ 45).
+  # QC10: the API steps, as they would be written today (docs/quality-programme-design.md § API design conformance).
   exp=$(api_steps)
   if [ -n "$exp" ] && [[ "$text" != *"$exp"* ]]; then
     fail "QC10 api      $F does not run the API checks the topology and the working tree ask for today (an OpenAPI document or the Spectral ruleset was added, moved or deleted since it was written) — run scripts/quality-ci.sh again"

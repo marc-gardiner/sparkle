@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Diff coverage: the share of the lines this phase changed that a test ran (ROADMAP.md Phase 87,
-# Wave 3a; docs/quality-programme-design.md § 36). The same scoping as
+# Wave 3a; docs/quality-programme-design.md § Diff coverage per phase). The same scoping as
 # context/affected-test-selection.md: the lines this phase wrote, not a global percentage.
 #
 # It reads the report a project's coverage command writes, in either of two formats:

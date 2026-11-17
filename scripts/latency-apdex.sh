@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # latency's reading: backend Apdex from a command the project declares (ROADMAP.md Phase 87,
-# Wave 3a; docs/quality-programme-design.md § 35, after § 11 D2). It runs at /sparkle:verify,
+# Wave 3a; docs/quality-programme-design.md § Latency, read from a declared command, after § The NFR record's open decisions settled where performance is measured). It runs at /sparkle:verify,
 # for the whole task (--verify below), because latency's cadence is `verify` (ROADMAP.md
 # Phase 111); a project that sets latency's cadence back to per-phase gets the per-phase
 # run and --read as before.
@@ -28,11 +28,11 @@
 #   latency off or n/a        `latency: skipped — latency is <mode> in quality.md`
 #   scripts/api-surface.sh    yes: the command runs, or its record is read
 #   a UI file changed         `pending — ...`: a UI's latency is Core Web Vitals, which
-#                             /sparkle:verify's browser run measures (§ 11 D2, § 69), not this
+#                             /sparkle:verify's browser run measures (docs/quality-programme-design.md § The NFR record's open decisions, where performance is measured; § Core Web Vitals, read from the browser walk), not this
 #                             command. scripts/quality-evidence.sh --verify fills the line from
 #                             the run; a task whose verify ran no run reads `skipped`, so a run
 #                             of UI-only tasks with no journey does not make the last API
-#                             reading stale (§ 35, Marc's call)
+#                             reading stale (docs/quality-programme-design.md § Latency, read from a declared command, Marc's call)
 #   neither                   `skipped — the phase touches no API surface and no UI file`
 # The changed files are the ones changed since HEAD in <checkout>, tracked or untracked. With
 # --verify they are the whole task's: everything changed since the commit the task branched from
@@ -61,7 +61,7 @@
 # The last line is the answer:
 #   latency: <0.00-1.00> [<T in s>][*] Apdex, T=<T>ms, <N> sample(s): <s> satisfied, <t> tolerating, <f> frustrated
 #   latency: skipped — <why>
-#   latency: pending — <why>         (a UI-only change: read from /sparkle:verify's run, § 69)
+#   latency: pending — <why>         (a UI-only change: read from /sparkle:verify's run, docs/quality-programme-design.md § Core Web Vitals, read from the browser walk)
 #   latency: not covered — <why>     (no command declared, it failed, timed out, printed a line
 #                                     that is not a time, or printed none; no record for HEAD)
 #

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/standards-report-check.sh: does the standards agent's kept report agree with
-# itself (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § 28 and § 32)?
+# itself (ROADMAP.md Phase 87 Wave 3a; docs/quality-programme-design.md § The standards report is kept and § The standards report check)?
 #
 # Each case is a repo laid out as hooks/dispatch-record.sh leaves it: a dispatch line in
 # .git/sparkle-dispatches.log carrying `lenses=` (the lens blocks the prompt carried, at their
@@ -287,7 +287,7 @@ t "SR5: a key for a lens the dispatch did not carry fails"
 # is an empty file. The check used to tell its two inputs apart by FNR == NR, which an empty
 # first file makes true for the report's own lines: the report was read as lens lines and the
 # check said it had no `Lens results:` line. It is judged against what was carried, which is
-# nothing: `{}` passes, and a key or a lens tag fails as for any lens not carried (§ 41).
+# nothing: `{}` passes, and a key or a lens tag fails as for any lens not carried (docs/quality-programme-design.md § Lens values are read from the kept report).
 # Whether no lens was right is C7's question, not this check's.
 t "a dispatch that carried no lens: a report reading Lens results: {} passes"
   mk_sr
@@ -523,7 +523,7 @@ t "with a ref, the phase is that commit: a dispatch after its parent counts"
   expect_exit 0
 
 # ---------------------------------------------------------------------------
-# naming-glossary against the lint (SR9, § 27's known gap)
+# naming-glossary against the lint (SR9, docs/quality-programme-design.md § Naming-glossary is read from the script's known gap)
 # ---------------------------------------------------------------------------
 
 GLOSS='# C4 — Ubiquitous Language Glossary
@@ -546,7 +546,7 @@ mk_gsr() {
   mkdir -p "$R/.sparkle"
   printf '# Config\n\n```yaml\nmetadata_branch: meta\n```\n' > "$R/.sparkle/sparkle-config.md"
   git -C "$R" add -A; git -C "$R" commit -qm config
-  set_origin_head "$R" "$b"   # the name is read from origin/HEAD's config (§ 29)
+  set_origin_head "$R" "$b"   # the name is read from origin/HEAD's config (docs/quality-programme-design.md § The metadata branch's name comes from origin/HEAD)
   git -C "$R" checkout -qb meta
   printf '# Config\n\n## Glossary\n\n%s\n' "${1:-- **pr_target**: main}" > "$R/.sparkle/sparkle-config.md"
   if [ "${NOGLOSS:-0}" != 1 ]; then mkdir -p "$R/.sparkle/c4"; printf '%s' "$GLOSS" > "$R/.sparkle/c4/c4-glossary.md"; fi
@@ -594,7 +594,7 @@ t "SR9 control: no glossary on the branch lets n/a stand"
   run_sr "$R" demo
   expect_exit 0
 
-t "SR9: a glossary_enforcement: off left in the config is not read -- n/a over a glossary still fails (§ 37)"
+t "SR9: a glossary_enforcement: off left in the config is not read -- n/a over a glossary still fails (docs/quality-programme-design.md § One setting for naming)"
   mk_gsr "- **glossary_enforcement**: off"
   report "" "$(lens_results naming_glossary=n/a)"
   put_report "$R" "$TEST_TMP/r.md"

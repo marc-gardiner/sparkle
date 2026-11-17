@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-ci.sh, the generator and Tier 0 validator for the CI workflow a
 # project's quality topology asks for (ROADMAP.md Phase 87, Wave 3b item 1a;
-# docs/quality-programme-design.md § 8).
+# docs/quality-programme-design.md § The CI generator).
 #
 # The generator writes .github/workflows/sparkle-quality-per-pr.yml. Its one job,
 # project-checks, runs what /sparkle:build's verifier runs: the project's own test, build and lint
 # commands. A dimension set to enforce or advise at a CI cadence is listed in the file as
 # "not covered", with every checker the registry names for it, unless a scheduled file runs it
 # (item 1b; those files are tests/scripts/readings-branch.test.sh's, apart from flake-detection's
-# runner, scripts/flake-scan.sh, at the end of this file, § 51). The header names the source and a hash of the effective topology, and a hash of the rest
+# runner, scripts/flake-scan.sh, at the end of this file, docs/quality-programme-design.md § Flake detection, nightly). The header names the source and a hash of the effective topology, and a hash of the rest
 # of the file, so the validator (--check) can tell a stale file from a hand-edited one.
 #
 # Every case runs against the REAL registry and taxonomy: accessibility (per-pr, two checkers),
@@ -16,7 +16,7 @@
 # the shipped registry.
 
 # The file's second job, sparkle-verdict, runs scripts/quality-profile.sh --verdict on the pull
-# request (docs/quality-programme-design.md § 34): the project checked out with full history, a
+# request (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step): the project checked out with full history, a
 # step that fails by name when the SPARKLE_TOKEN secret is missing, Sparkle checked out at the
 # tag of the version that generated the file, and scripts/quality-ci-verdict.sh run from it with
 # the metadata branch read from .sparkle/sparkle-config.md. --check's QC8 and QC9 hold the job
@@ -114,7 +114,7 @@ rehash() {
 file_text() { cat "$P/$WF" 2>/dev/null; }
 
 # mk_install <command> -- $P/.sparkle/profile.md with an Install block holding <command>, and a
-# Full Suite block, as the template lays them out (§ 53). Later in_proj calls keep the install.
+# Full Suite block, as the template lays them out (docs/quality-programme-design.md § One recorded install). Later in_proj calls keep the install.
 mk_install() {
   PI="$1"
   mk_profile "npm test" "" ""
@@ -253,7 +253,7 @@ t "generate: body-sha256 is the sha256 of everything after its own line"
   [ -n "$want" ] && [ "$want" = "$got" ] && _ok || _no "body hash $got, expected $want"
 
 # ---------------------------------------------------------------------------
-# The install, from profile.md's Install block (§ 53)
+# The install, from profile.md's Install block (docs/quality-programme-design.md § One recorded install)
 # ---------------------------------------------------------------------------
 
 t "install: the per-pr step is profile.md's Install block, every line, comments and placeholders left out"
@@ -310,7 +310,7 @@ t "generate: --out writes somewhere else"
   [ -f "$P/ci/sparkle-quality-per-pr.yml" ] && _ok || _no "expected ci/sparkle-quality-per-pr.yml"
 
 # ---------------------------------------------------------------------------
-# Generating the verdict job (§ 34)
+# Generating the verdict job (docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step)
 # ---------------------------------------------------------------------------
 
 t "verdict job: the project is checked out with full history, so the metadata branch is there"
@@ -585,7 +585,7 @@ t "check: a failing quality.md fails the check too"
   expect_exit 1
   expect_out "QT3"
 
-t "check QC8: a file with no sparkle-verdict job fails (one written before § 34)"
+t "check QC8: a file with no sparkle-verdict job fails (one written before docs/quality-programme-design.md § Sparkle on the CI runner, and the verdict step)"
   new_proj; in_proj --test "npm test"
   sed -i '/^  sparkle-verdict:$/,$d' "$P/$WF"
   rehash
@@ -668,7 +668,7 @@ t "check QC9: a verdict job with no pin at all fails"
   expect_out "QC9"
 
 # ---------------------------------------------------------------------------
-# The scheduled runner for flake-detection (docs/quality-programme-design.md § 51)
+# The scheduled runner for flake-detection (docs/quality-programme-design.md § Flake detection, nightly)
 # ---------------------------------------------------------------------------
 
 NIGHTLY=".github/workflows/sparkle-quality-nightly.yml"
@@ -766,7 +766,7 @@ t "scheduled: QT11 allows enforce on flake-detection once the generated nightly 
   OUTPUT=$(cd "$P" && bash "$TOPO_SH" 2>&1); STATUS=$?
   expect_exit 0
 
-# --- the issue step (ROADMAP.md Phase 87 Wave 3b item 1d, docs/quality-programme-design.md § 54)
+# --- the issue step (ROADMAP.md Phase 87 Wave 3b item 1d, docs/quality-programme-design.md § A failed scheduled run opens an issue)
 
 t "issues: only the record job asks for write rights (contents and issues), and nothing else"
   new_proj; mk_quality '  - id: supply-chain
@@ -878,7 +878,7 @@ t "issues control: the weekly file's issue step names its own cadence"
   expect_out 'scheduled-issues.sh --cadence weekly --date'
   expect_no_out '--cadence nightly'
 
-# --- the weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, docs/quality-programme-design.md § 59)
+# --- the weekly mutation sweep (ROADMAP.md Phase 87 Wave 4, docs/quality-programme-design.md § The weekly mutation sweep)
 # test-effectiveness stays per-phase; the project's .sparkle/mutation.md, the sweep's config, is
 # what adds scripts/mutation-sweep.sh to the weekly file while the dimension is enforce or advise.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for scripts/quality-profile.sh, the sparkle profile's rows, text table, gaps and verdict (ROADMAP.md
-# Phase 87, Wave 3c items 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md §§ 22, 25, 63).
+# Phase 87, Wave 3c items 1a and 2a, and Wave 4's gaps by cost; docs/quality-programme-design.md § The sparkle profile, first part; § The sparkle verdict and § Gaps ordered by cost to close).
 #
 # The script reads the latest evidence line per dimension from the task files on the metadata
 # branch, in commit order, and phase order inside a task, and prints one row per family and per
@@ -22,7 +22,7 @@
 #   test-effectiveness      `no` against `yes`: 0.00, below
 #   process-integrity       pending in task-c (one miss, not stale), so task-b's yes stands
 #   solves-real-problem     advise, human-attested: hollow, no attestation record yet
-#   supply-chain            advise, nightly: hollow, no sparkle-readings branch (§ 46; the readings
+#   supply-chain            advise, nightly: hollow, no sparkle-readings branch (docs/quality-programme-design.md § Scheduled readings get a home; the readings
 #                           branch itself is tests/scripts/readings-branch.test.sh)
 #   accessibility           advise only in its family: the family is advise-only
 #   privacy                 n/a, listed with its reason
@@ -35,7 +35,7 @@ REPO_ROOT=$(cd "$(dirname "$0")/../.." && pwd)
 QP="$REPO_ROOT/scripts/quality-profile.sh"
 
 # run_qp <repo> <args>... -- run from the project root, as /sparkle:go and the trust package do,
-# with --as-of: the fixture chooses supply-chain, a nightly dimension, which needs one (§ 46).
+# with --as-of: the fixture chooses supply-chain, a nightly dimension, which needs one (docs/quality-programme-design.md § Scheduled readings get a home).
 run_qp() { local r="$1"; shift; OUTPUT=$(cd "$r" && bash "$QP" "$@" --as-of 2026-11-07 2>&1); STATUS=$?; }
 
 # row <prefix> -- 0 when OUTPUT holds a line that starts with <prefix> (a tab-separated row).
@@ -311,7 +311,7 @@ run_qp "$r3" --ref dev --rows
 expect_exit 0
 expect_row "dimension${TAB}behaves-correctly${TAB}functional-correctness${TAB}enforce${TAB}hollow${TAB}-${TAB}-${TAB}yes${TAB}-${TAB}-${TAB}no reading"
 
-# --- --verdict (ROADMAP.md Phase 87 Wave 3c item 2a; docs/quality-programme-design.md § 25) ---
+# --- --verdict (ROADMAP.md Phase 87 Wave 3c item 2a; docs/quality-programme-design.md § The sparkle verdict) ---
 # Exit 0 when every counted dimension (enforce, and not "did not apply lately") is met; exit 1
 # otherwise, with one FAIL line per counted dimension that is below or hollow.
 
@@ -409,7 +409,7 @@ run_qp "$r4" --ref dev --verdict --rows
 expect_exit 2
 expect_out "--verdict"
 
-# --- nothing measured yet (docs/quality-programme-design.md § 30) ---------------------------
+# --- nothing measured yet (docs/quality-programme-design.md § The verdict in the generated CI) ---------------------------
 # When neither the metadata branch nor the --task file holds an evidence line, of any result,
 # the verdict is not applied: exit 0, no FAIL line, and its own closing line. That is not
 # V11's "nothing was counted", which is a project that has lines but no enforced dimension
@@ -503,7 +503,7 @@ t "BUG-152 control: with the full history the newest task's reading counts"
   expect_exit 0
   expect_out "regression-safety${TAB}enforce${TAB}below${TAB}0.00${TAB}3${TAB}0${TAB}-${TAB}a-new:phase-1"
 
-# === Gaps, cheapest to close first (ROADMAP.md Phase 87 Wave 4; design record § 63) ========
+# === Gaps, cheapest to close first (ROADMAP.md Phase 87 Wave 4; design record docs/quality-programme-design.md § Gaps ordered by cost to close) ========
 # Every chosen dimension that is below or hollow gets a gap row, after the family blocks, in
 # the order closing it costs: rerun (hollow, a checker exists) < fix (below on a count or a
 # yes/no; fewest findings first) < raise (below on a ratio) < build (nothing can read it: no
