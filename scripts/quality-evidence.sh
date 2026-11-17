@@ -239,7 +239,7 @@ function kv(line, key,   s) {
   if (!match(line, "[{ ,]" key ":[[:space:]]*[^,}]*")) return "\001"
   s = substr(line, RSTART + 1, RLENGTH - 1)
   sub("^" key ":[[:space:]]*", "", s)
-  sub(/[[:space:]]+#.*$/, "", s)   # a trailing YAML comment, as step10-memory.md draws one (BUG-150)
+  sub(/[[:space:]]+#.*$/, "", s)   # a trailing YAML comment, as update-sparkle-files.md draws one (BUG-150)
   sub(/[[:space:]]+$/, "", s)
   return s
 }

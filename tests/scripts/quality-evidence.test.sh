@@ -1101,7 +1101,7 @@ t "delivery: a task that drops spec judges its lenses the same way, and --render
 # Bug hunt 2026-11-06, area B. Each BUG-id was a defect, fixed and recorded in CHANGELOG.md;
 # each case keeps the control beside it.
 
-# The phase block exactly as context/build-steps/step10-memory.md § The Trust Ledger block
+# The phase block exactly as context/build-steps/update-sparkle-files.md § The Trust Ledger block
 # draws it, comments included. $1 is the adversarial guard line's tail after `guard: `, $2 the
 # standards line's llm_security value.
 bh_ledger_block() {
@@ -1135,7 +1135,7 @@ bh_run_qe() {
 }
 
 # --- BUG-150 ---------------------------------------------------------------------------
-# step10-memory.md's block shows `guard: pass   # scripts/adversarial-guard.sh's result ...`.
+# update-sparkle-files.md's block shows `guard: pass   # scripts/adversarial-guard.sh's result ...`.
 # The awk kv() read a value up to the next `,` or `}`, so the YAML comment became part of the
 # value; test-effectiveness then refused 'pass   # scripts/...' as "not a reading" and the
 # whole script exited 1, writing nothing. kv() now drops a trailing comment.

@@ -133,7 +133,7 @@ t "no origin remote and no quality.md: an empty list, the registry defaults"
 # ---------------------------------------------------------------------------
 
 t "BUG-520: step 8a builds the Lenses block from judged-quality.sh's file"
-  OUTPUT=$(cat "$REPO_ROOT/context/build-steps/step8a-standards-check.md"); STATUS=0
+  OUTPUT=$(cat "$REPO_ROOT/context/build-steps/standards-check.md"); STATUS=0
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/judged-quality.sh . "$Q" &&'
   expect_out 'bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-lenses.sh --inject --quality "$Q" --task .sparkle/tasks/<slug>.md'
 
@@ -222,7 +222,7 @@ invocations() {
 
 t "ratchet: the invocation finder sees the prose (8a's lenses call is found)"
   OUTPUT=$(invocations 'quality-lenses\.sh'); STATUS=0
-  expect_out "step8a-standards-check.md"
+  expect_out "standards-check.md"
 
 t "ratchet: no prose step fills a quality file by git show of the metadata branch"
   OUTPUT=$(grep -rn -E '(git show <metadata_branch>:|show-at\.sh" <metadata_branch> )\.sparkle/quality\.md >' "$REPO_ROOT/commands" "$REPO_ROOT/agents" "$REPO_ROOT/context" --include='*.md'); STATUS=0
