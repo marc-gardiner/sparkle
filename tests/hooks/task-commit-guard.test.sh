@@ -182,7 +182,7 @@ t "hooks.json runs it on PreToolUse for Bash, and every PreToolUse guard sets on
 
 # mk_listed_no_task -- a repo whose base branch (origin/HEAD, the metadata branch) holds Scout's
 # graph listing task `demo` (drops only spec); feat/demo has no task file and a code change in
-# the work tree, not committed. Build's Step 0.6, which commits the task file, was skipped.
+# the work tree, not committed. Build's task-file step, which commits the task file, was skipped.
 mk_listed_no_task() {
   local repo base
   repo=$(mk_repo)

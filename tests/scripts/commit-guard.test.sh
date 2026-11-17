@@ -909,7 +909,7 @@ t "C6: it has no override — --skip-workers is rejected, not honoured"
 
 # --- C6 on a task that drops spec (ROADMAP.md Phases 100 and 110) -----------------------
 #
-# A task that drops spec has no Implementation Roadmap and never reaches build Step 11, so C6 used to
+# A task that drops spec has no Implementation Roadmap and never reaches build's phase commit, so C6 used to
 # skip it: the quality steps its Scout graph entry says it keeps were not checked at all.
 # Now the same dispatch log must show an agent for each quality step the task KEEPS. A step
 # dropped with a reason is not demanded; a step dropped with no reason is.
@@ -1056,7 +1056,7 @@ GRAPH
 # A graph still waiting on the admin PR is not in the task branch's tree. The task file is
 # written by the model, so C6 reads Scout's approved graph where the other readers do -- the
 # metadata branch, then the sparkle/admin tip -- and trusts the task file's copy only when
-# no graph has the entry (commands/task.md Step 1, context/scout.md S6).
+# no graph has the entry (context/scout.md § Commit).
 
 # default_config <repo> <text> -- commits <text> as the sparkle-config.md on origin/HEAD's branch,
 # where the metadata branch's name is read (§ 29), then returns to the branch it was on.
@@ -1957,7 +1957,7 @@ t "C9: a rule the standards dispatch carried that the selector does not select n
   expect_out "C9 rules-delivered: the last build-standards-agent dispatch for demo carried rule go.md, which scripts/agent-rules-select.sh does not select for this phase's files now"
   expect_no_out "rule python.md"
 
-t "C9: the TDD dispatch may carry an extra rule (Step 3 selects from the whole task's planned files)"
+t "C9: the TDD dispatch may carry an extra rule (the tests-first step selects from the whole task's planned files)"
   mk_rules 1
   log_dispatch "$RR" build-verifier-agent demo
   log_dispatch "$RR" build-adversarial-verifier-agent demo
@@ -2167,7 +2167,7 @@ t "C10 spec dropped: a task that keeps tests-first is asked"
 
 # mk_repro -- a bug fix whose test already exists (context/scout.md § Steps: "a failing test
 # defines done"). The base branch holds the bug and its repro test; fix/demo commits the task
-# file (build Step 0.6), and the fix commit changes only greet.py, so the repro is not in the
+# file (build's task-file step), and the fix commit changes only greet.py, so the repro is not in the
 # commit's diff. Between the two commits the repro is run and fails on the unfixed code, as the
 # TDD agent's first run would; the caller logs the run after the fix.
 mk_repro() {

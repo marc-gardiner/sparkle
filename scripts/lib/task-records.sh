@@ -18,7 +18,7 @@
 # A block is a numeric `phase:` or `phase: -` (the one block of a task that drops `spec`, which has
 # no phases: it counts as one unit built); the template's example (`- phase: [N]`) is not.
 # A mutant that survived is one that was not killed, so survivors = total - killed; the
-# free-text survivor list is not parsed (build Step 10 writes it inline, and counting commas
+# free-text survivor list is not parsed (build's Sparkle-files update writes it inline, and counting commas
 # in prose would be a guess).
 tr_ledger() {
   awk '

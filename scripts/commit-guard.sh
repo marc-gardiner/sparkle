@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deterministic commit-integrity gate for /sparkle:build Step 11.
+# Deterministic commit-integrity gate for /sparkle:build's phase commit.
 #
 # Pass/fail is THIS SCRIPT'S EXIT CODE — never an LLM judgment. The /sparkle:build
 # session (the whole of it, and the pass that runs for a task whose graph entry drops `spec`) runs
@@ -87,7 +87,7 @@
 #                       (docs/quality-programme-design.md § 47, § 57). It fails on a selected
 #                       rule missing, a hash that differs, a rule marked `:altered`, a rule the
 #                       standards dispatch carried that the selector does not select now (a stale
-#                       paste; the TDD dispatch may carry extras, since Step 3 selects from Scout's
+#                       paste; the TDD dispatch may carry extras, since the tests-first step selects from Scout's
 #                       planned files for the whole task, a superset of one phase's), and a
 #                       dispatch with no `rules=` field (no block at all; `rules=none`, the empty
 #                       block, passes only when the selector selects nothing -- a project with no
@@ -218,7 +218,7 @@ if [ -n "$EXPECT" ]; then
   # The commit's names are read ONCE, into a single string with a unit separator
   # (\037) around every name. C3 used to re-read the whole NUL-delimited list for every
   # manifest line — expected × changed iterations of a bash `read`, so a 2,000-file
-  # phase took minutes on a gate that runs at every Step 11. Membership is now one
+  # phase took minutes on a gate that runs at every phase commit. Membership is now one
   # substring test, and the name is QUOTED inside the pattern, so a glob character in a
   # path is matched literally: the same whole-name equality as before. A string rather
   # than `declare -A` because this gate runs under macOS's bash 3.2. (C7's loader,
@@ -269,8 +269,8 @@ esac
 #     wins over the file: all four workers are required, as for a spec task.
 # A commit in any other repo or on any other branch is untouched. This reads no workflow
 # ledger (ROADMAP.md Phase 97).
-# Per PHASE, not per item (v16.5.0, ROADMAP.md Phase 96). A phase is one commit: Step 11
-# commits it once, and every repair after a guard FAIL amends that commit rather than adding
+# Per PHASE, not per item (v16.5.0, ROADMAP.md Phase 96). A phase is one commit: the phase
+# commit makes it once, and every repair after a guard FAIL amends that commit rather than adding
 # one (commands/build.md Recovery Ladder; context/build-steps/spec-dropped.md for a task that drops spec).
 # So the phase began when the commit it is built on was made, and a dispatch counts only if
 # the hook logged it at or after that commit's committer time. Before this, phase 1's four
@@ -341,7 +341,7 @@ c6_task_text() {
 # C6 reads come from this copy. Read from the commit first, a phase commit could delete its
 # `feature:` line (or point it at a feature with no graph) and write its own `dropped:` line, and
 # C6 then took that line as the excuse: no worker demanded, C7-C10 never run (BUG-400). The parent
-# is the copy the phase did not write; build's Step 0.6 commits the task file on its own before
+# is the copy the phase did not write; build's task-file step commits the task file on its own before
 # any code, so a phase commit always has it there.
 c6_base_text() {
   local rev id
@@ -592,7 +592,7 @@ c9_check_rules() {
       fi
     done <<< "$C9_SELECTED"
     # Nothing carried that the selector does not select now: that block was made for other files.
-    # The TDD dispatch is exempt: Step 3 selects from Scout's planned files for the whole task, a
+    # The TDD dispatch is exempt: the tests-first step selects from Scout's planned files for the whole task, a
     # superset of what one phase changes, so an extra rule there is expected and harmless; a
     # missing one is still a fail above. The standards dispatch is given the changed files.
     [ "$agent" = build-tdd-agent ] && continue
@@ -607,7 +607,7 @@ c9_check_rules() {
 }
 
 # C10 tests-proven. The TDD agent used to prove RED and GREEN by printing `RED CONFIRMED:` and
-# `GREEN:` lines, which build Step 3 checked for: a number a model wrote. hooks/test-run-record.sh
+# `GREEN:` lines, which build's tests-first step checked for: a number a model wrote. hooks/test-run-record.sh
 # now logs each test run's pass or fail, from Claude Code's own PostToolUse/PostToolUseFailure
 # event, with the code hash of the tree it ran on. The log is read in the order it was written,
 # so a failing run and a passing run in the same second keep their order.
@@ -671,14 +671,14 @@ case "$c6_slug" in
     if [ -n "$c6_listed" ] && ! c6_task_text "$c6_slug" >/dev/null; then
       # BUG-401: with no task file in the commit or its parent, every check below was skipped
       # and the guard printed PASS with no dispatch and no test run, though the graph lists the
-      # task. Build's Step 0.6 commits the task file before any code.
+      # task. Build's task-file step commits the task file before any code.
       add_fail "C6 workers-dispatched: ${c6_branch:-$REF} is Scout's task $c6_slug (feature $(printf '%s' "$c6_listed" | head -n 1)), but no task file is committed for it, so no check of its steps can run -- run /sparkle:build $c6_slug"
     elif [ -n "$c6_listed" ] && ! printf '%s\n' "$c6_listed" | grep -qxF -- "$c6_named"; then
       # BUG-400: the task file names the graph C6 reads its dropped steps from. One that names
       # no feature, or a feature whose graph does not list the task, would have C6 fall back to
       # the task file's own `dropped:` line. The parent's copy is read first (c6_base_text); this
       # catches a task file born in the same commit as the code.
-      add_fail "C6 workers-dispatched: the task file of $c6_slug names feature '${c6_named:-<none>}', but Scout's graph lists $c6_slug under $(printf '%s' "$c6_listed" | tr '\n' ' ' | sed 's/ $//') -- copy the feature: line from the graph entry (build Step 0.6), so C6 reads the steps the graph approved"
+      add_fail "C6 workers-dispatched: the task file of $c6_slug names feature '${c6_named:-<none>}', but Scout's graph lists $c6_slug under $(printf '%s' "$c6_listed" | tr '\n' ' ' | sed 's/ $//') -- copy the feature: line from the graph entry (build's task-file step), so C6 reads the steps the graph approved"
     elif c6_is_spec "$c6_slug" "$c6_task" || { c6_task_text "$c6_slug" >/dev/null && c6_spec_kept "$c6_slug"; }; then
       c6_check_workers "$c6_slug" "$c6_common" $WORKERS
       c7_check_lenses "$c6_slug" "$c6_common"

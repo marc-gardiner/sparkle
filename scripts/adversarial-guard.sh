@@ -12,7 +12,7 @@
 # exists.
 #
 # The discipline is agents/build-adversarial-verifier-agent.md; this is its check.
-# The dispatching session runs it at build Step 8b, never the agent being checked — a gate
+# The dispatching session runs it at build's adversarial check, never the agent being checked — a gate
 # the checked party runs on itself is not a gate (scripts/commit-guard.sh).
 #
 # Log format (one block per candidate test, blank-line separated):
@@ -82,7 +82,7 @@ pass() { printf 'ok    %s: %s\n' "$1" "$2"; }
 # "unknown" does. Mirrors investigation-guard.sh's I4.
 PLACEHOLDER='n/?a|tbd|to-?do|unknown|tk|xxx'
 
-# The passes that write candidates. Mutation (Step 1) writes none; it supplies
+# The passes that write candidates. The mutation pass writes none; it supplies
 # mutants. scripts/adversarial-techniques.sh decides which of these run.
 TECHNIQUES="edge-case fault-injection contract characterization"
 declare -A tech_count

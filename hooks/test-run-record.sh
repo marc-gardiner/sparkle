@@ -62,8 +62,8 @@
 # WHICH AGENT. The payload's agent_type, which Claude Code sets when the hook fires inside a
 # subagent (https://code.claude.com/docs/en/hooks#common-input-fields; plugin hooks run inside
 # subagents too, #hook-locations), with the `sparkle:` prefix removed; `main` when it is absent,
-# the session itself. C10 accepts a run from either, so the TDD agent's RED and the session's
-# Step 7.0 run count alike.
+# the session itself. C10 accepts a run from either, so the TDD agent's RED and a run by the
+# session itself count alike.
 #
 # THE CODE HASH. scripts/lib/code-hash.sh's hash of that work tree as `git add -A` would stage it,
 # `.sparkle/` left out: C10 compares it with the commit's own.

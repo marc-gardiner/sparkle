@@ -119,7 +119,7 @@ t "phase 1 with changes requested: blocked, and says so"
   expect_exit 1
   expect_out "changes-requested"
 
-# commands/build.md Step 12.3: a gate asked again keeps the earlier answer after the
+# commands/build.md § The phase gate, its ledger fill: a gate asked again keeps the earlier answer after the
 # new verdict. The check reads the first verdict on the line, not the earlier one.
 t "approved on a second asking, earlier changes-requested kept: passes"
   task t4b $'- [x] Phase 1: greet\n- [ ] Phase 2: farewell' \

@@ -1,12 +1,13 @@
 # shellcheck shell=bash
 # Sourced, not run. The code hash a kept reading carries, and the check its reader runs.
 #
-# Build Step 7 runs a command (coverage, evals, latency) and keeps what it measured; Step 10 reads
-# the record back. HEAD does not move inside a phase, so a record tied to HEAD alone still reads
-# as current after code changed on disk: an 8b fix, then 8a, run no Step 7 again. The record
-# therefore carries the code hash of the work tree too (scripts/lib/code-hash.sh, the value
-# commit-guard C10 compares), and its reader refuses a record whose hash is not the work tree's
-# now. The hash leaves out `.sparkle/`, so Step 10's own writes to the task file do not trip it.
+# Build's verifier runs a command (coverage, evals, latency) and keeps what it measured; the
+# Sparkle-files update reads the record back. HEAD does not move inside a phase, so a record tied
+# to HEAD alone still reads as current after code changed on disk: an adversarial-check fix, then
+# the standards check, run no verifier again. The record therefore carries the code hash of the
+# work tree too (scripts/lib/code-hash.sh, the value commit-guard C10 compares), and its reader
+# refuses a record whose hash is not the work tree's now. The hash leaves out `.sparkle/`, so the
+# Sparkle-files update's own writes to the task file do not trip it.
 #
 # Used by scripts/diff-coverage.sh, scripts/eval-run.sh and scripts/latency-apdex.sh. A new kept
 # reading writes kept_code_line and reads with kept_record_ok, so it cannot forget the check.

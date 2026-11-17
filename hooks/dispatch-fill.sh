@@ -37,7 +37,7 @@
 # not at the commit; nothing is sent, so no block is recorded, and C6 and C7 refuse the commit
 # until a dispatch carries the blocks. If this hook cannot run at all (no jq, a crash, a timeout),
 # the call goes out with the fill line in it: that is a dispatch with no lens block, which C7
-# refuses, and the standards agent's Step 0.5 stops on it. So hooks.json does not set
+# refuses, and the standards agent's lenses step stops on it. So hooks.json does not set
 # onFailure block here: a crash would otherwise stop every Agent call in every project.
 #
 # WHICH CALLS. Only an Agent (or the older Task) call to a `sparkle:` agent, and only the lines

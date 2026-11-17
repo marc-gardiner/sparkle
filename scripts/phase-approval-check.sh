@@ -7,11 +7,11 @@
 #
 #   A1 evidence   a block for it in `## Trust Ledger`. The block is the record that the
 #                 verifier, standards and adversarial steps ran on that phase (written
-#                 by the /sparkle:build session at Step 10). A ticked phase with no block is
+#                 by the /sparkle:build session at its Sparkle-files update). A ticked phase with no block is
 #                 a phase whose evidence nobody can show.
 #   A2 approved   every Trust Ledger block's `phase_gate` verdict is `approved`. The
 #                 verdict is the human's answer at the phase gate (commands/build.md
-#                 Step 12). `pending` means nobody has answered; `changes-requested`
+#                 § The phase gate). `pending` means nobody has answered; `changes-requested`
 #                 means the answer was no. Both block, and each is named, because the
 #                 next action differs.
 #   A0 spec       (no Implementation Roadmap only) the approved graph drops `spec` for this
@@ -41,7 +41,7 @@
 #
 # --deviations prints facts from the task file and checks nothing: how many phases are planned
 # and built, and each gate answer that was `changes-requested`, with its note, from the
-# `phase_gate:` lines (the current answer, and the `earlier` ones that /sparkle:build Step 12 keeps
+# `phase_gate:` lines (the current answer, and the `earlier` ones that /sparkle:build's phase gate keeps
 # when a gate is asked again). No verdicts, no prose. /sparkle:close pastes the lines word for
 # word at the top of the PR's `## Where it deviated`, and `pr-body-guard.sh --task` (B7) checks
 # the body still carries them. Exit 0 when it printed, 2 on a usage or read error. The A0-A3

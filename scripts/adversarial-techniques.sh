@@ -28,7 +28,7 @@
 #                         this never fires
 #
 # "Changed" is everything between <base-ref> and the working tree: committed,
-# uncommitted and untracked, added lines and removed ones. Build Step 8b runs
+# uncommitted and untracked, added lines and removed ones. Build's adversarial check runs
 # before the phase commit, and a task that drops `spec` commits nothing before its quality
 # steps, so a diff of commits alone would see neither.
 # "Production" leaves out test files and prose (.md .txt .rst ...): a test that

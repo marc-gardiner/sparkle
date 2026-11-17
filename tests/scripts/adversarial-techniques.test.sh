@@ -106,7 +106,7 @@ t "a committed except branch fires fault-injection, naming the file and keyword"
   expect_out "$FIRED"
   expect_out "why: fault-injection: src/client.py"
 
-t "an uncommitted change fires — Step 8b runs before the phase commit"
+t "an uncommitted change fires — the adversarial check runs before the phase commit"
   repo=$(mk_repo)
   put "$repo" src/a.py 'x = 1\n'
   commit "$repo" base

@@ -13,8 +13,8 @@
 # verifies the generation exists.
 #
 # The discipline itself is context/iron-law.md; this is its check. Its consumer is
-# agents/build-tdd-agent.md, the one fix loop, re-entered from Steps 7 and 8 (Step 7
-# opens with the affected-test run) and from the pass for a task that drops spec (context/build-steps/spec-dropped.md).
+# agents/build-tdd-agent.md, the one fix loop, re-entered from the verifier and from a review
+# finding of the standards or adversarial check (the verifier opens with the affected-test run) and from the pass for a task that drops spec (context/build-steps/spec-dropped.md).
 #
 # Usage:
 #   investigation-guard.sh <iteration-log> [<iteration-log> ...]
@@ -224,7 +224,7 @@ for log in "$@"; do
     i8_input+=$(printf '%s\037%05d\037%s\037%s\037%s' "$key" "$((10#$n))" "$applied" "$repro" "$log")$'\n'
 
     # I9 counts applied fixes per loop. Which loop a tdd- log belongs to is its
-    # Trigger, because Steps 7 and 8 both write tdd-<phase> logs.
+    # Trigger, because the verifier's and the review's fixes both write tdd-<phase> logs.
     if [ "$applied" = "yes" ]; then
       loop=""
       case "$key" in

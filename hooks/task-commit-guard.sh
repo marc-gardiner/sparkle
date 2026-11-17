@@ -2,12 +2,12 @@
 # PreToolUse hook on Bash: run scripts/commit-guard.sh on a `git commit` to a task branch BEFORE
 # the commit is made, and block the commit when the guard fails.
 #
-# /sparkle:build Step 11 (context/build-steps/git-completion.md) and the one-pass build of a
+# /sparkle:build's phase commit (context/build-steps/git-completion.md) and the one-pass build of a
 # task that drops spec (context/build-steps/spec-dropped.md) run the guard after the commit, by
 # instruction. A session that skips that instruction, or pushes past a FAIL, used to land the
 # commit anyway. A hook runs whatever the model decides, and a PreToolUse hook that exits 2 stops
-# the tool call (https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event). Step 11
-# still runs the guard on the real commit: it adds C3 (--expect), and the guard's verdict there is
+# the tool call (https://code.claude.com/docs/en/hooks#exit-code-2-behavior-per-event). The phase
+# commit still runs the guard on the real commit: it adds C3 (--expect), and the guard's verdict there is
 # what the Trust Ledger records.
 #
 # HOW. The commit does not exist yet, so the hook makes the one it stands for: the work tree as
@@ -15,8 +15,8 @@
 # `git commit-tree` on top of HEAD (HEAD's parent for `--amend`), on no branch. It runs
 # `commit-guard.sh <top> <that commit> --pending`, so every check reads that commit: the files it
 # changes, the phase start (its parent's time), the task file in it. The objects it writes are
-# unreachable and git's gc removes them. It is the work tree, not only the index, because Step 11
-# stages with `git add -A`; a commit of part of the index is judged on more files than it holds.
+# unreachable and git's gc removes them. It is the work tree, not only the index, because the phase
+# commit stages with `git add -A`; a commit of part of the index is judged on more files than it holds.
 #
 # WHICH COMMITS. Every `git commit` segment (hooks/lib/hook-common.sh hook_each_git_segment) on a
 # task branch, `<type>/<slug>` (scripts/lib/task-branch.sh), that carries code. Left alone:
@@ -37,7 +37,7 @@
 #
 # Without jq, hook_read_input blocks every `git commit` and `git push` (hook_no_jq). When the
 # task branches cannot be read (scripts/lib/task-branch.sh exit 2), the hook cannot tell a task
-# branch from another and allows; the guard itself exits 2 on the same at Step 11. A guard that
+# branch from another and allows; the guard itself exits 2 on the same at the phase commit. A guard that
 # exits 2 here, after the branch was found to be a task's, blocks: nothing was shown.
 #
 # There is deliberately NO override, as for the guard itself.

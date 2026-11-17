@@ -8,7 +8,7 @@
 #
 # What is hashed: the commit's tree as `git ls-tree -r` lists it (mode, object id, path per
 # file), with every path under the top-level `.sparkle/` left out. The task file, the Trust Ledger
-# and the evidence lines change after the tests run (build Steps 10 and 11), and they are not code.
+# and the evidence lines change after the tests run (build's Sparkle-files update and phase commit), and they are not code.
 # The working tree is hashed through the same tree: `git add -A` into a copy of the index, then
 # `git write-tree`, so it is the tree a `git add -A && git commit` would make (untracked files
 # included, ignored ones not; line endings as git stores them). The real index is never touched.
