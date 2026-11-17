@@ -1,0 +1,21 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/reference-guard.sh's section-cite check: the files it reads (SECTION_CITE_SCOPE), the target-project citations it leaves out, and how it finds the cited file.
+section-cite-scope-folders-ignored	scripts/reference-guard.sh	*/) case "$rel" in "$entry"*) return 0 ;; esac ;;	*/) : ;;	tests/scripts/reference-guard
+section-cite-scope-files-ignored	scripts/reference-guard.sh	*) [ "$rel" = "$entry" ] && return 0 ;;	*) : ;;	tests/scripts/reference-guard
+section-cite-scope-everything	scripts/reference-guard.sh	in_section_cite_scope "$rel" && while	true && while	tests/scripts/reference-guard
+section-cite-scope-nothing	scripts/reference-guard.sh	in_section_cite_scope "$rel" && while	false && while	tests/scripts/reference-guard
+section-cite-scope-commands-dropped	scripts/reference-guard.sh	SECTION_CITE_SCOPE="commands/ 	SECTION_CITE_SCOPE="	tests/scripts/reference-guard
+section-cite-scope-agents-dropped	scripts/reference-guard.sh	 agents/ context/	 context/	tests/scripts/reference-guard
+section-cite-scope-context-dropped	scripts/reference-guard.sh	 context/ templates/	 templates/	tests/scripts/reference-guard
+section-cite-scope-templates-dropped	scripts/reference-guard.sh	 templates/ .claude/	 .claude/	tests/scripts/reference-guard
+section-cite-scope-claude-dropped	scripts/reference-guard.sh	 .claude/ .github/	 .github/	tests/scripts/reference-guard
+section-cite-scope-github-dropped	scripts/reference-guard.sh	 .github/ README.md	 README.md	tests/scripts/reference-guard
+section-cite-scope-readme-dropped	scripts/reference-guard.sh	 README.md CLAUDE.md"	 CLAUDE.md"	tests/scripts/reference-guard
+section-cite-scope-claude-md-dropped	scripts/reference-guard.sh	 CLAUDE.md"	"	tests/scripts/reference-guard
+section-cite-target-project-checked	scripts/reference-guard.sh	target_project_file "$target_file" && continue	:	tests/scripts/reference-guard
+section-cite-bare-profile-checked	scripts/reference-guard.sh	profile.md|.sparkle/*|*[\ /]profile.md) return 0 ;;	.sparkle/*|*[\ /]profile.md) return 0 ;;	tests/scripts/reference-guard
+section-cite-sparkle-folder-checked	scripts/reference-guard.sh	profile.md|.sparkle/*|*[\ /]profile.md) return 0 ;;	profile.md|*[\ /]profile.md) return 0 ;;	tests/scripts/reference-guard
+section-cite-prefixed-profile-checked	scripts/reference-guard.sh	profile.md|.sparkle/*|*[\ /]profile.md) return 0 ;;	profile.md|.sparkle/*) return 0 ;;	tests/scripts/reference-guard
+section-cite-profile-suffix-too-wide	scripts/reference-guard.sh	profile.md|.sparkle/*|*[\ /]profile.md) return 0 ;;	*profile.md|.sparkle/*) return 0 ;;	tests/scripts/reference-guard
+section-cite-plugin-root-prefix-kept	scripts/reference-guard.sh	target_file=${target_file#'${CLAUDE_PLUGIN_ROOT}/'}	:	tests/scripts/reference-guard
+section-cite-citing-folder-ignored	scripts/reference-guard.sh	elif [ -f "$ROOT/$(dirname "$rel")/$target_file" ]; then	elif false; then	tests/scripts/reference-guard
+section-cite-heading-read-from-root	scripts/reference-guard.sh	grep -h '^#\{1,6\} ' "$target_path"	grep -h '^#\{1,6\} ' "$ROOT/$target_file"	tests/scripts/reference-guard

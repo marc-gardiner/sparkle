@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4 T8 (hooks as proof): each break switches off one part of scripts/commit-guard.sh `tests-proven` and --pending, the no-jq block in hooks/lib/hook-common.sh, hooks/task-commit-guard.sh or hooks/test-run-record.sh, and the named tests must go red. The tdd-run rows: agents/build-tdd-agent.md § Running the tests tells the agent to run tests in a shape the hook records (the Chronium run, 2026-11-15).
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Hooks as proof: each break switches off one part of scripts/commit-guard.sh's `tests-proven` check and --pending, the no-jq block in hooks/lib/hook-common.sh, hooks/task-commit-guard.sh or hooks/test-run-record.sh, and the named tests must go red. The tdd-run rows: agents/build-tdd-agent.md § Running the tests tells the agent to run tests in a shape the hook records (the Chronium run, 2026-11-15).
 tests-proven-spec-not-run	scripts/commit-guard.sh	      check_tests_proven "$task_slug" "$common_dir"	<EMPTY>	tests/scripts/commit-guard
 tests-proven-nospec-not-run	scripts/commit-guard.sh	*" build-tdd-agent "*) check_tests_proven "$task_slug" "$common_dir" ;;	*" build-tdd-agent "*) : ;;	tests/scripts/commit-guard
 tests-proven-no-log-passes	scripts/commit-guard.sh	    add_fail "tests-proven: no test-run log at $log	    : "tests-proven: no test-run log at $log	tests/scripts/commit-guard
@@ -24,7 +24,7 @@ trr-runners-unknown	hooks/test-run-record.sh	if ! trr_builtin; then	if true; the
 trr-agent-lost	hooks/test-run-record.sh	agent="${HOOK_AGENT_TYPE#sparkle:}"	agent=""	tests/hooks/test-run-record
 trr-background-recorded	hooks/test-run-record.sh	[ -z "$HOOK_BACKGROUND" ] && [ -z "$HOOK_INTERRUPT" ] || exit 0	:	tests/hooks/test-run-record
 trr-profile-unread	hooks/test-run-record.sh	  [ -n "$TRR_PREFIXES" ] || exit 0	  exit 0	tests/hooks/test-run-record
-# Batch 6 task A (B6-1): a background dispatch is recorded when it finishes (SubagentStop), not when it starts; `workers-dispatched` and `readable` name a launch with no finish.
+# A background dispatch is recorded when it finishes (SubagentStop), not when it starts; commit-guard's `workers-dispatched` check and standards-report-check's `readable` check name a launch with no finish.
 bg-launch-logged	hooks/dispatch-record.sh	  ""|completed)	  *)	tests/hooks/dispatch-record
 bg-finish-not-recorded	hooks/dispatch-record.sh	  finish_launch "$HOOK_AGENT_ID"	  :	tests/hooks/dispatch-record
 bg-any-agent-type	hooks/dispatch-record.sh	  [ -n "$AGENT" ] && [ "$stopped" = "$AGENT" ] || return 0	  [ -n "$AGENT" ] || return 0	tests/hooks/dispatch-record

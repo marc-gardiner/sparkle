@@ -19,7 +19,7 @@ what makes it possible to check with a plain string comparison instead of
 an LLM-as-judge.
 
 This is deliberately a script that exits 0/1 grading a live model turn, not
-a model grading another model — see `model-selection-strategy.md` Rule 0
+a model grading another model — see `context/model-selection-strategy.md § Does this step need a model at all`
 ("a script that exits 0/1, not a Haiku agent") and the commit-guard
 incident it cites (a Haiku
 self-verification agent rubber-stamped its own boolean gate; the lesson is in
@@ -41,7 +41,7 @@ content) / `llm` (a judge) / `baseline`. It's the right tool for "does the
 command load and dispatch at all" (Phase 13's actual scope, still open);
 it's the wrong tool for "is this literal string correct," which has no
 grader that fits without going through an LLM judge — exactly the thing
-Rule 0 says not to do for a checkable claim.
+the model-selection rule on whether a step needs a model at all says not to do for a checkable claim.
 
 **Not `benchmark/`'s lifecycle harness** (`harness.py` / `run_lifecycle`).
 That machinery is built around a `/sparkle:build → /sparkle:reflect →
@@ -110,7 +110,7 @@ block, so the expected output is a set of findings. The fixture has one director
 (in sync, not in the manifest, manifest entry with no doc, manifest entry whose directory is gone)
 plus an excluded `node_modules/` the walk must skip. Checks: the report's summary counts, the
 directory or doc named in each finding table, the excluded directory not reported, the status line
-(`COVERAGE_GAP`, mode, counts, the recommendation the agent's Step 5 gives), nothing written except
+(`COVERAGE_GAP`, mode, counts, the recommendation `agents/c4-verifier-agent.md § Aggregate and Decide Recommendation` gives), nothing written except
 the one report, and a second dispatch that is still correct. **Only `coverage` mode is covered.**
 `drift` mode cannot be graded from a checked-in fixture (a `file-signature` hash includes file
 modification times; `git-tree` needs a git repo inside the fixture), and the `iac`,

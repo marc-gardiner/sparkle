@@ -2,7 +2,7 @@
 # Tests for .github/scripts/release-tag.sh, which .github/workflows/release-tag.yml runs on every
 # push to main: it tags v<plugin.json version> at HEAD when origin has no such tag, so a
 # project's generated CI can check Sparkle out at that version (docs/quality-programme-design.md
-# § 34). Each case pushes to a bare repository standing in for origin.
+# § Sparkle on the CI runner, and the verdict step). Each case pushes to a bare repository standing in for origin.
 
 # shellcheck source=../lib/assert.sh
 . "$ASSERT"

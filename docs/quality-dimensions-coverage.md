@@ -30,28 +30,28 @@ Two cautions:
 - A reading that cannot be made says `not covered`. It is never a pass. Several checkers need a command the project declares (latency, evals, coverage). Without one, they read `not covered`.
 - A config file is never a reading.
 
-Family names follow [ISO/IEC 25010:2023](https://quality.arc42.org/articles/iso-25010-update-2023) loosely; families 8 and 9 are additions the standard does not cover. **The ratings are my reading of the code, not test results.** For each of the 29 checkers I opened the script or lens and found where it is wired: the build steps, `quality-evidence.sh`, the generated CI. I did not run them on a real project. The last column says where the roadmap plans to close the gap. "No roadmap home" means no open phase covers it.
+Family names follow [ISO/IEC 25010:2023](https://quality.arc42.org/articles/iso-25010-update-2023) loosely; the Quality of the evidence itself and AI-specific families are additions the standard does not cover. **The ratings are my reading of the code, not test results.** For each of the 29 checkers I opened the script or lens and found where it is wired: the build steps, `quality-evidence.sh`, the generated CI. I did not run them on a real project. The last column says where the roadmap plans to close the gap. "No roadmap home" means no open phase covers it.
 
 ## Coverage at a glance
 
 | Family | ● | ◐ | ○ | ✕ | Total |
 |---|---|---|---|---|---|
-| 1. Behaves correctly | 2 | 1 | 1 | 2 | 6 |
-| 2. Performs and scales | 1 | 1 | 1 | 1 | 4 |
-| 3. Stays up and can be run | 1 | 2 | 1 | 1 | 5 |
-| 4. Protects people and data | 5 | 0 | 2 | 1 | 8 |
-| 5. Usable by people | 0 | 1 | 3 | 2 | 6 |
-| 6. Fits its surroundings | 2 | 0 | 1 | 1 | 4 |
-| 7. Easy to change | 2 | 5 | 0 | 1 | 8 |
-| 8. Quality of the evidence itself | 4 | 1 | 2 | 1 | 8 |
-| 9. AI-specific | 2 | 0 | 1 | 1 | 4 |
+| Behaves correctly | 2 | 1 | 1 | 2 | 6 |
+| Performs and scales | 1 | 1 | 1 | 1 | 4 |
+| Stays up and can be run | 1 | 2 | 1 | 1 | 5 |
+| Protects people and data | 5 | 0 | 2 | 1 | 8 |
+| Usable by people | 0 | 1 | 3 | 2 | 6 |
+| Fits its surroundings | 2 | 0 | 1 | 1 | 4 |
+| Easy to change | 2 | 5 | 0 | 1 | 8 |
+| Quality of the evidence itself | 4 | 1 | 2 | 1 | 8 |
+| AI-specific | 2 | 0 | 1 | 1 | 4 |
 | **All** | **19** | **11** | **12** | **11** | **53** |
 
 Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by a person and wait on the parked attestation record (`ROADMAP.md` Phase 87, Wave 4). 2 (traceability and model cost and drift) have an open phase.
 
 ## The map
 
-### 1. Behaves correctly
+### Behaves correctly
 
 *Does it do the right thing, and keep doing it?*
 
@@ -64,7 +64,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Data integrity | ✕ | off | Nothing. No checker, no lens | No roadmap home |
 | Migration safety | ✕ | off | Nothing. The technology template has a "Migration Notes" line, and nothing reads it | No roadmap home |
 
-### 2. Performs and scales
+### Performs and scales
 
 *Fast enough, small enough, cheap enough, big enough.*
 
@@ -75,7 +75,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Capacity and scalability | ○ | off | The options stage scores scalability when `/sparkle:spec`'s options stage runs. Nothing measures it | No roadmap home |
 | Cost efficiency of the built product | ✕ | off | Sparkle tracks its own token cost, not the project's running cost | No roadmap home |
 
-### 3. Stays up and can be run
+### Stays up and can be run
 
 *Keeps working when things fail; people can operate it.*
 
@@ -87,7 +87,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Observability | ● | enforce | Lens. The logs, trace and metrics checklist. Skipped when the change touches no service code | no gap |
 | Operability (deploy, config, runbooks) | ◐ | enforce | Lens. The 12-factor config check only: configuration lives outside the code. No deploy or runbook check | No roadmap home |
 
-### 4. Protects people and data
+### Protects people and data
 
 *Security, privacy, legal, safety.*
 
@@ -102,7 +102,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Regulatory compliance (GDPR, SOC2, HIPAA) | ○ | off | An example row in `standards-template.md` names HIPAA and SOC 2. Nothing checks it | Parked: attestation record |
 | Safety (harm to people) | ✕ | off | Nothing | Parked: attestation record |
 
-### 5. Usable by people
+### Usable by people
 
 *Can real people, including those with disabilities, get their job done?*
 
@@ -115,7 +115,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Responsive and device fit | ○ | off | The run reports `responsive` findings on demand. The registry names no checker, and no evidence line is written | No roadmap home |
 | User satisfaction and outcomes | ✕ | off | Nothing | Parked: attestation record |
 
-### 6. Fits its surroundings
+### Fits its surroundings
 
 *Works with other systems, platforms and versions.*
 
@@ -126,7 +126,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Browser and platform support | ○ | off | A "Browser/device support" line in `product-template.md`. The E2E runner only drives Chrome | No roadmap home |
 | Portability and installability | ✕ | off | Nothing | No roadmap home |
 
-### 7. Easy to change
+### Easy to change
 
 *Can the next person understand and modify it safely?*
 
@@ -141,7 +141,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Naming and glossary consistency | ● | advise | Script. `glossary-lint.sh` counts known-wrong names against the glossary `/sparkle:c4` builds. No glossary reads `skipped` | no gap |
 | Team comprehension | ✕ | off | Nothing measures it | No roadmap home |
 
-### 8. Quality of the evidence itself
+### Quality of the evidence itself
 
 *Are the tests and the process trustworthy?*
 
@@ -156,7 +156,7 @@ Of the 23 dimensions rated ○ or ✕, 11 have no roadmap home. 10 are judged by
 | Delivery health (DORA) | ✕ | off | Nothing | No roadmap home (Phase 66 is adjacent: it measures the human's load instead) |
 | Process integrity | ● | enforce | Script. `commit-guard.sh`, `phase-approval-check.sh`, `investigation-guard.sh`, `standards-report-check.sh`, `pr-body-guard.sh`, the protected-branch hook and the dispatch record. None has an override flag | no gap |
 
-### 9. AI-specific
+### AI-specific
 
 *Only when the project being built uses a model.*
 
@@ -225,7 +225,7 @@ platform-support | off | none | - | - | not covered — off in quality.md
 
 ## Basis and sources
 
-- [ISO/IEC 25010:2023, product quality model](https://quality.arc42.org/articles/iso-25010-update-2023) (arc42's summary of what changed in the 2023 revision): nine characteristics, including safety, interaction capability and flexibility (flexibility replaced portability). Family names here follow it loosely; families 8 and 9 are additions.
+- [ISO/IEC 25010:2023, product quality model](https://quality.arc42.org/articles/iso-25010-update-2023) (arc42's summary of what changed in the 2023 revision): nine characteristics, including safety, interaction capability and flexibility (flexibility replaced portability). Family names here follow it loosely; the Quality of the evidence itself and AI-specific families are additions.
 
 **What I read in the repo:**
 

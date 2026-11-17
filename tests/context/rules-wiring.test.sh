@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tests for the wiring that hands the TDD and standards agents their agent rules (ROADMAP.md
-# Phase 56, item 56b; docs/quality-programme-design.md § 56).
+# Phase 56, item 56b; docs/quality-programme-design.md § Agent rules pasted into the dispatch).
 #
 # The wiring is prose, so most cases read it. Every dispatch of build-tdd-agent and
 # build-standards-agent pastes scripts/agent-rules-select.sh --inject's output, the way the
@@ -120,7 +120,7 @@ t "adversarial: the defect fix's TDD dispatch carries a fresh Rules block"
 t "standards: the prompt has an Agent Rules section, after the Lenses section"
   OUTPUT=$(tr -d '\r' < "$S8A")
   # The session writes a fill line there, and hooks/dispatch-fill.sh puts the selector's whole
-  # output in its place (docs/quality-programme-design.md § 20, "The hook fills the blocks").
+  # output in its place (docs/quality-programme-design.md § The lenses are pasted, "The hook fills the blocks").
   expect_out '## Agent Rules
 [one `=== FILL RULES` line, which the hook replaces with agent-rules-select.sh --inject'"'"'s whole output'
   ln=$(printf '%s\n' "$OUTPUT" | grep -n '^## Lenses$' | head -1 | cut -d: -f1)
@@ -210,9 +210,9 @@ t "agent-rules-loading.md: rules arrive pasted, and it names each dispatch that 
   expect_no_out 'Nothing calls it yet'
   expect_no_out 'REQUIRED FOR ALL SUBAGENTS'
   expect_out 'the agent opens no rule file itself'
-  expect_out '| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § The Rules block` |'
+  expect_out '| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § Agent Rules` |'
   expect_out '| `build-tdd-agent`, every fix-loop re-entry (the verifier, the standards check, the adversarial check) |'
-  expect_out '| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § The Rules block` |'
+  expect_out '| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § Agent Rules` |'
   expect_out '| both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch |'
 
 t "agent-rules-loading.md: the heading the agents point to is still there"

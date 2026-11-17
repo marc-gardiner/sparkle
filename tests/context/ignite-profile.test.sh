@@ -99,7 +99,7 @@ t "an unsupported-stack note reads the profile's Stack section"
 
 t "the quality step takes its commands from profile.md, and surfaces from the explorers"
   OUTPUT=$(tr -d '\r' < "$QT")
-  expect_out "E1's SURFACES block names"
+  expect_out "the code-facts explorer's SURFACES block names"
   expect_out 'the profile'"'"'s `## Commands`'
   expect_no_out 'Non-Functional Requirements'
 

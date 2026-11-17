@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Tests for the wiring that shows the sparkle profile's text table in `/sparkle:go status`
-# (ROADMAP.md Phase 87, Wave 3c item 1c; docs/quality-programme-design.md § 22 D8 and § 23).
+# (ROADMAP.md Phase 87, Wave 3c item 1c; docs/quality-programme-design.md § The sparkle profile, first part and § The sparkle profile, wired in).
 #
 # The wiring is prose, so most cases read it: commands/go.md's status runs scripts/quality-profile.sh
 # with no --task and pastes what it prints, word for word. It says what to do on exit 1 and exit 2,
-# and may not hand-write the table. The trust package no longer carries the profile (§ 23, update
+# and may not hand-write the table. The trust package no longer carries the profile (§ The sparkle profile, wired in, update
 # 2026-11-15): the last cases of this file pin that.
 #
 # The next cases run the real script, to prove the facts the prose leans on: a task file saved
@@ -107,7 +107,7 @@ t "a metadata branch that is not there is one line, exit 2"
   if [ "$n" -eq 1 ]; then _ok; else _no "expected one line, got $n" "$OUTPUT"; fi
 
 # ---------------------------------------------------------------------------
-# The trust package no longer shows the profile (docs/quality-programme-design.md § 23)
+# The trust package no longer shows the profile (docs/quality-programme-design.md § The sparkle profile, wired in)
 # ---------------------------------------------------------------------------
 
 t "the trust package does not run the profile or carry its subsection"

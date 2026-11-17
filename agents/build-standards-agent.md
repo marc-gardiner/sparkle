@@ -291,7 +291,7 @@ Each loaded lens says what its section of the report looks like. The code-securi
 api-security, llm-security and documentation-accuracy lenses' sections are required whenever
 that lens is loaded (the script loads them only for API or LLM work); the observability lens's
 only when the change touches service code. Omit a conditional section **entirely** when it does
-not apply — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md` rule 2, a section's
+not apply — per `${CLAUDE_PLUGIN_ROOT}/context/output-token-discipline.md § Techniques` (compress reports to the fields that vary), a section's
 absence is the signal; printing it with every field `N/A` costs the same tokens as the real
 content.
 

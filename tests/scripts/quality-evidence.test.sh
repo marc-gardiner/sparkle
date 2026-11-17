@@ -728,7 +728,7 @@ t "spec dropped: a step Scout dropped skips the dimensions it would have measure
 - verifier: PASS {tests: 3/3, build: n/a, lint: pass, spec: n/a, preexisting_failures: 0}
 - standards: no Blockers {rule_violations_fixed: 0, deferred_upgrades: 0, llm_surface: no}
 - adversarial: skipped — a rename, nothing to mutate'
-  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  # The drop is approved where commit-guard's workers-dispatched check reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: t$/slug: t\ndropped: [adversarial: a rename, nothing to mutate]/' "$T"
   run_qe "$T" -
   expect_exit 0
@@ -1232,7 +1232,7 @@ t "BUG-159 control: a dimension in every phase is still grouped as every phase"
 # quality-evidence.sh read "which step was dropped" from a line the build session (a
 # model) writes into the task file: `- standards: skipped — <any words>`. It never
 # asked Scout's approved graph, which is the only place a drop is approved (commit-guard
-# C6 reads the graph for exactly this reason, BUG-104). So a task whose graph keeps the
+# workers-dispatched reads the graph for exactly this reason, BUG-104). So a task whose graph keeps the
 # standards step, or a task with no graph and no `dropped:` line at all, could write that
 # one line and every standards dimension -- code-security and the rest, all enforced --
 # read `skipped — standards dropped`, which scripts/quality-profile.sh passes over. The

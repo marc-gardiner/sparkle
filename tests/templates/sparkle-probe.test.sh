@@ -62,7 +62,7 @@ t "uncommitted change under .sparkle/ is reported under porcelain_sparkle"
 
 # ---------------------------------------------------------------------------
 # === QUALITY ===: what the project already covers outside Sparkle (ROADMAP.md Phase 87,
-# Wave 3c, the baseline; docs/quality-programme-design.md § 26). Each case is a throwaway repo
+# Wave 3c, the baseline; docs/quality-programme-design.md § The baseline). Each case is a throwaway repo
 # holding one kind of config, and the probe must name the dimension it covers and the file.
 # A config file is a fact that a tool is set up, never a reading: the probe only prints it.
 # ---------------------------------------------------------------------------
@@ -222,7 +222,7 @@ t "quality: .golangci.yml and .rubocop.yml cover the lint dimensions"
   expect_out "covered: code-smells .golangci.yml"
   expect_out "covered: code-smells .rubocop.yml"
 
-t "quality: an OpenAPI document is the api surface, and covers no dimension: Sparkle's API checkers read it (§ 45)"
+t "quality: an OpenAPI document is the api surface, and covers no dimension: Sparkle's API checkers read it (docs/quality-programme-design.md § API design conformance)"
   repo=$(mk_repo)
   write_file "$repo" docs/api/openapi.yaml "openapi: 3.1.0"
   probe_in "$repo"
@@ -279,8 +279,8 @@ probe_run() { OUTPUT=$(cd "$1" && bash "$PROBE" 2>&1); STATUS=$?; }
 # `covered: api-compatibility package.json`. The YAML half matches a root `swagger:`
 # key whatever its value, so a values.yaml with a `swagger:` settings block is one too.
 # ignite then adds the api surface to the proposal and leaves api-compatibility out as
-# "covered outside Sparkle by package.json" (context/ignite/quality-topology.md § 1 d,
-# § 2). docs/quality-programme-design.md § 26 says "the ROOT `openapi` (or Swagger 2.0
+# "covered outside Sparkle by package.json" (context/ignite/quality-topology.md § What there is to propose, part d,
+# and § Build the proposal). docs/quality-programme-design.md § The baseline says "the ROOT `openapi` (or Swagger 2.0
 # `swagger`) field". Correct: a top-level key only (the first key of the root object for
 # JSON) whose value is a version string -- `openapi: 3.x`, `swagger: "2.0"`.
 

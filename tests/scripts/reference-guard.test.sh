@@ -124,7 +124,7 @@ t "repo-path: a backticked script path that does not exist fails"
   expect_out "scripts/ghost-guard.sh\` does not exist"
 
 # ---------------------------------------------------------------------------
-# section-cite — named-section citations, scoped to R3_SCOPE
+# section-cite — named-section citations, scoped to SECTION_CITE_SCOPE
 #
 # The `/sparkle:ignite` command family replaced numbered "Step N.M" headings with
 # named sections (2026-09-11) precisely because a stale numeric citation is
@@ -223,11 +223,78 @@ t "section-cite control: a real citation beside other backtick spans on one line
   expect_exit 1
   expect_out "no heading in context/ignite/ignite-flow.md contains \"Ghost Section\""
 
-t "section-cite: a section citation outside R3_SCOPE is not checked"
-  root=$(mk_root)
-  md "$root" agents/build-tdd-agent.md 'See `product.md § Key Personas` for context.'
+t "section-cite: a section citation outside SECTION_CITE_SCOPE is not checked"
+  root=$(mk_root); mkdir -p "$root/tools/status"
+  md "$root" tools/status/README.md 'See `context/real.md § Ghost Section` for context.'
   run_ref "$root"
   expect_exit 0
+  expect_no_out "  - section-cite "
+
+# The scope is the plugin's own prose: every folder below, and README.md and CLAUDE.md. Each case
+# cites a heading that does not exist, and is caught in that place (the case above is its twin).
+t "section-cite: a stale citation is caught in commands/, agents/, context/ and templates/"
+  root=$(mk_root)
+  md "$root" commands/a.md 'See `context/real.md § Ghost Section`.'
+  md "$root" agents/a.md 'See `context/real.md § Ghost Section`.'
+  md "$root" context/a.md 'See `context/real.md § Ghost Section`.'
+  md "$root" templates/a.md 'See `context/real.md § Ghost Section`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "section-cite commands/a.md:"
+  expect_out "section-cite agents/a.md:"
+  expect_out "section-cite context/a.md:"
+  expect_out "section-cite templates/a.md:"
+
+t "section-cite: a stale citation is caught in README.md, CLAUDE.md, .claude/ and .github/"
+  root=$(mk_root); mkdir -p "$root/.claude/skills/x" "$root/.github"
+  md "$root" README.md 'See `context/real.md § Ghost Section`.'
+  md "$root" CLAUDE.md 'See `context/real.md § Ghost Section`.'
+  md "$root" .claude/skills/x/SKILL.md 'See `context/real.md § Ghost Section`.'
+  md "$root" .github/pull_request_template.md 'See `context/real.md § Ghost Section`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "section-cite README.md:"
+  expect_out "section-cite CLAUDE.md:"
+  expect_out "section-cite .claude/skills/x/SKILL.md:"
+  expect_out "section-cite .github/pull_request_template.md:"
+
+# A citation of a file only a project that ran /sparkle:ignite holds has no path here.
+t "section-cite: a citation of a target project's profile.md or a .sparkle/ file is not checked"
+  root=$(mk_root)
+  md "$root" agents/a.md 'Read `profile.md § Personas`, then `.sparkle/profile.md § Architecture` and `Source: profile.md § External systems`.
+Also `.sparkle/quality.md § Dimensions`.'
+  run_ref "$root"
+  expect_exit 0
+  expect_no_out "  - section-cite "
+
+t "section-cite control: a citation of any other file that is not there is still caught"
+  root=$(mk_root)
+  md "$root" agents/a.md 'Read `product.md § Key Personas`, and `my-profile.md § Personas`.'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "target file product.md does not exist"
+  expect_out "target file my-profile.md does not exist"
+
+# A cross-file citation names the file from the repo root, with the plugin-root prefix, or from
+# the citing file's own folder.
+t "section-cite: the plugin-root prefix and a path from the citing file's folder resolve"
+  root=$(mk_root); mkdir -p "$root/context/verify"
+  md "$root" context/verify/a.md 'See `${CLAUDE_PLUGIN_ROOT}/context/real.md § Real Part` and `b.md § Part B`.'
+  md "$root" context/c.md 'See `verify/b.md § Part B`.'
+  md "$root" context/verify/b.md '## Part B'
+  md "$root" context/real.md '## Real Part'
+  run_ref "$root"
+  expect_exit 0
+  expect_no_out "  - section-cite "
+
+t "section-cite control: a folder-relative or prefixed citation still needs its heading"
+  root=$(mk_root); mkdir -p "$root/context/verify"
+  md "$root" context/verify/a.md 'See `b.md § Ghost Section` and `${CLAUDE_PLUGIN_ROOT}/context/real.md § Ghost Section`.'
+  md "$root" context/verify/b.md '## Part B'
+  run_ref "$root"
+  expect_exit 1
+  expect_out "no heading in b.md contains \"Ghost Section\""
+  expect_out "no heading in context/real.md contains \"Ghost Section\""
 
 # ---------------------------------------------------------------------------
 # Scope — which files are read

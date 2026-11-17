@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the one rule for where /sparkle:ignite commits its .github/ writes (18.18.1; Phase 87 Wave 3b; tests/context/ignite-github-routing.test.sh).
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the one rule for where /sparkle:ignite commits its .github/ writes (Phase 87 Wave 3b; tests/context/ignite-github-routing.test.sh).
 rule-drops-ci-why	context/ignite/ignite-flow.md	the workflow runs on pull requests into it	it matters	tests/context/ignite-github-routing
 always-joins-init	context/ignite/ignite-flow.md	it joins the init commit **only when `pr_target` is `metadata_branch`** (the default)	it joins the init commit (the default)	tests/context/ignite-github-routing
 no-pr-hint	context/ignite/ignite-flow.md	Commit <the .github/ file ignite wrote> in a pull request to <pr_target>;	<EMPTY>	tests/context/ignite-github-routing

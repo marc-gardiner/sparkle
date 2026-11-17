@@ -377,7 +377,7 @@ t "evidence: a UI-only phase reads pending, for /sparkle:verify's run to fill (d
 
 t "evidence: a dropped verifier step reads skipped"
   VLINE='  verifier: skipped — docs only' mk_l "10"
-  # The drop is approved where C6 reads it: no graph has the task, so its dropped: line (BUG-270).
+  # The drop is approved where commit-guard's workers-dispatched check reads it: no graph has the task, so its dropped: line (BUG-270).
   sed -i 's/^slug: lat$/slug: lat\ndropped: [verifier: docs only]/' "$TK"
   mk_q "$Q_ON"
   run_qe

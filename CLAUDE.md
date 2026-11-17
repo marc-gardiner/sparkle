@@ -49,8 +49,8 @@ Scripts a contributor meets first:
 |---|---|
 | `commit-guard.sh` | The commit gate: `workers-dispatched` each kept quality step's agent ran, `lenses-delivered` the standards dispatch carried every lens, `report-agrees` its report agrees with itself, `rules-delivered` the TDD and standards dispatches carried every selected rule, `tests-proven` a failing test run before a passing one, the last on the committed code. `--pending` judges a commit not yet made |
 | `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (one named check per rule) / the plan view read from git |
-| `reference-guard.sh`, `command-table-check.sh`, `agent-registry-guard.sh`, `model-tier-lint.sh` | Paths resolve; command tables match frontmatter; agents match dispatch sites; tiers match the table |
-| `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting and no roadmap-phase history in `commands/`, `agents/`, `context/`, `templates/` |
+| `reference-guard.sh`, `command-table-check.sh`, `agent-registry-guard.sh`, `model-tier-lint.sh` | Paths and section citations resolve; command tables match frontmatter; agents match dispatch sites; tiers match the table |
+| `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting, no roadmap-phase history, and no numbered step, section or c4/research phase in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
 | `quality-topology-check.sh`, `quality-evidence.sh`, `quality-ci.sh` | The quality topology, its evidence lines, the generated CI |
 | `pr-body-guard.sh`, `pr-title-scopes.sh` | PR bodies against `context/pr-conventions.md` § Universal rules; `learned-review`: learned rules need `REVIEW: learned rules` / the scopes the project's own commits used, for a PR title |

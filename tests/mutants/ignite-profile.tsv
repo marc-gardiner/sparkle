@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of how /sparkle:ignite builds .sparkle/profile.md and of doctor C12 and C16 (ROADMAP.md Phase 69; tests/context/ignite-profile.test.sh).
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of how /sparkle:ignite builds .sparkle/profile.md and of doctor's project-profile and mutation-config checks (ROADMAP.md Phase 69; tests/context/ignite-profile.test.sh).
 explorer-count-one	context/ignite/brownfield-exploration.md	`subagent_type: "Explore"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`	`subagent_type: "general-purpose"`, `model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`	tests/context/ignite-profile
 explorer-drops-model	context/ignite/brownfield-exploration.md	`model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore doc digests"`	`effort: "medium"`, `description: "SM · Explore doc digests"`	tests/context/ignite-profile
 explorer-drops-effort	context/ignite/brownfield-exploration.md	`model: "sonnet"`, `effort: "medium"`, `description: "SM · Explore code facts"`	`model: "sonnet"`, `description: "SM · Explore code facts"`	tests/context/ignite-profile
@@ -11,7 +11,7 @@ gap-no-none-option	context/ignite/brownfield-exploration.md	- `It does not exist
 outside-repo-pointer	context/ignite/brownfield-exploration.md	a pointer to it would be dead	a pointer to it is fine	tests/context/ignite-profile
 headless-drops-gaps	context/ignite/brownfield-exploration.md	accept the sources as found, leave every not-found question	accept the sources as found, drop every not-found question	tests/context/ignite-profile
 gaps-item-elsewhere	context/ignite/brownfield-exploration.md	`.sparkle/roadmap/profile-gaps.md` as its Source	`.sparkle/roadmap/gaps.md` as its Source	tests/context/ignite-profile
-# batch 3: Step 4b's doc-drift item also says status: proposed, later in the file; this row relies on the first occurrence, the gaps item.
+# The doc-drift item also says status: proposed, later in the file; this row relies on the first occurrence, the gaps item.
 gaps-item-not-proposed	context/ignite/brownfield-exploration.md	status: proposed	status: active	tests/context/ignite-profile
 gaps-one-item-per-gap	context/ignite/brownfield-exploration.md	One bullet per open question, naming the readers	One file per open question, naming the readers	tests/context/ignite-profile
 no-dismissal	context/ignite/brownfield-exploration.md	a line `dismissed: <reason>` under a bullet	a line under a bullet	tests/context/ignite-profile
@@ -31,7 +31,7 @@ greenfield-skips-check	context/ignite/ignite-flow.md	4. Write the profile, then 
 stack-note-reads-old-file	context/ignite/ignite-flow.md	`.sparkle/profile.md` § Stack as written above	`technology.md` as written above	tests/context/ignite-profile
 known-failures-row-not-set	context/ignite/ignite-flow.md	Set the `known-failures` row in `## Sources` from what happened, in every case	Set the `known-failures` row only when a test failed	tests/context/ignite-profile
 no-suite-row-missing	context/ignite/ignite-flow.md	`none`; Source `no Full Suite to run at ignite`	`none`; Source `none`	tests/context/ignite-profile
-quality-surfaces-not-from-explorer	context/ignite/quality-topology.md	E1's SURFACES block names	a UI component the human names	tests/context/ignite-profile
+quality-surfaces-not-from-explorer	context/ignite/quality-topology.md	the code-facts explorer's SURFACES block names	a UI component the human names	tests/context/ignite-profile
 quality-nfr-back	context/ignite/quality-topology.md	**b. Quality targets the project's docs state.**	**b. product.md's Non-Functional Requirements groups.**	tests/context/ignite-profile
 quality-commands-not-in-profile	context/ignite/quality-topology.md	the human gave for the profile's `## Commands` (Latency, Evals or Coverage).	the human gave.	tests/context/ignite-profile
 doctor-project-profile-fail-not-yellow	commands/doctor.md	- Exit 1 → **YELLOW**. The profile no longer holds its own format	- Exit 1 → **GREEN**. The profile no longer holds its own format	tests/context/ignite-profile

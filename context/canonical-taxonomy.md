@@ -102,7 +102,7 @@ the dimension. It never states the threshold: the topology holds it, and the che
 from there (`docs/quality-programme-design.md § Where acceptance criteria live`). `scripts/taxonomy-lint.sh`'s `verification-method` rule requires
 one for every dimension the project's `.sparkle/quality.md` raises to `enforce` above its
 registry default, and fails one that names an unknown, `off` or `n/a` dimension, or has no
-`Verified by` (same record, `§ A declaration that bites`).
+`Verified by` (same record, `docs/quality-programme-design.md § A declaration that bites`).
 
 **FORBIDDEN PATTERNS and their canonical mappings:**
 
@@ -328,7 +328,7 @@ ALLOWED VALUES (exact strings, case-sensitive):
 ## `taxonomy://FINDING_SEVERITY` — Finding Severity
 
 The one severity scale for every finding-emitting agent: the E2E agents (a finding in a
-`/sparkle:verify` report) and `build-standards-agent.md § Categorize issues` (a phase-review finding).
+`/sparkle:verify` report) and `agents/build-standards-agent.md § Categorize issues` (a phase-review finding).
 It replaces two separate 3-tier vocabularies for the same concept —
 `UAT_SEVERITY`'s Required/Recommended/Optional and the standards agent's own
 BLOCKING/RECOMMENDED/OPTIONAL.

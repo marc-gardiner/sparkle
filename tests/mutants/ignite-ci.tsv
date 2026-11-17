@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of /sparkle:ignite writing the CI workflow (18.16.0; Phase 87 Wave 3b item 1c; tests/context/ignite-ci.test.sh).
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of /sparkle:ignite writing the CI workflow (Phase 87 Wave 3b item 1c; tests/context/ignite-ci.test.sh).
 preview-writes-live	context/ignite/quality-topology.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --out "$P"	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh	tests/context/ignite-ci
 no-yes-gate	context/ignite/quality-topology.md	Like `§ Ask, then write`, it only proposes: **nothing is written until the human says yes.**	<EMPTY>	tests/context/ignite-ci
 no-check-first	context/ignite/quality-topology.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check	<EMPTY>	tests/context/ignite-ci

@@ -402,7 +402,7 @@ t "readable: a dispatch that kept no report fails closed"
   expect_exit 1
   expect_out "readable: the last standards dispatch for demo kept no report"
 
-# A background standards dispatch (B6-1), through the real hook: the launch carries the lens
+# A background standards dispatch, through the real hook: the launch carries the lens
 # blocks, the agent hands its report back, then SubagentStop says it finished. The report is
 # filed and the line written then, with no hand edit (the Phase 15 run filed it by hand).
 # bg_standards <repo> <agentId> <report file> [finish] -- launch and hand back; finish too when

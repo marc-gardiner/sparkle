@@ -26,9 +26,9 @@ the prompt (`context/cacheable-prompt-layout.md`: it changes with the files):
 
 | Dispatch | Where it is written | The files it is given |
 |---|---|---|
-| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § The Rules block` | the `files` of the task's entry in Scout's graph (no code exists yet); none when there is no entry |
+| `build-tdd-agent`, the tests-first step | `build-steps/tdd.md § Agent Rules` | the `files` of the task's entry in Scout's graph (no code exists yet); none when there is no entry |
 | `build-tdd-agent`, every fix-loop re-entry (the verifier, the standards check, the adversarial check) | the same section, named at each re-entry | every file the phase has changed so far |
-| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § The Rules block` | the files the Lenses block is given |
+| `build-standards-agent`, the standards check and each re-run | `build-steps/standards-check.md § Agent Rules` | the files the Lenses block is given |
 | both, for a task that drops `spec` | `build-steps/spec-dropped.md` § Order and dispatch | as above: Scout's `files` first, then the diff's files |
 
 `hooks/dispatch-record.sh` re-hashes each pasted rule and logs `rules=<rule>:<hash>:ok|altered`,

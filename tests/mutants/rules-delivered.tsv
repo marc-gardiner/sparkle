@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.25.0, ROADMAP.md Phase 56 item 56b (docs/quality-programme-design.md § The rules a dispatch carried): each break switches off one rule of scripts/commit-guard.sh `rules-delivered`, and the named tests must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 56 item 56b (docs/quality-programme-design.md § The rules a dispatch carried): each break switches off one rule of scripts/commit-guard.sh's `rules-delivered` check, and the named tests must go red.
 rules-delivered-spec-not-run	scripts/commit-guard.sh	      check_rules_delivered "$task_slug" "$common_dir" build-tdd-agent build-standards-agent	<EMPTY>	tests/scripts/commit-guard
 rules-delivered-spec-skips-tdd	scripts/commit-guard.sh	"$common_dir" build-tdd-agent build-standards-agent	"$common_dir" build-standards-agent	tests/scripts/commit-guard
 rules-delivered-nospec-not-run	scripts/commit-guard.sh	      [ -z "$rules_owed" ] || check_rules_delivered "$task_slug" "$common_dir" $rules_owed	<EMPTY>	tests/scripts/commit-guard

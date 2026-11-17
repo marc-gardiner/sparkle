@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis and no roadmap phase or wave references), and of the real-folder test beside them. The footer lint in tests/context/prompt-hygiene.test.sh has rows here too: each puts one retired footer phrase back.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/prompt-emphasis-lint.sh and scripts/history-ref-guard.sh (prompt files carry no capitalised emphasis, no roadmap phase or wave references, no numbered step or section, and no numbered phase in c4 and research files), and of the real-folder test beside them. The footer lint in tests/context/prompt-hygiene.test.sh has rows here too: each puts one retired footer phrase back.
 emph-fence-read	scripts/prompt-emphasis-lint.sh	    infence { next }	<EMPTY>	tests/scripts/prompt-emphasis-lint
 emph-code-span-read	scripts/prompt-emphasis-lint.sh	gsub(/`[^`]*`/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint
 emph-double-backtick-span-read	scripts/prompt-emphasis-lint.sh	gsub(/``([^`]|`[^`])*``/, " ", t)	t = t	tests/scripts/prompt-emphasis-lint
@@ -28,6 +28,35 @@ hist-never-fails	scripts/history-ref-guard.sh	if [ "$TOTAL" -gt 0 ]; then	if fal
 hist-default-folders-cut	scripts/history-ref-guard.sh	PATHS=(commands agents context templates); DEFAULT=1;	PATHS=(commands); DEFAULT=1;	tests/scripts/history-ref-guard
 hist-reads-every-file	scripts/history-ref-guard.sh	find "$ROOT/$p" -type f -name '*.md' |	find "$ROOT/$p" -type f |	tests/scripts/history-ref-guard
 hist-missing-path-skipped	scripts/history-ref-guard.sh	    die "no such file or folder: $p"	    continue	tests/scripts/history-ref-guard
+hist-step-rule-dropped	scripts/history-ref-guard.sh	while (!stepok && match(rest, /Steps? [0-9]+[a-z]?/)) {	while (0 && match(rest, /Steps? [0-9]+[a-z]?/)) {	tests/scripts/history-ref-guard
+hist-step-plural-dropped	scripts/history-ref-guard.sh	/Steps? [0-9]+[a-z]?/	/Step [0-9]+[a-z]?/	tests/scripts/history-ref-guard
+hist-step-letter-dropped	scripts/history-ref-guard.sh	/Steps? [0-9]+[a-z]?/	/Steps? [0-9]+/	tests/scripts/history-ref-guard
+hist-step-lowercase-read	scripts/history-ref-guard.sh	/Steps? [0-9]+[a-z]?/	/[Ss]teps? [0-9]+[a-z]?/	tests/scripts/history-ref-guard
+hist-step-pre-boundary-dropped	scripts/history-ref-guard.sh	if (post ~ /[[:alnum:]_]/ || pre ~ /[[:alnum:]_]/) continue	if (post ~ /[[:alnum:]_]/) continue	tests/scripts/history-ref-guard
+hist-step-post-boundary-dropped	scripts/history-ref-guard.sh	if (post ~ /[[:alnum:]_]/ || pre ~ /[[:alnum:]_]/) continue	if (pre ~ /[[:alnum:]_]/) continue	tests/scripts/history-ref-guard
+hist-step-journey-not-exempt	scripts/history-ref-guard.sh	stepok=0; journey_file "$rel" && stepok=1	stepok=0	tests/scripts/history-ref-guard
+hist-step-everything-exempt	scripts/history-ref-guard.sh	stepok=0; journey_file "$rel" && stepok=1	stepok=1	tests/scripts/history-ref-guard
+hist-step-journey-uiux-dropped	scripts/history-ref-guard.sh	context/spec/design-lenses/uiux.md	context/spec/design-lenses/uiux.old	tests/scripts/history-ref-guard
+hist-step-journey-lens-dropped	scripts/history-ref-guard.sh	context/spec/design-lenses/user-journey.md	context/spec/design-lenses/user-journey.old	tests/scripts/history-ref-guard
+hist-step-journey-criteria-dropped	scripts/history-ref-guard.sh	context/acceptance-criteria-requirements.md	context/acceptance-criteria-requirements.old	tests/scripts/history-ref-guard
+hist-step-journey-report-dropped	scripts/history-ref-guard.sh	templates/e2e-report-template.md	templates/e2e-report-template.old	tests/scripts/history-ref-guard
+hist-step-journey-template-dropped	scripts/history-ref-guard.sh	templates/journey-template.md	templates/journey-template.old	tests/scripts/history-ref-guard
+hist-section-rule-dropped	scripts/history-ref-guard.sh	while (match(rest, /§ ?[0-9]+/)) {	while (0 && match(rest, /§ ?[0-9]+/)) {	tests/scripts/history-ref-guard
+hist-section-space-required	scripts/history-ref-guard.sh	/§ ?[0-9]+/	/§ [0-9]+/	tests/scripts/history-ref-guard
+hist-section-space-forbidden	scripts/history-ref-guard.sh	/§ ?[0-9]+/	/§[0-9]+/	tests/scripts/history-ref-guard
+hist-section-journey-exempt	scripts/history-ref-guard.sh	while (match(rest, /§ ?[0-9]+/)) {	while (!stepok && match(rest, /§ ?[0-9]+/)) {	tests/scripts/history-ref-guard
+hist-phase-named-ignored	scripts/history-ref-guard.sh	else if (strict) printf	else if (0) printf	tests/scripts/history-ref-guard
+hist-phase-named-never	scripts/history-ref-guard.sh	strict=0; phase_named "$rel" && strict=1	strict=0	tests/scripts/history-ref-guard
+hist-phase-named-everywhere	scripts/history-ref-guard.sh	strict=0; phase_named "$rel" && strict=1	strict=1	tests/scripts/history-ref-guard
+hist-phase-named-c4-command-dropped	scripts/history-ref-guard.sh	PHASE_NAMED_FILES='commands/c4.md|	PHASE_NAMED_FILES='	tests/scripts/history-ref-guard
+hist-phase-named-c4-context-dropped	scripts/history-ref-guard.sh	|context/c4-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-c4-agents-dropped	scripts/history-ref-guard.sh	|agents/c4-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-c4-templates-dropped	scripts/history-ref-guard.sh	|templates/c4-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-research-dropped	scripts/history-ref-guard.sh	|context/spec/research.md|	|	tests/scripts/history-ref-guard
+hist-phase-named-brief-dropped	scripts/history-ref-guard.sh	|context/evidence-brief-contract.md|	|	tests/scripts/history-ref-guard
+hist-phase-named-research-agents-dropped	scripts/history-ref-guard.sh	|agents/research-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-deep-research-dropped	scripts/history-ref-guard.sh	|templates/deep-research-*|	|	tests/scripts/history-ref-guard
+hist-phase-named-options-dropped	scripts/history-ref-guard.sh	|templates/options-analysis-template.md'	'	tests/scripts/history-ref-guard
 shouting-in-a-command	commands/close.md	This command has two modes:	This command MUST have two modes:	tests/context/prompt-hygiene
 shouting-in-an-agent	agents/build-tdd-agent.md	## TDD Gate (self-reported)	## TDD Gate (MANDATORY, self-reported)	tests/context/prompt-hygiene
 history-ref-in-a-command	commands/doctor.md	### old-e2e-paths: pre-rename E2E config/runtime paths	### old-e2e-paths: pre-rename E2E config/runtime paths (ROADMAP.md Phase 67)	tests/context/prompt-hygiene

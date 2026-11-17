@@ -808,7 +808,7 @@ expect_out "design_questions, repro"
 # --- the quality check: the project's quality topology (ROADMAP.md Phase 87, Wave 2 item 7) ------------
 # tests/quality/fixture-topologies.test.sh runs it on the Hello World fixture's two topologies.
 # the quality check reads the quality.md on origin/HEAD, never the working tree's or the task branch's own
-# copy (docs/quality-programme-design.md § Scout's G16 reads), as the budget check reads the budgets (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
+# copy (docs/quality-programme-design.md § Scout's quality check reads), as the budget check reads the budgets (docs/quality-programme-design.md § Scout's context budget comes from origin/HEAD).
 
 # qyaml <entries> -- a quality.md's text holding <entries> under `dimensions:`.
 qyaml() { printf '# Quality\n\n```yaml\ndimensions:\n%s\n```\n' "$1"; }
@@ -1183,7 +1183,7 @@ t "origin/HEAD sets the budget: an origin remote with no origin/HEAD is exit 2, 
   git -C "$R38" remote add origin "https://example.invalid/project.git"
   run_guard --root "$R38" "$G38"
   expect_exit 2
-  # The budget check's own words: since docs/quality-programme-design.md § Scout's G16 reads, the quality check also stops with exit 2 here, so exit 2 alone is not the budget check's.
+  # The budget check's own words: since docs/quality-programme-design.md § Scout's quality check reads, the quality check also stops with exit 2 here, so exit 2 alone is not the budget check's.
   expect_out "origin/HEAD is not set, so the context budgets cannot be read from the default branch"
   expect_out "git remote set-head origin --auto"
   expect_no_out "VERDICT"

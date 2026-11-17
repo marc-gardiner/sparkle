@@ -577,7 +577,7 @@ t "rules: the real selector's --inject output, pasted whole, records every rule 
   OUTPUT=$(dispatch_log "$repo" | awk -F'\t' '{print $5}' | sed 's/:[0-9a-f]\{64\}:/:H:/g'); STATUS=$?
   expect_out "rules=a.md:H:ok,_learned/b.md:H:ok"
 
-# --- background dispatches (B6-1) ----------------------------------------------------
+# --- background dispatches ----------------------------------------------------
 #
 # A background agent's Agent call returns when it starts (`status: async_launched`), so a line
 # written then would claim an agent ran that may never finish. The line is parked at

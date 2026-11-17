@@ -15,27 +15,23 @@
 #   repo-path  scripts/<name>.sh, hooks/<name>.sh, templates/<name>  — repo-relative paths
 #       named in backticks. Same failure, written a different way.
 #   section-cite  `§ Heading Text` (same file) or `path/to/file.md § Heading Text` (cross-file)
-#       — a named-section citation, checked ONLY in R3_SCOPE below. The `/sparkle:ignite`
-#       command family stopped numbering its steps there (2026-09-11, ROADMAP.md's own
-#       header already rejected numeric-only cross-references for phases — "name it,
-#       don't just number it") because a bare numeric label tells a reader
-#       nothing and nothing ever checked whether it still existed where cited;
-#       renumbering broke a live cross-reference during that same cleanup, silently,
-#       which is what section-cite exists to catch automatically from now on. A citation may
-#       quote a shortened prefix of a long heading — checked as a substring — and
-#       never contains its own backtick even when the real heading does (the check
-#       strips backticks off the heading before comparing, so the citation stays a
-#       single plain span).
+#       — a named-section citation, checked in SECTION_CITE_SCOPE below. Steps and sections are
+#       named by their headings, not numbered (the `/sparkle:ignite` command family went first,
+#       2026-09-11, then the rest of the plugin's prose), because a bare numeric label tells a
+#       reader nothing and nothing ever checked whether it still existed where cited; a
+#       renumbering once broke a live cross-reference, silently, which is what section-cite
+#       catches automatically. A citation may quote a shortened prefix of a long heading —
+#       checked as a substring — and never contains its own backtick even when the real
+#       heading does (the check strips backticks off the heading before comparing, so the
+#       citation stays a single plain span). A cross-file citation names the file by its path
+#       from the repo root (a `${CLAUDE_PLUGIN_ROOT}/` prefix is allowed), or by its path from
+#       the citing file's own folder.
 #
-#       Scope is deliberately narrow, not repo-wide: a much older, looser `` `file.md
-#       § Heading` `` habit already exists across dozens of files (agents/, context/,
-#       README.md), several citing a *target project's* runtime Sparkle file (`profile.md`)
-#       that has no path on disk in Sparkle's own repo — those are not
-#       stale references, they're instructions about a file that only exists once a
-#       consumer project has run `/sparkle:ignite`, and section-cite would wrongly fail every one
-#       of them. Auditing that older convention — is each hit a real Sparkle-repo path,
-#       or a target-project instruction, and does the real ones' heading still exist —
-#       is a separate, larger pass than this cleanup, not folded in here.
+#       One kind of citation is not checked: one of a *target project's* runtime Sparkle file
+#       (`profile.md`, anything under `.sparkle/`) that has no path on disk in Sparkle's own
+#       repo. Those are not stale references, they are instructions about a file that only
+#       exists once a consumer project has run `/sparkle:ignite`, and section-cite would
+#       wrongly fail every one of them. Every other citation in scope is checked in full.
 #
 # Scanned: every tracked *.md outside docs/. docs/ is design-record
 # prose that deliberately cites files as they stood at the time; ROADMAP.md and
@@ -97,27 +93,32 @@ EOF
 # --- section-cite scope ----------------------------------------------------------------------
 #
 # Files section-cite actually checks (as the CITING file — the section being cited can be in
-# any file on disk). Widen this list as more of the plugin adopts named, non-numeric
-# section citations in place of step numbers — each addition should follow its own
-# cleanup of that file's citations, the same way this list started with the
-# `/sparkle:ignite` command family.
-R3_SCOPE="
-commands/ignite.md
-commands/doctor.md
-README.md
-"
+# any file on disk). Every plugin file now names a step or a section by its heading, so the
+# scope is the plugin's own prose: a folder ending in "/" matches every file under it, anything
+# else is one file. Benchmark fixtures, vendor/ and tools/ are not plugin prose and stay out. A
+# new folder of plugin prose is added here on purpose.
+SECTION_CITE_SCOPE="commands/ agents/ context/ templates/ .claude/ .github/ README.md CLAUDE.md"
 
-in_r3_scope() {
-  local rel="$1" line
-  case "$rel" in
-    context/ignite/*) return 0 ;;
+in_section_cite_scope() {
+  local rel="$1" entry entries
+  read -ra entries <<< "$SECTION_CITE_SCOPE"
+  for entry in "${entries[@]}"; do
+    case "$entry" in
+      */) case "$rel" in "$entry"*) return 0 ;; esac ;;
+      *) [ "$rel" = "$entry" ] && return 0 ;;
+    esac
+  done
+  return 1
+}
+
+# A citation of a file only a project that ran /sparkle:ignite holds (its .sparkle/ files and its
+# profile.md) names a file that has no path in this repo; it is an instruction about the
+# project's file, not a stale reference, so it is not checked. Only those citations are
+# excluded: a citation of any other file is checked in full.
+target_project_file() {
+  case "$1" in
+    profile.md|.sparkle/*|*[\ /]profile.md) return 0 ;;
   esac
-  while IFS= read -r line; do
-    [ -z "$line" ] && continue
-    [ "$rel" = "$line" ] && return 0
-  done <<EOF
-$R3_SCOPE
-EOF
   return 1
 }
 
@@ -276,7 +277,7 @@ for fi in "${!SCAN[@]}"; do
   # inside one backtick span (a span split across two lines is an authoring bug —
   # the grep below is single-line, same as plugin-path/repo-path, so it would silently miss half
   # a broken citation rather than flag it; keep every citation on one line).
-  # Scoped to R3_SCOPE (see above) — not every file with a `§` is in scope yet.
+  # Scoped to SECTION_CITE_SCOPE (see above).
   #
   # Spans are read by splitting each line on its backticks: the 2nd, 4th, 6th…
   # pieces are inside a span, and the last piece only counts if a backtick closes
@@ -284,7 +285,7 @@ for fi in "${!SCAN[@]}"; do
   # backtick of one span, so a `§` in plain prose between two spans on one line
   # was read as a citation and failed — and that match used up the next span's
   # opening backtick, so a real citation after it was never checked.
-  in_r3_scope "$rel" && while IFS= read -r ref; do
+  in_section_cite_scope "$rel" && while IFS= read -r ref; do
     [ -z "$ref" ] && continue
     checked=$((checked + 1))
     case "$ref" in
@@ -292,14 +293,22 @@ for fi in "${!SCAN[@]}"; do
       *' § '*) target_file="${ref%% § *}"; needle="${ref#* § }" ;;
       *) continue ;;
     esac
-    if [ ! -f "$ROOT/$target_file" ]; then
+    target_project_file "$target_file" && continue
+    # A path may carry the plugin-root prefix, and a file next to the citing one may be named by
+    # its short path (`capture.md § ...` in context/verify/, `build-steps/tdd.md § ...` in context/).
+    target_file=${target_file#'${CLAUDE_PLUGIN_ROOT}/'}
+    if [ -f "$ROOT/$target_file" ]; then
+      target_path="$ROOT/$target_file"
+    elif [ -f "$ROOT/$(dirname "$rel")/$target_file" ]; then
+      target_path="$ROOT/$(dirname "$rel")/$target_file"
+    else
       report "section-cite $rel: \`$ref\` — target file $target_file does not exist"
       continue
     fi
     # Headings may carry their own inline backticks (e.g. a heading naming a
     # file); the citation never does, by convention, so strip backticks off
     # the heading side only before the substring check.
-    if ! grep -h '^#\{1,6\} ' "$ROOT/$target_file" 2>/dev/null | tr -d '`' | grep -qF -- "$needle"; then
+    if ! grep -h '^#\{1,6\} ' "$target_path" 2>/dev/null | tr -d '`' | grep -qF -- "$needle"; then
       report "section-cite $rel: \`$ref\` — no heading in $target_file contains \"$needle\""
     fi
   done < <(awk -F'`' '{ for (i = 2; i < NF; i += 2) if (index($i, "§")) print $i }' "$f" | sort -u)

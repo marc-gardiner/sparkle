@@ -442,7 +442,7 @@ t "BUG-31 control: the same commit with no global flag IS blocked"
 # `-f` was only matched as a standalone token. The combined short-flag form
 # `-uf` (set-upstream + force in one token, an entirely ordinary git idiom)
 # did not match `-f` bounded by whitespace on both sides, so IS_FORCE_PUSH
-# stayed 0 and the whole rolling-branch force-push block (section 3) was
+# stayed 0 and the whole rolling-branch force-push block (the rebase and force-push rule) was
 # skipped — the command fell through to the bare `[ "$VERB" = "push" ] &&
 # exit 0` and the force-push on a shared rolling branch was allowed.
 # ---------------------------------------------------------------------------

@@ -185,7 +185,7 @@ step in neither list (the `accounted` check), a dropped `close` (also `accounted
 
 The `quality` check is the one failure the graph cannot fix: the project's `.sparkle/quality.md` fails its own
 check, most often because it enforces a dimension nothing checks yet (quality-topology-check's `enforce` check). The `quality` check checks the copy on
-the default branch (`origin/HEAD`), not the working tree's (`docs/quality-programme-design.md § Scout's G16 reads`); the gate's `quality` line says which. Do not edit `quality.md`; print "The project's quality.md fails its own check, so Scout cannot save a graph. [QUALITY CHECK FAILS]", the `quality` lines, and "Fix: correct .sparkle/quality.md through a pull request to the default branch, then run Scout again", and
+the default branch (`origin/HEAD`), not the working tree's (`docs/quality-programme-design.md § Scout's quality check reads`); the gate's `quality` line says which. Do not edit `quality.md`; print "The project's quality.md fails its own check, so Scout cannot save a graph. [QUALITY CHECK FAILS]", the `quality` lines, and "Fix: correct .sparkle/quality.md through a pull request to the default branch, then run Scout again", and
 stop. The topology is the human's to change, and a change counts once it is merged.
 
 On a pass the gate also prints one `note  DROPPED QUALITY STEP  <task>  <step>  <reason>` line
