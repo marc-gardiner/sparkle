@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.27.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md §§ 62 and 64): the eval runner, output-accuracy-evals and grounding.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v19.27.0, ROADMAP.md Phase 87 Wave 4 (docs/quality-programme-design.md § The AI-specific family, design pass and 64): the eval runner, output-accuracy-evals and grounding.
 ratio-rounds-up	scripts/eval-run.sh	ratio() { local q=$(( $1 * 10000 / $2 ));	ratio() { local q=$(( ($1 * 10000 + $2 - 1) / $2 ));	tests/scripts/eval-run
 any-verdict	scripts/lib/eval-cases.sh	(w[1] != "pass" && w[1] != "fail")	(0)	tests/scripts/eval-run
 case-id-twice	scripts/lib/eval-cases.sh	if (w[2] in seen) bad(	if (0) bad(	tests/scripts/eval-run
@@ -36,3 +36,4 @@ grounding-wrong-checker	scripts/quality-evidence.sh	        grounding) C=scripts
 no-eval-command-note	scripts/quality-topology-check.sh	output-accuracy-evals|grounding) need="the eval command in profile.md § Commands § Evals (a run calls the project's model)" ;;	output-accuracy-evals|grounding) need="" ;;	tests/scripts/eval-run
 oae-no-checker	context/quality-registry.yaml	    checker: [scripts/eval-run.sh]	    checker: []	tests/scripts/eval-run
 grounding-no-checker	context/quality-registry.yaml	    checker: [scripts/lib/eval-grounding.sh]	    checker: []	tests/scripts/eval-run
+bug342-read-ignores-code	scripts/eval-run.sh	  kept_record_ok "$REC" "$ROOT" \	  true \	tests/scripts/eval-run

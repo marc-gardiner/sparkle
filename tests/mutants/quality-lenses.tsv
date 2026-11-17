@@ -14,3 +14,4 @@ registry-drops-naming-lens	context/quality-registry.yaml	checker: [context/lense
 registry-drops-scope-lens	context/quality-registry.yaml	, context/lenses/process-integrity.md]	]	tests/quality/default-gates
 observability-lens-unlinked	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md` and check	the checklist and check	tests/quality/default-gates
 observability-lens-unlinked	context/lenses/observability.md	- Context Loaded: `${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md`	- Context Loaded: the checklist	tests/quality/default-gates
+bug154-longer-slug-not-skipped	scripts/quality-lenses.sh	    journey_owned_by_longer "${f##*/}" && continue	<EMPTY>	tests/scripts/quality-lenses

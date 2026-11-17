@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1b (docs/quality-programme-design.md § 46): each break switches off one rule of the scheduled readings: the record step's append, refusals and push retry, the profile's --as-of and staleness, QT11 narrowed, the scheduled workflow and its --check, the verdict step's date, and the registry's stale_after block (Q10)
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b item 1b (docs/quality-programme-design.md § Scheduled readings get a home): each break switches off one rule of the scheduled readings: the record step's append, refusals and push retry, the profile's --as-of and staleness, `scheduled` narrowed, the scheduled workflow and its --check, the verdict step's date, and the registry's stale_after block (the registry's `stale` check)
 rec-old-date-accepted	scripts/readings-record.sh	      [[ ! "$DATE" < "$RL_DATE" ]] \	      true \	tests/scripts/readings-record
 rec-two-lines-accepted	scripts/readings-record.sh	  [ -z "${LINE_OF[$first]+x}" ] || die "two lines	  true || die "two lines	tests/scripts/readings-record
 rec-missing-line-accepted	scripts/readings-record.sh	  [ -n "${LINE_OF[$id]+x}" ] || die "no evidence line	  true || die "no evidence line	tests/scripts/readings-record
@@ -27,23 +27,23 @@ prof-wrong-id-line-read	scripts/quality-profile.sh	      if [ "$RL_ID" != "$id" 
 prof-bad-line-skipped	scripts/quality-profile.sh	      if ! readings_split "$l"; then	      if ! readings_split "$l"; then continue; fi; if false; then	tests/scripts/readings-branch
 prof-release-not-hollow	scripts/quality-profile.sh	        release) state=hollow note="no release reading	        never) state=hollow note="no release reading	tests/scripts/readings-branch
 prof-no-branch-note	scripts/quality-profile.sh	    if [ -z "$RID" ]; then SNOTE[$id]="no $READINGS_BRANCH branch"; continue; fi	    if [ -z "$RID" ]; then SNOTE[$id]="no reading"; continue; fi	tests/scripts/readings-branch
-qt11-gone	scripts/quality-topology-check.sh	if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then	if false; then	tests/scripts/readings-branch
-qt11-no-file-ok	scripts/quality-topology-check.sh	    elif [ ! -f "$wf" ]; then	    elif false; then	tests/scripts/readings-branch
-qt11-check-not-asked	scripts/quality-topology-check.sh	    elif [ "$ci_rc" != 0 ]; then	    elif false; then	tests/scripts/readings-branch
-qt11-per-phase-ok	scripts/quality-topology-check.sh	      nightly|weekly) ;;	      nightly|weekly|per-phase) ;;	tests/scripts/readings-branch
+scheduled-gone	scripts/quality-topology-check.sh	if [ "${#SCHED_ENF[@]}" -gt 0 ] && [ "$CIROWS" = 0 ]; then	if false; then	tests/scripts/readings-branch
+scheduled-no-file-ok	scripts/quality-topology-check.sh	    elif [ ! -f "$wf" ]; then	    elif false; then	tests/scripts/readings-branch
+scheduled-check-not-asked	scripts/quality-topology-check.sh	    elif [ "$ci_rc" != 0 ]; then	    elif false; then	tests/scripts/readings-branch
+scheduled-per-phase-ok	scripts/quality-topology-check.sh	      nightly|weekly) ;;	      nightly|weekly|per-phase) ;;	tests/scripts/readings-branch
 sched-not-taken	scripts/quality-ci.sh	  sched_take "$id" "$mode" "$cad" && continue	<EMPTY>	tests/scripts/readings-branch
 sched-no-runs-lines	scripts/quality-ci.sh	  while IFS= read -r l; do printf '#   runs: %s\n' "$l"; done <<< "${SC_RUNS[$cad]}"	<EMPTY>	tests/scripts/readings-branch
 sched-wider-permission	scripts/quality-ci.sh	  contents: write	  contents: write-all	tests/scripts/readings-branch
-qc10-ignored	scripts/quality-ci.sh	    [ "$got" != "$want" ] || continue	    continue	tests/scripts/readings-branch
-qc1-sched-missing-ok	scripts/quality-ci.sh	      fail "files     $f not found:	      true "files     $f not found:	tests/scripts/readings-branch
-qc1-sched-stray-ok	scripts/quality-ci.sh	      [ ! -f "$f" ] || fail "files     $f: no enforce or advise	      [ ! -f "$f" ] || true "files     $f: no enforce or advise	tests/scripts/readings-branch
-qc1-other-cadence-ok	scripts/quality-ci.sh	  fail "files     $g: Sparkle generates no file	  true "files     $g: Sparkle generates no file	tests/scripts/readings-branch
-qc8-as-of-unchecked	scripts/quality-ci.sh	      || fail "verdict   the sparkle-verdict job does not pass --as-of	      || true "verdict   the sparkle-verdict job does not pass --as-of	tests/scripts/readings-branch
+api-ignored	scripts/quality-ci.sh	    [ "$got" != "$want" ] || continue	    continue	tests/scripts/readings-branch
+files-sched-missing-ok	scripts/quality-ci.sh	      fail "files     $f not found:	      true "files     $f not found:	tests/scripts/readings-branch
+files-sched-stray-ok	scripts/quality-ci.sh	      [ ! -f "$f" ] || fail "files     $f: no enforce or advise	      [ ! -f "$f" ] || true "files     $f: no enforce or advise	tests/scripts/readings-branch
+files-other-cadence-ok	scripts/quality-ci.sh	  fail "files     $g: Sparkle generates no file	  true "files     $g: Sparkle generates no file	tests/scripts/readings-branch
+verdict-as-of-unchecked	scripts/quality-ci.sh	      || fail "verdict   the sparkle-verdict job does not pass --as-of	      || true "verdict   the sparkle-verdict job does not pass --as-of	tests/scripts/readings-branch
 gen-verdict-no-as-of	scripts/quality-ci.sh	--base "\$BASE_REF" --as-of "\$(date -u +%Y-%m-%d)"	--base "\$BASE_REF"	tests/scripts/readings-branch
 verdict-as-of-optional	scripts/quality-ci-verdict.sh	[ -n "$REF" ] && [ -n "$BASE" ] && [ -n "$AS_OF" ] || die "$USAGE"	[ -n "$REF" ] && [ -n "$BASE" ] || die "$USAGE"	tests/scripts/quality-ci-verdict
 verdict-bad-as-of-ok	scripts/quality-ci-verdict.sh	readings_date_ok "$AS_OF" || die "--as-of	true || die "--as-of	tests/scripts/quality-ci-verdict
 verdict-as-of-not-passed	scripts/quality-ci-verdict.sh	--quality "$BASE_QUALITY" --as-of "$AS_OF"	--quality "$BASE_QUALITY"	tests/scripts/quality-ci-verdict
-q10-no-block-ok	scripts/quality-registry-check.sh	    NONE) fail "stale     no	    NONE) true "stale     no	tests/scripts/readings-branch
-q10-unit-unchecked	scripts/quality-registry-check.sh	      [[ "$c" =~ ^[1-9][0-9]{0,3}\ $unit$ ]] || fail "stale	      true || fail "stale	tests/scripts/readings-branch
-q10-missing-row-ok	scripts/quality-registry-check.sh	    fail "stale     the stale_after block has no $cad row"	    true "stale     the stale_after block has no $cad row"	tests/scripts/readings-branch
-q10-other-cadence-ok	scripts/quality-registry-check.sh	        *) fail "stale     line $a: '$b' — only	        *) true "stale     line $a: '$b' — only	tests/scripts/readings-branch
+stale-no-block-ok	scripts/quality-registry-check.sh	    NONE) fail "stale     no	    NONE) true "stale     no	tests/scripts/readings-branch
+stale-unit-unchecked	scripts/quality-registry-check.sh	      [[ "$c" =~ ^[1-9][0-9]{0,3}\ $unit$ ]] || fail "stale	      true || fail "stale	tests/scripts/readings-branch
+stale-missing-row-ok	scripts/quality-registry-check.sh	    fail "stale     the stale_after block has no $cad row"	    true "stale     the stale_after block has no $cad row"	tests/scripts/readings-branch
+stale-other-cadence-ok	scripts/quality-registry-check.sh	        *) fail "stale     line $a: '$b' — only	        *) true "stale     line $a: '$b' — only	tests/scripts/readings-branch

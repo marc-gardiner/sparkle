@@ -1,0 +1,6 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of structure-scan: each one undoes one fix or rule, and the named test must go red.
+bug209-hotspot-not-encoded-scan	scripts/structure-scan.sh	    hotspots="$hotspots $(enc "$f")"	    hotspots="$hotspots $f"	tests/scripts/structure-scan
+BUG-272-no-vue	scripts/lib/source-files.sh	    *.vue|*.mts|*.cts) return 0 ;;	<EMPTY>	tests/scripts/structure-scan
+BUG-304-pytest-beside-code	scripts/lib/source-files.sh	test_*|*_test.*|*_spec.*	*_test.*|*_spec.*	tests/scripts/structure-scan
+ENH-06-nrcount	scripts/structure-scan.sh	nl += gsub(/\n/, "&", rec)	nl += split(rec, X, "\n")	tests/scripts/structure-scan
+ENH-06-rejoin	scripts/structure-scan.sh	if (ok > 1) L[1] = part "\001" L[1]	if (ok > 1) L[1] = part L[1]	tests/scripts/structure-scan

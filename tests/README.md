@@ -32,8 +32,9 @@ those directories into consumer projects.
 has, needed because the code under test is itself Python with real logic worth
 unit testing, not a shell wrapper. It covers two sources: `templates/*.py`
 (`claude_telemetry.py`) and the `benchmark/` harness
-(`harness.py`, `metrics.py`, `compare.py`, `smoke.py` — Phase 14) and its `agent-evals/` scripts, plus the bug-hunt repros
-in `test_bughunt_*.py` described below. `run.sh` invokes it as a second step, gated
+(`harness.py`, `metrics.py`, `compare.py`, `smoke.py` — Phase 14) and its `agent-evals/` scripts, plus the repros of defects a
+bug hunt found, in the `test_benchmark_*` files named for the part of the harness each covers and
+`test_claude_telemetry_transcript.py`, described below. `run.sh` invokes it as a second step, gated
 behind the same filter argument as the shell loop; the entry point stays
 `bash tests/run.sh`. `tests/python/conftest.py` puts `templates/` on
 `sys.path` so a module there can be imported without turning `templates/`
@@ -202,17 +203,21 @@ The 2026-11-07 hunt's cases staged there the same way and moved out with their
 fixes in 19.23.0, each under a "bug hunt 2026-11-07" heading in its file.
 `SPARKLE_BUGHUNT` gates nothing.
 
-The `test_bughunt_*` Python files keep their names and their per-bug
+The Python files for those hunts' defects are named for what each covers
+(`test_benchmark_compare_quality_gate.py`, `test_benchmark_compare_renames.py`,
+`test_benchmark_harness_halts.py`, `test_benchmark_run_accounting.py`,
+`test_benchmark_smoke_teardown.py`, `test_claude_telemetry_transcript.py`). They keep their per-bug
 commentary; that history is why each case exists.
 
 ### Phase 86 (2026-09-27): fixed in the same PR, tested beside their siblings
 
 Phase 86's 27 defects were fixed in the PR that found them, so their cases went straight
 into `tests/hooks/`, `tests/scripts/` and `tests/tools/` (each file's section headed
-"bug hunt 2026-09-27"), plus `tests/python/test_bughunt_phase86.py` — never into a
-staging folder. Every fix was also proven by breaking it: that table is now
-`tests/mutants/phase86.tsv` (below), run with `--base 7696000^1`, the commit before the
-fixes.
+"bug hunt 2026-09-27"), plus `tests/python/test_benchmark_run_accounting.py` — never into a
+staging folder. Every fix was also proven by breaking it: its breaks are now spread
+over each script's own table in `tests/mutants/`, and the rows that put a fixed file back as it
+was are in `tests/mutants/reverted-fixes.tsv` (below), run with `--base 7696000^1`, the commit
+before the fixes.
 
 ## `tests/mutants.sh` — break each check, prove its test goes red
 
@@ -224,9 +229,10 @@ bash tests/mutants.sh <table> [--jobs N] [--base <ref>] [--timeout SECS] [id-fil
 ```
 
 **When.** A new check, or a fix to a check, lands: add rows for it to a table in
-`tests/mutants/` and run that table. `scout-misses.tsv` and `phase86.tsv` are the
+`tests/mutants/` and run that table. `scout-misses.tsv` and `reverted-fixes.tsv` are the
 examples to copy; `test-harness.tsv` breaks fail-fast and this tool itself. Run a change
-to either through it. Commit first — the copies are of HEAD, and the tool warns when the
+to either through it. Name a table for the script or behaviour its rows break, never for the batch,
+bug hunt or plan that wrote them; rows for one script go in that script's own table. Commit first — the copies are of HEAD, and the tool warns when the
 tree is dirty.
 
 **A row** is TAB-separated, LF line endings (`.gitattributes` enforces that for `.tsv`):

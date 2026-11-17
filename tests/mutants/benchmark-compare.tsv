@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of benchmark-compare: each one undoes one fix or rule, and the named test must go red.
+BUG-265	benchmark/compare.py	"core.quotePath=false", "diff", "--numstat", "--no-renames", "-z", base]	"core.quotePath=true", "diff", "--numstat", "--no-renames", base]	py:tests/python/test_benchmark_compare.py non_ascii_production
+BUG-265	benchmark/compare.py	for record in diff.stdout.split("\0"):	for record in diff.stdout.splitlines():	py:tests/python/test_benchmark_compare.py non_ascii_production

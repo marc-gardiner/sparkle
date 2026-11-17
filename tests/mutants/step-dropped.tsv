@@ -1,0 +1,8 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of step-dropped: each one undoes one fix or rule, and the named test must go red.
+BUG-104-stepdropped	scripts/lib/approved-graph.sh	    refs=(${AG_REF_IS_METADATA:+"$REF"} "origin/$mb" "$mb")	    refs=("$REF" "origin/$mb" "$mb")	tests/scripts/step-dropped
+bug422-comment-kept	scripts/lib/approved-graph.sh	      else sub(/(^|[[:space:]]+)#.*$/, "", v)	      else v = v	tests/scripts/step-dropped
+bug422-quotes-kept	scripts/lib/approved-graph.sh	v = substr(v, 2, n - 2)	v = v	tests/scripts/step-dropped
+bug422-list-comment-kept	scripts/lib/approved-graph.sh	if (v ~ /^\[/) sub(/\][[:space:]]+#.*$/, "]", v)	if (v ~ /^\[/) v = v	tests/scripts/step-dropped
+bug422-list-hash-cut	scripts/lib/approved-graph.sh	if (v ~ /^\[/) sub(/\][[:space:]]+#.*$/, "]", v)	if (0) v = v	tests/scripts/step-dropped
+bug421-ref-unresolved	scripts/lib/approved-graph.sh	id=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || return 1	id=$REF	tests/scripts/step-dropped	only:windows
+bug421-bad-ref-ignored	scripts/lib/approved-graph.sh	id=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || return 1	id=$(git -C "$WT" rev-parse --verify --quiet "$REF^{commit}" 2>/dev/null) || id=HEAD	tests/scripts/step-dropped

@@ -1,0 +1,6 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of rules-safety-guard: each one undoes one fix or rule, and the named test must go red.
+bug206-lines-not-joined	scripts/rules-safety-guard.sh	TEXT=$(printf '%s\n' "$TEXT" | awk 'BEGIN { RS = ""; ORS = "\n" } { gsub(/\n/, " "); print }')	<EMPTY>	tests/scripts/rules-safety-guard
+BUG-402-normalise	scripts/rules-safety-guard.sh	TEXT=$(printf '%s\n' "$TEXT" | LC_ALL=C tr -c '[:alnum:]\047\055\n\200-\377' ' ' | LC_ALL=C tr '\200-\377' 'z')	:	tests/scripts/rules-safety-guard
+BUG-402-nbsp	scripts/rules-safety-guard.sh	TEXT=${TEXT//$'\302\240'/ }	:	tests/scripts/rules-safety-guard
+BUG-402-high-bytes	scripts/rules-safety-guard.sh	 | LC_ALL=C tr '\200-\377' 'z')	)	tests/scripts/rules-safety-guard
+ENH-05-alwayssafe	scripts/rules-safety-guard.sh	if ! printf '%s\n' "$TEXT" | grep -Eqi -- "$ALL"; then	if true; then	tests/scripts/rules-safety-guard

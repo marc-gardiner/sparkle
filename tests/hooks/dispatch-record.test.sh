@@ -181,7 +181,7 @@ t "an indented 'slug:' line counts; 'slug:' inside a sentence does not"
 
 # Git for Windows' sed drops a CR before a newline by itself, so on Windows this
 # passes with or without the hook's `tr -d '\r'`; on Linux the `tr` is what passes it
-# (tests/mutants/fold3-orchestrator.tsv marks that break only:linux).
+# (tests/mutants/dispatch-record.tsv marks that break only:linux).
 t "a CRLF prompt still matches the 'slug:' line"
   repo=$(on_branch feat/other)
   fire "$repo" "$(agent_call sparkle:build-tdd-agent "$(printf 'slug: build-slug\r\nWrite the tests.\r\n')")"

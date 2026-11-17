@@ -1,0 +1,2 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of readings-record: each one undoes one fix or rule, and the named test must go red.
+bug312-tab-kept-in-evidence	scripts/readings-record.sh	  l="${l//$'\t'/ }"	  :	tests/scripts/readings-record

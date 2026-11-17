@@ -1,18 +1,34 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/pr-body-guard.sh B5, the review line on every learned-rule change, new rules included (19.23.0; every change since batch 4's learning PR).
-b5-review-line-always-found	scripts/pr-body-guard.sh	lr_review=0	lr_review=1	tests/scripts/pr-body-guard
-b5-review-line-read-from-comments	scripts/pr-body-guard.sh	lr_review=1; break; }; done <<< "$VISIBLE"	lr_review=1; break; }; done <<< "$TEXT"	tests/scripts/pr-body-guard
-b5-review-line-anywhere-on-a-line	scripts/pr-body-guard.sh	[[ $line == "REVIEW: learned rules"* ]]	[[ $line == *"REVIEW: learned rules"* ]]	tests/scripts/pr-body-guard
-b5-old-review-line-counts	scripts/pr-body-guard.sh	[[ $line == "REVIEW: learned rules"* ]]	[[ $line == "REVIEW: learned rules"* || $line == "REVIEW: mutating change"* ]]	tests/scripts/pr-body-guard
-b5-new-rule-needs-no-line	scripts/pr-body-guard.sh	    A) lr_changes+="${lr_path##*/} added; " ;;	    A) ;;	tests/scripts/pr-body-guard
-b5-deletion-needs-no-line	scripts/pr-body-guard.sh	    D) lr_changes+="${lr_path##*/} deleted; " ;;	    D) ;;	tests/scripts/pr-body-guard
-b5-edit-needs-no-line	scripts/pr-body-guard.sh	    *) lr_changes+="${lr_path##*/} changed; " ;;	    *) ;;	tests/scripts/pr-body-guard
-b5-unreadable-diff-passes	scripts/pr-body-guard.sh	  || die "learned-review cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"	  || lr_base="$BASE"	tests/scripts/pr-body-guard
-b5-missing-line-passes	scripts/pr-body-guard.sh	fail learned-review "learned rules changed	pass learned-review "learned rules changed	tests/scripts/pr-body-guard
-b6-added-only	scripts/pr-body-guard.sh	--diff-filter=A \	--diff-filter=AM \	tests/scripts/pr-body-guard
-b6-reads-verification-only	scripts/pr-body-guard.sh	refdoc_ver=$(section_of Verification)	refdoc_ver=$VISIBLE	tests/scripts/pr-body-guard
-b6-checks-each-name	scripts/pr-body-guard.sh	[[ $refdoc_ver == *"${refdoc_path##*/}"* ]] ||	[[ -n $refdoc_ver ]] ||	tests/scripts/pr-body-guard
-b6-can-fail	scripts/pr-body-guard.sh	if [ -n "$refdoc_missing" ]; then	if false; then	tests/scripts/pr-body-guard
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/pr-body-guard.sh `learned-review`, the review line on every learned-rule change, new rules included (19.23.0; every change since batch 4's learning PR).
+learned-review-line-always-found	scripts/pr-body-guard.sh	lr_review=0	lr_review=1	tests/scripts/pr-body-guard
+learned-review-line-read-from-comments	scripts/pr-body-guard.sh	lr_review=1; break; }; done <<< "$VISIBLE"	lr_review=1; break; }; done <<< "$TEXT"	tests/scripts/pr-body-guard
+learned-review-line-anywhere-on-a-line	scripts/pr-body-guard.sh	[[ $line == "REVIEW: learned rules"* ]]	[[ $line == *"REVIEW: learned rules"* ]]	tests/scripts/pr-body-guard
+learned-review-old-review-line-counts	scripts/pr-body-guard.sh	[[ $line == "REVIEW: learned rules"* ]]	[[ $line == "REVIEW: learned rules"* || $line == "REVIEW: mutating change"* ]]	tests/scripts/pr-body-guard
+learned-review-new-rule-needs-no-line	scripts/pr-body-guard.sh	    A) lr_changes+="${lr_path##*/} added; " ;;	    A) ;;	tests/scripts/pr-body-guard
+learned-review-deletion-needs-no-line	scripts/pr-body-guard.sh	    D) lr_changes+="${lr_path##*/} deleted; " ;;	    D) ;;	tests/scripts/pr-body-guard
+learned-review-edit-needs-no-line	scripts/pr-body-guard.sh	    *) lr_changes+="${lr_path##*/} changed; " ;;	    *) ;;	tests/scripts/pr-body-guard
+learned-review-unreadable-diff-passes	scripts/pr-body-guard.sh	  || die "learned-review cannot read the branch's diff of $LEARNED_DIR: no commit is shared with $BASE"	  || lr_base="$BASE"	tests/scripts/pr-body-guard
+learned-review-missing-line-passes	scripts/pr-body-guard.sh	fail learned-review "learned rules changed	pass learned-review "learned rules changed	tests/scripts/pr-body-guard
+reference-docs-added-only	scripts/pr-body-guard.sh	--diff-filter=A \	--diff-filter=AM \	tests/scripts/pr-body-guard
+reference-docs-reads-verification-only	scripts/pr-body-guard.sh	refdoc_ver=$(section_of Verification)	refdoc_ver=$VISIBLE	tests/scripts/pr-body-guard
+reference-docs-checks-each-name	scripts/pr-body-guard.sh	[[ $refdoc_ver == *"${refdoc_path##*/}"* ]] ||	[[ -n $refdoc_ver ]] ||	tests/scripts/pr-body-guard
+reference-docs-can-fail	scripts/pr-body-guard.sh	if [ -n "$refdoc_missing" ]; then	if false; then	tests/scripts/pr-body-guard
 pts-limit-ignored	scripts/pr-title-scopes.sh	-n "$LIMIT" "$REF"	-n 100000 "$REF"	tests/scripts/pr-title-scopes
 pts-any-file-counts	scripts/pr-title-scopes.sh	scope != "" && ($0 in want)	scope != ""	tests/scripts/pr-title-scopes
 pts-least-used-first	scripts/pr-title-scopes.sh	-k1,1nr -k2,2	-k1,1n -k2,2	tests/scripts/pr-title-scopes
 pts-missing-ref-passes	scripts/pr-title-scopes.sh	|| die "ref not found: $REF"	|| true	tests/scripts/pr-title-scopes
+BUG-110-literal-only	scripts/pr-body-guard.sh	BREAKING_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	BREAKING_RE='\*\*breaking\*\*'	tests/scripts/pr-body-guard
+BUG-114-whole-body	scripts/pr-body-guard.sh	    done <<< "$tp"	    done <<< "$VISIBLE"	tests/scripts/pr-body-guard
+BUG-118-color	scripts/pr-body-guard.sh	git diff --no-color --no-ext-diff "$BASE"...HEAD	git diff "$BASE"...HEAD	tests/scripts/pr-body-guard
+BUG-502-old-regex	scripts/pr-body-guard.sh	BREAKING_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	BREAKING_RE='\*\*[[:space:]]*breaking([[:space:]]+changes?)?[[:space:]]*[:.!]?[[:space:]]*\*\*'	tests/scripts/pr-body-guard
+BUG-502-no-underscore	scripts/pr-body-guard.sh	BREAKING_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	BREAKING_RE='\*\*breaking([^[:alnum:]_]|__|$)'	tests/scripts/pr-body-guard
+BUG-502-space-after-marker	scripts/pr-body-guard.sh	BREAKING_RE='(\*\*|__)breaking([^[:alnum:]_]|__|$)'	BREAKING_RE='(\*\*|__)[[:space:]]*breaking([^[:alnum:]_]|__|$)'	tests/scripts/pr-body-guard
+deviations-check-never-runs	scripts/pr-body-guard.sh	if [ -n "$TASK_FILE" ]; then	if false; then	tests/scripts/pr-body-guard
+deviations-task-value-dropped	scripts/pr-body-guard.sh	TASK_FILE="$2"; shift 2 ;;	TASK_FILE=""; shift 2 ;;	tests/scripts/pr-body-guard
+deviations-missing-line-ignored	scripts/pr-body-guard.sh	[[ $deviations_have == *$'\n'"$line"$'\n'* ]] || deviations_missing+=	true || deviations_missing+=	tests/scripts/pr-body-guard
+deviations-wrong-count-line-allowed	scripts/pr-body-guard.sh	[[ $deviations_set == *$'\n'"$line"$'\n'* ]] || deviations_extra+=	true || deviations_extra+=	tests/scripts/pr-body-guard
+deviations-case-insensitive	scripts/pr-body-guard.sh	deviations_have=$'\n'	shopt -s nocasematch; deviations_have=$'\n'	tests/scripts/pr-body-guard
+deviations-missing-section-passes	scripts/pr-body-guard.sh	fail deviations "no '## Where it deviated' section (required by --task)"	pass deviations "no section"	tests/scripts/pr-body-guard
+missing-package-passes-trust-package	scripts/pr-body-guard.sh	fail trust-package "no '## Trust package' section (required by --require-trust-package)"	pass trust-package "no package"	tests/scripts/pr-body-guard
+empty-package-passes-trust-package	scripts/pr-body-guard.sh	fail trust-package "'## Trust package' is empty apart from subheadings"	pass trust-package "empty package"	tests/scripts/pr-body-guard
+empty-verification-passes-mandatory	scripts/pr-body-guard.sh	[ -z "$stripped" ] && missing_or_empty+=" $s(empty)"	true	tests/scripts/pr-body-guard
+BUG-69-nomultiline	scripts/pr-body-guard.sh	if (inc) { i = index(line, "-->"); if (!i) { line = ""; break }; line = substr(line, i + 3); inc = 0 }	if (inc) { inc = 0 }	tests/scripts/pr-body-guard

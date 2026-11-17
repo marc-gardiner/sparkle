@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.26.0 (ROADMAP.md Phase 93; docs/quality-programme-design.md § 58): the CI repair gate (tests/scripts/ci-repair-gate.test.sh), the CI repair ceiling in investigation-guard I9, and the prose that wires /sparkle:go and /sparkle:build --ci-repair to context/ci-repair.md (tests/context/ci-repair-wiring.test.sh). Each break must turn a test red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. 19.26.0 (ROADMAP.md Phase 93; docs/quality-programme-design.md § Repairing a failing pull-request check): the CI repair gate (tests/scripts/ci-repair-gate.test.sh), the CI repair ceiling in investigation-guard's `ceiling` check, and the prose that wires /sparkle:go and /sparkle:build --ci-repair to context/ci-repair.md (tests/context/ci-repair-wiring.test.sh). Each break must turn a test red.
 cap-ratchet-gt	scripts/ci-repair-gate.sh	if [ "$used" -ge "$MAX" ]; then	if [ "$used" -gt "$MAX" ]; then	tests/scripts/ci-repair-gate
 cap-count-zero	scripts/ci-repair-gate.sh	used=$(trailers_in "$BASE..HEAD")	used=0	tests/scripts/ci-repair-gate
 trailer-not-anchored	scripts/ci-repair-gate.sh	TRAILER_RE='^Sparkle-CI-Repair: attempt	TRAILER_RE='Sparkle-CI-Repair: attempt	tests/scripts/ci-repair-gate
@@ -24,7 +24,7 @@ go-polls	commands/go.md	Do not poll: the human	Poll until the checks settle: the
 go-offers-on-pending	commands/go.md	Only a `failing:` value gets the	Every checks value gets the	tests/context/ci-repair-wiring
 task-no-divert	commands/build.md	nothing else in this command: no step after this one runs, whether the task keeps	the other steps in this command too: the steps after this one also run, whether the task keeps	tests/context/ci-repair-wiring
 task-hint-no-flag	commands/build.md	argument-hint: <task-slug | "request"> [--slug <slug>] [--ci-repair]	argument-hint: <task-slug | "request"> [--slug <slug>]	tests/context/ci-repair-wiring
-cr-not-step7-loop	context/ci-repair.md	**It is the verifier's fix loop, entered with a different failure.**	**It is a loop of its own.**	tests/context/ci-repair-wiring
+cr-not-verifier-loop	context/ci-repair.md	**It is the verifier's fix loop, entered with a different failure.**	**It is a loop of its own.**	tests/context/ci-repair-wiring
 cr-no-phase-slug	context/ci-repair.md	`PHASE_SLUG: ci-repair-<slug>`	`PHASE_SLUG: <slug>`	tests/context/ci-repair-wiring
 cr-no-trigger	context/ci-repair.md	`Trigger: CI repair <check names>`	`Trigger: verifier regression`	tests/context/ci-repair-wiring
 cr-force-push	context/ci-repair.md	**Never force-push and never rewrite the pull request's history.**	**Force-push when the history needs it.**	tests/context/ci-repair-wiring

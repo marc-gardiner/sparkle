@@ -1,13 +1,13 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4 T8 (hooks as proof): each break switches off one part of scripts/commit-guard.sh C10 tests-proven and --pending, the no-jq block in hooks/lib/hook-common.sh, hooks/task-commit-guard.sh or hooks/test-run-record.sh, and the named tests must go red. The tdd-run rows: agents/build-tdd-agent.md § Running the tests tells the agent to run tests in a shape the hook records (the Chronium run, 2026-11-15).
-c10-spec-not-run	scripts/commit-guard.sh	      check_tests_proven "$task_slug" "$common_dir"	<EMPTY>	tests/scripts/commit-guard
-c10-nospec-not-run	scripts/commit-guard.sh	*" build-tdd-agent "*) check_tests_proven "$task_slug" "$common_dir" ;;	*" build-tdd-agent "*) : ;;	tests/scripts/commit-guard
-c10-no-log-passes	scripts/commit-guard.sh	    add_fail "tests-proven: no test-run log at $log	    : "tests-proven: no test-run log at $log	tests/scripts/commit-guard
-c10-no-red-passes	scripts/commit-guard.sh	  [ "${red:-0}" -eq 1 ] || add_fail	  true || add_fail	tests/scripts/commit-guard
-c10-last-fail-passes	scripts/commit-guard.sh	  if [ "$last" = fail ]; then	  if false; then	tests/scripts/commit-guard
-c10-any-hash-passes	scripts/commit-guard.sh	  elif [ "$hash" != "$want" ]; then	  elif false; then	tests/scripts/commit-guard
-c10-boundary-ignored	scripts/commit-guard.sh	$3 == s && $1+0 >= t+0 && ($4 == "pass"	$3 == s && ($4 == "pass"	tests/scripts/commit-guard
-c10-sparkle-is-code	scripts/lib/code-hash.sh	if ($2 ~ /^\.sparkle\//) next; 	<EMPTY>	tests/scripts/commit-guard
-pending-c1-waived	scripts/commit-guard.sh	  [ "$wt_tree" = "$ref_tree" ] || add_fail "clean-tree: --pending	  true || add_fail "clean-tree: --pending	tests/scripts/commit-guard
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Batch 4 T8 (hooks as proof): each break switches off one part of scripts/commit-guard.sh `tests-proven` and --pending, the no-jq block in hooks/lib/hook-common.sh, hooks/task-commit-guard.sh or hooks/test-run-record.sh, and the named tests must go red. The tdd-run rows: agents/build-tdd-agent.md § Running the tests tells the agent to run tests in a shape the hook records (the Chronium run, 2026-11-15).
+tests-proven-spec-not-run	scripts/commit-guard.sh	      check_tests_proven "$task_slug" "$common_dir"	<EMPTY>	tests/scripts/commit-guard
+tests-proven-nospec-not-run	scripts/commit-guard.sh	*" build-tdd-agent "*) check_tests_proven "$task_slug" "$common_dir" ;;	*" build-tdd-agent "*) : ;;	tests/scripts/commit-guard
+tests-proven-no-log-passes	scripts/commit-guard.sh	    add_fail "tests-proven: no test-run log at $log	    : "tests-proven: no test-run log at $log	tests/scripts/commit-guard
+tests-proven-no-red-passes	scripts/commit-guard.sh	  [ "${red:-0}" -eq 1 ] || add_fail	  true || add_fail	tests/scripts/commit-guard
+tests-proven-last-fail-passes	scripts/commit-guard.sh	  if [ "$last" = fail ]; then	  if false; then	tests/scripts/commit-guard
+tests-proven-any-hash-passes	scripts/commit-guard.sh	  elif [ "$hash" != "$want" ]; then	  elif false; then	tests/scripts/commit-guard
+tests-proven-boundary-ignored	scripts/commit-guard.sh	$3 == s && $1+0 >= t+0 && ($4 == "pass"	$3 == s && ($4 == "pass"	tests/scripts/commit-guard
+tests-proven-sparkle-is-code	scripts/lib/code-hash.sh	if ($2 ~ /^\.sparkle\//) next; 	<EMPTY>	tests/scripts/commit-guard
+pending-clean-tree-waived	scripts/commit-guard.sh	  [ "$wt_tree" = "$ref_tree" ] || add_fail "clean-tree: --pending	  true || add_fail "clean-tree: --pending	tests/scripts/commit-guard
 nojq-allows-commit	hooks/lib/hook-common.sh	  [[ $one =~ $_HOOK_NOJQ_GIT ]] || return 0	  return 0	tests/hooks/hook-common
 nojq-not-called	hooks/lib/hook-common.sh	  command -v jq >/dev/null 2>&1 || { hook_no_jq; return 0; }	  command -v jq >/dev/null 2>&1 || return 0	tests/hooks/task-commit-guard
 nojq-blocks-every-event	hooks/lib/hook-common.sh	  case $one in *'"PreToolUse"'*) ;; *) return 0 ;; esac	<EMPTY>	tests/hooks/hook-common
@@ -24,7 +24,7 @@ trr-runners-unknown	hooks/test-run-record.sh	if ! trr_builtin; then	if true; the
 trr-agent-lost	hooks/test-run-record.sh	agent="${HOOK_AGENT_TYPE#sparkle:}"	agent=""	tests/hooks/test-run-record
 trr-background-recorded	hooks/test-run-record.sh	[ -z "$HOOK_BACKGROUND" ] && [ -z "$HOOK_INTERRUPT" ] || exit 0	:	tests/hooks/test-run-record
 trr-profile-unread	hooks/test-run-record.sh	  [ -n "$TRR_PREFIXES" ] || exit 0	  exit 0	tests/hooks/test-run-record
-# Batch 6 task A (B6-1): a background dispatch is recorded when it finishes (SubagentStop), not when it starts; C6 and SR1 name a launch with no finish.
+# Batch 6 task A (B6-1): a background dispatch is recorded when it finishes (SubagentStop), not when it starts; `workers-dispatched` and `readable` name a launch with no finish.
 bg-launch-logged	hooks/dispatch-record.sh	  ""|completed)	  *)	tests/hooks/dispatch-record
 bg-finish-not-recorded	hooks/dispatch-record.sh	  finish_launch "$HOOK_AGENT_ID"	  :	tests/hooks/dispatch-record
 bg-any-agent-type	hooks/dispatch-record.sh	  [ -n "$AGENT" ] && [ "$stopped" = "$AGENT" ] || return 0	  [ -n "$AGENT" ] || return 0	tests/hooks/dispatch-record
@@ -36,9 +36,9 @@ bg-stop-marker-left	hooks/dispatch-record.sh	    safe_id "$rid" && rm -f "${LAUN
 bg-no-id-parked	hooks/dispatch-record.sh	    safe_id "$rid" || exit 0	<EMPTY>	tests/hooks/dispatch-record
 bg-status-not-read	hooks/lib/hook-common.sh	(.status // "" | tostring)	(.statusX // "" | tostring)	tests/hooks/dispatch-record
 bg-last-message-not-read	hooks/lib/hook-common.sh	.last_assistant_message // ""	.last_message // ""	tests/hooks/dispatch-record
-bg-c6-launched-passes	scripts/commit-guard.sh	      add_fail "workers-dispatched: $w was launched for $slug (agent $pend)	      : "workers-dispatched: $w was launched for $slug (agent $pend)	tests/scripts/commit-guard
+bg-workers-dispatched-launched-passes	scripts/commit-guard.sh	      add_fail "workers-dispatched: $w was launched for $slug (agent $pend)	      : "workers-dispatched: $w was launched for $slug (agent $pend)	tests/scripts/commit-guard
 bg-launched-never-named	scripts/lib/lens-block.sh	END { exit !(NR >= 2 && ok) }	END { exit 1 }	tests/scripts/commit-guard
-bg-sr1-launched-passes	scripts/standards-report-check.sh	    add_fail "readable: a build-standards-agent dispatch was launched	    : "readable: a build-standards-agent dispatch was launched	tests/scripts/standards-report-check
+bg-readable-launched-passes	scripts/standards-report-check.sh	    add_fail "readable: a build-standards-agent dispatch was launched	    : "readable: a build-standards-agent dispatch was launched	tests/scripts/standards-report-check
 bg-finish-matcher-misses	hooks/hooks.json	"matcher": "^sparkle:",	"matcher": "^sparkle-x:",	tests/hooks/dispatch-record
 tdd-run-rule-gone	agents/build-tdd-agent.md	Run each test command on its own: nothing piped after it (no `| tail`, `| grep` or `| tee`), no	Run the tests however suits you, piping as you like (`| tail`, `| grep` or `| tee`), no	tests/hooks/test-run-record
 tdd-run-example-piped	agents/build-tdd-agent.md	dotnet test [WORKTREE_PATH]/App.Tests.csproj > [WORKTREE_PATH]/.claude-logs/tdd-red-1.log 2>&1	dotnet test [WORKTREE_PATH]/App.Tests.csproj 2>&1 | tee [WORKTREE_PATH]/.claude-logs/tdd-red-1.log	tests/hooks/test-run-record

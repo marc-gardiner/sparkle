@@ -1,0 +1,10 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of taxonomy-lint: each one undoes one fix or rule, and the named test must go red.
+task-covers-uncovered-criterion-passes	scripts/taxonomy-lint.sh	[ -n "${NAMED_BY[$sc]+x}" ] && continue	true && continue	tests/scripts/taxonomy-lint
+ac-covers-block-naming-none-passes	scripts/taxonomy-lint.sh	if [ "${#blk_sc[@]}" -eq 0 ]; then	if false; then	tests/scripts/taxonomy-lint
+ac-covers-unlisted-criterion-passes	scripts/taxonomy-lint.sh	[ -n "${TASK_HAS[$sc]+x}" ] && continue	true && continue	tests/scripts/taxonomy-lint
+ac-covers-dimension-block-judged	scripts/taxonomy-lint.sh	[ "${BLK_DIM[b]}" -eq 1 ] && continue	false && continue	tests/scripts/taxonomy-lint
+ac-covers-none-demands-covers	scripts/taxonomy-lint.sh	[ "${#TASK_SC[@]}" -eq 0 ] && continue   # the task covers none	false && continue   # the task covers none	tests/scripts/taxonomy-lint
+task-covers-no-spec-judged	scripts/taxonomy-lint.sh	[ "$SPEC_LINE" -gt 0 ] && JUDGE_COVERS=1	JUDGE_COVERS=1	tests/scripts/taxonomy-lint
+task-covers-garbage-line-passes	scripts/taxonomy-lint.sh	add "$COVERS_LINE" ERROR task-covers "**Covers**: $COVERS_VAL"	add "$COVERS_LINE" WARNING task-covers "**Covers**: $COVERS_VAL"	tests/scripts/taxonomy-lint
+task-covers-outside-task-description	scripts/taxonomy-lint.sh	[ "$section" = "Task Description" ] \	[ -n "$section" ] \	tests/scripts/taxonomy-lint
+old-section-in-taxonomy	context/canonical-taxonomy.md	  Design Decisions        one entry	  Creative Phases         one entry	tests/scripts/taxonomy-lint

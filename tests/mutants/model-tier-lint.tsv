@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of model-tier-lint: each one undoes one fix or rule, and the named test must go red.
+tdd-typed-model-batch-back	scripts/model-tier-lint.sh	    build-tdd-agent)	    build-tdd-agent|build-batch-test-agent)	tests/scripts/model-tier-lint
+tdd-start-row-batch-back	scripts/model-tier-lint.sh	for agent in build-tdd-agent; do	for agent in build-tdd-agent build-batch-test-agent; do	tests/scripts/model-tier-lint
+tdd-typed-model-tdd-dropped	scripts/model-tier-lint.sh	    build-tdd-agent)	    build-tdd-agent-gone)	tests/scripts/model-tier-lint
+tdd-start-row-tdd-dropped	scripts/model-tier-lint.sh	for agent in build-tdd-agent; do	for agent in; do	tests/scripts/model-tier-lint

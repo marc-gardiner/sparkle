@@ -1,0 +1,5 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of show-at: each one undoes one fix or rule, and the named test must go red.
+# show-at.sh
+show-at-miss-exits-0	scripts/show-at.sh	|| { echo "show-at: '$FILE' is not a file at $REF ($ID)" >&2; exit 1; }	|| true	tests/scripts/show-at
+show-at-flag-ref-accepted	scripts/show-at.sh	case "$REF" in ""|-*)	case "$REF" in "")	tests/scripts/show-at
+show-at-path-leaves-repo	scripts/show-at.sh	case "$FILE" in ""|-*|/*|./*|../*)	case "$FILE" in "")	tests/scripts/show-at

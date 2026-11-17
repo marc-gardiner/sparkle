@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of glossary-hash: each one undoes one fix or rule, and the named test must go red.
+bug211-crlf-heading-unmatched	scripts/glossary-hash.sh	    { sub(/\r$/, "") }	<EMPTY>	tests/scripts/glossary-hash
+BUG-74-noshasum	scripts/glossary-hash.sh	elif command -v shasum >/dev/null 2>&1; then	elif false; then	tests/scripts/glossary-hash

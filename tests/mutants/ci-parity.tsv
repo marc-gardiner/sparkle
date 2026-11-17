@@ -1,0 +1,2 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of ci-parity: each one undoes one fix or rule, and the named test must go red.
+bug158-quoted-comment-kept	scripts/ci-parity.sh	      if (substr(val, RLENGTH + 1) ~ /^[ \t]*#/) val = substr(val, 1, RLENGTH)	      val = val	tests/scripts/ci-parity

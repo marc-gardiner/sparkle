@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § 51): each break switches off one rule of flake detection: scripts/flake-scan.sh (modes, the Full Suite command and how it runs, the 5-run minority count, the threshold, the hung run and the command that cannot run), the registry entry, and the nightly runner in scripts/quality-ci.sh's scheduled_runner; the named test must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § Flake detection, nightly): each break switches off one rule of flake detection: scripts/flake-scan.sh (modes, the Full Suite command and how it runs, the 5-run minority count, the threshold, the hung run and the command that cannot run), the registry entry, and the nightly runner in scripts/quality-ci.sh's scheduled_runner; the named test must go red.
 minority-is-fail-count	scripts/flake-scan.sh	M=$PASS; [ "$FAIL" -ge "$PASS" ] || M=$FAIL	M=$FAIL	tests/scripts/flake-scan
 minority-is-pass-count	scripts/flake-scan.sh	M=$PASS; [ "$FAIL" -ge "$PASS" ] || M=$FAIL	M=$PASS	tests/scripts/flake-scan
 threshold-ignored	scripts/flake-scan.sh	if [ "$M" -le "$THR" ]; then evidence "$M" pass 0	if [ "$M" -le 0 ]; then evidence "$M" pass 0	tests/scripts/flake-scan
@@ -21,3 +21,4 @@ timeout-unchecked	scripts/flake-scan.sh	[[ "$2" =~ ^[1-9][0-9]*$ ]] || die "--ti
 registry-no-checker	context/quality-registry.yaml	    checker: [scripts/flake-scan.sh]	    checker: []	tests/scripts/flake-scan
 registry-standard-runs	context/quality-registry.yaml	(profile.md § Commands) run 5 times;	(profile.md § Commands) run 3 times;	tests/scripts/flake-scan
 ci-no-runner	scripts/quality-ci.sh	    flake-detection) printf 'scripts/flake-scan.sh\n' ;;	    flake-detection) ;;	tests/scripts/quality-ci.test
+BUG-330-flake-scan	scripts/lib/profile.sh	PROFILE_PLACEHOLDER_RE='^[[:space:]]*[[][^]]*[]][[:space:]]*$'	PROFILE_PLACEHOLDER_RE='^[[:space:]]*[[][^[:space:]]'	tests/scripts/flake-scan

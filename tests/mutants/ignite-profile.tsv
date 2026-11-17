@@ -34,8 +34,8 @@ no-suite-row-missing	context/ignite/ignite-flow.md	`none`; Source `no Full Suite
 quality-surfaces-not-from-explorer	context/ignite/quality-topology.md	E1's SURFACES block names	a UI component the human names	tests/context/ignite-profile
 quality-nfr-back	context/ignite/quality-topology.md	**b. Quality targets the project's docs state.**	**b. product.md's Non-Functional Requirements groups.**	tests/context/ignite-profile
 quality-commands-not-in-profile	context/ignite/quality-topology.md	the human gave for the profile's `## Commands` (Latency, Evals or Coverage).	the human gave.	tests/context/ignite-profile
-doctor-c12-fail-not-yellow	commands/doctor.md	- Exit 1 → **YELLOW**. The profile no longer holds its own format	- Exit 1 → **GREEN**. The profile no longer holds its own format	tests/context/ignite-profile
-doctor-c12-not-the-script	commands/doctor.md	run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh` and	read `.sparkle/profile.md` and	tests/context/ignite-profile
-doctor-c12-stale-blocks	commands/doctor.md	- Each `STALE <question> <path>` line → **ℹ INFO**	- Each `STALE <question> <path>` line → **RED**	tests/context/ignite-profile
-doctor-c12-gaps-block	commands/doctor.md	- Open questions → **ℹ INFO**	- Open questions → **YELLOW**	tests/context/ignite-profile
-doctor-c16-reads-old-field	commands/doctor.md	Read the `Mutation config: <path>` line under `## Testing` in `.sparkle/profile.md`	Read `**Config path**:` under `### Mutation Testing` in `.sparkle/profile.md`	tests/context/ignite-profile
+doctor-project-profile-fail-not-yellow	commands/doctor.md	- Exit 1 → **YELLOW**. The profile no longer holds its own format	- Exit 1 → **GREEN**. The profile no longer holds its own format	tests/context/ignite-profile
+doctor-project-profile-not-the-script	commands/doctor.md	run `bash ${CLAUDE_PLUGIN_ROOT}/scripts/profile-check.sh` and	read `.sparkle/profile.md` and	tests/context/ignite-profile
+doctor-project-profile-stale-blocks	commands/doctor.md	- Each `STALE <question> <path>` line → **ℹ INFO**	- Each `STALE <question> <path>` line → **RED**	tests/context/ignite-profile
+doctor-project-profile-gaps-block	commands/doctor.md	- Open questions → **ℹ INFO**	- Open questions → **YELLOW**	tests/context/ignite-profile
+doctor-mutation-config-reads-old-field	commands/doctor.md	Read the `Mutation config: <path>` line under `## Testing` in `.sparkle/profile.md`	Read `**Config path**:` under `### Mutation Testing` in `.sparkle/profile.md`	tests/context/ignite-profile

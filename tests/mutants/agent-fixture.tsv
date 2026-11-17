@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 4, the fixture agent app (docs/quality-programme-design.md § 65): each break changes what the fixture eval command prints, so the reading is no longer 0.9 or the malformed variant is no longer malformed.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 4, the fixture agent app (docs/quality-programme-design.md § The fixture agent app): each break changes what the fixture eval command prints, so the reading is no longer 0.9 or the malformed variant is no longer malformed.
 verdict-always-pass	benchmark/fixtures/agent-app/eval.py	if c["expect"].lower() in c["answer"].lower() else "fail"	if True else "fail"	py:tests/python/test_agent_app_fixture.py
 verdict-case-sensitive	benchmark/fixtures/agent-app/eval.py	c["expect"].lower() in c["answer"].lower()	c["expect"] in c["answer"]	py:tests/python/test_agent_app_fixture.py
 tags-dropped	benchmark/fixtures/agent-app/eval.py	parts.extend(c["tags"])	pass	py:tests/python/test_agent_app_fixture.py

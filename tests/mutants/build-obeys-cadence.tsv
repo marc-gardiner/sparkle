@@ -2,11 +2,11 @@
 full-suite-every-phase	context/build-steps/integration-verification.md	Every phase runs the **affected tests**, per	Every phase runs the **full suite**, per	tests/context/build-obeys-cadence
 verify-dropped-fallback-gone	context/build-steps/integration-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/step-dropped.sh <repo> <slug> verify	true	tests/context/build-obeys-cadence
 verify-dropped-never-full	context/build-steps/integration-verification.md	Exit 0 (verify dropped) in the task's last phase: `suite: full`.	Exit 0 (verify dropped) in the task's last phase: `suite: affected`.	tests/context/build-obeys-cadence
-latency-back-in-step7	context/build-steps/integration-verification.md	#### Latency (not run in build)	#### Latency (report-only)  The verifier runs scripts/latency-apdex.sh.	tests/context/build-obeys-cadence
+latency-back-in-verifier-steps	context/build-steps/integration-verification.md	#### Latency (not run in build)	#### Latency (report-only)  The verifier runs scripts/latency-apdex.sh.	tests/context/build-obeys-cadence
 latency-back-in-verifier	agents/build-verifier-agent.md	7. Run the **eval step**	7. Run the **latency step** with scripts/latency-apdex.sh, then the **eval step**	tests/context/build-obeys-cadence
-step7-evals-no-tag	context/build-steps/evals.md	runs `scripts/eval-run.sh --tag phase`, which decides everything	runs `scripts/eval-run.sh`, which decides everything	tests/context/build-obeys-cadence
+verifier-steps-evals-no-tag	context/build-steps/evals.md	runs `scripts/eval-run.sh --tag phase`, which decides everything	runs `scripts/eval-run.sh`, which decides everything	tests/context/build-obeys-cadence
 verifier-evals-no-tag	agents/build-verifier-agent.md	scripts/eval-run.sh --tag phase [--quality <quality>]	scripts/eval-run.sh [--quality <quality>]	tests/context/build-obeys-cadence
-step7-ignores-cadence	context/build-steps/integration-verification.md	the verifier runs a check only when that cadence is `per-phase`	the verifier runs every check	tests/context/build-obeys-cadence
+verifier-steps-ignores-cadence	context/build-steps/integration-verification.md	the verifier runs a check only when that cadence is `per-phase`	the verifier runs every check	tests/context/build-obeys-cadence
 verifier-ignores-skip	agents/build-verifier-agent.md	Do not run a step it names	Run a step it names too	tests/context/build-obeys-cadence
 verify-full-suite-gone	commands/verify.md	## Run the full suite	## Nothing to run	tests/context/build-obeys-cadence
 verify-failing-suite-continues	commands/verify.md	Any other failing test **stops verify**	Any other failing test is shown	tests/context/build-obeys-cadence

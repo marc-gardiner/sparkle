@@ -1,3 +1,0 @@
-# Breaks for v16.4.1: agent-registry-guard A2 reads context/ step files.
-# Format: id<TAB>file<TAB>old<TAB>new<TAB>filter (tests/README.md).
-a2-context-unscanned	scripts/agent-registry-guard.sh	for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md "$ROOT"/context/*.md "$ROOT"/context/*/*.md; do	for f in "$ROOT"/commands/*.md "$ROOT"/agents/*.md; do	tests/scripts/agent-registry-guard

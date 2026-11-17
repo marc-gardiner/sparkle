@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of reference-guard: each one undoes one fix or rule, and the named test must go red.
+BUG-76-noglob	scripts/reference-guard.sh	m=( "$prefix"* )	m=( "$prefix" )	tests/scripts/reference-guard
+ENH-10-nodedupe	scripts/reference-guard.sh	-k1,1n -k2,2n -k3 -u >	-k1,1n -k2,2n -k3 >	tests/scripts/reference-guard

@@ -1,17 +1,17 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v18.18.0 (docs/quality-programme-design.md § 20): the standards agent is handed its lenses and the hand-over is proven. Each break switches off one rule: the loader's --inject blocks and their hash, the hook's lens record, commit-guard C7, and the evidence line's `not covered — lens not delivered to the agent`.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. v18.18.0 (docs/quality-programme-design.md § The lenses are pasted): the standards agent is handed its lenses and the hand-over is proven. Each break switches off one rule: the loader's --inject blocks and their hash, the hook's lens record, commit-guard `lenses-delivered`, and the evidence line's `not covered — lens not delivered to the agent`.
 inject-prints-nothing	scripts/quality-lenses.sh	[ "$INJECT" = 1 ] || exit 0	exit 0	tests/scripts/quality-lenses
 inject-header-hash-wrong	scripts/lib/lens-block.sh	printf '=== LENS %s sha256:%s ===\n' "$1" "$(lens_hash_file "$2")"	printf '=== LENS %s sha256:%s ===\n' "$1" "$(printf x | _lens_sha256)"	tests/scripts/quality-lenses
 hook-no-lens-field	hooks/dispatch-record.sh	  [ -z "$lenses" ] || printf '\tlenses=%s' "$lenses"	<EMPTY>	tests/hooks/dispatch-record
 hook-trusts-header	scripts/lib/lens-block.sh	      if [ "$actual" = "$declared" ]; then out="${out:+$out,}$id:$actual:ok"	      if true; then out="${out:+$out,}$id:$actual:ok"	tests/hooks/dispatch-record
 hook-records-declared-hash	scripts/lib/lens-block.sh	      else out="${out:+$out,}$id:$actual:altered"; fi	      else out="${out:+$out,}$id:$declared:altered"; fi	tests/hooks/dispatch-record
 canon-keeps-cr	scripts/lib/lens-block.sh	  tr -d '\r' | sed 's/[[:blank:]]*$//' |	  sed 's/[[:blank:]]*$//' |	tests/hooks/dispatch-record
-c7-spec-not-run	scripts/commit-guard.sh	      check_lenses_delivered "$task_slug" "$common_dir"	<EMPTY>	tests/scripts/commit-guard
-c7-nospec-not-run	scripts/commit-guard.sh	        *" build-standards-agent "*) check_lenses_delivered "$task_slug" "$common_dir"; check_report_agrees	        *" build-standards-agent "*) check_report_agrees	tests/scripts/commit-guard
-c7-any-hash-passes	scripts/commit-guard.sh	      *",$id:$disk:"*) ;;	      *",$id:"*) ;;	tests/scripts/commit-guard
-c7-first-dispatch-counts	scripts/lib/lens-block.sh	{ seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	{ if (seen) next; seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	tests/scripts/commit-guard
-c7-boundary-ignored	scripts/lib/lens-block.sh	$3 == s && $1+0 >= t+0 { seen = 1; l	$3 == s && $1+0 >= 0 { seen = 1; l	tests/scripts/commit-guard
-c7-loader-not-given-files	scripts/commit-guard.sh	"${files[@]}" 2>&1 < /dev/null); rc=$?	2>&1 < /dev/null); rc=$?	tests/scripts/commit-guard
-c7-loader-failure-ignored	scripts/commit-guard.sh	    add_fail "lenses-delivered: scripts/quality-lenses.sh could not list	    : "lenses-delivered: scripts/quality-lenses.sh could not list	tests/scripts/commit-guard
+lenses-delivered-spec-not-run	scripts/commit-guard.sh	      check_lenses_delivered "$task_slug" "$common_dir"	<EMPTY>	tests/scripts/commit-guard
+lenses-delivered-nospec-not-run	scripts/commit-guard.sh	        *" build-standards-agent "*) check_lenses_delivered "$task_slug" "$common_dir"; check_report_agrees	        *" build-standards-agent "*) check_report_agrees	tests/scripts/commit-guard
+lenses-delivered-any-hash-passes	scripts/commit-guard.sh	      *",$id:$disk:"*) ;;	      *",$id:"*) ;;	tests/scripts/commit-guard
+lenses-delivered-first-dispatch-counts	scripts/lib/lens-block.sh	{ seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	{ if (seen) next; seen = 1; l = ""; for (i = 5; i <= NF; i++) if (index($i, "lenses=") == 1) l = $i }	tests/scripts/commit-guard
+lenses-delivered-boundary-ignored	scripts/lib/lens-block.sh	$3 == s && $1+0 >= t+0 { seen = 1; l	$3 == s && $1+0 >= 0 { seen = 1; l	tests/scripts/commit-guard
+lenses-delivered-loader-not-given-files	scripts/commit-guard.sh	"${files[@]}" 2>&1 < /dev/null); rc=$?	2>&1 < /dev/null); rc=$?	tests/scripts/commit-guard
+lenses-delivered-loader-failure-ignored	scripts/commit-guard.sh	    add_fail "lenses-delivered: scripts/quality-lenses.sh could not list	    : "lenses-delivered: scripts/quality-lenses.sh could not list	tests/scripts/commit-guard
 evidence-pass-trusted	scripts/quality-evidence.sh	        elif [ "$R" = pass ] && ! lens_given "$C"; then M=- R="not covered — lens not delivered to the agent"; fi	        fi	tests/scripts/quality-evidence
 evidence-any-hash	scripts/quality-evidence.sh	  case ",$LENS_REC," in *",$id:$(lens_hash_file "$SCRIPT_DIR/../$lens"):"*) return 0 ;; esac	  case ",$LENS_REC," in *",$id:"*) return 0 ;; esac	tests/scripts/quality-evidence
 evidence-fail-hidden	scripts/quality-evidence.sh	        elif [ "$R" = pass ] && ! lens_given	        elif [ "$R" != pending ] && ! lens_given	tests/scripts/quality-evidence

@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the quality baseline: the probe's QUALITY section, --covered, and ignite's first picture (19.5.0; Phase 87 Wave 3c; docs/quality-programme-design.md § 26).
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of the quality baseline: the probe's QUALITY section, --covered, and ignite's first picture (19.5.0; Phase 87 Wave 3c; docs/quality-programme-design.md § The baseline).
 no-quality-section	templates/sparkle-probe.sh	echo "=== QUALITY ==="	echo "=== QUALITIES ==="	tests/templates/sparkle-probe
 none-not-printed	templates/sparkle-probe.sh	[ "$qfound" = 0 ] && echo "covered: (none)"	<EMPTY>	tests/templates/sparkle-probe
 coveragerc-missed	templates/sparkle-probe.sh	for f in .coveragerc .coveragerc.toml; do	for f in .coveragerc.toml; do	tests/templates/sparkle-probe

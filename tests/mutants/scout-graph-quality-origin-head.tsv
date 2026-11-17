@@ -1,0 +1,8 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Scout's `quality` check (docs/quality-programme-design.md § Scout's quality reads) reads the quality.md on origin/HEAD, never the working tree's or the task branch's copy. Each break reopens one case; the named test must go red. No <REVERT> rows, so no --base is needed.
+quality-reads-working-tree	scripts/scout-graph-check.sh	         QUALITY=$QTMP; QLABEL=	         QUALITY="$ROOT/.sparkle/quality.md"; QLABEL=	tests/scripts/scout-graph-check
+quality-no-origin-file-reads-branch	scripts/scout-graph-check.sh	         QUALITY_FROM="none: ${MB_QUALITY_FROM%%	         QUALITY="$ROOT/.sparkle/quality.md"; QLABEL=$QUALITY; QUALITY_FROM="none: ${MB_QUALITY_FROM%%	tests/scripts/scout-graph-check
+quality-no-remote-checks-nothing	scripts/scout-graph-check.sh	         QUALITY="$ROOT/.sparkle/quality.md"; QLABEL=$QUALITY	         QUALITY=""; QLABEL=$QUALITY	tests/scripts/scout-graph-check
+quality-no-origin-head-passes	scripts/scout-graph-check.sh	    *) die "$MB_WHY" ;;	    *) ;;	tests/scripts/scout-graph-check
+quality-flag-accepted	scripts/scout-graph-check.sh	    --*) die "unknown flag '$1'	    --quality) shift 2 ;; --*) die "unknown flag '$1'	tests/scripts/scout-graph-check
+quality-line-gone	scripts/scout-graph-check.sh	printf 'quality   %s	printf 'Q %s	tests/scripts/scout-graph-check
+quality-temp-file-left	scripts/scout-graph-check.sh	trap '[ -z "$QTMP" ] || rm -f "$QTMP"' EXIT	:	tests/scripts/scout-graph-check

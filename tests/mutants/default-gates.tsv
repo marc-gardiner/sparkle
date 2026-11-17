@@ -1,14 +1,14 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 1: each break unwires one gate pinned in tests/quality/default-gates.tsv (a dispatch, a script call, a hook registration, a worker C6 demands), and tests/quality/default-gates.test.sh must go red. Prose mentions stay in place where a file has them, so a kill also shows that prose alone does not count as the gate.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 2 item 1: each break unwires one gate pinned in tests/quality/default-gates.tsv (a dispatch, a script call, a hook registration, a worker `workers-dispatched` demands), and tests/quality/default-gates.test.sh must go red. Prose mentions stay in place where a file has them, so a kill also shows that prose alone does not count as the gate.
 tdd-not-dispatched	context/build-steps/tdd.md	- subagent_type: "sparkle:build-tdd-agent"	<EMPTY>	tests/quality/default-gates
 verifier-not-dispatched	commands/build.md	- subagent_type: "sparkle:build-verifier-agent"	<EMPTY>	tests/quality/default-gates
 standards-not-dispatched	context/build-steps/standards-check.md	- subagent_type: "sparkle:build-standards-agent"	<EMPTY>	tests/quality/default-gates
 adversarial-not-dispatched	context/build-steps/adversarial-verification.md	- subagent_type: "sparkle:build-adversarial-verifier-agent"	<EMPTY>	tests/quality/default-gates
-c6-spec-drops-tdd	scripts/commit-guard.sh	WORKERS="build-tdd-agent build-verifier-agent	WORKERS="build-verifier-agent	tests/quality/default-gates
-c6-spec-demands-more	scripts/commit-guard.sh	build-standards-agent build-adversarial-verifier-agent"	build-standards-agent build-adversarial-verifier-agent build-scout-agent"	tests/quality/default-gates
-c6-nospec-drops-tdd	scripts/commit-guard.sh	  case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac	<EMPTY>	tests/quality/default-gates
-c6-nospec-drops-verifier	scripts/commit-guard.sh	  case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac	<EMPTY>	tests/quality/default-gates
-c6-nospec-drops-standards	scripts/commit-guard.sh	  case "$excused" in *" standards "*) ;; *) echo build-standards-agent ;; esac	<EMPTY>	tests/quality/default-gates
-c6-nospec-drops-adversarial	scripts/commit-guard.sh	  case "$excused" in *" adversarial "*) ;; *) echo build-adversarial-verifier-agent ;; esac	<EMPTY>	tests/quality/default-gates
+workers-dispatched-spec-drops-tdd	scripts/commit-guard.sh	WORKERS="build-tdd-agent build-verifier-agent	WORKERS="build-verifier-agent	tests/quality/default-gates
+workers-dispatched-spec-demands-more	scripts/commit-guard.sh	build-standards-agent build-adversarial-verifier-agent"	build-standards-agent build-adversarial-verifier-agent build-scout-agent"	tests/quality/default-gates
+workers-dispatched-nospec-drops-tdd	scripts/commit-guard.sh	  case "$excused" in *" tests-first "*) ;; *) echo build-tdd-agent ;; esac	<EMPTY>	tests/quality/default-gates
+workers-dispatched-nospec-drops-verifier	scripts/commit-guard.sh	  case "$excused" in *" verifier "*) ;; *) echo build-verifier-agent ;; esac	<EMPTY>	tests/quality/default-gates
+workers-dispatched-nospec-drops-standards	scripts/commit-guard.sh	  case "$excused" in *" standards "*) ;; *) echo build-standards-agent ;; esac	<EMPTY>	tests/quality/default-gates
+workers-dispatched-nospec-drops-adversarial	scripts/commit-guard.sh	  case "$excused" in *" adversarial "*) ;; *) echo build-adversarial-verifier-agent ;; esac	<EMPTY>	tests/quality/default-gates
 secrets-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/secrets-scan-guard.sh",	"command": "true",	tests/quality/default-gates
 protected-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/protected-branch-guard.sh",	"command": "true",	tests/quality/default-gates
 dispatch-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",	"command": "true",	tests/quality/default-gates
@@ -16,17 +16,17 @@ dispatch-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROO
 dispatch-hook-unregistered	hooks/hooks.json	"command": "bash ${CLAUDE_PLUGIN_ROOT}/hooks/dispatch-record.sh",	"command": "true",	tests/quality/default-gates
 dispatch-finish-unregistered	hooks/hooks.json	"SubagentStop": [	"SubagentStopOff": [	tests/quality/default-gates
 dispatch-hook-misses-agent	hooks/hooks.json	"matcher": "Task|Agent|SubagentHandback",	"matcher": "Task|SubagentHandback",	tests/quality/default-gates
-commit-guard-not-run-step11	context/build-steps/git-completion.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect <file>]	<EMPTY>	tests/quality/default-gates
+commit-guard-not-run-phase-commit	context/build-steps/git-completion.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh <worktreePath> HEAD [--expect <file>]	<EMPTY>	tests/quality/default-gates
 commit-guard-not-run-spec-dropped	context/build-steps/spec-dropped.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/commit-guard.sh "$(git rev-parse --show-toplevel)" HEAD	<EMPTY>	tests/quality/default-gates
 adversarial-guard-not-run-8b	context/build-steps/adversarial-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/adversarial-guard.sh \	<EMPTY>	tests/quality/default-gates
 adversarial-guard-gone-spec-dropped	context/build-steps/spec-dropped.md	Run `scripts/adversarial-guard.sh` over	Run the guard over	tests/quality/default-gates
-investigation-guard-not-run-step7	context/build-steps/integration-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \	<EMPTY>	tests/quality/default-gates
+investigation-guard-not-run-verifier-steps	context/build-steps/integration-verification.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/investigation-guard.sh \	<EMPTY>	tests/quality/default-gates
 investigation-guard-gone-spec-dropped	context/build-steps/spec-dropped.md	`scripts/investigation-guard.sh` over its iteration logs	the guard over its iteration logs	tests/quality/default-gates
 glossary-lint-not-run	context/lenses/naming-glossary.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/glossary-lint.sh	<EMPTY>	tests/quality/default-gates
 observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
 observability-checklist-not-loaded	context/lenses/observability.md	${CLAUDE_PLUGIN_ROOT}/context/observability-checklist.md	the checklist	tests/quality/default-gates
-affected-tests-gone-step7	context/build-steps/integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
-affected-tests-gone-step7	context/build-steps/integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
+affected-tests-gone-verifier-steps	context/build-steps/integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
+affected-tests-gone-verifier-steps	context/build-steps/integration-verification.md	${CLAUDE_PLUGIN_ROOT}/context/affected-test-selection.md	the selection page	tests/quality/default-gates
 affected-tests-gone-spec-dropped	context/build-steps/spec-dropped.md	`affected-test-selection.md`	the selection page	tests/quality/default-gates
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates
 phase-approval-not-run	commands/build.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/phase-approval-check.sh"	<EMPTY>	tests/quality/default-gates

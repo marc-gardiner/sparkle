@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of glossary-lint: each one undoes one fix or rule, and the named test must go red.
+BUG-73-keepcr	scripts/glossary-lint.sh	mapfile -t GLINES < <(tr -d '\r' < "$GLOSSARY")	mapfile -t GLINES < "$GLOSSARY"	tests/scripts/glossary-lint
+ENH-01-keepspaces	scripts/glossary-lint.sh	    concat="${words// /}"	    concat="${words}"	tests/scripts/glossary-lint

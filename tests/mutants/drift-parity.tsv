@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b, "Drift and parity": each break switches off one rule scripts/ci-parity.sh applies (what it reads, how it splits a run: value, matching, its report-only exits) or one piece of its wiring (the verifier, build Step 7, doctor C18 running quality-ci.sh --check); the named test must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3b, "Drift and parity": each break switches off one rule scripts/ci-parity.sh applies (what it reads, how it splits a run: value, matching, its report-only exits) or one piece of its wiring (the verifier, the verifier's step, doctor's `generated-ci` check running quality-ci.sh --check); the named test must go red.
 ran-ignored	scripts/ci-parity.sh	  grep -qxF -- "$cmd" "$ran" && continue	<EMPTY>	tests/scripts/ci-parity
 generated-ci-skipped	scripts/ci-parity.sh	  [ -f "$f" ] || continue	  [ -f "$f" ] || continue; case "$(basename "$f")" in sparkle-*) continue ;; esac	tests/scripts/ci-parity
 yaml-not-read	scripts/ci-parity.sh	for f in "$WF"/*.yml "$WF"/*.yaml; do	for f in "$WF"/*.yml; do	tests/scripts/ci-parity
@@ -21,6 +21,6 @@ no-flush-per-file	scripts/ci-parity.sh	FNR == 1 { finish(); fname = FILENAME;	FN
 no-flush-at-end	scripts/ci-parity.sh	END { finish() }	<EMPTY>	tests/scripts/ci-parity
 verifier-no-parity	agents/build-verifier-agent.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/ci-parity.sh	the parity script	tests/scripts/ci-parity
 verifier-ci-gates	agents/build-verifier-agent.md	`ci` never changes `verdict`	ci may change verdict	tests/scripts/ci-parity
-step7-ci-gates	context/build-steps/integration-verification.md	**`ci:` is report-only.**	**`ci:` gates the phase.**	tests/scripts/ci-parity
+verifier-steps-ci-gates	context/build-steps/integration-verification.md	**`ci:` is report-only.**	**`ci:` gates the phase.**	tests/scripts/ci-parity
 doctor-no-check	commands/doctor.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/quality-ci.sh --check	the CI validator	tests/scripts/ci-parity
-doctor-no-c18-line	commands/doctor.md	  generated-ci ...	  ...	tests/scripts/ci-parity
+doctor-no-generated-ci-line	commands/doctor.md	  generated-ci ...	  ...	tests/scripts/ci-parity

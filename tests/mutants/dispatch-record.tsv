@@ -1,0 +1,15 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of dispatch-record: each one undoes one fix or rule, and the named test must go red.
+# The transcript reader and the path spelling, scripts/lib/lens-block.sh
+reads-grep-and-glob-count	scripts/lib/lens-block.sh	.name == "Read" and (.id as $i | $ok | index($i) != null)) | .input.file_path | strings	(.name == "Read" or .name == "Grep" or .name == "Glob") and (.id as $i | $ok | index($i) != null)) | (.input.file_path // .input.path) | strings	tests/hooks/dispatch-record
+reads-failed-read-counts	scripts/lib/lens-block.sh	select(.type == "tool_result" and .is_error != true)	select(.type == "tool_result")	tests/hooks/dispatch-record
+reads-unanswered-read-counts	scripts/lib/lens-block.sh	(.id as $i | $ok | index($i) != null)	true	tests/hooks/dispatch-record
+reads-unreadable-transcript-gives-empty-list	scripts/lib/lens-block.sh	  [ -r "$1" ] || return 1	  [ -r "$1" ] || :	tests/hooks/dispatch-record
+# The hook, hooks/dispatch-record.sh and hooks/lib/hook-common.sh
+hook-reads-not-filed-with-report	hooks/dispatch-record.sh	  [ ! -f "$REPORTS/.pending/$rid.reads" ] || mv -f "$REPORTS/.pending/$rid.reads" "$REPORTS/$slug/$rid.reads" 2>/dev/null	  true	tests/hooks/dispatch-record
+hook-reads-from-any-transcript-name	hooks/dispatch-record.sh	 && [ "${HOOK_AGENT_TRANSCRIPT##*[/\\]}" = "agent-$HOOK_AGENT_ID.jsonl" ]; then	; then	tests/hooks/dispatch-record
+hook-reads-for-any-agent	hooks/dispatch-record.sh	  if [ "$AGENT" = "$REPORTED_AGENT" ] && [ "${HOOK_AGENT_TRANSCRIPT	  if [ -n "$AGENT" ] && [ "${HOOK_AGENT_TRANSCRIPT	tests/hooks/dispatch-record
+hook-transcript-path-not-read	hooks/lib/hook-common.sh	    @sh "HOOK_AGENT_TRANSCRIPT=\(.agent_transcript_path // "" | tostring)",	<EMPTY>	tests/hooks/dispatch-record
+cwd-branch-first	hooks/dispatch-record.sh	slug=$(line_slug)	slug=$(branch_slug)	tests/hooks/dispatch-record
+line-anchor-dropped	hooks/dispatch-record.sh	s/^[[:blank:]]*slug:	s/.*slug:	tests/hooks/dispatch-record
+cr-tolerance-dropped	hooks/dispatch-record.sh	"$HOOK_PROMPT" | tr -d '\r' \	"$HOOK_PROMPT" \	tests/hooks/dispatch-record	only:linux
+last-slug-line-wins	hooks/dispatch-record.sh	[[:blank:]]*$/\1/p' | head -1	[[:blank:]]*$/\1/p' | tail -1	tests/hooks/dispatch-record

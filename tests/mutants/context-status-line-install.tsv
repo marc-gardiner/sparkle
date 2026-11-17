@@ -1,0 +1,2 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of context-status-line-install: each one undoes one fix or rule, and the named test must go red.
+BUG-83-anyline	tools/context-status-line/install.sh	if jq -e '(.statusLine.command // "") | test("(^|/)status-helper\\.sh$")'	if jq -e '(.statusLine.command // "") | test(".*")'	tests/tools/context-status-line/install

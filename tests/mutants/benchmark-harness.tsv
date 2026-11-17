@@ -1,0 +1,10 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of benchmark-harness: each one undoes one fix or rule, and the named test must go red.
+# BUG-267 (SKILL.md prose) has no row: no test pins that wording.
+BUG-250-readme	benchmark/README.md	--config benchmark/config.json --keep`	--config benchmark/config.json`	py:tests/python/test_benchmark_harness.py documented_harness
+BUG-250-skill	.claude/skills/benchmark-compare/SKILL.md	--config <candidate>.json --keep`	--config <candidate>.json`	py:tests/python/test_benchmark_harness.py documented_harness
+BUG-252-harness	benchmark/harness.py	        return safe_run_dir(self.scratch_root, self.label)	        return self.scratch_root / self.label	py:tests/python/test_benchmark_harness.py never_deletes_outside
+BUG-252-eval	benchmark/agent-evals/c4_backlink_eval.py	    dest = bh.safe_run_dir(SCRATCH_ROOT, label)	    dest = SCRATCH_ROOT / label	py:tests/python/test_benchmark_harness.py refuses_a_label_outside
+BUG-253	benchmark/harness.py	r"\bhit\s+(?:your|the)\s+(?:[\w-]+\s+){0,2}limits?\b",	r"\bhit\s+(?:your|the)\s+(?:\w+\s+){0,2}limits?\b",	py:tests/python/test_benchmark_harness.py five_hour_limit
+BUG-254	benchmark/config.example.json	    "build": "Approved: approve the phase as shown, then continue."	    "verify": "Approved: approve the phase as shown, then continue."	py:tests/python/test_benchmark_harness.py example_config_keeps
+BUG-268	benchmark/agent-evals/c4_backlink_eval.py	env=bh._clean_subprocess_env())	env=None)	py:tests/python/test_benchmark_harness.py c4_eval_child
+BUG-269	benchmark/agent-evals/c4_backlink_eval.py	    if rerun.get("is_error"):	    if False:	py:tests/python/test_benchmark_harness.py failed_rerun

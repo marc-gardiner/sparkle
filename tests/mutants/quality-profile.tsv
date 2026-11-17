@@ -24,3 +24,9 @@ overlay-kept-both	scripts/quality-profile.sh	  [ "$s" = "$overlay_slug" ] && con
 lines-not-checked	scripts/quality-profile.sh	out=$(bash "$EVID" --render "$f" 2>&1 < /dev/null); rc=$?	out=""; rc=0	tests/scripts/quality-profile
 na-not-listed	scripts/quality-profile.sh	      "n/a — "*) narows+=(	      "n/a — "*) continue; narows+=(	tests/scripts/quality-profile
 topology-fail-exit-2	scripts/quality-profile.sh	  [ "$rc" -eq 1 ] && exit 1	<EMPTY>	tests/scripts/quality-profile
+# BUG-152's other half, an unseen task file ranked oldest instead of newest, has no row: the shallow refusal runs first, so no test can reach it.
+bug152-shallow-allowed	scripts/quality-profile.sh	  || die "this clone is shallow	  || : "this clone is shallow	tests/scripts/quality-profile
+BUG-461-design-task-miss	scripts/quality-profile.sh	        [ -n "${TANY[$t]+x}" ] || continue	<EMPTY>	tests/scripts/quality-profile
+BUG-462-bare-dot-ratio	scripts/quality-profile.sh	    num = "^([0-9]+([.][0-9]*)?|[.][0-9]+)$"	    num = "^[0-9]+([.][0-9]+)?$"	tests/scripts/quality-profile
+CR-460-rerun-unreadable	scripts/quality-profile.sh	 || [ "$readable" = 0 ]; then rung=4 cost=build	; then rung=4 cost=build	tests/scripts/quality-profile
+bug521-quality-profile-task-show-unresolved	scripts/quality-profile.sh	git show "$REF_ID:$p" > "$TMP/$s.md"	git show "$REF:$p" > "$TMP/$s.md"	tests/scripts/quality-profile	only:windows

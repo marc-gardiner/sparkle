@@ -1,0 +1,3 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of adversarial-guard: each one undoes one fix or rule, and the named test must go red.
+BUG-111-no-placeholder-check	scripts/adversarial-guard.sh	         | grep -Eiqx "($PLACEHOLDER)|\.*"; then	         | grep -Eiqx "NEVER-A-REASON"; then	tests/scripts/adversarial-guard
+BUG-70-substring	scripts/adversarial-guard.sh	grep -Eiqx "($PLACEHOLDER)"	grep -Eiq "($PLACEHOLDER)"	tests/scripts/adversarial-guard

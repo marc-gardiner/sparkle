@@ -1,4 +1,4 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § The dependency audit, nightly): each break switches off one rule of the dependency audit: scripts/dependency-audit.sh (modes, the OSV-Scanner run and its exit codes, the severity bar, unlocked manifests, the counts), scripts/lib/deps-dev.sh (npm and NuGet, the deps.dev answer, the major-version rule), QT11 in scripts/quality-topology-check.sh, and the registry entries; the named test must go red.
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. ROADMAP.md Phase 87 Wave 3a (docs/quality-programme-design.md § The dependency audit, nightly): each break switches off one rule of the dependency audit: scripts/dependency-audit.sh (modes, the OSV-Scanner run and its exit codes, the severity bar, unlocked manifests, the counts), scripts/lib/deps-dev.sh (npm and NuGet, the deps.dev answer, the major-version rule), the `scheduled` check in scripts/quality-topology-check.sh, and the registry entries; the named test must go red.
 off-still-runs	scripts/dependency-audit.sh	[ "${#ON[@]}" -gt 0 ] || finish	true	tests/scripts/dependency-audit
 off-default-wording	scripts/dependency-audit.sh	why="off by default"	why="off in quality.md"	tests/scripts/dependency-audit
 na-is-read	scripts/dependency-audit.sh	n/a*) LINE[$id]="$id | n/a | ${CHK[$id]} | - | - | skipped — ${mode#n/a — }" ;;	n/a*) ON[$id]=1 ;;	tests/scripts/dependency-audit
@@ -38,9 +38,15 @@ curl-failure-unnoticed	scripts/lib/deps-dev.sh	if [ "$rc" -ne 0 ]; then	if false
 http-error-skips-one	scripts/lib/deps-dev.sh	*) rm -f "$tmp"; DD_WHY="deps.dev answered HTTP $code for $sys $2"; return 2 ;;	*) rm -f "$tmp"; DD_WHY="deps.dev answered HTTP $code for $sys $2"; return 1 ;;	tests/scripts/dependency-audit
 not-the-default-version	scripts/lib/deps-dev.sh	select(.isDefault == true)	select(.isDefault != true)	tests/scripts/dependency-audit
 no-fourth-number	scripts/lib/deps-dev.sh	(\.[0-9]+){1,3}	(\.[0-9]+){1,2}	tests/scripts/dependency-audit
-qt11-never-fires	scripts/quality-topology-check.sh	        nightly|weekly|release)	        never)	tests/scripts/dependency-audit
-qt11-reads-the-override	scripts/quality-topology-check.sh	case "${REG_CAD[$id]}" in	case "${CAD_OF[$id]:-${REG_CAD[$id]}}" in	tests/scripts/dependency-audit
-qt11-refuses-advise	scripts/quality-topology-check.sh	    elif [ "$known" = 1 ] && [ "$base" = enforce ]; then	    elif [ "$known" = 1 ]; then	tests/scripts/dependency-audit
+scheduled-never-fires	scripts/quality-topology-check.sh	        nightly|weekly|release)	        never)	tests/scripts/dependency-audit
+scheduled-reads-the-override	scripts/quality-topology-check.sh	case "${REG_CAD[$id]}" in	case "${CAD_OF[$id]:-${REG_CAD[$id]}}" in	tests/scripts/dependency-audit
+scheduled-refuses-advise	scripts/quality-topology-check.sh	    elif [ "$known" = 1 ] && [ "$base" = enforce ]; then	    elif [ "$known" = 1 ]; then	tests/scripts/dependency-audit
 registry-supply-chain-no-checker	context/quality-registry.yaml	    checker: [scripts/dependency-audit.sh]	    checker: []	tests/scripts/dependency-audit
 registry-freshness-no-checker	context/quality-registry.yaml	    checker: [scripts/lib/deps-dev.sh, scripts/lib/debt-trend.sh]	    checker: []	tests/scripts/dependency-audit
 registry-bar-medium	context/quality-registry.yaml	min-severity=high (CVSS	min-severity=medium (CVSS	tests/scripts/dependency-audit
+BUG-503-root-lock-covers-all	scripts/dependency-audit.sh	{ [ "$d" = "$own" ] || in_workspace "$d" "${own%/}"; }	{ [ "$d" = "$own" ] || true; }	tests/scripts/dependency-audit
+BUG-503-negation	scripts/dependency-audit.sh	if [ "$neg" = 1 ]; then hit=1; else hit=0; fi	hit=0	tests/scripts/dependency-audit
+BUG-503-pnpm-workspace	scripts/dependency-audit.sh	if [ -n "${PRESENT[${1}pnpm-workspace.yaml]+x}" ]; then	if false; then	tests/scripts/dependency-audit
+BUG-503-star-one-level	scripts/dependency-audit.sh	[ "${#n}" = "$(printf '%s' "${rel//[^\/]/}" | wc -c | tr -d ' ')" ] || continue	:	tests/scripts/dependency-audit
+CR-500-pyproject-off	scripts/dependency-audit.sh	pyproject.toml|*/pyproject.toml)	pyproject.tomlx|*/pyproject.tomlx)	tests/scripts/dependency-audit
+CR-500-uv-lock	scripts/dependency-audit.sh	for l in uv.lock poetry.lock pdm.lock	for l in poetry.lock pdm.lock	tests/scripts/dependency-audit

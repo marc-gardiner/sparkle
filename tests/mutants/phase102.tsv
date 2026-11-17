@@ -1,4 +1,0 @@
-# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of the creative -> design rename (ROADMAP.md Phase 102).
-old-section-in-taxonomy	context/canonical-taxonomy.md	  Design Decisions        one entry	  Creative Phases         one entry	tests/scripts/taxonomy-lint
-parser-reads-old-section	scripts/lib/task-phases.awk	sec == "Design Decisions" &&	sec == "Creative Phases" &&	tests/scripts/scout-ready
-plan-view-reads-old-dir	scripts/scout-ready.sh	.sparkle/design/ 2>/dev/null	.sparkle/creative/ 2>/dev/null	tests/scripts/scout-ready

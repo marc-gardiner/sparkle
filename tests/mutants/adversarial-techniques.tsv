@@ -65,3 +65,5 @@ ch-reason-reworded	scripts/adversarial-techniques.sh	WHY_CH='why: characterizati
 ch-why-not-printed	scripts/adversarial-techniques.sh	"$WHY_FI" "$WHY_CT" "$WHY_CH"	"$WHY_FI" "$WHY_CT"	tests/scripts/adversarial-techniques
 ch-order-swapped	scripts/adversarial-techniques.sh	  TECH="$TECH, characterization"	  TECH="mutation, edge-case, characterization${TECH#mutation, edge-case}"	tests/scripts/adversarial-techniques
 guard-characterization-not-in-set	scripts/adversarial-guard.sh	TECHNIQUES="edge-case fault-injection contract characterization"	TECHNIQUES="edge-case fault-injection contract"	tests/scripts/adversarial-guard
+bug151-prefixes-unpinned	scripts/adversarial-techniques.sh	--no-ext-diff --src-prefix=a/ --dst-prefix=b/ --no-renames	--no-ext-diff --no-renames	tests/scripts/adversarial-techniques
+bug480-adversarial-name-only	scripts/adversarial-techniques.sh	      if (b ~ schema || ($0 in isdoc)) {	      if (b ~ schema) {	tests/scripts/adversarial-techniques
