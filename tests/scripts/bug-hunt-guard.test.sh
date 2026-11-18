@@ -337,6 +337,12 @@ t "verified-proof: Gate on: fail () with nothing in it fails"
   run_g
   only_fails verified-proof
 
+t "verified-proof: Gate on: fail (()) with only brackets in it fails"
+  fresh
+  vary "Gate on: fail (AssertionError: -9223372036854775807 != 9223372036854775809)" "Gate on: fail (())"
+  run_g
+  only_fails verified-proof
+
 t "verified-proof: Gate on: fail alone, with no failure line, fails"
   fresh
   vary "Gate on: fail (AssertionError: -9223372036854775807 != 9223372036854775809)" "Gate on: fail"

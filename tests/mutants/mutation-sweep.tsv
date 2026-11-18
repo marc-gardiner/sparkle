@@ -8,7 +8,7 @@ test-dirs-chosen	scripts/mutation-sweep.sh	  case "/$1" in */test/*|*/tests/*|*/
 test-files-chosen	scripts/mutation-sweep.sh	  case "$b" in *.test.*|*.spec.*|test_*.py|*_test.*|*Tests.cs|*Test.cs) return 1 ;; esac	  :	tests/scripts/mutation-sweep
 reason-not-required	scripts/mutation-sweep.sh	if [[ "$l" =~ ^exclude:\ +(.+)\ —\ +(.*[^[:space:]].*)$ ]]	if [[ "$l" =~ ^exclude:\ +(.+)()$ ]]	tests/scripts/mutation-sweep
 empty-reason-accepted	scripts/mutation-sweep.sh	\ —\ +(.*[^[:space:]].*)$ ]]	\ —\ *(.*)$ ]]	tests/scripts/mutation-sweep
-no-config-runs	scripts/mutation-sweep.sh	[ -f "$CFG" ] || uncovered "no $SWEEP_CONFIG	true || uncovered "no $SWEEP_CONFIG	tests/scripts/mutation-sweep
+no-config-runs	scripts/mutation-sweep.sh	[ -n "$MODARG" ] || uncovered "no $SWEEP_CONFIG	true || uncovered "no $SWEEP_CONFIG	tests/scripts/mutation-sweep
 excluded-file-mutated	scripts/mutation-sweep.sh	  excluded "$1" && return 1	  :	tests/scripts/mutation-sweep
 line-exclusion-ignored	scripts/mutation-sweep.sh	($1 ":" $2) in ex { $3 = "excluded" }	0 { $3 = "excluded" }	tests/scripts/mutation-sweep
 no-coverage-not-valid	scripts/mutation-sweep.sh	      v = k + tm + s + nc	      v = k + tm + s	tests/scripts/mutation-sweep
