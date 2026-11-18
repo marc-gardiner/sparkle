@@ -1,0 +1,123 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of scripts/docs-review-scan.sh, the measuring half of /sparkle:docs-review. Each break undoes one rule; the named test must go red.
+docs-ext-mdx	scripts/docs-review-scan.sh	*.[mM][dD]|*.[mM][dD][xX]|*.[rR][sS][tT]) ;; *) continue ;; esac	*.[mM][dD]|*.[rR][sS][tT]) ;; *) continue ;; esac	tests/scripts/docs-review-scan.test
+docs-ext-rst	scripts/docs-review-scan.sh	*.[mM][dD]|*.[mM][dD][xX]|*.[rR][sS][tT]) ;; *) continue ;; esac	*.[mM][dD]|*.[mM][dD][xX]) ;; *) continue ;; esac	tests/scripts/docs-review-scan.test
+docs-exclude-node-modules	scripts/docs-review-scan.sh	*/node_modules/*|*/vendor/*|	*/vendor/*|	tests/scripts/docs-review-scan.test
+docs-exclude-vendor	scripts/docs-review-scan.sh	*/vendor/*|*/third_party/*|	*/third_party/*|	tests/scripts/docs-review-scan.test
+docs-exclude-third-party	scripts/docs-review-scan.sh	*/third_party/*|*/dist/*|	*/dist/*|	tests/scripts/docs-review-scan.test
+docs-exclude-dist	scripts/docs-review-scan.sh	*/dist/*|*/build/*|	*/build/*|	tests/scripts/docs-review-scan.test
+docs-exclude-build	scripts/docs-review-scan.sh	*/build/*|*/target/*|	*/target/*|	tests/scripts/docs-review-scan.test
+docs-exclude-target	scripts/docs-review-scan.sh	*/target/*|*/fixtures/*|	*/fixtures/*|	tests/scripts/docs-review-scan.test
+docs-exclude-fixtures	scripts/docs-review-scan.sh	*/fixtures/*|*/testdata/*|	*/testdata/*|	tests/scripts/docs-review-scan.test
+docs-exclude-testdata	scripts/docs-review-scan.sh	*/testdata/*|*/__snapshots__/*|	*/__snapshots__/*|	tests/scripts/docs-review-scan.test
+docs-exclude-snapshots	scripts/docs-review-scan.sh	*/__snapshots__/*|*/.sparkle/*)	*/.sparkle/*)	tests/scripts/docs-review-scan.test
+docs-exclude-sparkle	scripts/docs-review-scan.sh	*/__snapshots__/*|*/.sparkle/*)	*/__snapshots__/*)	tests/scripts/docs-review-scan.test
+docs-exclude-by-part-not-substring	scripts/docs-review-scan.sh	*/build/*|*/target/*|	*build*|*/target/*|	tests/scripts/docs-review-scan.test
+docs-deleted-file-listed	scripts/docs-review-scan.sh	  [ -f "$ROOT/$p" ] || continue	  :	tests/scripts/docs-review-scan.test
+scope-folder-dropped	scripts/docs-review-scan.sh	    case "$p" in "$SCOPE"|"$SCOPE"/*) hit=1 ;; esac	    case "$p" in "$SCOPE") hit=1 ;; esac	tests/scripts/docs-review-scan.test
+scope-glob-dropped	scripts/docs-review-scan.sh	      case "$p" in $SCOPE) hit=1 ;; esac	      case "$p" in NO-SUCH-PATH) hit=1 ;; esac	tests/scripts/docs-review-scan.test
+scope-leading-dot-slash-kept	scripts/docs-review-scan.sh	./*) SCOPE="${SCOPE#./}" ;;	./*) break ;;	tests/scripts/docs-review-scan.test
+scope-trailing-slash-kept	scripts/docs-review-scan.sh	*/) SCOPE="${SCOPE%/}" ;;	*/) break ;;	tests/scripts/docs-review-scan.test
+sort-largest-first-lost	scripts/docs-review-scan.sh	-k1,1nr -k2,2 "$T/doc"	-k1,1n -k2,2 "$T/doc"	tests/scripts/docs-review-scan.test
+sort-ties-by-path-lost	scripts/docs-review-scan.sh	-k1,1nr -k2,2 "$T/doc"	-k1,1nr -k2,2r "$T/doc"	tests/scripts/docs-review-scan.test
+role-roadmap-lost	scripts/docs-review-scan.sh	(roadmap|todo|backlog)	(todo|backlog)	tests/scripts/docs-review-scan.test
+role-todo-lost	scripts/docs-review-scan.sh	(roadmap|todo|backlog)	(roadmap|backlog)	tests/scripts/docs-review-scan.test
+role-backlog-lost	scripts/docs-review-scan.sh	(roadmap|todo|backlog)	(roadmap|todo)	tests/scripts/docs-review-scan.test
+role-plan-lost	scripts/docs-review-scan.sh	stem ~ /^plan/	stem ~ /^plxn/	tests/scripts/docs-review-scan.test
+role-changelog-lost	scripts/docs-review-scan.sh	(changelog|history|releases|news)	(history|releases|news)	tests/scripts/docs-review-scan.test
+role-history-lost	scripts/docs-review-scan.sh	(changelog|history|releases|news)	(changelog|releases|news)	tests/scripts/docs-review-scan.test
+role-releases-lost	scripts/docs-review-scan.sh	(changelog|history|releases|news)	(changelog|history|news)	tests/scripts/docs-review-scan.test
+role-news-lost	scripts/docs-review-scan.sh	(changelog|history|releases|news)	(changelog|history|releases)	tests/scripts/docs-review-scan.test
+role-index-lost	scripts/docs-review-scan.sh	(index|summary|memory)	(summary|memory)	tests/scripts/docs-review-scan.test
+role-summary-lost	scripts/docs-review-scan.sh	(index|summary|memory)	(index|memory)	tests/scripts/docs-review-scan.test
+role-memory-lost	scripts/docs-review-scan.sh	(index|summary|memory)	(index|summary)	tests/scripts/docs-review-scan.test
+role-name-case-sensitive	scripts/docs-review-scan.sh	b = tolower(b); stem = b;	stem = b;	tests/scripts/docs-review-scan.test
+role-flag-always-infers	scripts/docs-review-scan.sh	if (role == "") { role = inferred(path); src = "name" }	{ role = inferred(path); src = "name" }	tests/scripts/docs-review-scan.test
+role-flag-not-marked	scripts/docs-review-scan.sh	[ -z "$role" ] || src=flag	:	tests/scripts/docs-review-scan.test
+role-flag-path-glob-lost	scripts/docs-review-scan.sh	case "$p" in $g) role="$r"; break ;; esac	case "$p" in NO-SUCH-PATH) role="$r"; break ;; esac	tests/scripts/docs-review-scan.test
+role-flag-name-glob-lost	scripts/docs-review-scan.sh	case "$base" in $g) role="$r"; break ;; esac	case "$base" in NO-SUCH-NAME) role="$r"; break ;; esac	tests/scripts/docs-review-scan.test
+role-flag-any-role-accepted	scripts/docs-review-scan.sh	forward=?*|history=?*|router=?*) ROLE_SPECS="${ROLE_SPECS}${ROLE_SPECS:+	*) ROLE_SPECS="${ROLE_SPECS}${ROLE_SPECS:+	tests/scripts/docs-review-scan.test
+usage-not-a-git-tree-passes	scripts/docs-review-scan.sh	die "not a git work tree: $ROOT"	true	tests/scripts/docs-review-scan.test
+usage-missing-drift-file-passes	scripts/docs-review-scan.sh	die "no such doc-drift file: $DRIFT"	true	tests/scripts/docs-review-scan.test
+loaded-claude-lost	scripts/docs-review-scan.sh	for f in CLAUDE.md CLAUDE.local.md	for f in CLAUDE.local.md	tests/scripts/docs-review-scan.test
+loaded-claude-local-lost	scripts/docs-review-scan.sh	CLAUDE.md CLAUDE.local.md AGENTS.md	CLAUDE.md AGENTS.md	tests/scripts/docs-review-scan.test
+loaded-agents-lost	scripts/docs-review-scan.sh	CLAUDE.local.md AGENTS.md .cursorrules	CLAUDE.local.md .cursorrules	tests/scripts/docs-review-scan.test
+loaded-cursorrules-lost	scripts/docs-review-scan.sh	AGENTS.md .cursorrules MEMORY.md	AGENTS.md MEMORY.md	tests/scripts/docs-review-scan.test
+loaded-memory-lost	scripts/docs-review-scan.sh	.cursorrules MEMORY.md .sparkle/profile.md	.cursorrules .sparkle/profile.md	tests/scripts/docs-review-scan.test
+loaded-profile-lost	scripts/docs-review-scan.sh	MEMORY.md .sparkle/profile.md .sparkle/agent-rules-index.md	MEMORY.md .sparkle/agent-rules-index.md	tests/scripts/docs-review-scan.test
+loaded-rules-index-lost	scripts/docs-review-scan.sh	.sparkle/profile.md .sparkle/agent-rules-index.md; do	.sparkle/profile.md; do	tests/scripts/docs-review-scan.test
+loaded-absent-file-listed	scripts/docs-review-scan.sh	  [ -f "$ROOT/$f" ] || continue	  :	tests/scripts/docs-review-scan.test
+loaded-total-bytes-wrong	scripts/docs-review-scan.sh	LOADED_B=$((LOADED_B + b))	LOADED_B=$((LOADED_B + 1))	tests/scripts/docs-review-scan.test
+loaded-total-files-wrong	scripts/docs-review-scan.sh	LOADED_N=$((LOADED_N + 1))	LOADED_N=$((LOADED_N + 2))	tests/scripts/docs-review-scan.test
+refs-all-mode-dropped	scripts/docs-review-scan.sh	bash "$HERE/doc-accuracy.sh" --all "$ROOT"	bash "$HERE/doc-accuracy.sh" "$ROOT"	tests/scripts/docs-review-scan.test
+refs-outside-scope-passed	scripts/docs-review-scan.sh	if (d in scanned) { n++; print }	{ n++; print }	tests/scripts/docs-review-scan.test
+refs-not-covered-read-as-clean	scripts/docs-review-scan.sh	"docs: not covered — "*) REFS_COVERED=0;	"docs: not covered — "*) REFS_COVERED=1;	tests/scripts/docs-review-scan.test
+refs-old-bash-read-as-clean	scripts/docs-review-scan.sh	  *) REFS_COVERED=0	  *) REFS_COVERED=1	tests/scripts/docs-review-scan.test
+refs-old-bash-reason-lost	scripts/docs-review-scan.sh	sub(/^doc-accuracy: /, "doc-accuracy.sh ")	sub(/^doc-accuracy: /, "")	tests/scripts/docs-review-scan.test
+refs-doc-count-wrong	scripts/docs-review-scan.sh	"$N_REFS" "$K_DOCS"	"$N_REFS" "$N_DOCS"	tests/scripts/docs-review-scan.test
+refs-scope-readme-lost	scripts/docs-review-scan.sh	/^(readme|contributing)\.(md|markdown)$/	/^(readme)\.(md|markdown)$/	tests/scripts/docs-review-scan.test
+refs-scope-changelog-counted	scripts/docs-review-scan.sh	if (lb ~ /^(changelog|roadmap)\.(md|markdown)$/) next	if (0) next	tests/scripts/docs-review-scan.test
+refs-scope-doc-folder-lost	scripts/docs-review-scan.sh	if (p ~ /^(docs|doc)\//) k++	if (p ~ /^(docs)\//) k++	tests/scripts/docs-review-scan.test
+drift-fixed-read-as-dismissed	scripts/docs-review-scan.sh	if (t ~ /^dismissed: fixed by \/sparkle:docs-review/) fixed++; else dism++	if (0) fixed++; else dism++	tests/scripts/docs-review-scan.test
+drift-other-section-counted	scripts/docs-review-scan.sh	sec = ($0 ~ /^## Why it matters[ \t]*$/)	sec = 1	tests/scripts/docs-review-scan.test
+drift-marked-entry-open	scripts/docs-review-scan.sh	function close_entry() { if (cur && !marked) open++; cur = 0; marked = 0 }	function close_entry() { if (cur) open++; cur = 0; marked = 0 }	tests/scripts/docs-review-scan.test
+temp-files-left-behind	scripts/docs-review-scan.sh	trap 'rm -f "$T"/*; rmdir "$T" 2>/dev/null' EXIT	trap ':' EXIT	tests/scripts/docs-review-scan.test
+bash4-associative-array	scripts/docs-review-scan.sh	INDEX_LIMIT=1200	INDEX_LIMIT=1200; declare -A BASH4_ONLY=()	tests/scripts/docs-review-scan.test
+bash4-case-expansion	scripts/docs-review-scan.sh	HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)	LOWER_TEST=${HOME,,}; HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)	tests/scripts/docs-review-scan.test
+overlap-run-length-off-by-one	scripts/docs-review-scan.sh	runlen = 14 }	runlen = 13 }	tests/scripts/docs-review-scan-findings
+overlap-gram-too-short	scripts/docs-review-scan.sh	for (j = 1; j < 14; j++) key = key " " w_[i + j]	for (j = 1; j < 13; j++) key = key " " w_[i + j]	tests/scripts/docs-review-scan-findings
+overlap-last-gram-skipped	scripts/docs-review-scan.sh	for (i = 1; i + 13 <= nw_; i++) {	for (i = 1; i + 14 <= nw_; i++) {	tests/scripts/docs-review-scan-findings
+overlap-same-doc-flagged	scripts/docs-review-scan.sh	if (sv[1] != d) {	if (1) {	tests/scripts/docs-review-scan-findings
+overlap-run-not-continued	scripts/docs-review-scan.sh	&& sv[2] == run_last + 1)	&& sv[2] == run_last + 2)	tests/scripts/docs-review-scan-findings
+overlap-list-not-capped	scripts/docs-review-scan.sh	if (nov <= 50) printf	if (nov <= 5000) printf	tests/scripts/docs-review-scan-findings
+overlap-more-line-lost	scripts/docs-review-scan.sh	if (nov > 50) printf	if (nov > 5000) printf	tests/scripts/docs-review-scan-findings
+overlap-link-target-read	scripts/docs-review-scan.sh	gsub(/\]\([^)]*\)/, "]", s); gsub(/<[^>]*>/, " ", s)	gsub(/<[^>]*>/, " ", s)	tests/scripts/docs-review-scan-findings
+overlap-case-sensitive	scripts/docs-review-scan.sh	s = tolower(s); gsub(/[^a-z0-9]+/, " ", s)	gsub(/[^a-z0-9]+/, " ", s)	tests/scripts/docs-review-scan-findings
+fenced-block-read	scripts/docs-review-scan.sh	if (infence) { skip[n] = 1; if (fence_closes(line, 3)) infence = 0; continue }	if (infence) { skip[n] = 0; if (fence_closes(line, 3)) infence = 0; continue }	tests/scripts/docs-review-scan-findings
+status-any-doc	scripts/docs-review-scan.sh	if (role == "forward") {	if (1) {	tests/scripts/docs-review-scan-findings
+status-x-lost	scripts/docs-review-scan.sh	if (index(low, "[x]"))	if (0)	tests/scripts/docs-review-scan-findings
+status-x-case-sensitive	scripts/docs-review-scan.sh	if (index(low, "[x]"))	if (index(s, "[x]"))	tests/scripts/docs-review-scan-findings
+status-done-inside-a-word	scripts/docs-review-scan.sh	if (s ~ /(^|[^A-Za-z0-9_])DONE($|[^A-Za-z0-9_])/)	if (index(s, "DONE"))	tests/scripts/docs-review-scan-findings
+status-done-lost	scripts/docs-review-scan.sh	if (s ~ /(^|[^A-Za-z0-9_])DONE($|[^A-Za-z0-9_])/)	if (0)	tests/scripts/docs-review-scan-findings
+status-merged-lost	scripts/docs-review-scan.sh	if (s ~ /(^|[^A-Za-z0-9_])MERGED($|[^A-Za-z0-9_])/)	if (0)	tests/scripts/docs-review-scan-findings
+status-built-lost	scripts/docs-review-scan.sh	if (match(low, /built [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]/))	if (0)	tests/scripts/docs-review-scan-findings
+count-no-colon-needed	scripts/docs-review-scan.sh	if (s !~ /:[*_ \t]*$/) continue	if (0) continue	tests/scripts/docs-review-scan-findings
+count-blank-line-before-list-lost	scripts/docs-review-scan.sh	if (blank(txt[jb])) jb = k + 2	if (0) jb = k + 2	tests/scripts/docs-review-scan-findings
+count-table-lost	scripts/docs-review-scan.sh	if (is_row(txt[j]) && j + 1 <= n && is_sep(txt[j + 1])) {	if (0) {	tests/scripts/docs-review-scan-findings
+count-match-flagged	scripts/docs-review-scan.sh	if (mc > 0 && mc != CN)	if (mc > 0)	tests/scripts/docs-review-scan-findings
+count-unit-read-as-count	scripts/docs-review-scan.sh	if (w ~ /^(seconds|minutes|hours|days|weeks|months|years|times|bytes|tokens|characters|words|percent)$/) return 0	if (0) return 0	tests/scripts/docs-review-scan-findings
+count-later-number-read	scripts/docs-review-scan.sh	return 0   # only the first number in a line is a claim	continue	tests/scripts/docs-review-scan-findings
+count-loose-list-short	scripts/docs-review-scan.sh	if (blank(t)) continue	if (blank(t)) break	tests/scripts/docs-review-scan-findings
+count-nested-items-end-list	scripts/docs-review-scan.sh	if (ind > i0) continue	if (ind > i0) break	tests/scripts/docs-review-scan-findings
+count-digits-lost	scripts/docs-review-scan.sh	if (c ~ /^[0-9][0-9]?[0-9]?$/) CN = c + 0	if (0) CN = c + 0	tests/scripts/docs-review-scan-findings
+count-number-words-lost	scripts/docs-review-scan.sh	else if (c in nw) CN = nw[c]	else if (0) CN = nw[c]	tests/scripts/docs-review-scan-findings
+index-limit-inclusive	scripts/docs-review-scan.sh	if (length(s) > limit)	if (length(s) >= limit)	tests/scripts/docs-review-scan-findings
+index-any-doc	scripts/docs-review-scan.sh	if (role == "router") {	if (1) {	tests/scripts/docs-review-scan-findings
+index-continuation-lost	scripts/docs-review-scan.sh	{ s = s " " trim(txt[k]); k++ }	{ k++ }	tests/scripts/docs-review-scan-findings
+snapshot-dated-lost	scripts/docs-review-scan.sh	split("dated snapshot|	split("xdated snapshot|	tests/scripts/docs-review-scan-findings
+snapshot-stale-lost	scripts/docs-review-scan.sh	|figures are stale|	|xfigures are stale|	tests/scripts/docs-review-scan-findings
+snapshot-out-of-date-lost	scripts/docs-review-scan.sh	|may be out of date|	|xmay be out of date|	tests/scripts/docs-review-scan-findings
+snapshot-time-of-writing-lost	scripts/docs-review-scan.sh	|at the time of writing"	|xat the time of writing"	tests/scripts/docs-review-scan-findings
+totals-overlap-lost	scripts/docs-review-scan.sh	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_SN + N_REFS))	TOTAL=$((N_ST + N_CN + N_IX + N_SN + N_REFS))	tests/scripts/docs-review-scan-findings
+totals-status-lost	scripts/docs-review-scan.sh	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_SN + N_REFS))	TOTAL=$((N_OVL + N_CN + N_IX + N_SN + N_REFS))	tests/scripts/docs-review-scan-findings
+totals-count-lost	scripts/docs-review-scan.sh	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_SN + N_REFS))	TOTAL=$((N_OVL + N_ST + N_IX + N_SN + N_REFS))	tests/scripts/docs-review-scan-findings
+totals-index-lost	scripts/docs-review-scan.sh	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_SN + N_REFS))	TOTAL=$((N_OVL + N_ST + N_CN + N_SN + N_REFS))	tests/scripts/docs-review-scan-findings
+totals-snapshot-lost	scripts/docs-review-scan.sh	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_SN + N_REFS))	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_REFS))	tests/scripts/docs-review-scan-findings
+totals-refs-lost	scripts/docs-review-scan.sh	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_SN + N_REFS))	TOTAL=$((N_OVL + N_ST + N_CN + N_IX + N_SN))	tests/scripts/docs-review-scan-findings
+coverage-doc-missing-passes	scripts/docs-review-scan.sh	for (p in docs) if (!(p in cnt)) {	for (p in docs) if (0) {	tests/scripts/docs-review-scan-coverage
+coverage-twice-passes	scripts/docs-review-scan.sh	if (cnt[p] > 1) {	if (cnt[p] > 99) {	tests/scripts/docs-review-scan-coverage
+coverage-unknown-passes	scripts/docs-review-scan.sh	if (!(p in docs)) {	if (0) {	tests/scripts/docs-review-scan-coverage
+coverage-fail-exits-0	scripts/docs-review-scan.sh	echo "coverage: FAIL ($PROBLEMS problem(s))"	echo "coverage: FAIL ($PROBLEMS problem(s))"; exit 0	tests/scripts/docs-review-scan-coverage
+coverage-always-pass	scripts/docs-review-scan.sh	if [ "${PROBLEMS:-0}" -eq 0 ]; then echo "coverage: PASS"; exit 0; fi	if true; then echo "coverage: PASS"; exit 0; fi	tests/scripts/docs-review-scan-coverage
+coverage-checked-section-lost	scripts/docs-review-scan.sh	sec = (h == "checked") ? "c"	sec = (h == "no-such-section") ? "c"	tests/scripts/docs-review-scan-coverage
+coverage-not-checked-section-lost	scripts/docs-review-scan.sh	(h == "not checked") ? "n"	(h == "no-such-section") ? "n"	tests/scripts/docs-review-scan-coverage
+coverage-sub-heading-ends-section	scripts/docs-review-scan.sh	if (lvl <= 2) sec =	if (lvl <= 9) sec =	tests/scripts/docs-review-scan-coverage
+coverage-section-name-case-sensitive	scripts/docs-review-scan.sh	h = tolower(trim(h))	h = trim(h)	tests/scripts/docs-review-scan-coverage
+coverage-note-read-as-path	scripts/docs-review-scan.sh	i = index(item, " — ")	i = 0	tests/scripts/docs-review-scan-coverage
+coverage-backtick-path-kept	scripts/docs-review-scan.sh	if (substr(item, 1, 1) == "`")	if (0)	tests/scripts/docs-review-scan-coverage
+coverage-dot-slash-kept	scripts/docs-review-scan.sh	sub(/^\.\//, "", item)	item = item	tests/scripts/docs-review-scan-coverage
+coverage-star-bullets-lost	scripts/docs-review-scan.sh	sec != "" && $0 ~ /^[ \t]*[-*+][ \t]+/ {	sec != "" && $0 ~ /^[ \t]*-[ \t]+/ {	tests/scripts/docs-review-scan-coverage
+coverage-counts-swapped	scripts/docs-review-scan.sh	if (sec == "c") nc++; else nn++	if (sec == "c") nn++; else nc++	tests/scripts/docs-review-scan-coverage
+coverage-order-reversed	scripts/docs-review-scan.sh	-k1,1n -k2,2 > "$T/cover"	-k1,1nr -k2,2 > "$T/cover"	tests/scripts/docs-review-scan-coverage
+coverage-missing-report-passes	scripts/docs-review-scan.sh	die "no such report: $COVERAGE"	true	tests/scripts/docs-review-scan-coverage
+coverage-empty-report-passes	scripts/docs-review-scan.sh	die "the report is empty: $COVERAGE"	true	tests/scripts/docs-review-scan-coverage
+coverage-takes-role-and-drift	scripts/docs-review-scan.sh	[ -z "$DRIFT" ] && [ -z "$ROLE_SPECS" ] ||	true ||	tests/scripts/docs-review-scan-coverage

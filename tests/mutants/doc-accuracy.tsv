@@ -53,3 +53,10 @@ CR-4-drop-symbols	scripts/doc-accuracy.sh	if (dropcp(cp)) continue	if (0) contin
 CR-4-lowercase	scripts/doc-accuracy.sh	cp = lowercp(cp)	cp = cp	tests/scripts/doc-accuracy
 CR-3-glob-base-quotepath	scripts/doc-accuracy.sh	BASE_FILES+=("$f"); done < <(git -C "$ROOT" -c core.quotepath=off ls-tree	BASE_FILES+=("$f"); done < <(git -C "$ROOT" ls-tree	tests/scripts/doc-accuracy
 CR-3-pkgs-base-quotepath	scripts/doc-accuracy.sh	        done < <(git -C "$ROOT" -c core.quotepath=off ls-tree	        done < <(git -C "$ROOT" ls-tree	tests/scripts/doc-accuracy
+all-with-base-accepted	scripts/doc-accuracy.sh	[ "$ALL" = 0 ] || [ "$BASE_SET" = 0 ] || die "--all takes no --base"	:	tests/scripts/doc-accuracy
+all-docs-not-checked-whole	scripts/doc-accuracy.sh	[ "$ALL" = 1 ] && CHANGED[$f]=1	:	tests/scripts/doc-accuracy
+all-reads-the-base	scripts/doc-accuracy.sh	[ "$ALL" = 1 ] && [ "$where" = base ] && return 1	:	tests/scripts/doc-accuracy
+all-needs-a-commit	scripts/doc-accuracy.sh	BASE_ID=""	BASE_ID=$(git -C "$ROOT" rev-parse --verify -q "HEAD^{commit}" 2>/dev/null) || nc "no commit"	tests/scripts/doc-accuracy
+all-docs-checked-line-reworded	scripts/doc-accuracy.sh	printf 'docs_checked: %s (all checked whole)\n' "${#DOCS[@]}"	printf 'docs_checked: %s (all checked)\n' "${#DOCS[@]}"	tests/scripts/doc-accuracy
+all-not-counted-line-counts	scripts/doc-accuracy.sh	printf 'not counted: 0 reference(s) already broken, in docs this change did not touch\n'	printf 'not counted: 1 reference(s) already broken, in docs this change did not touch\n'	tests/scripts/doc-accuracy
+all-flag-unknown	scripts/doc-accuracy.sh	    --all) ALL=1; shift ;;	    --all) shift ;;	tests/scripts/doc-accuracy
