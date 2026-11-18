@@ -43,7 +43,7 @@ Run the scan on the worktree. It is both the measurement and the proof: every li
    bash "${CLAUDE_PLUGIN_ROOT}/scripts/docs-review-scan.sh" --root <worktree> [--scope <folder or glob>] [--drift <doc-drift copy>] [--role <role>=<glob>]...
    ```
    Keep the output. Its last `scan:` line is the before count the PR carries. `--scope` is the command's argument, and `--drift` is the doc-drift copy when there is one. With `--scan-only` there is no worktree: leave out `--root`, and pass the checkout's own `.sparkle/roadmap/doc-drift.md` as `--drift` when it exists.
-3. **Read what it printed.** The output keys are in `${CLAUDE_PLUGIN_ROOT}/scripts/docs-review-scan.sh`'s own header; which class each one starts is in the last table of `classes-and-homes.md`. Two lines change what you promise:
+3. **Read what it printed.** Each line is one fact, keyed by its first word; which class each key starts is in the last table of `classes-and-homes.md`. Two lines change what you promise:
    - `refs: not covered — <why>` means broken references were not counted. Say so in the report's Scope, and have the checkers read the pointers in the docs the script does not reach.
    - `refs-scope: <k> of <n> doc(s)` means the reference check read only README, CONTRIBUTING and `docs/`. The pointers in the other docs are the checkers' to read.
 4. **The files loaded every session** are the scan's `loaded:` lines. They cost tokens on every task, so they are reported on their own and weighted highest.
