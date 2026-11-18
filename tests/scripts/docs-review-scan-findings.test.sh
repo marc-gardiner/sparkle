@@ -38,10 +38,11 @@ t "overlap: a 20-word run two docs share is one line with both places and the wo
   expect_out "overlap 1,"
 
 t "overlap: 14 words is a run, 13 is not (control)"
-  mk_d; put a.md "$(printf 'Intro one.\n\n%s' "$S14")"; put b.md "$(printf 'Other text here.\n\n%s' "$S14")"; base
+  # Each doc ends with words of its own, so a run is never the last thing in a doc.
+  mk_d; put a.md "$(printf 'Intro one.\n\n%s\n\nEnd of a.' "$S14")"; put b.md "$(printf 'Other text here.\n\n%s\n\nOther closing line.' "$S14")"; base
   run_scan
   expect_out "overlap: a.md:3 b.md:3 14 words"
-  mk_d; put a.md "$(printf 'Intro one.\n\n%s' "$S13")"; put b.md "$(printf 'Other text here.\n\n%s' "$S13")"; base
+  mk_d; put a.md "$(printf 'Intro one.\n\n%s\n\nEnd of a.' "$S13")"; put b.md "$(printf 'Other text here.\n\n%s\n\nOther closing line.' "$S13")"; base
   run_scan
   expect_no_out "overlap: "
   expect_out "overlap 0,"
