@@ -55,7 +55,7 @@ stands: prove it, price it, make it honest, before anything new.
 1. **Three real runs in a row, each with five or fewer new friction items and no hand fix.**
    The first run (Story Complete, 2026-11-13) logged 41.
 2. **Those runs cover at least two repos, and one of them is a graph of several tasks.**
-3. **A bug hunt finds no HIGH**, and nothing that lets a commit pass a check it should fail.
+3. **A bug hunt finds no Blocker** (`/sparkle:bug-hunt`; for a sweep, Blocker means fix before the next release), and nothing that lets a commit pass a check it should fail.
 4. **A small task costs less than a price set after the second run**, measured from that
    run's telemetry on the recommended models.
 5. **Fourteen days with no release that stops an existing project.**
@@ -1729,8 +1729,8 @@ get a new command or agent. Ideas turned down are listed, with the reason, in
 
 ## Ideas not scheduled
 
-Each is a one-line idea with its source, from the batch 4 research (2026-11-12). None is in the
-queue. Each waits for a real session that shows the failure, then gets a queue row.
+Each is a one-line idea with its source, from the batch 4 research (2026-11-12) and later
+sessions. None is in the queue. Each waits for a real session that shows the failure, then gets a queue row.
 
 - **Screenshot (visual regression) testing, near the end.** Playwright `toHaveScreenshot` in CI as
   `ux-consistency`'s checker, off by default. Large. Source: batch 4 research on quality and
@@ -1752,12 +1752,23 @@ queue. Each waits for a real session that shows the failure, then gets a queue r
   strip. A rule a check backs keeps its prompt line: the line makes a miss rare, the check makes it
   impossible.
 - **A merge Danger line in PR bodies:** one-way or two-way door, and blast radius.
-- **Scout reads the futures ledger.** `/sparkle:close` flags a file that keeps getting worse
-  (`THRESHOLD` in `.sparkle/futures-ledger.md`), but nothing before build reads it. When a file
-  Scout traces has a crossing, Scout cuts a preparatory `refactor` task or writes why not, and a
-  G-check in `scout-graph-check.sh` holds it. Adds a gate, so it waits for a real session where a
-  change was bolted onto a flagged file. Source: `unclebob/ub-mode`, "Subtract before you add"
-  (2026-11-13); the wording half is in batch 5.
+- **A gate on Scout's structure block:** every strained file a plan changes must carry a call
+  (a make-room task, or one line why not). The block is a reading today. Opens when a real graph
+  shows a strained file with no call. Source: whole-repo sweeps design, 2026-11-17
+  (`docs/whole-repo-sweeps-design.md`).
+- **The commit gate refuses a phase that deleted a test, added a skip or wrote an always-pass
+  assertion.** The one part of the futures scanner nothing in Sparkle does. Opens when a real run
+  reaches green by silencing a test. Source: whole-repo sweeps design.
+- **Build's adversarial check uses the hunt's defect classes as probes.** It adds cost to every
+  phase of every build. Opens when a hunt proves a bug in a file a closed task built, in a class on
+  the list. Source: whole-repo sweeps design.
+- **A hunt names the closed task that built each bug's file,** so escapes can be counted per
+  quality step. Opens when the idea above needs its first number. Source: whole-repo sweeps design.
+- **Docs that name a task's files join Scout's trace,** so a doc changes with its code. Opens when
+  `doc-drift.md` grows faster than reviews clear it. Source: whole-repo sweeps design.
+- **A sweep proposes its standing rule on the learning PR.** Today the review prints the rule and
+  the human adds it. Opens when a human accepts a review's rule by hand twice. Source: whole-repo
+  sweeps design.
 - **The review model for parallel runs: review the plan before, machines check every step, a
   person reads the trust package after.** From a talk with Marc (2026-11-13) on the pull between
   `max_parallel` (batch 5), PR size and review apathy. Machine checks stay at every step: some
@@ -1924,15 +1935,6 @@ which Sparkle does not take on while it has no users. A parked phase is written 
 terms, and given a queue row, when it is taken up.
 
 - **Phase 53 — Agentic Archaeology: why the code is shaped this way.** Parked because it adds a command and an agent while Sparkle has no users. PR1, the history lane as a sixth `/sparkle:research` lane, is the only cheap test of the bet; start there when it is taken up.
-- **Phase 78 — Whole-repo sweeps inside Sparkle: `/sparkle:futures`, `/sparkle:bug-hunt`, `/sparkle:docs-review`.** Parked because it adds three commands and three agents while Sparkle has no users, and its originals already serve Marc. Shortened 2026-11-10 (its graph-node text was stale). The bug-hunt lens was checked against the repo on 2026-11-14 and the lines below add what the old text lacks; the futures and docs lenses were not re-checked.
-  - **Where the spec is.** `git show a7c2744:ROADMAP.md`, § Phase 78: the finding contract (78a's first item), 78c, § Decided and § Open. It holds except where a line below says otherwise.
-  - **What it adds that Sparkle lacks.** Build's adversarial step (`agents/build-adversarial-verifier-agent.md`) attacks one phase's diff and proves the *tests*: a kept test passes on the real code and fails on a broken copy. A hunt reads the whole repo, riskiest code first, for checks nobody wrote, and proves the *bug*: a repro fails on the real code. Mutation changes only lines that exist, so it cannot find a missing check. The two meet only when an adversarial candidate fails on the real code (`DEFECT_FOUND`).
-  - **Port the skill as it stands on the day**, not as it stood on 2026-09-21. Since then it gained an aiming step (surviving mutants and uncovered branches set the reading order), a repo-wide search for the same shape after each find, a measured number on each ⚑ decision item, and a proposed ratchet per verified bug.
-  - **A script checks the hunt's record** (new, from "quality is proven by scripts"). A guard shaped like `scripts/adversarial-guard.sh` reads the hunt's log and fails when a finding listed as verified has no recorded gate-on fail and gate-off pass, or when the "areas not swept" list is missing. It cannot prove the right files were read; the report says so.
-  - **INFO findings are out** (Marc's standing ruling): not counted, not ⚑, not in the fix order. This replaces the old text's "INFO becomes a decision-to-revisit record".
-  - **Answered since.** § Open asked whether the commands work with no `.sparkle/`. They do not: the version check in `context/preflight.md` stops every command but `ignite` and `doctor` when `.sparkle/sparkle-config.md` is missing. Retiring the personal skill still waits on choosing between exempting the hunt and requiring ignite first.
-  - **Open, new.** (1) One mutation mechanism: does the aiming step read the weekly sweep's report (`scripts/mutation-sweep.sh`, built after this phase, which picks its own module) or run that script on modules the hunt names? (2) Fixing stays a separate run, and `/sparkle:build` can take the remediation document as a request for Scout to size. Whether an un-gated repro's failing run counts as the task's red run for `commit-guard.sh`'s `tests-proven` check is answered: yes (the Chronium run, 2026-11-15). `tests-proven` reads only the test-run log (a failing run for the slug, then a passing one on the committed code) and never which test files the diff holds; the repro case in `tests/scripts/commit-guard.test.sh` proves it, with its twin refused.
-  - **Take it up when** a Sparkle user who lacks the personal skill asks for a whole-repo hunt. Until then the skill runs beside Sparkle unchanged.
 - **Phase 79 — Retire subcommands: every task gets its own command.** Parked because it grows the slash menu by four commands and forces a major bump. Revisit if Phase 15 shows that finding a mode by its word hurts. `/sparkle:ignite e2e` and `/sparkle:ignite ux` went in 20.0.0 without this phase: verify sets itself up (Phase 108).
 - **Phase 81 — Decision maps: chart large work as a graph of open decisions.** Parked because it adds a command and a file type for a problem Scout's graph may already solve (its first item). Its fog-of-war block was rewritten 2026-11-10 as a question about Scout.
 - **Phase 30 — C4 as the SDLC spine: progressive artifacts gate discovery and development.** Parked because it adds a task-file field, a lint rule, two spec steps and a Java tool, and it was designed on the complexity levels and the workflow graph, both since removed. Shortened 2026-11-10; the full text is in git history (`git show 5410ede:ROADMAP.md`). Restate it against Scout's graph before taking it up.
@@ -1998,6 +2000,7 @@ versions named, and the old text is in git (`git show a7c2744:ROADMAP.md`). Old 
 | 110 | One build command: `/sparkle:task` folds into `/sparkle:build` | 20.0.0, 2026-11-10 |
 | 111 | Each check runs when it measures best: `verify` as a time a check can run | 20.0.0, 2026-11-10 |
 | 15 | Prove it works (+ 17): the first real run, one task on Story Complete from ignite to close, with telemetry; its 41 friction items fixed or cut in batch 6 | run on 24.0.0, 2026-11-13; fixes in 24.2.0, 2026-11-14 |
+| 78 | Whole-repo sweeps: `/sparkle:bug-hunt` and `/sparkle:docs-review`, and Scout reads the structure readings close keeps (no `/sparkle:futures`) | the next release after 24.7.0, 2026-11-17 |
 
 ---
 

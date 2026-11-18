@@ -28,7 +28,7 @@ flowchart LR
 
     subgraph Plugin["Sparkle plugin — this repo"]
         Commands["commands/*.md"]
-        Agents["agents/*.md<br/>17 subagent methodologies"]
+        Agents["agents/*.md<br/>19 subagent methodologies"]
         Context["context/*.md<br/>progressive context, loaded on demand"]
         Scripts["scripts/*.sh<br/>deterministic Tier 0 gates"]
         Hooks["hooks/hooks.json<br/>PreToolUse / PostToolUse /<br/>PostToolUseFailure backstops,<br/>PermissionRequest"]
@@ -58,7 +58,7 @@ Three ideas shape the rest of the guide:
 - **Context is pulled, not pushed.** Nothing loads `context/` wholesale. A command or agent reads only the files its current step needs (the section on loading context).
 - **The `.sparkle/` folder and git are the only shared state.** There is no database and no server-side session. Everything Sparkle remembers is a file in `.sparkle/`, committed like any other change, or a git branch (§ The lifecycle).
 
-Three of the ten commands are typed by a person only. These are `/sparkle:ignite`, `/sparkle:c4` and `/sparkle:doctor`. Their frontmatter (the settings block at the top of the file) sets `disable-model-invocation: true`. Claude never sees them in its skill list and never starts them on its own. The other seven stay open to Claude, because `/sparkle:go` runs the next step's command for you.
+Five of the twelve commands are typed by a person only. These are `/sparkle:ignite`, `/sparkle:c4`, `/sparkle:doctor`, `/sparkle:bug-hunt` and `/sparkle:docs-review`. Their frontmatter (the settings block at the top of the file) sets `disable-model-invocation: true`. Claude never sees them in its skill list and never starts them on its own. The other seven stay open to Claude, because `/sparkle:go` runs the next step's command for you.
 
 Every command also stops on a `--` flag it does not list. It prints a usage message instead of guessing. The rule lives once, in [`context/preflight.md`](../context/preflight.md).
 
@@ -105,7 +105,26 @@ You approve a dropped quality step, or a dropped `verify`, in its own marked row
 
 `/sparkle:spec` is the front door to the same graph. Free text becomes a feature spec (purpose, success criteria, design) that Scout splits. Each task names the success criteria it `covers`. The research modes (`--topic`, `--mode`) can run ahead of all this when an approach is still open. `/sparkle:build "<request>"` sends a request through Scout directly. It builds at once when the graph is one task that drops `spec` and needs no approval.
 
-Four commands sit outside this flow, because they set up the repo or write knowledge rather than advance a task: `/sparkle:c4`, `/sparkle:ignite`, `/sparkle:doctor` and `/sparkle:roadmap`.
+Six commands sit outside this flow, because they set up the repo, write knowledge or look at the whole repo rather than advance a task: `/sparkle:c4`, `/sparkle:ignite`, `/sparkle:doctor`, `/sparkle:roadmap`, `/sparkle:bug-hunt` and `/sparkle:docs-review`. The last two are in [The whole-repo sweeps](#the-whole-repo-sweeps).
+
+### What Scout reads before it splits
+
+Scout does not split a request from the code alone. `/sparkle:close` keeps two readings of a project's structure, and Scout reads both. The first is the futures ledger, a file with one row per closed task: file sizes, import counts and the files that task changed. The second is a roadmap item with `status: proposed`, which close opens when a trend crosses a threshold or a reflection names a future cost. Until now nothing read either one before the next split.
+
+```mermaid
+flowchart LR
+    Close["/sparkle:close<br/>a ledger row per task,<br/>proposed items"] --> Ledger["futures-ledger.md<br/>and proposed items<br/>(on the metadata branch)"]
+    Ledger --> A["scout-structure.sh, mode A<br/>files in a hotspot streak"]
+    A --> Agent["scout-agent<br/>per strained file a task changes:<br/>a make-room task ahead of it,<br/>or one line why not"]
+    Agent --> Measure["scout-measure.sh<br/>and scout-structure.sh, mode B<br/>per task's files"]
+    Ledger --> Measure
+    Measure --> Gate["scout-graph-check.sh<br/>(does not read the structure lines)"]
+    Gate --> Approve["approval: the graph, then a<br/>STRUCTURE block, then the question"]
+```
+
+`scripts/scout-structure.sh` has two modes. Mode A prints the files in a hotspot streak, with the open proposed items that name them, at the end of the Scout agent's prompt. Mode B runs after measuring. For each of one task's files that is over the line or import limit, or in a streak, it prints one line. Approval copies those lines into a `STRUCTURE` table under the graph. The table also shows the agent's call for each file: `make room first: <task>` or `not split: <reason>`. The limits come from `structure-scan.sh` and `futures-ledger.sh`, so there is no third copy.
+
+It is a reading and never a gate. No graph field records it, `scout-graph-check.sh` does not read it, and it never forces a question on a one-task graph. A project with no ledger gets the prompt and the approval it got before. No `.sparkle/` file changes format.
 
 ### The cast: who does each stage
 
@@ -192,6 +211,71 @@ The takeaway: every task runs spec (when it keeps it), build, verify and close. 
 
 ---
 
+## The whole-repo sweeps
+
+`/sparkle:bug-hunt` and `/sparkle:docs-review` read a whole repo, where every other command works on one task. A person starts each (`disable-model-invocation: true`), and each runs with no `.sparkle/` folder: the preflight skips the version check, discovery, slug resolution, the branch sync and the phase gate for them (`context/preflight.md`). Each ends in one PR from its own branch, `sparkle/bug-hunt-<date>` or `sparkle/docs-review-<date>`. `sparkle` is not a task type, so no task gate fires on those branches. Both are cut from `pr_target`, never a protected branch. Both load [`context/sweep-findings.md`](../context/sweep-findings.md), so a finding means the same in each. Three rules hold in both:
+
+- It names a file and a place, and carries its evidence.
+- It is proven or read, never both.
+- A worked-out list says what was not looked at.
+
+```mermaid
+flowchart TD
+    subgraph Hunt["/sparkle:bug-hunt"]
+        H1["Charter, Aim<br/>the session: areas measured<br/>to fit one session, ranked"] --> H2["Hunt<br/>bug-hunt-agent, Opus, one per area,<br/>writes gated failing tests"]
+        H2 --> H3["Prove<br/>the session runs the merged tests:<br/>gate on (must fail), gate off (must pass)"]
+        H3 --> H4["Check<br/>bug-hunt-guard.sh reads the record"]
+        H4 --> H5["Hand off<br/>one PR: the tests and the<br/>remediation document"]
+    end
+    H5 -->|"the document is a request"| Build["/sparkle:build &quot;the document&quot;<br/>Scout sizes the fixes"]
+
+    subgraph Docs["/sparkle:docs-review"]
+        D1["Measure<br/>docs-review-scan.sh"] --> D2["Carry in<br/>doc-drift.md from close"]
+        D2 --> D3["Check<br/>docs-review-agent, Sonnet,<br/>read-only, one per doc group"]
+        D3 --> D4["Classify and report<br/>the session; --coverage works out<br/>what was not checked"]
+        D4 --> D5["Apply<br/>one decision per turn,<br/>one commit each, scan again"]
+    end
+    D5 -->|"too big for a turn"| Build
+```
+
+**Bug hunt.** The hunt finds and proves bugs and never fixes them. The proof is a recorded run, not a helper's word. The session, never the hunter, runs the merged tests twice. The first run sets a gate variable (`<PROJECT>_BUGHUNT=1`), and the new tests must fail. The second run leaves it off, and the suite must pass.
+
+`hooks/test-run-record.sh` records both runs on a `sparkle/bug-hunt-<date>` branch, under the slug `bug-hunt-<date>`. It keeps the leading `NAME=value` word, so a gate-on run can be told from a gate-off one. Then `scripts/bug-hunt-guard.sh` reads that record and checks six things:
+
+| Check | Passes when |
+|---|---|
+| `verified-proof` | Each verified finding has a recorded failing run with the gate on, then a passing run with it off |
+| `code-read-apart` | Findings that were only read carry no proof lines and sit apart |
+| `not-swept` | The not-swept list is the chartered areas minus the swept ones |
+| `counts` | The counts match the findings, and none is INFO |
+| `decision-measured` | Each decision item carries a measured number |
+| `tests-only` | The branch changes only test files and the document |
+
+The guard has no override flag, and a missing record is exit 2. It cannot prove the right files were read, that a severity is right, or that a repro asserts the invariant and not one fix.
+
+The aim step reuses what exists. It calls `scripts/mutation-sweep.sh --module <dir>` on at most three areas. It calls `scripts/scout-structure.sh` for the files close-outs marked as strained. It sizes each area with `scripts/scout-measure.sh`.
+
+The remediation document is the record and the fix request in one file. With `.sparkle/` it is committed on the hunt branch under `.sparkle/bug-hunt/`, in the Work-Specific bucket (`context/branch-routing.md`). Without it, it goes in the project's plans folder.
+
+**Docs review.** `scripts/docs-review-scan.sh` is both the measurement and the proof. It reports these:
+
+- doc sizes, and the files loaded every session
+- shared runs of 14 or more words, and status marks in forward docs
+- stated counts that do not match, over-long index entries and self-disclaiming snapshots
+- broken references, by calling `scripts/doc-accuracy.sh --all`
+
+It runs before and after, so a fix that breaks a pointer shows up in the second run. `--coverage <report>` works out the not-checked list: every doc the scan listed must be in the report, as checked or as not checked.
+
+The agent opens the file that decides each claim. It returns `WRONG`, `UNCHECKED`, `CODE SUSPECT` and `CHECKED` lines. It has no `Write` or `Edit`, because each fix is a decision put to a person.
+
+The mismatches that close saves in `doc-drift.md` are the review's first findings. A fixed one gets `dismissed: fixed by /sparkle:docs-review <date>` and keeps its text, so `scripts/doc-drift-check.sh` still reads it as kept. The review report is a working file in the git common directory, never committed.
+
+The design record is [`docs/whole-repo-sweeps-design.md`](whole-repo-sweeps-design.md).
+
+The takeaway: a sweep reads the whole repo and leaves a record a script checks; fixing stays in `/sparkle:build` and edits stay with a person.
+
+---
+
 ## Tiered orchestration: cheap glue, expensive where it counts
 
 `/sparkle:build` runs one phase's whole pipeline (§ Inside one build phase) in your session and dispatches the workers. That is one level of orchestration, then the workers. A task that drops `spec` takes the same shape. The session runs on your model, and each worker runs at its own tier.
@@ -216,7 +300,7 @@ At the end of each phase a human approves it against its acceptance criteria. Th
 
 No outer tier drives the remaining phases back to back. `/sparkle:auto-build` was removed (ROADMAP Phase 52). It never got a circuit breaker for runaway changes, and it never got a benchmark that would justify running unattended. An unproven autonomous tier contradicts [`docs/guiding-principles.md`](guiding-principles.md).
 
-Sparkle has 17 agents. The other commands that dispatch agents have the same single layer: one session and several specialists.
+Sparkle has 19 agents. The other commands that dispatch agents have the same single layer: one session and several specialists.
 
 | Command | Fans out to | Model tier(s) |
 |---|---|---|
@@ -227,9 +311,11 @@ Sparkle has 17 agents. The other commands that dispatch agents have the same sin
 | `/sparkle:verify` | Runner (one per journey section) then Synthesizer, in browser mode only. Entry-point mode dispatches nothing | Sonnet |
 | `/sparkle:verify` (first run) | Runner in draft mode, to draft `ux-patterns.md` from a live app | Sonnet |
 | `/sparkle:reflect` | None. The session writes the reflection itself | The session's model |
+| `/sparkle:bug-hunt` | Bug hunt agent: one per area, three at a time, each in its own worktree. It writes test files and nothing else. The session proves the tests and `scripts/bug-hunt-guard.sh` checks the record | Opus (the hunters) / the session's model |
+| `/sparkle:docs-review` | Docs review agent: one per group of docs, up to five at a time, read-only. The session classifies and applies, one decision per turn | Sonnet (the checkers) / the session's model |
 | `/sparkle:c4` | Code, component, container, backlink and verifier agents, plus the glossary aggregator. The session writes the context level itself (`context/c4-steps/context-level.md`) | Haiku (code, glossary aggregator, backlink, verifier) / Sonnet (component, container) |
 
-`/sparkle:ignite` and `/sparkle:c4` are recommended on Sonnet and say so when your session is on another model; a frontmatter pin would last only until the first agent reported back ([`context/subagent-dispatch.md`](../context/subagent-dispatch.md)). Every command runs its session on your model. Each dispatch's description starts with two letters for the model and effort it runs at, such as `SM · …`.
+`/sparkle:ignite`, `/sparkle:c4`, `/sparkle:bug-hunt` and `/sparkle:docs-review` are recommended on Sonnet and say so when your session is on another model; a frontmatter pin would last only until the first agent reported back ([`context/subagent-dispatch.md`](../context/subagent-dispatch.md)). Every command runs its session on your model. Each dispatch's description starts with two letters for the model and effort it runs at, such as `SM · …`.
 
 The reasons for every tier live in one place, [`context/model-selection-strategy.md`](../context/model-selection-strategy.md). Every agent's `model:` frontmatter should trace to a row in that table, not to a sibling agent it was copied from.
 
@@ -271,7 +357,9 @@ These are findings, not decisions. Acting on one is separate work.
 
 **`mutate` is the shape that matters for security.** It lets a reader who asks "which agents can touch source code" find them in one place. The review that opened this work proposed five shapes. Checking them against the real roster added two: `mutate` and `orchestrate`, for the one agent that held `Task`. `orchestrate` left with that agent in 16.4.0, so there are six shapes and **no agent can start another**. `tests/scripts/agent-registry-guard.test.sh` pins that.
 
-Two agents half-fit their shape. They are recorded in `context/capability-shapes.md` under Half-fits, not rounded off. A half-fit is evidence about the vocabulary.
+Three agents half-fit their shape. They are recorded in `context/capability-shapes.md` under Half-fits, not rounded off. A half-fit is evidence about the vocabulary.
+
+The third is `bug-hunt-agent`. It is filed `mutate` because it holds `Write` and `Edit` to write test files. What it returns is a proof of a defect, which is `verify`'s work. `scripts/bug-hunt-guard.sh` holds it to test files. `docs-review-agent` is filed `verify` and holds neither tool. That difference in grant is why the sweeps use two agents and not one.
 
 ---
 
@@ -283,7 +371,7 @@ Two agents half-fit their shape. They are recorded in `context/capability-shapes
 flowchart LR
     subgraph Buckets["Every .sparkle/ path is exactly one of these"]
         CS["Core State — global, cross-task<br/>sparkle-config.md, profile.md,<br/>roadmap/ (Scout's graphs), agent-rules/, completed/,<br/>c4/, ux-patterns.md, e2e-config.md"]
-        WS["Work-Specific — one task's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/"]
+        WS["Work-Specific — one task's or one hunt's artifacts<br/>tasks/&lt;slug&gt;.md, design/, reflection/,<br/>bug-hunt/"]
     end
 
     CS -->|"sparkle/admin (rolling PR),<br/>or sparkle/ignite"| MB(("metadata_branch"))
@@ -292,13 +380,14 @@ flowchart LR
     MB -.->|"collapses to one branch when<br/>pr_target == metadata_branch (the default)"| PT
 ```
 
-So Sparkle opens up to three kinds of PR:
+So Sparkle opens up to four kinds of PR:
 
 | PR | Branch | Carries | Goes to |
 |---|---|---|---|
 | Task | `<type>/<slug>` | The code and the task's Work-Specific files | `pr_target` |
 | Admin | `sparkle/admin` (rolling) | Core State bookkeeping: roadmap edits, Scout's graphs, close-outs when the branches are split | `metadata_branch` |
 | Learning | `sparkle/learning` (rolling) | Proposed learned rules, the rules index and the task's Sparkle findings | `metadata_branch` |
+| Sweep | `sparkle/bug-hunt-<date>` or `sparkle/docs-review-<date>` | A hunt's gated tests and its document, or a review's doc edits, one commit per decision | `pr_target` |
 
 A rolling PR is one long-lived branch that collects many small writes. After it merges, Sparkle recreates the branch. It never rewrites that branch's history.
 
@@ -458,6 +547,7 @@ This guide only orients. Each file below is the source of truth for its topic.
 |---|---|
 | Using Sparkle day to day, no engineering background assumed | [`docs/user-guide.md`](user-guide.md) |
 | How Scout splits a request and how the plan view reads git | [`context/scout.md`](../context/scout.md) |
+| How a bug hunt and a docs review work, and why they are shaped this way | [`context/sweep-findings.md`](../context/sweep-findings.md), [`docs/whole-repo-sweeps-design.md`](whole-repo-sweeps-design.md) |
 | Branch and PR routing, protected-branch hygiene, the metadata branch | [`context/branch-routing.md`](../context/branch-routing.md) |
 | The learning step and the rolling learning PR | [`context/learning.md`](../context/learning.md) |
 | The quality dimensions, their checkers and defaults, and the decisions behind them | [`context/quality-registry.yaml`](../context/quality-registry.yaml), [`docs/quality-programme-design.md`](quality-programme-design.md) |
