@@ -2000,7 +2000,7 @@ versions named, and the old text is in git (`git show a7c2744:ROADMAP.md`). Old 
 | 110 | One build command: `/sparkle:task` folds into `/sparkle:build` | 20.0.0, 2026-11-10 |
 | 111 | Each check runs when it measures best: `verify` as a time a check can run | 20.0.0, 2026-11-10 |
 | 15 | Prove it works (+ 17): the first real run, one task on Story Complete from ignite to close, with telemetry; its 41 friction items fixed or cut in batch 6 | run on 24.0.0, 2026-11-13; fixes in 24.2.0, 2026-11-14 |
-| 78 | Whole-repo sweeps: `/sparkle:bug-hunt` and `/sparkle:docs-review`, and Scout reads the structure readings close keeps (no `/sparkle:futures`) | the next release after 24.7.0, 2026-11-17 |
+| 78 | Whole-repo sweeps: `/sparkle:bug-hunt` and `/sparkle:docs-review`, and Scout reads the structure readings close keeps (no `/sparkle:futures`) | 24.8.0, 2026-11-18 |
 
 ---
 
