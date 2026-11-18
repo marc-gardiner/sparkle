@@ -40,7 +40,7 @@ BLOCKING="filler command-example"
 
 ALL_CHECKS="long-sentence jargon filler command-example wall title-case"
 # Design records are written for maintainers (docs/writing-guide.md), so they are not read.
-SKIP="docs/quality-programme-design.md docs/story-complete-integration-design.md docs/agentic-archaeology-design.md"
+SKIP="docs/quality-programme-design.md docs/story-complete-integration-design.md docs/agentic-archaeology-design.md docs/whole-repo-sweeps-design.md"
 
 die() { printf 'docs-style-check: %s\n' "$1" >&2; exit 2; }
 

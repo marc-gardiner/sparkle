@@ -56,7 +56,7 @@ If the install fails with `Permission denied (publickey)`, or you want the full 
 
 ## Commands
 
-Each command has a worked example in the [user guide](docs/user-guide.md#command-reference): what you type, what you see and what to do next. You type `/sparkle:ignite`, `/sparkle:c4` and `/sparkle:doctor` yourself. Claude does not start those three on its own.
+Each command has a worked example in the [user guide](docs/user-guide.md#command-reference): what you type, what you see and what to do next. You type `/sparkle:ignite`, `/sparkle:c4`, `/sparkle:doctor`, `/sparkle:bug-hunt` and `/sparkle:docs-review` yourself. Claude does not start those five on its own.
 
 | Command | Purpose | Tasks |
 |---------|---------|-------|
@@ -69,7 +69,11 @@ Each command has a worked example in the [user guide](docs/user-guide.md#command
 | `/sparkle:verify` | Run the finished work the way a user would — a browser for a web app, the real command for anything else | All |
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
+| `/sparkle:bug-hunt` | Hunt the whole repo for bugs and prove each with a failing test. Writes the fix plan, never the fix | - |
+| `/sparkle:docs-review` | Check the docs against the code and each other, then fix them one decision at a time | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
+
+`/sparkle:bug-hunt` and `/sparkle:docs-review` look at the whole repo, not one task, and run in a project with no `.sparkle/` folder. The hunt proves each bug with a test that fails today and writes a fix plan. The review fixes your docs one decision at a time.
 
 A command stops with a usage message if you give it a `--` flag it does not list. This catches a misspelled flag before it is read as part of your request.
 
