@@ -723,11 +723,14 @@ t "command: a script in a non-ASCII workspace folder that resolved at the base s
 # --all: every doc checked whole, no base read (scripts/docs-review-scan.sh calls it)
 # ---------------------------------------------------------------------------
 
+# A fixture's line 1, as a variable: a literal path:N in a file reads as a line citation.
+L1=1
+
 t "all: a broken reference in a doc nothing changed is counted, and the lines say every doc was checked whole"
   mk_d; put README.md '[gone](gone.md) and [fine](docs/a.md)'; put docs/a.md '# A'; base
   run_da --all
   expect_exit 1
-  expect_out "unresolved: README.md:1: link gone.md"
+  expect_out "unresolved: README.md:${L1}: link gone.md"
   expect_no_out "(it resolved at"
   expect_out "docs_checked: 2 (all checked whole)"
   expect_out "not counted: 0 reference(s) already broken, in docs this change did not touch"
@@ -750,7 +753,7 @@ t "all: it needs no commit, so a repo with only staged files is read"
   mk_d; put README.md '[gone](gone.md)'; gc "$D" add -A
   run_da --all
   expect_exit 1
-  expect_out "unresolved: README.md:1: link gone.md"
+  expect_out "unresolved: README.md:${L1}: link gone.md"
 
 t "all: --all with --base is a usage error, in either order"
   mk_d; put README.md '# R'; base
