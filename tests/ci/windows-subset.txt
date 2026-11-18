@@ -44,3 +44,8 @@ tests/context/claude-logs-ignored.test.sh
 tests/context/verify-once-and-hook-notes.test.sh
 # pytest: Phase 54's python3 failure and the cp1252 decoding crash.
 python
+tests/context/sweep-plumbing.test.sh
+tests/context/docs-review.test.sh
+tests/scripts/docs-review-scan.test.sh
+tests/scripts/docs-review-scan-findings.test.sh
+tests/scripts/docs-review-scan-coverage.test.sh
