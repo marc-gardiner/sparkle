@@ -718,3 +718,72 @@ t "command: a script in a non-ASCII workspace folder that resolved at the base s
   expect_exit 1
   expect_out "no script 'lint'"
   expect_out "(it resolved at HEAD)"
+
+# ---------------------------------------------------------------------------
+# --all: every doc checked whole, no base read (scripts/docs-review-scan.sh calls it)
+# ---------------------------------------------------------------------------
+
+t "all: a broken reference in a doc nothing changed is counted, and the lines say every doc was checked whole"
+  mk_d; put README.md '[gone](gone.md) and [fine](docs/a.md)'; put docs/a.md '# A'; base
+  run_da --all
+  expect_exit 1
+  expect_out "unresolved: README.md:1: link gone.md"
+  expect_no_out "(it resolved at"
+  expect_out "docs_checked: 2 (all checked whole)"
+  expect_out "not counted: 0 reference(s) already broken, in docs this change did not touch"
+  expect_out "docs: 1 unresolved reference(s) in 2 doc(s)"
+
+t "all: the same repo without --all counts nothing, because nothing changed (control)"
+  mk_d; put README.md '[gone](gone.md)'; put docs/a.md '# A'; base
+  run_da
+  expect_exit 0
+  expect_out "docs: 0 unresolved reference(s) in 2 doc(s)"
+  expect_out "not counted: 1 reference(s) already broken at HEAD"
+
+t "all: a repo with nothing broken is 0, exit 0"
+  mk_d; put README.md '[fine](docs/a.md)'; put docs/a.md '# A'; base
+  run_da --all
+  expect_exit 0
+  expect_out "docs: 0 unresolved reference(s) in 2 doc(s)"
+
+t "all: it needs no commit, so a repo with only staged files is read"
+  mk_d; put README.md '[gone](gone.md)'; gc "$D" add -A
+  run_da --all
+  expect_exit 1
+  expect_out "unresolved: README.md:1: link gone.md"
+
+t "all: --all with --base is a usage error, in either order"
+  mk_d; put README.md '# R'; base
+  run_da --all --base HEAD
+  expect_exit 2
+  expect_out "--all takes no --base"
+  expect_no_out "docs:"
+  run_da --base HEAD --all
+  expect_exit 2
+  expect_out "--all takes no --base"
+
+t "all: no base is read, so a first segment that only existed at the base is not read as a path"
+  mk_d; put src/old.py 'x'; put README.md 'See `src/old.py`.'; base
+  rm "$D/src/old.py"; rmdir "$D/src"
+  run_da
+  expect_exit 1
+  expect_out "path src/old.py"
+  run_da --all
+  expect_exit 0
+  expect_no_out "path src/old.py"
+
+t "all: the scope is the same as without it (README, CONTRIBUTING, docs/), so CHANGELOG, ROADMAP and CLAUDE.md are not read"
+  mk_d
+  put README.md '# R'; put CLAUDE.md '[gone](gone.md)'; put CHANGELOG.md '[gone](gone.md)'
+  put ROADMAP.md '[gone](gone.md)'; put notes.md '[gone](gone.md)'; put .sparkle/a.md '[gone](gone.md)'
+  base
+  run_da --all
+  expect_exit 0
+  expect_out "docs_checked: 1 (all checked whole)"
+  expect_out "docs: 0 unresolved reference(s) in 1 doc(s)"
+
+t "all: a repo with no doc in scope is skipped, as without --all"
+  mk_d; put notes.md '[x](gone.md)'; base
+  run_da --all
+  expect_exit 0
+  expect_out "docs: skipped"
