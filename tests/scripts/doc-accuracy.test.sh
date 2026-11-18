@@ -763,14 +763,14 @@ t "all: --all with --base is a usage error, in either order"
   expect_out "--all takes no --base"
 
 t "all: no base is read, so a first segment that only existed at the base is not read as a path"
-  mk_d; put src/old.py 'x'; put README.md 'See `src/old.py`.'; base
-  rm "$D/src/old.py"; rmdir "$D/src"
+  mk_d; put build.sh 'x'; put README.md 'See `build.sh/run`.'; base
+  rm "$D/build.sh"; put README.md 'See `build.sh/run` (edited, so the doc is checked whole).'
   run_da
   expect_exit 1
-  expect_out "path src/old.py"
+  expect_out "path build.sh/run"
   run_da --all
   expect_exit 0
-  expect_no_out "path src/old.py"
+  expect_no_out "path build.sh/run"
 
 t "all: the scope is the same as without it (README, CONTRIBUTING, docs/), so CHANGELOG, ROADMAP and CLAUDE.md are not read"
   mk_d

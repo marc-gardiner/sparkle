@@ -19,6 +19,8 @@ mk_d() { D=$(mktemp -d "$TEST_TMP/d.XXXXXX"); git -C "$D" init -q; git -C "$D" c
 put() { mkdir -p "$(dirname "$D/$1")"; printf '%s\n' "$2" > "$D/$1"; }
 base() { gc "$D" add -A && gc "$D" commit -qm base; }
 run_scan() { OUTPUT=$(cd "$D" && bash "$SCAN" "$@" 2>&1); STATUS=$?; }
+# A fixture's line 1, as a variable: a literal path:N in a file reads as a line citation.
+L1=1
 
 # ---------------------------------------------------------------------------
 # Usage
@@ -294,8 +296,8 @@ t "refs: a broken reference in a doc nothing changed is named and counted"
   base
   run_scan
   expect_exit 0
-  expect_out "unresolved: README.md:1: link gone.md"
-  expect_no_out "docs/a.md:1"
+  expect_out "unresolved: README.md:${L1}: link gone.md"
+  expect_no_out "docs/a.md:${L1}"
   expect_out "refs: 1 unresolved reference(s) in 2 doc(s)"
   expect_out "refs-scope: 2 of 2 doc(s)"
   expect_out "refs 1)"
@@ -314,7 +316,7 @@ t "refs: a scope keeps the unresolved lines of other docs out"
   base
   run_scan --scope docs
   expect_exit 0
-  expect_out "unresolved: docs/a.md:1: link gone2.md"
+  expect_out "unresolved: docs/a.md:${L1}: link gone2.md"
   expect_no_out "unresolved: README.md"
   expect_out "refs: 1 unresolved reference(s) in 1 doc(s)"
   expect_out "refs-scope: 1 of 1 doc(s)"
@@ -342,7 +344,7 @@ t "refs: doc-accuracy.sh needing a newer bash is said on the refs line, and the 
   expect_out "refs: not covered — doc-accuracy.sh needs bash 4 or later (this is bash 3.2.57)"
   expect_no_out "unresolved:"
   expect_out "refs-scope: 1 of 2 doc(s)"
-  expect_out "status: ROADMAP.md:1 DONE"
+  expect_out "status: ROADMAP.md:${L1} DONE"
   expect_out "status 1, count 0, index 0, snapshot 0, refs 0)"
 
 t "refs: a reading doc-accuracy.sh could not make is passed on as not covered"
@@ -439,7 +441,7 @@ t "runs on a repo with no commit yet"
   run_scan
   expect_exit 0
   expect_out "doc: README.md"
-  expect_out "unresolved: README.md:1: link gone.md"
+  expect_out "unresolved: README.md:${L1}: link gone.md"
 
 # ---------------------------------------------------------------------------
 # Bash 3.2: the scan uses nothing newer

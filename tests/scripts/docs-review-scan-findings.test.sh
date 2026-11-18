@@ -19,10 +19,12 @@ put() { mkdir -p "$(dirname "$D/$1")"; printf '%s\n' "$2" > "$D/$1"; }
 base() { gc "$D" add -A && gc "$D" commit -qm base; }
 run_scan() { OUTPUT=$(cd "$D" && bash "$SCAN" "$@" 2>&1); STATUS=$?; }
 nlines() { printf '%s\n' "$OUTPUT" | grep -c "$1"; }
+# Line numbers of the fixture, as variables: a literal path:N in a file reads as a line citation.
+L2=2 L3=3 L4=4 L5=5 L6=6 L7=7 L8=8 L9=9 L11=11 L12=12
 
 S20='the quick brown fox jumps over the lazy dog while seven bright owls sing quietly beside a frozen mountain lake'
-S14='the quick brown fox jumps over the lazy dog while seven bright owls'
-S13='the quick brown fox jumps over the lazy dog while seven bright'
+S14='the quick brown fox jumps over the lazy dog while seven bright owls sing'
+S13='the quick brown fox jumps over the lazy dog while seven bright owls'
 
 # ---------------------------------------------------------------------------
 # Overlap
@@ -47,7 +49,7 @@ t "overlap: 14 words is a run, 13 is not (control)"
 t "overlap: case, punctuation and markup do not hide a shared run"
   mk_d
   put a.md "$(printf 'Intro one.\n\n%s' "$S14")"
-  put b.md "$(printf 'Other text here.\n\n**The Quick** brown fox, jumps over `the` lazy dog; while seven bright owls.')"
+  put b.md "$(printf 'Other text here.\n\n**The Quick** brown fox, jumps over `the` lazy dog; while seven bright owls sing.')"
   base
   run_scan
   expect_out "overlap: a.md:3 b.md:3 14 words"
@@ -115,21 +117,21 @@ t "status: [x], DONE, MERGED and built <date> in a forward doc, each with its li
   mk_d; put ROADMAP.md "$STATUS_BODY"; base
   run_scan
   expect_exit 0
-  expect_out "status: ROADMAP.md:2 [x]"
-  expect_out "status: ROADMAP.md:4 DONE"
-  expect_out "status: ROADMAP.md:5 MERGED"
-  expect_out "status: ROADMAP.md:6 built 2026-11-10"
-  expect_out "status: ROADMAP.md:9 [x]"
+  expect_out "status: ROADMAP.md:${L2} [x]"
+  expect_out "status: ROADMAP.md:${L4} DONE"
+  expect_out "status: ROADMAP.md:${L5} MERGED"
+  expect_out "status: ROADMAP.md:${L6} built 2026-11-10"
+  expect_out "status: ROADMAP.md:${L9} [x]"
   expect_out "status 5,"
 
 t "status: an open box, a word that only contains DONE, lower-case merged and a fenced line are not marks (control)"
   mk_d; put ROADMAP.md "$STATUS_BODY"; base
   run_scan
-  expect_no_out "status: ROADMAP.md:3 "
-  expect_no_out "status: ROADMAP.md:7 "
-  expect_no_out "status: ROADMAP.md:8 "
-  expect_no_out "status: ROADMAP.md:11 "
-  expect_no_out "status: ROADMAP.md:12 "
+  expect_no_out "status: ROADMAP.md:${L3} "
+  expect_no_out "status: ROADMAP.md:${L7} "
+  expect_no_out "status: ROADMAP.md:${L8} "
+  expect_no_out "status: ROADMAP.md:${L11} "
+  expect_no_out "status: ROADMAP.md:${L12} "
 
 t "status: the same marks in a doc that is not forward are not findings (control)"
   mk_d; put notes.md "$STATUS_BODY"; put CHANGELOG.md "$STATUS_BODY"; base
