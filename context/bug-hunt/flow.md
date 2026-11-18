@@ -151,17 +151,24 @@ with the project's own coverage command, if it has one. Ignore the headline perc
 
 ## Hunt
 
-**Set up.** Make the hunt branch and its worktree from the base. In that worktree write the gate file
+**Set up.** Make the hunt branch and its worktree from the base with `git worktree add --no-track -b`. In that worktree write the gate file
 for the project's test framework (`${CLAUDE_PLUGIN_ROOT}/context/bug-hunt/repro-gating.md` has the forms), under the
 test folder, and commit it alone: `test: bug hunt gate`. Every hunter's worktree is cut from this
 branch, so the gate file is already in each and no two hunters write it. A framework whose gate is
 inline in each test has no gate file: say `GATE FILE: none` in the dispatch.
 
+A fresh worktree has no installed dependencies. Run the project's install command in the hunt worktree
+before the first test run (`.sparkle/profile.md` § Commands when it exists; else the project's own docs).
+Each hunter's worktree and the mutation worktree are cut fresh too: the hunter is told in the dispatch to
+install first, and a failed install makes that area `NOT SWEPT` with the reason and the mutation run
+`not run: <why>`. When the install fails in the hunt worktree, no run can be recorded and every finding
+stays code-read.
+
 **Dispatch.** One hunter per swept area, three at once, in ONE assistant message, then wait until all
 three have finished before the next three (`${CLAUDE_PLUGIN_ROOT}/context/subagent-dispatch.md` § Parallelism).
 Stop starting new hunters when the candidates already returned reach the ceiling. Make each hunter's
 worktree first:
-`git worktree add -b sparkle/bug-hunt-<date>-<area-slug> <worktree_root>/sparkle-bug-hunt-<date>-<area-slug> sparkle/bug-hunt-<date>`.
+`git worktree add --no-track -b sparkle/bug-hunt-<date>-<area-slug> <worktree_root>/sparkle-bug-hunt-<date>-<area-slug> sparkle/bug-hunt-<date>`.
 
 ```
 - subagent_type: "sparkle:bug-hunt-agent"
@@ -176,6 +183,7 @@ AREA: <area>   (slug: <area-slug>)
 WORKTREE (write ALL files here, absolute paths only): <the hunter's worktree>
 GATE: <PROJECT>_BUGHUNT
 GATE FILE: <path in the worktree> | none
+INSTALL: <the project's install command>, run it in your worktree first
 TEST COMMAND: <the project's test command>; one test by name: <how>
 BUG IDS: BUG-<a> to BUG-<b>        (50 per area, in order: area 1 gets 1 to 50, area 2 gets 51 to 100)
 CEILING: <n> | none

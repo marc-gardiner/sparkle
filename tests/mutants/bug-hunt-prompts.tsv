@@ -85,3 +85,8 @@ gating-untested-label	context/bug-hunt/repro-gating.md	Not tested by Sparkle.	Te
 tooling-licence-claim	context/bug-hunt/tooling.md	A project with no checks of this kind at all	CodeQL is free for private code. A project with no checks of this kind at all	tests/context/bug-hunt-prompts
 tooling-names-a-tool	context/bug-hunt/tooling.md	`scripts/mutation-sweep.sh --module <dir>`	`stryker`	tests/context/bug-hunt-prompts
 tooling-ratchet-heading	context/bug-hunt/tooling.md	## The ratchet: turning a finding into a permanent rule	## Ratchets	tests/context/bug-hunt-prompts
+flow-tracking-worktree	context/bug-hunt/flow.md	with `git worktree add --no-track -b`.	with `git worktree add -b`.	tests/context/bug-hunt-prompts
+flow-no-install	context/bug-hunt/flow.md	A fresh worktree has no installed dependencies.	Dependencies are already there.	tests/context/bug-hunt-prompts
+flow-hunter-worktree-tracks	context/bug-hunt/flow.md	`git worktree add --no-track -b sparkle/bug-hunt-<date>-<area-slug>	`git worktree add -b sparkle/bug-hunt-<date>-<area-slug>	tests/context/bug-hunt-prompts
+flow-install-dropped-from-dispatch	context/bug-hunt/flow.md	INSTALL: <the project's install command>, run it in your worktree first	TEST NOTE: none	tests/context/bug-hunt-prompts
+agent-install-skipped	agents/bug-hunt-agent.md	Run it in your worktree first; if it	Skip it; if it	tests/context/bug-hunt-prompts

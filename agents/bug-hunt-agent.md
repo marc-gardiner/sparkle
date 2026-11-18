@@ -28,6 +28,8 @@ Your dispatch prompt provides:
   branch, so the gate file is already in it
 - **GATE** (the environment variable) and **GATE FILE** (the shared helper that skips a test unless
   the variable is `1`; import it, do not rewrite it)
+- **INSTALL**: the command that installs the project's dependencies. Run it in your worktree first; if it
+  fails, return `AREA NOT SWEPT` with the reason
 - **TEST COMMAND** and how to run one test by name
 - **BUG IDS**: the block of whole numbers `BUG-<a>` to `BUG-<b>` that are yours, used in order
 - **CEILING**: the most candidates you return, or `none`. It is an effort ceiling, never a quota

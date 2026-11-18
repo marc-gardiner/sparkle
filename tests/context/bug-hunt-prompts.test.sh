@@ -230,6 +230,16 @@ t "the aim step ranks by blast radius over the eight surfaces of the skill"
   expect_out 'Batch and background jobs'
   expect_out 'The reasons become the `NOT SWEPT:`'
 
+t "every worktree is made without tracking, and a fresh one gets the project's dependencies installed"
+  OUTPUT=$(fsec "$FLOW" '^[*][*]Set up[.][*][*]' '^[*][*]Dispatch[.][*][*]')
+  expect_out 'git worktree add --no-track -b'
+  expect_out 'A fresh worktree has no installed dependencies.'
+  OUTPUT=$(fsec "$FLOW" '^[*][*]Dispatch[.][*][*]' '^[*][*]Collect[.][*][*]')
+  expect_out 'git worktree add --no-track -b sparkle/bug-hunt-<date>-<area-slug>'
+  expect_out 'INSTALL: <the project'"'"'s install command>'
+  OUTPUT=$(flat "$AGENT")
+  expect_out '**INSTALL**: the command that installs the project'"'"'s dependencies. Run it in your worktree first'
+
 t "the hunt dispatches one hunter per area, three at once, in one message, with no model literal"
   OUTPUT=$(fsec "$FLOW" '^[*][*]Dispatch[.][*][*]' '^[*][*]Collect[.][*][*]')
   expect_out 'three at once, in ONE assistant message'
