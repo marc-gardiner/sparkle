@@ -41,14 +41,25 @@
 # one most of its source files have (a tie: TS/JS, then .NET, then Python, then the rest), and
 # only those files are mutated.
 #
+# --module <dir> names the module instead (the bug hunt's aim step, `/sparkle:bug-hunt`, uses it
+# on the modules it will read first). It replaces the window and the tally: no commit is read, so
+# no source change in the window is needed and --as-of is optional (a date, when given, labels
+# nothing but the report). It keeps everything else: the tool pins, the mode lookup, the module's
+# own files and ecosystem, the line exclusions, the score and the two last lines. A missing
+# .sparkle/mutation.md excludes nothing then (that file is the weekly sweep's switch, and the hunt
+# runs in a repo that may have no .sparkle/); a present one is read as always, and a line in it
+# that is not one of the two shapes is still not covered. <dir> is repo-relative: no leading `/`,
+# no `..` part, a trailing `/` removed; `.` is the files of the root. One module per run.
+#
 # The score (https://stryker-mutator.io/docs/mutation-testing-elements/mutant-states-and-metrics/):
 # detected (killed + timeout) / valid (detected + survived + no coverage), cut (never rounded) to two decimals.
 # Compile and runtime errors, ignored and excluded mutants are not valid. The target is
 # SWEEP_TARGET, Stryker's default `low` threshold (60%, https://stryker-mutator.io/docs/stryker-net/configuration/,
 # `thresholds`); pass when the score is at or above it. Valid 0 is not covered.
 #
-# Not covered, never a pass (exit 2): no .sparkle/mutation.md, or a line in it that is not one of
-# the two shapes; no module changed in the window; no tool for the module's ecosystem; no
+# Not covered, never a pass (exit 2): no .sparkle/mutation.md (the weekly sweep; not with --module),
+# or a line in it that is not one of the two shapes; no module changed in the window (the weekly
+# sweep); no tool for the module's ecosystem; no
 # package.json above a TS/JS module, no single .sln or .slnx for a .NET one, or a project that
 # configures mutmut itself (pyproject.toml [tool.mutmut] or setup.cfg [mutmut], which mutmut
 # would read instead); --install given and its file not ending in `install: ok` or
@@ -59,8 +70,13 @@
 # Usage:
 #   mutation-sweep.sh --as-of <YYYY-MM-DD> [--quality <quality.md>] [--timeout <seconds>]
 #                     [--install <file>] [--install-tool] [--report <dir>] <repo>
+#   mutation-sweep.sh --module <dir> [--quality <quality.md>] [--timeout <seconds>]
+#                     [--install <file>] [--install-tool] [--report <dir>] <repo>
 #     --as-of        the run's UTC date; the window ends on it. Passed in, never read from a
-#                    clock (the weekly workflow passes `date -u +%Y-%m-%d`)
+#                    clock (the weekly workflow passes `date -u +%Y-%m-%d`). Optional with --module
+#     --module       the module to mutate, a repo-relative folder, instead of the one the window
+#                    picks (above). The first output line is then
+#                      sweep: module <dir> (named with --module)
 #     --quality      the project's quality.md (left out: the topology check's own default)
 #     --timeout      the cap on the tool's run, SWEEP_TIMEOUT (4 hours) by default, which leaves
 #                    room inside the 6 hours a GitHub-hosted job may run
@@ -74,6 +90,7 @@
 #                    one, its JSON report beside it. Never in the repo: the workflow uploads it
 #   Prints, in this order:
 #     sweep: module <dir> (<f> fix: commit(s), <c> commit(s) in the <n> days to <as-of>)
+#       or, with --module: sweep: module <dir> (named with --module)
 #     sweep: <tool> over <k> file(s) of <dir>
 #     survivor: <file>:<line> <mutator> — <what the suite missed>   one per survivor, first 20
 #       | - <the original line>
@@ -125,11 +142,12 @@ TOPO="$SCRIPT_DIR/quality-topology-check.sh"
 # shellcheck source=lib/readings.sh
 . "$SCRIPT_DIR/lib/readings.sh"
 
-USAGE="usage: mutation-sweep.sh --as-of <YYYY-MM-DD> [--quality <quality.md>] [--timeout <seconds>] [--install <file>] [--install-tool] [--report <dir>] <repo>"
-ASOF="" QUALITY="" ROOT="" TIMEOUT="$SWEEP_TIMEOUT" INSTALL="" TOOLS=0 REPORT=""
+USAGE="usage: mutation-sweep.sh --as-of <YYYY-MM-DD> | --module <dir> [--quality <quality.md>] [--timeout <seconds>] [--install <file>] [--install-tool] [--report <dir>] <repo>"
+ASOF="" MODARG="" QUALITY="" ROOT="" TIMEOUT="$SWEEP_TIMEOUT" INSTALL="" TOOLS=0 REPORT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --as-of) [ $# -ge 2 ] && [ -n "$2" ] || die "--as-of takes a date"; ASOF="$2"; shift 2 ;;
+    --module) [ $# -ge 2 ] && [ -n "$2" ] || die "--module takes a folder"; MODARG="$2"; shift 2 ;;
     --quality) [ $# -ge 2 ] && [ -n "$2" ] || die "--quality takes a file"; QUALITY="$2"; shift 2 ;;
     --timeout)
       [ $# -ge 2 ] && [[ "$2" =~ ^[1-9][0-9]*$ ]] || die "--timeout takes a whole number of seconds above 0"
@@ -137,12 +155,17 @@ while [ $# -gt 0 ]; do
     --install) [ $# -ge 2 ] && [ -n "$2" ] || die "--install takes a file"; INSTALL="$2"; shift 2 ;;
     --install-tool) TOOLS=1; shift ;;
     --report) [ $# -ge 2 ] && [ -n "$2" ] || die "--report takes a directory"; REPORT="$2"; shift 2 ;;
-    -*) die "unknown flag '$1' — the flags are --as-of, --quality, --timeout, --install, --install-tool and --report; there is no override" ;;
+    -*) die "unknown flag '$1' — the flags are --as-of, --module, --quality, --timeout, --install, --install-tool and --report; there is no override" ;;
     *) [ -z "$ROOT" ] || die "one repo only — $USAGE"; ROOT="$1"; shift ;;
   esac
 done
-[ -n "$ROOT" ] && [ -n "$ASOF" ] || die "$USAGE"
-readings_date_ok "$ASOF" || die "--as-of '$ASOF' is not a real date written YYYY-MM-DD"
+[ -n "$ROOT" ] && { [ -n "$ASOF" ] || [ -n "$MODARG" ]; } || die "$USAGE"
+[ -z "$ASOF" ] || readings_date_ok "$ASOF" || die "--as-of '$ASOF' is not a real date written YYYY-MM-DD"
+if [ -n "$MODARG" ]; then
+  while [ "${#MODARG}" -gt 1 ] && [ "${MODARG%/}" != "$MODARG" ]; do MODARG="${MODARG%/}"; done
+  case "$MODARG" in /*|[A-Za-z]:*) die "--module '$MODARG' is not a repo-relative folder: no leading '/' and no drive letter" ;; esac
+  case "/$MODARG/" in */../*) die "--module '$MODARG' holds a '..' part: the folder must lie inside the repo" ;; esac
+fi
 [ -d "$ROOT" ] || die "not a directory: $ROOT"
 [ -z "$QUALITY" ] || [ -f "$QUALITY" ] || die "quality.md not found: $QUALITY"
 ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || die "not a git repository: $ROOT"
@@ -183,7 +206,7 @@ MODE=advise
 
 if [ -n "$REPORT" ]; then
   REPORT_MD="$REPORT/mutation-sweep.md"
-  printf '# Mutation sweep, %s\n\nWritten by Sparkle'"'"'s %s. A CI artifact: never commit it.\n' "$ASOF" "$CHK" > "$REPORT_MD"
+  printf '# Mutation sweep, %s\n\nWritten by Sparkle'"'"'s %s. A CI artifact: never commit it.\n' "${ASOF:-module $MODARG}" "$CHK" > "$REPORT_MD"
 fi
 
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/mutation-sweep.XXXXXX") || die "cannot make a temp folder"
@@ -198,7 +221,11 @@ trap cleanup EXIT
 
 # --- the kept config ----------------------------------------------------------------------
 CFG="$ROOT/$SWEEP_CONFIG"
-[ -f "$CFG" ] || uncovered "no $SWEEP_CONFIG: the sweep's config, with one reason per excluded file or line, is what the sweep reads (comments alone exclude nothing)"
+CFG_IN="$CFG"
+if [ ! -f "$CFG" ]; then
+  [ -n "$MODARG" ] || uncovered "no $SWEEP_CONFIG: the sweep's config, with one reason per excluded file or line, is what the sweep reads (comments alone exclude nothing)"
+  CFG_IN=/dev/null   # --module with no config: nothing is excluded
+fi
 EX_GLOBS=() EX_LINES=() n=0
 while IFS= read -r l || [ -n "$l" ]; do
   n=$((n + 1)); l="${l%$'\r'}"
@@ -210,7 +237,7 @@ while IFS= read -r l || [ -n "$l" ]; do
     continue
   fi
   uncovered "line $n of $SWEEP_CONFIG is not \`exclude: <glob> — <reason>\` or \`exclude: <file>:<line> — <reason>\`, with a reason"
-done < "$CFG"
+done < "$CFG_IN"
 
 # excluded <path> -- 0 when the config excludes the whole file.
 excluded() {
@@ -246,37 +273,43 @@ is_source() {
 modof() { case "$1" in */*) printf '%s' "${1%/*}" ;; *) printf '.' ;; esac; }
 
 # --- the suspect module ---------------------------------------------------------------------
-END=$(readings_days "$ASOF"); START=$((END - SWEEP_WINDOW + 1))
-declare -A FIX=() ALL=()
-in_win=0 is_fix=0
-declare -A SEEN=()
-while IFS= read -r l; do
-  l="${l%$'\r'}"
-  if [[ "$l" == $'\x01'* ]]; then
-    d="${l:1:10}" s="${l:12}"
-    in_win=0 is_fix=0 SEEN=()
-    if readings_date_ok "$d"; then
-      dn=$(readings_days "$d")
-      [ "$dn" -ge "$START" ] && [ "$dn" -le "$END" ] && in_win=1
+if [ -n "$MODARG" ]; then
+  MODULE="$MODARG"
+  printf 'sweep: module %s (named with --module)\n' "$MODULE"
+  report_line ""; report_line "Module: \`$MODULE\`, named with --module."
+else
+  END=$(readings_days "$ASOF"); START=$((END - SWEEP_WINDOW + 1))
+  declare -A FIX=() ALL=()
+  in_win=0 is_fix=0
+  declare -A SEEN=()
+  while IFS= read -r l; do
+    l="${l%$'\r'}"
+    if [[ "$l" == $'\x01'* ]]; then
+      d="${l:1:10}" s="${l:12}"
+      in_win=0 is_fix=0 SEEN=()
+      if readings_date_ok "$d"; then
+        dn=$(readings_days "$d")
+        [ "$dn" -ge "$START" ] && [ "$dn" -le "$END" ] && in_win=1
+      fi
+      [[ "$s" =~ ^fix(\([^\)]*\))?!?: ]] && is_fix=1
+      continue
     fi
-    [[ "$s" =~ ^fix(\([^\)]*\))?!?: ]] && is_fix=1
-    continue
-  fi
-  [ "$in_win" = 1 ] && [ -n "$l" ] || continue
-  is_source "$l" || continue
-  m=$(modof "$l")
-  [ -z "${SEEN[$m]+x}" ] || continue
-  SEEN[$m]=1
-  ALL[$m]=$(( ${ALL[$m]:-0} + 1 ))
-  [ "$is_fix" = 0 ] || FIX[$m]=$(( ${FIX[$m]:-0} + 1 ))
-done < <(git -C "$ROOT" -c core.quotepath=off log --no-merges --format=$'\x01%cs %s' --name-only HEAD 2>/dev/null)
+    [ "$in_win" = 1 ] && [ -n "$l" ] || continue
+    is_source "$l" || continue
+    m=$(modof "$l")
+    [ -z "${SEEN[$m]+x}" ] || continue
+    SEEN[$m]=1
+    ALL[$m]=$(( ${ALL[$m]:-0} + 1 ))
+    [ "$is_fix" = 0 ] || FIX[$m]=$(( ${FIX[$m]:-0} + 1 ))
+  done < <(git -C "$ROOT" -c core.quotepath=off log --no-merges --format=$'\x01%cs %s' --name-only HEAD 2>/dev/null)
 
-[ "${#ALL[@]}" -gt 0 ] || uncovered "no source file changed in the $SWEEP_WINDOW days to $ASOF, so no module is suspect"
-MODULE=$(for m in "${!ALL[@]}"; do printf '%s\t%s\t%s\n' "${FIX[$m]:-0}" "${ALL[$m]}" "$m"; done \
-  | sort -t$'\t' -k1,1nr -k2,2nr -k3,3 | head -1 | cut -f3)
-printf 'sweep: module %s (%s fix: commit(s), %s commit(s) in the %s days to %s)\n' \
-  "$MODULE" "${FIX[$MODULE]:-0}" "${ALL[$MODULE]}" "$SWEEP_WINDOW" "$ASOF"
-report_line ""; report_line "Module: \`$MODULE\`, chosen with ${FIX[$MODULE]:-0} \`fix:\` commit(s) and ${ALL[$MODULE]} commit(s) in the $SWEEP_WINDOW days to $ASOF."
+  [ "${#ALL[@]}" -gt 0 ] || uncovered "no source file changed in the $SWEEP_WINDOW days to $ASOF, so no module is suspect"
+  MODULE=$(for m in "${!ALL[@]}"; do printf '%s\t%s\t%s\n' "${FIX[$m]:-0}" "${ALL[$m]}" "$m"; done \
+    | sort -t$'\t' -k1,1nr -k2,2nr -k3,3 | head -1 | cut -f3)
+  printf 'sweep: module %s (%s fix: commit(s), %s commit(s) in the %s days to %s)\n' \
+    "$MODULE" "${FIX[$MODULE]:-0}" "${ALL[$MODULE]}" "$SWEEP_WINDOW" "$ASOF"
+  report_line ""; report_line "Module: \`$MODULE\`, chosen with ${FIX[$MODULE]:-0} \`fix:\` commit(s) and ${ALL[$MODULE]} commit(s) in the $SWEEP_WINDOW days to $ASOF."
+fi
 [[ "$MODULE" != *"|"* ]] || uncovered "the module's path '$MODULE' holds a '|', which the evidence line cannot carry"
 
 # The module's own source files, tracked at HEAD, and its ecosystem.
