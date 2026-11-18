@@ -7,7 +7,7 @@
 #      only read the state of the work, so they neither count nor warn.
 #   2. A model that differs. The command's recommended model is not the session's. The
 #      recommendation (context/model-selection-strategy.md, Command-Level Model Selection):
-#      `spec` Opus; `reflect`, `roadmap`, `ignite` and `c4` Sonnet; `build`, `verify` and `close` the task's
+#      `spec` Opus; `reflect`, `roadmap`, `ignite`, `c4`, `bug-hunt` and `docs-review` Sonnet; `build`, `verify` and `close` the task's
 #      `model` in Scout's graph, read with scripts/task-model.sh. A command's frontmatter
 #      cannot carry it, because a pin forces the model for the turn.
 #
@@ -96,7 +96,7 @@ fi
 want=""
 case "$name" in
   spec) want=opus ;;
-  reflect|roadmap|ignite|c4) want=sonnet ;;
+  reflect|roadmap|ignite|c4|bug-hunt|docs-review) want=sonnet ;;
   build|verify|close)
     if [ -n "$slug" ]; then
       wt=$(git -C "$cwd" rev-parse --show-toplevel 2>/dev/null)

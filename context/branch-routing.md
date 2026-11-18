@@ -13,7 +13,7 @@ Every Sparkle path falls into **exactly one** bucket. This is the authoritative 
 | Bucket | Files | Base ref / lives on → flows to | Why |
 |---|---|---|---|
 | **Core State** (global, cross-task truth) | `sparkle-config.md`, `profile.md`, `roadmap/**`, `agent-rules/**` (incl. `_learned/**`), `agent-rules-index.md`, `completed/**`, `c4/**`, `ux-patterns.md`, `e2e-config.md` | base `origin/<metadata_branch>` → `metadata_branch` via `sparkle/admin` (or `sparkle/ignite`); learned rules, the rules index and `completed/<slug>-sparkle-findings.md` via `sparkle/learning` | True regardless of any one task; the shared baseline every command reads via `bash "${CLAUDE_PLUGIN_ROOT}/scripts/show-at.sh" <metadata_branch> …` |
-| **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `design/<slug>-*.md`, `reflection/<slug>-*.md` | base `origin/<pr_target>` → `pr_target` riding `<type>/<slug>` with the code diff | Only meaningful for this task; belongs with the code diff it describes, reviewed in the same PR |
+| **Work-Specific** (one task's artifacts) | `tasks/<slug>.md`, `design/<slug>-*.md`, `reflection/<slug>-*.md`; `bug-hunt/bug-hunt-<date>.md` | base `origin/<pr_target>` → `pr_target` riding `<type>/<slug>` with the code diff; a hunt document rides `sparkle/bug-hunt-<date>` with the gated tests it describes | Only meaningful for this task or this hunt; belongs with the code diff it describes, reviewed in the same PR |
 
 **Collapse rule (single-branch projects):** when `pr_target == metadata_branch` (the `/sparkle:ignite` default — no separate `dev`), both buckets resolve to the same branch and target. Every split below collapses to today's single-PR behavior with **zero** regression. The split only materializes when a project promotes through a distinct `pr_target` (e.g. `dev`). Learned rules are the exception: they ride the rolling `sparkle/learning` PR in both setups, never a task PR (`${CLAUDE_PLUGIN_ROOT}/context/learning.md`).
 
@@ -25,6 +25,7 @@ The base ref a branch is cut from — and therefore the baseline for every "what
 |---|---|---|
 | `<type>/<slug>`, a task branch: `<type>` is the task's `type` in Scout's graph (`feat`, `fix`, `refactor`, ... `taxonomy://SCOUT_TASK_FIELDS` TYPE VALUES) | `origin/<pr_target>` | Work-Specific + code; keeps the branch current with the code line it merges into, so the diff is meaningful |
 | `sparkle/admin`, `sparkle/ignite`, `sparkle/learning`, by exact name | `origin/<metadata_branch>` | Pure Core State. These three names are Sparkle's own branches; `sparkle` is not a task type, so no `<type>/<slug>` can be one of them |
+| `sparkle/bug-hunt-<date>`, `sparkle/docs-review-<date>`: the branches of `/sparkle:bug-hunt` and `/sparkle:docs-review`, each ending in one PR. `<date>` is `date -u +%Y-%m-%d`; a second run the same day takes `<date>-2`, `-3`, the first for which neither the local nor the origin branch exists. A hunter's own area branch, `sparkle/bug-hunt-<date>-<area-slug>`, is cut from the hunt branch's base and merged into it by the session | `origin/<pr_target>`; with no `.sparkle/sparkle-config.md`, the branch `origin/HEAD` points at (`git symbolic-ref --short refs/remotes/origin/HEAD`). With neither, the command stops: `origin/HEAD is not set. [NO DEFAULT BRANCH]`, `Fix: run git remote set-head origin --auto` | Work-Specific: the gated tests and the hunt document, or the doc edits, reviewed as code. Not Core State, so not `origin/<metadata_branch>`. `sparkle` is not a task type, so no `<type>/<slug>` is one of these and no task gate (`hooks/task-commit-guard.sh`, `hooks/protected-branch-guard.sh`'s rolling-branch force-push rule) fires on them. Never a protected branch |
 | `sparkle-readings` | none: an orphan branch | Scheduled quality readings only (`readings/<id>.tsv`), appended by `scripts/readings-record.sh` from a generated scheduled workflow and pushed straight to it. Never protected, never merged, never a PR; no command checks it out or rebases onto it (`docs/quality-programme-design.md § Scheduled readings get a home`) |
 
 Which branches are task branches is one script's answer, `scripts/lib/task-branch.sh`: the scripts and hooks ask it (commit-guard's `workers-dispatched` to `tests-proven` checks run on every task branch, whatever its type), and a model never keeps a second list.
@@ -47,6 +48,9 @@ Any range/diff/merged check **must** use the branch's own base ref. Using `metad
 | `/sparkle:roadmap *` (all admin operations) | **`sparkle/admin`** (long-lived rolling, off `origin/<metadata_branch>`) | `metadata_branch` |
 | Scout's graph (`roadmap/<feat-slug>.md` `tasks:`, plus `design/<feat-slug>-design.md` from `/sparkle:spec`) — whichever command ran Scout | **`sparkle/admin`** | `metadata_branch` |
 | `/sparkle:verify`'s first-run setup (`e2e-config.md`, the `## E2E` section of `sparkle-config.md`, the `ux-patterns.md` draft: `context/verify/e2e-init.md`, `context/verify/ux-ingest.md`), committed from the primary checkout while the task's worktree carries on | **`sparkle/admin`**, never the task's branch | `metadata_branch` |
+| `/sparkle:bug-hunt`: the gated repro tests, the shared gate file and the hunt document (`.sparkle/bug-hunt/bug-hunt-<date>.md`; with no `.sparkle/`, `<plans folder>/bug-hunt-<date>.md`, the first of `docs/plans/`, `docs/plan/`, `plans/`, `notes/` that exists, else `docs/plans/`, created) | **`sparkle/bug-hunt-<date>`** (off `origin/<pr_target>`, or `origin/HEAD` with no `.sparkle/`), in a worktree at `<worktree_root>/sparkle-bug-hunt-<date>` | `pr_target` (the hunt PR) |
+| `/sparkle:docs-review`: the doc edits, one commit per decision | **`sparkle/docs-review-<date>`** (off the same base), in a worktree at `<worktree_root>/sparkle-docs-review-<date>` | `pr_target` (the docs-review PR) |
+| `/sparkle:docs-review`'s marks in `roadmap/doc-drift.md` (`dismissed: fixed by /sparkle:docs-review <YYYY-MM-DD>` under each fixed mismatch; the bullet text stays) | **`sparkle/admin`** when split (Core State bookkeeping, as close's is); rides `sparkle/docs-review-<date>` when collapsed | `metadata_branch` (admin PR) when split |
 | Other Sparkle-writing commands (`/sparkle:c4`, E2E artifacts when `artifact_git_policy: commit`) | `sparkle/admin` (off `origin/<metadata_branch>`) | `metadata_branch` |
 
 > **Close-out bookkeeping splits into two PRs only when `pr_target != metadata_branch`.** The task PR (to `pr_target`) carries the code + Work-Specific docs; a second commit on the rolling `sparkle/admin` PR carries the Core State bookkeeping to `metadata_branch`. When collapsed, the bookkeeping rides the task PR. Either way, the task's learned rules and Sparkle findings go on the rolling learning PR. See `${CLAUDE_PLUGIN_ROOT}/commands/close.md` § Route Bookkeeping by Taxonomy Bucket.
@@ -79,7 +83,7 @@ For protected-branch projects, every mutating command begins:
    via gh with `--label`. Provision first — `gh` silently drops `--label`
    for a non-existent label (see `${CLAUDE_PLUGIN_ROOT}/context/pr-conventions.md`
    § Label provisioning). Task branches (every type) → `sparkle:feature`; the rolling
-   admin branch → `sparkle:admin`.
+   admin branch → `sparkle:admin`; a hunt branch → `sparkle:bug-hunt`; a docs-review branch → `sparkle:docs-review`.
    If branch has an open PR: PR auto-updates from the new push (ensure the label
    is present; attach it if missing).
 8. Print PR URL
@@ -139,4 +143,4 @@ Spinning a worktree for a one-file admin edit is heavyweight. Writes to Sparkle'
 5. git stash pop                        (if stashed in 1)
 ```
 
-Worktrees are reserved for task branches, `<type>/<slug>` (`scripts/worktree-setup.sh` refuses any other branch; see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and where the worktree root comes from).
+Worktrees are reserved for task branches, `<type>/<slug>` (`scripts/worktree-setup.sh` refuses any other branch; see `${CLAUDE_PLUGIN_ROOT}/context/git-operations.md` § Worktree Operations for worktree mechanics and where the worktree root comes from). The one exception is the two sweep branches, `sparkle/bug-hunt-<date>` and `sparkle/docs-review-<date>`: each does a long run of work and commits, so it takes a worktree, made with `git worktree add -b <branch> <path> <base>` because `worktree-setup.sh` refuses a branch that is not a task's.

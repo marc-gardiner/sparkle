@@ -57,7 +57,10 @@
 # `<type>/<slug>` (scripts/lib/task-branch.sh). That work tree is the one a `cd` before the test
 # command moved to, else the one the first absolute path among its words lies in (a worktree path
 # passed to the runner: `npm --prefix <worktree> test`, `pytest <worktree>/tests`), else the
-# payload's cwd. A run on any other branch is not recorded.
+# payload's cwd. A run on `sparkle/bug-hunt-<date>` is recorded too, under the slug
+# `bug-hunt-<date>` (scripts/bug-hunt-guard.sh reads it: the session's gate-on run, with a leading
+# `<PROJECT>_BUGHUNT=1` word kept in the command, and its gate-off run). A run on any other branch,
+# a docs-review branch included, is not recorded.
 #
 # WHICH AGENT. The payload's agent_type, which Claude Code sets when the hook fires inside a
 # subagent (https://code.claude.com/docs/en/hooks#common-input-fields; plugin hooks run inside
@@ -269,7 +272,10 @@ done
 tb_load 2>/dev/null || exit 0
 branch=$(git -C "$top" branch --show-current 2>/dev/null)
 [ -n "$branch" ] || exit 0
-slug=$(tb_slug_of "$branch" 2>/dev/null) || exit 0
+case "$branch" in
+  sparkle/bug-hunt-*) slug=${branch#sparkle/} ;;
+  *) slug=$(tb_slug_of "$branch" 2>/dev/null) || exit 0 ;;
+esac
 case "$slug" in ""|*[!a-z0-9-]*) exit 0 ;; esac
 
 # shellcheck source=../scripts/lib/code-hash.sh

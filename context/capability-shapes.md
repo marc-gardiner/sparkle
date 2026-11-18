@@ -71,6 +71,7 @@ One row per agent in `agents/`. Adding an agent without adding a row here fails
 AGENT SHAPES (agent -> shape):
 
 ```
+bug-hunt-agent                    mutate
 build-adversarial-verifier-agent  mutate
 build-standards-agent             verify
 build-tdd-agent                   mutate
@@ -81,6 +82,7 @@ c4-component-agent                aggregate
 c4-container-agent                aggregate
 c4-glossary-aggregator-agent      aggregate
 c4-verifier-agent                 verify
+docs-review-agent                 verify
 research-challenge-agent          verify
 research-lane-agent               extract
 research-synthesis-agent          aggregate
@@ -107,3 +109,6 @@ rounded off. As classified above:
   tree to get there — so it needs `Write`/`Edit`/`Bash` on source, the grant `mutate` exists
   to keep visible. Filing it `verify` beside `research-challenge-agent` (which only writes
   its own report) would hide that.
+- **`bug-hunt-agent` — filed `mutate`, half `verify`.** It writes test files and nothing else, so it is `mutate`
+  only for the grant (`Write`, `Edit`, `Bash`), and what it returns is a proof of a defect, which is `verify`'s
+  work. `scripts/bug-hunt-guard.sh` holds it to test files. Filing it `verify` would hide the grant.

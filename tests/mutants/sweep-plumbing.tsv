@@ -1,0 +1,49 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. Each row breaks one fact of the shared sweep text (preflight rows, branch routing, manifest, taxonomy, labels, registry rows, sweep-findings.md) and tests/context/sweep-plumbing must go red.
+preflight-discovery-not-exempt	context/preflight.md	`bug-hunt` and `docs-review` (they name no work item,	(they name no work item,	tests/context/sweep-plumbing
+preflight-version-check-not-exempt	context/preflight.md	`doctor` (it reports a missing stamp itself), `bug-hunt` and `docs-review` (they read the repo,	`doctor` (it reports a missing stamp itself) (they read the repo,	tests/context/sweep-plumbing
+preflight-version-check-needs-sparkle-dir	context/preflight.md	so they run with no `.sparkle/`)	so they run)	tests/context/sweep-plumbing
+preflight-slug-not-exempt	context/preflight.md	`c4`, `bug-hunt`, `docs-review` |	`c4` |	tests/context/sweep-plumbing
+preflight-sync-not-exempt	context/preflight.md	`bug-hunt` and `docs-review` (each cuts its own branch from the PR target)	(each cuts its own branch from the PR target)	tests/context/sweep-plumbing
+preflight-phase-gate-not-exempt	context/preflight.md	`roadmap`, `bug-hunt`, `docs-review` |	`roadmap` |	tests/context/sweep-plumbing
+routing-hunt-doc-not-work-specific	context/branch-routing.md	; `bug-hunt/bug-hunt-<date>.md` | base	 | base	tests/context/sweep-plumbing
+routing-sweep-base-is-metadata	context/branch-routing.md	| `origin/<pr_target>`; with no `.sparkle/sparkle-config.md`, the branch	| `origin/<metadata_branch>`; with no `.sparkle/sparkle-config.md`, the branch	tests/context/sweep-plumbing
+routing-no-default-branch-stop	context/branch-routing.md	[NO DEFAULT BRANCH]	[NO BRANCH]	tests/context/sweep-plumbing
+routing-sweep-branch-protected	context/branch-routing.md	Never a protected branch	A protected branch is fine	tests/context/sweep-plumbing
+routing-hunt-pr-to-metadata	context/branch-routing.md	`pr_target` (the hunt PR)	`metadata_branch` (the hunt PR)	tests/context/sweep-plumbing
+routing-docs-review-pr-to-metadata	context/branch-routing.md	`pr_target` (the docs-review PR)	`metadata_branch` (the docs-review PR)	tests/context/sweep-plumbing
+routing-drift-marks-wrong-branch	context/branch-routing.md	**`sparkle/admin`** when split (Core State bookkeeping, as close's is)	**`sparkle/docs-review-<date>`** when split (Core State bookkeeping, as close's is)	tests/context/sweep-plumbing
+routing-sweep-worktree-script	context/branch-routing.md	git worktree add -b <branch> <path> <base>	scripts/worktree-setup.sh <branch>	tests/context/sweep-plumbing
+routing-hunt-label	context/branch-routing.md	a hunt branch → `sparkle:bug-hunt`;	a hunt branch → `sparkle:feature`;	tests/context/sweep-plumbing
+manifest-bug-hunt-dir-dropped	context/sparkle-manifest.md	| `bug-hunt/` | `bug-hunt-<date>.md`	| `bug-hunts/` | `bug-hunt-<date>.md`	tests/context/sweep-plumbing
+manifest-bug-hunt-core-state	context/sparkle-manifest.md	(Work-Specific, `context/branch-routing.md`	(Core State, `context/branch-routing.md`	tests/context/sweep-plumbing
+taxonomy-blocker-meaning	context/canonical-taxonomy.md	`Blocker` means "fix before the next release",	`Blocker` means "fails a gate",	tests/context/sweep-plumbing
+taxonomy-sweep-info-tier	context/canonical-taxonomy.md	A sweep has no INFO tier	A sweep has an INFO tier	tests/context/sweep-plumbing
+labels-bug-hunt-colour	context/pr-conventions.md	`b60205` (dark red)	`ffffff` (dark red)	tests/context/sweep-plumbing
+labels-docs-review-colour	context/pr-conventions.md	`fbca04` (yellow)	`ffffff` (yellow)	tests/context/sweep-plumbing
+labels-bug-hunt-ensure	context/pr-conventions.md	b60205 "Sparkle: whole-repo bug hunt"	ffffff "Sparkle: whole-repo bug hunt"	tests/context/sweep-plumbing
+labels-docs-review-ensure	context/pr-conventions.md	fbca04 "Sparkle: docs review"	ffffff "Sparkle: docs review"	tests/context/sweep-plumbing
+title-bug-hunt	context/pr-conventions.md	`test: bug hunt <date> (<v> verified, <r> code-read)`	`chore: bug hunt`	tests/context/sweep-plumbing
+title-docs-review	context/pr-conventions.md	`docs: docs review <date> (<n> decision(s) applied)`	`docs: review`	tests/context/sweep-plumbing
+shapes-bug-hunt-verify	context/capability-shapes.md	bug-hunt-agent                    mutate	bug-hunt-agent                    verify	tests/context/sweep-plumbing
+shapes-docs-review-mutate	context/capability-shapes.md	docs-review-agent                 verify	docs-review-agent                 mutate	tests/context/sweep-plumbing
+shapes-half-fit-dropped	context/capability-shapes.md	- **`bug-hunt-agent` — filed `mutate`, half `verify`.**	- **`bug-hunt-agent` — filed `mutate`.**	tests/context/sweep-plumbing
+shapes-half-fit-reason	context/capability-shapes.md	Filing it `verify` would hide the grant.	Filing it `verify` is fine.	tests/context/sweep-plumbing
+strategy-bug-hunt-session	context/model-selection-strategy.md	| `/sparkle:bug-hunt` | **Sonnet** |	| `/sparkle:bug-hunt` | **Opus** |	tests/context/sweep-plumbing
+strategy-docs-review-session	context/model-selection-strategy.md	| `/sparkle:docs-review` | **Sonnet** |	| `/sparkle:docs-review` | **Opus** |	tests/context/sweep-plumbing
+strategy-sweep-table-dropped	context/model-selection-strategy.md	### Sweep Subagents	### Sweep Agents	tests/context/sweep-plumbing
+strategy-bug-hunt-haiku	context/model-selection-strategy.md	| **Bug Hunt** | **Opus** |	| **Bug Hunt** | **Haiku** |	tests/context/sweep-plumbing
+strategy-docs-review-opus	context/model-selection-strategy.md	| **Docs Review** | **Sonnet** |	| **Docs Review** | **Opus** |	tests/context/sweep-plumbing
+findings-heading-place	context/sweep-findings.md	## A finding names a file and a place	## A finding names a place	tests/context/sweep-plumbing
+findings-heading-evidence	context/sweep-findings.md	## A finding carries its evidence	## A finding has evidence	tests/context/sweep-plumbing
+findings-heading-proven	context/sweep-findings.md	## Proven or read	## Proven	tests/context/sweep-plumbing
+findings-heading-not-looked-at	context/sweep-findings.md	## What was not looked at	## Not looked at	tests/context/sweep-plumbing
+findings-heading-count	context/sweep-findings.md	## The honest count	## The count	tests/context/sweep-plumbing
+findings-heading-severity	context/sweep-findings.md	## Severity and INFO	## Severity	tests/context/sweep-plumbing
+findings-proven-word	context/sweep-findings.md	| Ran or was counted | `verified` | `measured` |	| Ran or was counted | `proved` | `counted` |	tests/context/sweep-plumbing
+findings-read-word	context/sweep-findings.md	| Read | `code-read` | `read` |	| Read | `code-read` | `reading` |	tests/context/sweep-plumbing
+findings-agent-promotes	context/sweep-findings.md	Only the session can promote a finding to `verified`	Any agent can promote a finding to `verified`	tests/context/sweep-plumbing
+findings-guard-subtraction	context/sweep-findings.md	`scripts/bug-hunt-guard.sh` checks the subtraction (`not-swept`)	`scripts/bug-hunt-guard.sh` checks nothing here	tests/context/sweep-plumbing
+findings-coverage	context/sweep-findings.md	`scripts/docs-review-scan.sh --coverage`	`scripts/docs-review-scan.sh`	tests/context/sweep-plumbing
+findings-ceiling-quota	context/sweep-findings.md	is the most a run reports, not a number to reach	is the number a run reports	tests/context/sweep-plumbing
+findings-info-counted	context/sweep-findings.md	it is not counted, it is not a decision for the human, and it is not in the fix order	it is counted as a Minor finding	tests/context/sweep-plumbing
+findings-severity-scale	context/sweep-findings.md	Severity is `taxonomy://FINDING_SEVERITY`	Severity is a free-text word	tests/context/sweep-plumbing

@@ -175,6 +175,17 @@ t "ignite and c4 recommend Sonnet, not pin it: Opus warns, Sonnet does not"
   fire "$(prompt m8 "$M1" '/sparkle:ignite')"
   [ -z "$OUTPUT" ] && _ok || _no "Sonnet matches" "$OUTPUT"
 
+t "bug-hunt and docs-review recommend Sonnet: Opus warns, Sonnet does not"
+  fire "$(switch m9 "$M1" claude-opus-5-5)"
+  fire "$(prompt m9 "$M1" '/sparkle:bug-hunt 3')"
+  OUTPUT=$(msg); expect_out "/sparkle:bug-hunt is recommended on sonnet"
+  fire "$(switch m10 "$M1" claude-opus-5-5)"
+  fire "$(prompt m10 "$M1" '/sparkle:docs-review docs')"
+  OUTPUT=$(msg); expect_out "/sparkle:docs-review is recommended on sonnet"
+  fire "$(switch m11 "$M1" claude-sonnet-5-5)"
+  fire "$(prompt m11 "$M1" '/sparkle:docs-review --scan-only')"
+  [ -z "$OUTPUT" ] && _ok || _no "Sonnet matches" "$OUTPUT"
+
 t "unknown model: no record and no transcript, so nothing is said"
   fire "$(prompt u1 "$M1" '/sparkle:spec x')"
   expect_exit 0
