@@ -132,6 +132,14 @@
 #     counts, and the `docs_checked:`, `not checked:` and `not counted:` lines.
 #     --base: the commit the change is measured from. scripts/quality-evidence.sh leaves it
 #     out (HEAD: the phase is not committed yet); a per-PR run passes the PR's base.
+#   doc-accuracy.sh --all <repo>
+#     --all: every doc in scope is checked whole, as if the change had touched it; no base is
+#     read, so a repository with no commit works. The scope and the reference kinds do not
+#     change (README, CONTRIBUTING and docs/ only). `docs_checked:` reads
+#     `docs_checked: <N> (all checked whole)` and `not counted:` reads
+#     `not counted: 0 reference(s) already broken, in docs this change did not touch`.
+#     --all with --base is a usage error: there is no base to read. scripts/docs-review-scan.sh
+#     calls this mode, so the scan has no second reference parser.
 #
 # There is deliberately NO override flag, per scripts/commit-guard.sh.
 # Exit 2 on a usage error too, with no `docs:` line.
@@ -146,20 +154,26 @@ nc() { printf 'docs: not covered — %s\n' "$1"; exit 2; }
 
 [ "${BASH_VERSINFO[0]:-0}" -ge 4 ] || die "needs bash 4 or later (this is bash ${BASH_VERSION:-unknown})"
 
-USAGE="usage: doc-accuracy.sh [--base <rev>] <repo>"
-BASE=HEAD ROOT=""
+USAGE="usage: doc-accuracy.sh [--base <rev> | --all] <repo>"
+BASE=HEAD ROOT="" ALL=0 BASE_SET=0
 while [ $# -gt 0 ]; do
   case "$1" in
-    --base) [ $# -ge 2 ] && [ -n "$2" ] || die "--base takes a commit"; BASE="$2"; shift 2 ;;
-    -*) die "unknown flag '$1' — the only flag is --base; there is no override" ;;
+    --base) [ $# -ge 2 ] && [ -n "$2" ] || die "--base takes a commit"; BASE="$2"; BASE_SET=1; shift 2 ;;
+    --all) ALL=1; shift ;;
+    -*) die "unknown flag '$1' — the flags are --base and --all; there is no override" ;;
     *) [ -z "$ROOT" ] || die "one repo only — $USAGE"; ROOT="$1"; shift ;;
   esac
 done
+[ "$ALL" = 0 ] || [ "$BASE_SET" = 0 ] || die "--all takes no --base"
 [ -n "$ROOT" ] || die "$USAGE"
 [ -d "$ROOT" ] || die "not a directory: $ROOT"
 ROOT=$(git -C "$ROOT" rev-parse --show-toplevel 2>/dev/null) || nc "not a git repository: $ROOT"
-BASE_ID=$(git -C "$ROOT" rev-parse --verify -q "$BASE^{commit}" 2>/dev/null) ||
-  nc "the base '$BASE' is not a commit in this repository"
+# --all reads no base: every doc is checked whole, so a repository with no commit will do.
+BASE_ID=""
+if [ "$ALL" = 0 ]; then
+  BASE_ID=$(git -C "$ROOT" rev-parse --verify -q "$BASE^{commit}" 2>/dev/null) ||
+    nc "the base '$BASE' is not a commit in this repository"
+fi
 
 # --- the docs ---------------------------------------------------------------------------
 in_scope() {
@@ -177,8 +191,12 @@ LIST=$(mktemp "${TMPDIR:-/tmp}/doc-accuracy.XXXXXX") || die "cannot make a temp 
 trap 'rm -f "$LIST" "$LIST".*' EXIT
 { git -C "$ROOT" ls-files -z --cached && git -C "$ROOT" ls-files -z --others --exclude-standard; } > "$LIST.all" ||
   nc "git ls-files failed in $ROOT"
-{ git -C "$ROOT" diff -z --name-only --no-renames "$BASE_ID" && git -C "$ROOT" ls-files -z --others --exclude-standard; } > "$LIST.changed" ||
-  nc "git diff against $BASE failed in $ROOT"
+if [ "$ALL" = 0 ]; then
+  { git -C "$ROOT" diff -z --name-only --no-renames "$BASE_ID" && git -C "$ROOT" ls-files -z --others --exclude-standard; } > "$LIST.changed" ||
+    nc "git diff against $BASE failed in $ROOT"
+else
+  : > "$LIST.changed"
+fi
 
 DOCS=()
 declare -A CHANGED=() SEEN_DOC=()
@@ -188,7 +206,10 @@ done < "$LIST.changed"
 while IFS= read -r -d '' f; do
   [ -n "$f" ] && [ -z "${SEEN_DOC[$f]+x}" ] || continue
   SEEN_DOC[$f]=1
-  in_scope "$f" && [ -f "$ROOT/$f" ] && DOCS+=("$f")
+  if in_scope "$f" && [ -f "$ROOT/$f" ]; then
+    DOCS+=("$f")
+    [ "$ALL" = 1 ] && CHANGED[$f]=1   # --all: every doc is checked whole, as if the change touched it
+  fi
 done < "$LIST.all"
 
 if [ "${#DOCS[@]}" -eq 0 ]; then
@@ -452,6 +473,7 @@ BASE_FILES=()
 # exists_at <now|base> <clean path> -- the path (file or directory, or a glob's match) is there.
 exists_at() {
   local where="$1" p="$2" f
+  [ "$ALL" = 1 ] && [ "$where" = base ] && return 1   # --all reads no base
   if [[ "$p" == *'*'* ]]; then
     if [ "$where" = now ]; then
       ( cd "$ROOT" || exit 1; shopt -s nullglob; # shellcheck disable=SC2206
@@ -760,8 +782,16 @@ while IFS=$'\037' read -r doc ln kind ref cd extra; do
   printf 'unresolved: %s:%s: %s %s — %s\n' "$doc" "$ln" "$k" "$ref" "$why"
 done < "$LIST.refs"
 
-printf 'docs_checked: %s (%s changed, checked whole; the rest checked for references this change broke)\n' "${#DOCS[@]}" "$NCH"
+if [ "$ALL" = 1 ]; then
+  printf 'docs_checked: %s (all checked whole)\n' "${#DOCS[@]}"
+else
+  printf 'docs_checked: %s (%s changed, checked whole; the rest checked for references this change broke)\n' "${#DOCS[@]}" "$NCH"
+fi
 printf 'not checked: %s external URL(s) (not fetched per phase), %s placeholder(s)\n' "$URLS" "$HOLES"
-printf 'not counted: %s reference(s) already broken at %s, in docs this change did not touch\n' "$OLD" "$BASE"
+if [ "$ALL" = 1 ]; then
+  printf 'not counted: 0 reference(s) already broken, in docs this change did not touch\n'
+else
+  printf 'not counted: %s reference(s) already broken at %s, in docs this change did not touch\n' "$OLD" "$BASE"
+fi
 printf 'docs: %s unresolved reference(s) in %s doc(s)\n' "$N" "${#DOCS[@]}"
 [ "$N" -eq 0 ]

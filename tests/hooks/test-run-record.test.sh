@@ -68,6 +68,23 @@ t "a run on a branch that is not a task's is not recorded: main, the admin branc
     [ -z "$OUTPUT" ] && _ok || _no "a run on $b was recorded" "$OUTPUT"
   done
 
+t "a run on a bug-hunt branch is recorded under the slug bug-hunt-<date>, and a leading GATE=1 word stays in the command"
+  RH=$(on_branch sparkle/bug-hunt-2026-11-17)
+  fire PostToolUseFailure "cd \"$RH\" && DEMO_BUGHUNT=1 pytest -k bughunt" "$TEST_TMP"
+  fire PostToolUse "cd \"$RH\" && pytest" "$TEST_TMP"
+  OUTPUT=$(runs "$RH" | awk -F'\t' '{print $3 "|" $4 "|" $6}' | tr '\n' ' '); STATUS=$?
+  expect_out "bug-hunt-2026-11-17|fail|cd \"$RH\" && DEMO_BUGHUNT=1 pytest -k bughunt bug-hunt-2026-11-17|pass|cd \"$RH\" && pytest"
+
+t "a run on a hunter's area branch records under its own longer slug; a run on a docs-review branch is not recorded"
+  RA=$(on_branch sparkle/bug-hunt-2026-11-17-src-api)
+  fire PostToolUse "pytest" "$RA"
+  OUTPUT=$(runs "$RA" | awk -F'\t' '{print $3}'); STATUS=$?
+  expect_out "bug-hunt-2026-11-17-src-api"
+  RD=$(on_branch sparkle/docs-review-2026-11-17)
+  fire PostToolUse "pytest" "$RD"
+  OUTPUT=$(runs "$RD"); STATUS=0
+  [ -z "$OUTPUT" ] && _ok || _no "a run on a docs-review branch was recorded" "$OUTPUT"
+
 t "a run whose exit code may be another command's is not recorded: a pipe, ;, ||, a background &"
   R4=$(on_branch feat/greet)
   for c in "npm test | tail -20" "npm test; echo done" "npm test || true" "npm test & wait" "npm test 2>&1 | tee out.txt"; do

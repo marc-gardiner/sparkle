@@ -1,0 +1,92 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. The bug hunt's prompts: commands/bug-hunt.md, agents/bug-hunt-agent.md and context/bug-hunt/. Each break undoes one thing tests/context/bug-hunt-prompts.test.sh pins (the command's frame, the agent's grant and return, the six steps, the record format scripts/bug-hunt-guard.sh reads, the decisions that changed the skill, and a port that stands alone); the test must go red.
+cmd-description-changed	commands/bug-hunt.md	Hunt the whole repo for bugs and prove each with a failing test. Writes the fix plan, never the fix	Hunt the repo for bugs	tests/context/bug-hunt-prompts
+cmd-hint-ceiling-dropped	commands/bug-hunt.md	argument-hint: [ceiling] [scope] [--plan]	argument-hint: [scope] [--plan]	tests/context/bug-hunt-prompts
+cmd-invocable	commands/bug-hunt.md	disable-model-invocation: true	disable-model-invocation: false	tests/context/bug-hunt-prompts
+cmd-model-pinned	commands/bug-hunt.md	argument-hint: [ceiling] [scope] [--plan]	model: opus argument-hint: [ceiling] [scope] [--plan]	tests/context/bug-hunt-prompts
+cmd-preflight-line-dropped	commands/bug-hunt.md	**Run the preflight per `${CLAUDE_PLUGIN_ROOT}/context/preflight.md`.**	Run the preflight.	tests/context/bug-hunt-prompts
+cmd-flags-line-short	commands/bug-hunt.md	Flags: --plan, --no-mutation	Flags: --plan	tests/context/bug-hunt-prompts
+cmd-usage-heading-renamed	commands/bug-hunt.md	## Usage	## Example	tests/context/bug-hunt-prompts
+cmd-flow-pointer-dropped	commands/bug-hunt.md	and follow it from Charter to Hand off	and follow it	tests/context/bug-hunt-prompts
+cmd-sonnet-line-dropped	commands/bug-hunt.md	Sparkle: /sparkle:bug-hunt is recommended on sonnet, and this session is on <family>.	Sparkle: switch to sonnet.	tests/context/bug-hunt-prompts
+cmd-ceiling-is-a-quota	commands/bug-hunt.md	It is a ceiling on effort, not a quota:	It is a ceiling:	tests/context/bug-hunt-prompts
+cmd-plan-writes	commands/bug-hunt.md	`--plan`: stop after the charter and the area measure.	`--plan`: print the plan.	tests/context/bug-hunt-prompts
+cmd-no-mutation-silent	commands/bug-hunt.md	The record says `not run: --no-mutation`.	The record says nothing.	tests/context/bug-hunt-prompts
+agent-model-sonnet	agents/bug-hunt-agent.md	model: opus	model: sonnet	tests/context/bug-hunt-prompts
+agent-effort-medium	agents/bug-hunt-agent.md	effort: high	effort: medium	tests/context/bug-hunt-prompts
+agent-no-bash	agents/bug-hunt-agent.md	tools: Read, Write, Edit, Glob, Grep, Bash	tools: Read, Write, Edit, Glob, Grep	tests/context/bug-hunt-prompts
+agent-name-changed	agents/bug-hunt-agent.md	name: bug-hunt-agent	name: bug-hunter	tests/context/bug-hunt-prompts
+agent-reads-own-file	agents/bug-hunt-agent.md	Do not read this file from disk; begin work directly.	Read this file first.	tests/context/bug-hunt-prompts
+agent-any-model	agents/bug-hunt-agent.md	model other than Opus, stop and say so.	model other than Opus, carry on.	tests/context/bug-hunt-prompts
+agent-may-fix	agents/bug-hunt-agent.md	You never change production code:	You may change production code:	tests/context/bug-hunt-prompts
+agent-any-file	agents/bug-hunt-agent.md	**Test files only.**	**Any file.**	tests/context/bug-hunt-prompts
+agent-status-verified	agents/bug-hunt-agent.md	Status: candidate	Status: verified	tests/context/bug-hunt-prompts
+agent-writes-gate-lines	agents/bug-hunt-agent.md	You write no `Gate on` or `Gate off` line.	You write the `Gate on` and `Gate off` lines.	tests/context/bug-hunt-prompts
+agent-info-severity	agents/bug-hunt-agent.md	Severity: Blocker | Major | Minor	Severity: CRITICAL | HIGH | MEDIUM | LOW | INFO	tests/context/bug-hunt-prompts
+agent-no-missing-check	agents/bug-hunt-agent.md	**Read for the missing check, not the present bug.**	**Read the code.**	tests/context/bug-hunt-prompts
+agent-no-shape-sweep	agents/bug-hunt-agent.md	**One instance is a prompt to sweep for the rest.**	**One instance is one finding.**	tests/context/bug-hunt-prompts
+agent-no-invariant	agents/bug-hunt-agent.md	Assert the invariant, not one fix's artefact.	Assert the behaviour.	tests/context/bug-hunt-prompts
+agent-no-measured	agents/bug-hunt-agent.md	put the number after `| Measured:`	ask for an audit	tests/context/bug-hunt-prompts
+agent-padding-allowed	agents/bug-hunt-agent.md	padded list is a failure of the hunt.	padded list is fine.	tests/context/bug-hunt-prompts
+agent-literal-credential	agents/bug-hunt-agent.md	builds it at run time from parts	writes it in the file	tests/context/bug-hunt-prompts
+agent-repro-without-failing-run	agents/bug-hunt-agent.md	(only when you saw it fail for the stated reason)	(always)	tests/context/bug-hunt-prompts
+flow-prove-renamed	context/bug-hunt/flow.md	## Prove	## Verify	tests/context/bug-hunt-prompts
+flow-gate-regex-loose	context/bug-hunt/flow.md	`^[A-Z][A-Z0-9_]*_BUGHUNT$`	`^[A-Z]+_BUGHUNT$`	tests/context/bug-hunt-prompts
+flow-area-fit-whole-budget	context/bug-hunt/flow.md	An area fits when its tokens are at most half the Opus context budget	An area fits when its tokens are at most the Opus context budget	tests/context/bug-hunt-prompts
+flow-budget-model	context/bug-hunt/flow.md	mb_budget "$ROOT" opus 400000	mb_budget "$ROOT" sonnet 400000	tests/context/bug-hunt-prompts
+flow-structure-without-sparkle	context/bug-hunt/flow.md	With no `.sparkle/`, skip the call: there is no ledger.	With no `.sparkle/`, call it anyway.	tests/context/bug-hunt-prompts
+flow-mutation-every-area	context/bug-hunt/flow.md	**Mutation, on at most three areas**	**Mutation, on every area**	tests/context/bug-hunt-prompts
+flow-mutation-skip-silent	context/bug-hunt/flow.md	A skip is never silent.	A skip is fine.	tests/context/bug-hunt-prompts
+flow-mutation-in-hunt-tree	context/bug-hunt/flow.md	git worktree add --detach	git worktree add	tests/context/bug-hunt-prompts
+flow-plan-writes	context/bug-hunt/flow.md	then stop. Nothing ran, nothing was	then stop. Nothing was	tests/context/bug-hunt-prompts
+flow-unrecorded-runner-ok	context/bug-hunt/flow.md	runner it does not record leaves every finding code-read: say so now.	runner it does not record is fine: say so now.	tests/context/bug-hunt-prompts
+flow-no-default-branch-dropped	context/bug-hunt/flow.md	origin/HEAD is not set. [NO DEFAULT BRANCH]	no default.	tests/context/bug-hunt-prompts
+flow-rank-money-dropped	context/bug-hunt/flow.md	Money and inventory: anything	Fast code: anything	tests/context/bug-hunt-prompts
+flow-all-at-once	context/bug-hunt/flow.md	three at once, in ONE assistant message	all at once, in separate messages	tests/context/bug-hunt-prompts
+flow-model-literal	context/bug-hunt/flow.md	No `model:` goes in a dispatch	Add `model: opus` to the dispatch	tests/context/bug-hunt-prompts
+flow-hunters-write-gate	context/bug-hunt/flow.md	so the gate file is already in each and no two hunters write it	so each hunter writes its own	tests/context/bug-hunt-prompts
+flow-is-test-dropped	context/bug-hunt/flow.md	is_test <path>	ls <path>	tests/context/bug-hunt-prompts
+flow-defer-audit	context/bug-hunt/flow.md	If the number is not in the finding, measure it now	If the number is not in the finding, ask for an audit	tests/context/bug-hunt-prompts
+flow-hunter-proves	context/bug-hunt/flow.md	The session proves the tests, never a hunter.	The hunter proves the tests.	tests/context/bug-hunt-prompts
+flow-gate-on-command	context/bug-hunt/flow.md	cd <hunt worktree> && <GATE>=1 <runner and filter>	cd <hunt worktree> && <runner and filter>	tests/context/bug-hunt-prompts
+flow-pipes-fine	context/bug-hunt/flow.md	no `;`, no `|`, no `||`; `&&` is allowed	pipes are fine	tests/context/bug-hunt-prompts
+flow-proof-commit-first	context/bug-hunt/flow.md	`PROOF COMMIT` is `git rev-parse HEAD`	`PROOF COMMIT` is the first commit	tests/context/bug-hunt-prompts
+flow-code-read-promoted	context/bug-hunt/flow.md	Never move a	Move a	tests/context/bug-hunt-prompts
+flow-passed-test-is-flaky	context/bug-hunt/flow.md	A test that passed means the behaviour is correct	A test that passed is a flaky test	tests/context/bug-hunt-prompts
+flow-red-suite-fine	context/bug-hunt/flow.md	red before the hunt	fine	tests/context/bug-hunt-prompts
+flow-guard-without-base	context/bug-hunt/flow.md	scripts/bug-hunt-guard.sh --root <hunt worktree> --base origin/<pr_target> <the document>	scripts/bug-hunt-guard.sh --root <hunt worktree> <the document>	tests/context/bug-hunt-prompts
+flow-hunter-runs-guard	context/bug-hunt/flow.md	The session runs it, never a hunter.	A hunter runs it.	tests/context/bug-hunt-prompts
+flow-guard-skippable	context/bug-hunt/flow.md	does not exit 0 is not done	does not exit 0 is a warning	tests/context/bug-hunt-prompts
+flow-guard-limits-dropped	context/bug-hunt/flow.md	The guard cannot prove that the right files were read	The guard proves everything	tests/context/bug-hunt-prompts
+flow-pr-title	context/bug-hunt/flow.md	title `test: bug hunt <date> (<v> verified, <r> code-read)`	title `bug hunt`	tests/context/bug-hunt-prompts
+flow-label-colour	context/bug-hunt/flow.md	--color b60205	--color 000000	tests/context/bug-hunt-prompts
+flow-fix-request-changed	context/bug-hunt/flow.md	put its decision items in one design task first	fix everything	tests/context/bug-hunt-prompts
+flow-deletes-worktrees	context/bug-hunt/flow.md	The command never deletes a	The command removes a	tests/context/bug-hunt-prompts
+flow-skill-path	context/bug-hunt/flow.md	`${CLAUDE_PLUGIN_ROOT}/context/bug-hunt/tooling.md` says what	`~/.claude/skills/bug-hunt/references/tooling.md` says what	tests/context/bug-hunt-prompts
+flow-numbered-step	context/bug-hunt/flow.md	## Aim	## Aim (Step 2)	tests/context/bug-hunt-prompts
+flow-shouting	context/bug-hunt/flow.md	A skip is never silent.	A skip is NEVER silent.	tests/context/bug-hunt-prompts
+tpl-proof-commit-key	context/bug-hunt/remediation-template.md	PROOF COMMIT: <full 40-character sha>	PROOF COMMIT: <sha>	tests/context/bug-hunt-prompts
+tpl-chartered-key	context/bug-hunt/remediation-template.md	AREAS CHARTERED: <area>; <area>; ...	AREAS CHARTERED: <area>	tests/context/bug-hunt-prompts
+tpl-info-allowed	context/bug-hunt/remediation-template.md	There is no INFO anywhere: an INFO item is a	INFO items are Minor: a	tests/context/bug-hunt-prompts
+tpl-severity-info	context/bug-hunt/remediation-template.md	Severity: Blocker | Major | Minor	Severity: Blocker | Major | Info	tests/context/bug-hunt-prompts
+tpl-gate-on-bare	context/bug-hunt/remediation-template.md	Gate on: fail (<the runner's own failure line>)	Gate on: fail	tests/context/bug-hunt-prompts
+tpl-repro-test-name-dropped	context/bug-hunt/remediation-template.md	Repro: <test file> — <test name>	Repro: <test file>	tests/context/bug-hunt-prompts
+tpl-decision-unmeasured	context/bug-hunt/remediation-template.md	Decision: <the question> | Measured: <the number and what it counts>	Decision: <the question>	tests/context/bug-hunt-prompts
+tpl-code-read-with-repro	context/bug-hunt/remediation-template.md	A code-read block carries no `Repro`, `Gate on` or `Gate off` line.	A code-read block may carry a Repro line.	tests/context/bug-hunt-prompts
+tpl-committed-with-tests	context/bug-hunt/remediation-template.md	after the proof commit. Do not hand-add	with the tests. Do not hand-add	tests/context/bug-hunt-prompts
+tpl-held-back-dropped	context/bug-hunt/remediation-template.md	## Held back by the ceiling	## Extras	tests/context/bug-hunt-prompts
+tpl-count-renamed	context/bug-hunt/remediation-template.md	**The count.**	**Summary.**	tests/context/bug-hunt-prompts
+tpl-fix-request-changed	context/bug-hunt/remediation-template.md	put its decision items in one design task first	fix everything	tests/context/bug-hunt-prompts
+classes-numbered	context/bug-hunt/bug-classes.md	## Money conservation	## 1. Money conservation	tests/context/bug-hunt-prompts
+classes-critical	context/bug-hunt/bug-classes.md	| **Blocker** |	| **CRITICAL** |	tests/context/bug-hunt-prompts
+classes-info-severity	context/bug-hunt/bug-classes.md	There is no INFO:	INFO is a severity:	tests/context/bug-hunt-prompts
+gating-xunit-link	context/bug-hunt/repro-gating.md	https://xunit.net/docs/getting-started/v3/whats-new	https://xunit.net	tests/context/bug-hunt-prompts
+gating-literal-credential	context/bug-hunt/repro-gating.md	A credential-shaped input is built at run time from parts	A credential-shaped input is written as a literal	tests/context/bug-hunt-prompts
+gating-untested-label	context/bug-hunt/repro-gating.md	Not tested by Sparkle.	Tested by Sparkle.	tests/context/bug-hunt-prompts
+tooling-licence-claim	context/bug-hunt/tooling.md	A project with no checks of this kind at all	CodeQL is free for private code. A project with no checks of this kind at all	tests/context/bug-hunt-prompts
+tooling-names-a-tool	context/bug-hunt/tooling.md	`scripts/mutation-sweep.sh --module <dir>`	`stryker`	tests/context/bug-hunt-prompts
+tooling-ratchet-heading	context/bug-hunt/tooling.md	## The ratchet: turning a finding into a permanent rule	## Ratchets	tests/context/bug-hunt-prompts
+flow-tracking-worktree	context/bug-hunt/flow.md	with `git worktree add --no-track -b`.	with `git worktree add -b`.	tests/context/bug-hunt-prompts
+flow-no-install	context/bug-hunt/flow.md	A fresh worktree has no installed dependencies.	Dependencies are already there.	tests/context/bug-hunt-prompts
+flow-hunter-worktree-tracks	context/bug-hunt/flow.md	`git worktree add --no-track -b sparkle/bug-hunt-<date>-<area-slug>	`git worktree add -b sparkle/bug-hunt-<date>-<area-slug>	tests/context/bug-hunt-prompts
+flow-install-dropped-from-dispatch	context/bug-hunt/flow.md	INSTALL: <the project's install command>, run it in your worktree first	TEST NOTE: none	tests/context/bug-hunt-prompts
+agent-install-skipped	agents/bug-hunt-agent.md	Run it in your worktree first; if it	Skip it; if it	tests/context/bug-hunt-prompts

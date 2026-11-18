@@ -8,7 +8,7 @@ test-dirs-chosen	scripts/mutation-sweep.sh	  case "/$1" in */test/*|*/tests/*|*/
 test-files-chosen	scripts/mutation-sweep.sh	  case "$b" in *.test.*|*.spec.*|test_*.py|*_test.*|*Tests.cs|*Test.cs) return 1 ;; esac	  :	tests/scripts/mutation-sweep
 reason-not-required	scripts/mutation-sweep.sh	if [[ "$l" =~ ^exclude:\ +(.+)\ —\ +(.*[^[:space:]].*)$ ]]	if [[ "$l" =~ ^exclude:\ +(.+)()$ ]]	tests/scripts/mutation-sweep
 empty-reason-accepted	scripts/mutation-sweep.sh	\ —\ +(.*[^[:space:]].*)$ ]]	\ —\ *(.*)$ ]]	tests/scripts/mutation-sweep
-no-config-runs	scripts/mutation-sweep.sh	[ -f "$CFG" ] || uncovered "no $SWEEP_CONFIG	true || uncovered "no $SWEEP_CONFIG	tests/scripts/mutation-sweep
+no-config-runs	scripts/mutation-sweep.sh	[ -n "$MODARG" ] || uncovered "no $SWEEP_CONFIG	true || uncovered "no $SWEEP_CONFIG	tests/scripts/mutation-sweep
 excluded-file-mutated	scripts/mutation-sweep.sh	  excluded "$1" && return 1	  :	tests/scripts/mutation-sweep
 line-exclusion-ignored	scripts/mutation-sweep.sh	($1 ":" $2) in ex { $3 = "excluded" }	0 { $3 = "excluded" }	tests/scripts/mutation-sweep
 no-coverage-not-valid	scripts/mutation-sweep.sh	      v = k + tm + s + nc	      v = k + tm + s	tests/scripts/mutation-sweep
@@ -38,3 +38,15 @@ sweep-runner-missing	scripts/quality-ci.sh	    test-effectiveness) printf '%s\n'
 bug321-log-quoted-paths	scripts/mutation-sweep.sh	git -C "$ROOT" -c core.quotepath=off log --no-merges	git -C "$ROOT" log --no-merges	tests/scripts/mutation-sweep
 bug321-ls-files-quoted-paths	scripts/mutation-sweep.sh	git -C "$ROOT" -c core.quotepath=off ls-files -- "$([ "$MODULE" = . ]	git -C "$ROOT" ls-files -- "$([ "$MODULE" = . ]	tests/scripts/mutation-sweep
 cr6-stryker-globs-unescaped	scripts/mutation-sweep.sh	rels+=("$(glob_escape "${f#"$pre"}")")	rels+=("${f#"$pre"}")	tests/scripts/mutation-sweep
+module-name-lost	scripts/mutation-sweep.sh	  MODULE="$MODARG"	  MODULE=""	tests/scripts/mutation-sweep
+module-config-required	scripts/mutation-sweep.sh	  [ -n "$MODARG" ] || uncovered "no $SWEEP_CONFIG	  false || uncovered "no $SWEEP_CONFIG	tests/scripts/mutation-sweep
+module-config-never-read	scripts/mutation-sweep.sh	CFG_IN="$CFG"	CFG_IN=/dev/null	tests/scripts/mutation-sweep
+module-as-of-still-required	scripts/mutation-sweep.sh	[ -n "$ROOT" ] && { [ -n "$ASOF" ] || [ -n "$MODARG" ]; } || die "$USAGE"	[ -n "$ROOT" ] && [ -n "$ASOF" ] || die "$USAGE"	tests/scripts/mutation-sweep
+module-date-unchecked	scripts/mutation-sweep.sh	[ -z "$ASOF" ] || readings_date_ok "$ASOF" || die	[ -z "$ASOF" ] || [ -n "$MODARG" ] || readings_date_ok "$ASOF" || die	tests/scripts/mutation-sweep
+module-trailing-slash-kept	scripts/mutation-sweep.sh	while [ "${#MODARG}" -gt 1 ] && [ "${MODARG%/}" != "$MODARG" ]; do	while false; do	tests/scripts/mutation-sweep
+module-absolute-accepted	scripts/mutation-sweep.sh	case "$MODARG" in /*|[A-Za-z]:*) die	case "$MODARG" in NEVER) die	tests/scripts/mutation-sweep
+module-drive-letter-accepted	scripts/mutation-sweep.sh	case "$MODARG" in /*|[A-Za-z]:*) die	case "$MODARG" in /*) die	tests/scripts/mutation-sweep
+module-dotdot-accepted	scripts/mutation-sweep.sh	*/../*) die "--module	*/NEVER/*) die "--module	tests/scripts/mutation-sweep
+module-line-text	scripts/mutation-sweep.sh	(named with --module)\n' "$MODULE"	(named by --module)\n' "$MODULE"	tests/scripts/mutation-sweep
+module-report-title	scripts/mutation-sweep.sh	"${ASOF:-module $MODARG}"	"$ASOF"	tests/scripts/mutation-sweep
+module-value-not-required	scripts/mutation-sweep.sh	--module) [ $# -ge 2 ] && [ -n "$2" ] || die "--module takes a folder"	--module) [ $# -ge 1 ] && [ -n "${2:-}" ] || true	tests/scripts/mutation-sweep

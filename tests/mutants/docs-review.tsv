@@ -1,0 +1,215 @@
+# id	file	old	new	filter  -  see tests/mutants.sh. Each row breaks one fact of /sparkle:docs-review (its command file, the flow, the classes and homes, the decision loop, the agent) and tests/context/docs-review must go red.
+cmd-description-changed	commands/docs-review.md	then fix them one decision at a time	then fix them all at once	tests/context/docs-review
+cmd-hint-loses-scan-only	commands/docs-review.md	argument-hint: [folder or glob] [--scan-only]	argument-hint: [folder or glob]	tests/context/docs-review
+cmd-model-invocable	commands/docs-review.md	disable-model-invocation: true	disable-model-invocation: false	tests/context/docs-review
+cmd-preflight-line-changed	commands/docs-review.md	**Run the preflight per	**Run the checks per	tests/context/docs-review
+cmd-preflight-not-listed	commands/docs-review.md	the version check, discovery, slug resolution, the branch sync and the phase gate	the version check	tests/context/docs-review
+cmd-needs-sparkle-dir	commands/docs-review.md	It runs with no `.sparkle/`. 	<EMPTY>	tests/context/docs-review
+cmd-flags-line-wrong	commands/docs-review.md	Flags: --scan-only	Flags: --scan	tests/context/docs-review
+cmd-scan-only-does-more	commands/docs-review.md	prints what it measured: no agent, no branch, no report file.	prints what it measured, then reviews.	tests/context/docs-review
+cmd-usage-heading-renamed	commands/docs-review.md	## Usage	## Examples	tests/context/docs-review
+cmd-usage-no-scan-only-example	commands/docs-review.md	/sparkle:docs-review --scan-only       # print the measurements only	/sparkle:docs-review --dry-run         # print the measurements only	tests/context/docs-review
+cmd-usage-no-folder-example	commands/docs-review.md	/sparkle:docs-review docs/             # review one folder	/sparkle:docs-review                   # review one folder	tests/context/docs-review
+cmd-flow-path-changed	commands/docs-review.md	context/docs-review/flow.md	context/docs-review/steps.md	tests/context/docs-review
+cmd-classes-path-changed	commands/docs-review.md	context/docs-review/classes-and-homes.md	context/docs-review/classes.md	tests/context/docs-review
+cmd-loop-path-changed	commands/docs-review.md	context/docs-review/decision-loop.md	context/docs-review/loop.md	tests/context/docs-review
+cmd-sweep-rules-not-loaded	commands/docs-review.md	`${CLAUDE_PLUGIN_ROOT}/context/sweep-findings.md`	`${CLAUDE_PLUGIN_ROOT}/context/findings.md`	tests/context/docs-review
+cmd-agent-can-write	commands/docs-review.md	it has no tool that writes, so a doc changes only through a decision you approved	it may edit the docs itself	tests/context/docs-review
+cmd-changes-code	commands/docs-review.md	- Change code. A place where the code looks wrong is listed	- Fix code. A place where the code looks wrong is fixed	tests/context/docs-review
+cmd-edits-unapproved-doc	commands/docs-review.md	- Edit a doc you have not said yes to.	- Edit docs freely.	tests/context/docs-review
+cmd-model-may-run-it	commands/docs-review.md	a person starts it, and `/sparkle:go` does not	`/sparkle:go` starts it	tests/context/docs-review
+cmd-branch-name-changed	commands/docs-review.md	| `sparkle/docs-review-<date>` | One commit	| `chore/docs-review-<date>` | One commit	tests/context/docs-review
+cmd-report-path-changed	commands/docs-review.md	`<git common dir>/sparkle-sweeps/docs-review-<date>.md`	`.untracked/docs-review-<date>.md`	tests/context/docs-review
+cmd-drift-mark-changed	commands/docs-review.md	`dismissed: fixed by /sparkle:docs-review <date>`	`fixed: <date>`	tests/context/docs-review
+cmd-next-likely-pr-changed	commands/docs-review.md	`Next likely: merge the docs-review PR`	`Next likely: /sparkle:close`	tests/context/docs-review
+cmd-next-likely-scan-changed	commands/docs-review.md	`Next likely: /sparkle:docs-review`	`Next likely: /sparkle:go`	tests/context/docs-review
+flow-rule-1-renamed	context/docs-review/flow.md	**Measure before opinion.**	**Rule.**	tests/context/docs-review
+flow-rule-2-renamed	context/docs-review/flow.md	**Retrieval over recall.**	**Rule.**	tests/context/docs-review
+flow-rule-3-renamed	context/docs-review/flow.md	**Say what you did not read.**	**Rule.**	tests/context/docs-review
+flow-rule-4-renamed	context/docs-review/flow.md	**Follow the project's own doc rules; do not impose yours.**	**Rule.**	tests/context/docs-review
+flow-rule-5-renamed	context/docs-review/flow.md	**Route, never just delete.**	**Rule.**	tests/context/docs-review
+flow-rule-6-renamed	context/docs-review/flow.md	**One decision per turn.**	**Rule.**	tests/context/docs-review
+flow-rule-7-renamed	context/docs-review/flow.md	**Deliberate twins are not defects.**	**Rule.**	tests/context/docs-review
+flow-rule-count-six	context/docs-review/flow.md	7. **Deliberate twins are not defects.**	7. Deliberate twins are not defects.	tests/context/docs-review
+flow-not-looked-at-typed	context/docs-review/flow.md	The Not checked list is worked out by the scan, not typed	The Not checked list is typed by hand	tests/context/docs-review
+flow-fetch-dropped	context/docs-review/flow.md	Run `git fetch origin --prune`. With `--scan-only`, skip the rest of this section	With `--scan-only`, skip the rest of this section	tests/context/docs-review
+flow-branch-row-changed	context/docs-review/flow.md	`sparkle/docs-review-<date>` row of	`chore/docs-review-<date>` row of	tests/context/docs-review
+flow-date-command-changed	context/docs-review/flow.md	`<date>` is `date -u +%Y-%m-%d`, and a second run on the same day takes `<date>-2`, `-3`	`<date>` is the day	tests/context/docs-review
+flow-base-changed	context/docs-review/flow.md	The base is `origin/<pr_target>`, or with no `.sparkle/sparkle-config.md` the branch `origin/HEAD` points at (`git symbolic-ref --short refs/remotes/origin/HEAD`)	The base is `main`	tests/context/docs-review
+flow-no-default-branch-text	context/docs-review/flow.md	`origin/HEAD is not set. [NO DEFAULT BRANCH]`	`no base branch`	tests/context/docs-review
+flow-no-default-branch-fix	context/docs-review/flow.md	`Fix: run git remote set-head origin --auto`	`Fix: set a base`	tests/context/docs-review
+flow-worktree-path-changed	context/docs-review/flow.md	`<worktree_root>/sparkle-docs-review-<date>`	`<worktree_root>/docs-review-<date>`	tests/context/docs-review
+flow-worktree-root-script	context/docs-review/flow.md	bash "${CLAUDE_PLUGIN_ROOT}/scripts/worktree-root.sh" "$(pwd)" [<metadata_branch>]	~/sparkle-wt	tests/context/docs-review
+flow-worktree-setup-used	context/docs-review/flow.md	`scripts/worktree-setup.sh` refuses a branch that is not a task branch, so cut it directly	`scripts/worktree-setup.sh` cuts it	tests/context/docs-review
+flow-worktree-add-tracks	context/docs-review/flow.md	git worktree add --no-track -b sparkle/docs-review-<date> <worktree path> <base>	git worktree add -b sparkle/docs-review-<date> <worktree path> <base>	tests/context/docs-review
+flow-report-path-changed	context/docs-review/flow.md	`<git common dir>/sparkle-sweeps/docs-review-<date>.md`	`.untracked/docs-review-<date>.md`	tests/context/docs-review
+flow-report-common-dir-changed	context/docs-review/flow.md	git rev-parse --path-format=absolute --git-common-dir	git rev-parse --show-toplevel	tests/context/docs-review
+flow-report-committed	context/docs-review/flow.md	never committed, never inside a worktree	committed with the docs	tests/context/docs-review
+flow-drift-copy-path	context/docs-review/flow.md	scripts/show-at.sh" origin/<metadata_branch> .sparkle/roadmap/doc-drift.md	scripts/show-at.sh" HEAD .sparkle/roadmap/doc-drift.md	tests/context/docs-review
+flow-drift-copy-dest	context/docs-review/flow.md	<git common dir>/sparkle-sweeps/doc-drift-<date>.md	.sparkle/.local/doc-drift.md	tests/context/docs-review
+flow-scan-flags-changed	context/docs-review/flow.md	--root <worktree> [--scope <folder or glob>] [--drift <doc-drift copy>] [--role <role>=<glob>]...	<worktree>	tests/context/docs-review
+flow-role-flag-changed	context/docs-review/flow.md	pass one `--role <forward|history|router>=<glob>`	pass the roles in prose	tests/context/docs-review
+flow-before-count-lost	context/docs-review/flow.md	Its last `scan:` line is the before count the PR carries.	Its output is not kept.	tests/context/docs-review
+flow-refs-not-covered-lost	context/docs-review/flow.md	`refs: not covered — <why>` means broken references were not counted.	`refs: not covered — <why>` is noise.	tests/context/docs-review
+flow-refs-scope-lost	context/docs-review/flow.md	`refs-scope: <k> of <n> doc(s)` means the reference check read only README, CONTRIBUTING and `docs/`.	`refs-scope:` is noise.	tests/context/docs-review
+flow-loaded-lines-lost	context/docs-review/flow.md	The files loaded every session** are the scan's `loaded:` lines.	The files loaded every session** are listed by hand.	tests/context/docs-review
+flow-loaded-not-weighted	context/docs-review/flow.md	so they are reported on their own and weighted highest	so they are reported	tests/context/docs-review
+flow-overlap-limit-lost	context/docs-review/flow.md	Verbatim overlap finds only a copied run of 14 or more words.	Overlap finds duplication.	tests/context/docs-review
+flow-scan-only-reviews	context/docs-review/flow.md	With `--scan-only`: print the scan's output as it is	With `--scan-only`: summarise the scan	tests/context/docs-review
+flow-scan-only-writes	context/docs-review/flow.md	No agent, no branch, no report file.	Agents run as usual.	tests/context/docs-review
+flow-drift-first-findings-lost	context/docs-review/flow.md	They are this review's first findings.	They are optional reading.	tests/context/docs-review
+flow-drift-line-lost	context/docs-review/flow.md	`drift: <open> open, <fixed> fixed, <dismissed> dismissed`	`drift: <n>`	tests/context/docs-review
+flow-open-entry-def-lost	context/docs-review/flow.md	An open entry has no `dismissed:` line under it.	An open entry is any bullet.	tests/context/docs-review
+flow-carried-in-dispatch-lost	context/docs-review/flow.md	(`CARRIED IN` in the dispatch)	(by hand)	tests/context/docs-review
+flow-subagent-type-changed	context/docs-review/flow.md	- subagent_type: "sparkle:docs-review-agent"	- subagent_type: "sparkle:docs-checker"	tests/context/docs-review
+flow-dispatch-letters-changed	context/docs-review/flow.md	- description: "SM · Docs check <group-slug>"	- description: "OH · Docs check <group-slug>"	tests/context/docs-review
+flow-dispatch-model-literal	context/docs-review/flow.md	- prompt: [the template below]	- model: "opus"	tests/context/docs-review
+flow-template-root-lost	context/docs-review/flow.md	ROOT (read from here, absolute path): <the worktree>	ROOT: here	tests/context/docs-review
+flow-template-docs-lost	context/docs-review/flow.md	DOCS:	FILES:	tests/context/docs-review
+flow-template-rules-lost	context/docs-review/flow.md	PROJECT DOC RULES:	RULES:	tests/context/docs-review
+flow-template-carried-lost	context/docs-review/flow.md	CARRIED IN:	OPEN ITEMS:	tests/context/docs-review
+flow-template-scan-lost	context/docs-review/flow.md	SCAN LINES:	SCAN:	tests/context/docs-review
+flow-history-doc-sent	context/docs-review/flow.md	except a doc whose role is `history`	except none	tests/context/docs-review
+flow-history-note-lost	context/docs-review/flow.md	with the note `history doc`	with no note	tests/context/docs-review
+flow-measure-tool-lost	context/docs-review/flow.md	scripts/scout-measure.sh" --root <worktree> <the group's docs>	wc -c <the group's docs>	tests/context/docs-review
+flow-half-budget-changed	context/docs-review/flow.md	prints a `total` line of at most half the Sonnet budget	prints a `total` line of at most the Sonnet budget	tests/context/docs-review
+flow-budget-call-changed	context/docs-review/flow.md	mb_budget "$2" sonnet 400000	mb_budget "$2" opus 400000	tests/context/docs-review
+flow-budget-default-changed	context/docs-review/flow.md	so a group is at most 200000 tokens	so a group is as large as it likes	tests/context/docs-review
+flow-measure-dir-lost	context/docs-review/flow.md	the measure tool refuses a directory, so pass files	pass a directory	tests/context/docs-review
+flow-parallel-cap-changed	context/docs-review/flow.md	At most five at once.	All at once.	tests/context/docs-review
+flow-wait-lost	context/docs-review/flow.md	wait for every notification before Classify	carry on while they run	tests/context/docs-review
+flow-redispatch-lost	context/docs-review/flow.md	dispatch the group again once	ignore it	tests/context/docs-review
+flow-reason-lost	context/docs-review/flow.md	`checker did not report it`	`unknown`	tests/context/docs-review
+flow-unconfirmed-wrong-kept	context/docs-review/flow.md	A `WRONG:` line the session cannot confirm by opening the file it names is dropped.	A `WRONG:` line is always kept.	tests/context/docs-review
+flow-entry-recheck-lost	context/docs-review/flow.md	probably no longer holds. Open the deciding file once before treating it as fixed.	is fixed.	tests/context/docs-review
+flow-basis-rule-lost	context/docs-review/flow.md	A scan line is a finding with basis `measured`. A `WRONG:` line and anything the session decides by reading is basis `read`.	Every finding is basis `measured`.	tests/context/docs-review
+flow-confirmed-allowed	context/docs-review/flow.md	Never write "confirmed" or "reproduced" on a `read` finding	Write "confirmed" where you are sure	tests/context/docs-review
+flow-code-suspect-counted	context/docs-review/flow.md	`CODE SUSPECT:` lines are not doc findings.	`CODE SUSPECT:` lines are doc findings.	tests/context/docs-review
+flow-unchecked-counted	context/docs-review/flow.md	`UNCHECKED:` lines are claims nobody could settle.	`UNCHECKED:` lines are findings.	tests/context/docs-review
+flow-info-counted	context/docs-review/flow.md	An INFO-only observation is not a finding	An INFO-only observation is a Minor finding	tests/context/docs-review
+flow-heading-loaded-renamed	context/docs-review/flow.md	## Loaded every session	## Loaded each session	tests/context/docs-review
+flow-heading-carried-renamed	context/docs-review/flow.md	## Carried in	## Carried over	tests/context/docs-review
+flow-heading-notchecked-renamed	context/docs-review/flow.md	## Not checked	## Unchecked	tests/context/docs-review
+flow-heading-after-renamed	context/docs-review/flow.md	## Scan before and after	## Scan after	tests/context/docs-review
+flow-table-columns-changed	context/docs-review/flow.md	`| # | class | doc | size | basis | severity | home |`	`| # | class | doc |`	tests/context/docs-review
+flow-scope-scan-line-lost	context/docs-review/flow.md	and the scan's `scan:` line verbatim	and a summary	tests/context/docs-review
+flow-checked-bullet-changed	context/docs-review/flow.md	`- <path> — <n> claim(s) read, <m> wrong, <u> unchecked` bullet per doc	`<path>: <n>` line per doc	tests/context/docs-review
+flow-notchecked-bullet-changed	context/docs-review/flow.md	`- <path> — <reason>` bullet per doc	`<path>` in a paragraph	tests/context/docs-review
+flow-decisions-format-changed	context/docs-review/flow.md	one `### D<n>` per decision, with the commit it landed in	one paragraph	tests/context/docs-review
+flow-coverage-call-changed	context/docs-review/flow.md	docs-review-scan.sh" --coverage <report file> --root <worktree> [--scope <folder or glob>]	docs-review-scan.sh" --report <report file>	tests/context/docs-review
+flow-coverage-missing-lost	context/docs-review/flow.md	Every `coverage: missing <path>` line is a doc the scan listed that is in neither list	Every missing line is noise	tests/context/docs-review
+flow-coverage-pass-lost	context/docs-review/flow.md	Carry on only on `coverage: PASS`.	Carry on regardless.	tests/context/docs-review
+flow-opening-report-long	context/docs-review/flow.md	print the opening report, short	print the whole report	tests/context/docs-review
+flow-evidence-in-chat	context/docs-review/flow.md	The evidence stays in the file.	The evidence is printed.	tests/context/docs-review
+classes-wrong-claim-renamed	context/docs-review/classes-and-homes.md	| **Wrong claim** |	| **Other** |	tests/context/docs-review
+classes-duplicate-renamed	context/docs-review/classes-and-homes.md	| **Duplicate** |	| **Other** |	tests/context/docs-review
+classes-stale-snapshot-renamed	context/docs-review/classes-and-homes.md	| **Stale snapshot** |	| **Other** |	tests/context/docs-review
+classes-history-in-a-forward-doc-renamed	context/docs-review/classes-and-homes.md	| **History in a forward doc** |	| **Other** |	tests/context/docs-review
+classes-router-carrying-narrative-renamed	context/docs-review/classes-and-homes.md	| **Router carrying narrative** |	| **Other** |	tests/context/docs-review
+classes-summary-of-another-doc-renamed	context/docs-review/classes-and-homes.md	| **Summary of another doc** |	| **Other** |	tests/context/docs-review
+classes-lesson-filed-under-its-instance-renamed	context/docs-review/classes-and-homes.md	| **Lesson filed under its instance** |	| **Other** |	tests/context/docs-review
+classes-open-item-buried-in-history-renamed	context/docs-review/classes-and-homes.md	| **Open item buried in history** |	| **Other** |	tests/context/docs-review
+classes-wrong-pointer-or-contradiction-renamed	context/docs-review/classes-and-homes.md	| **Wrong pointer or contradiction** |	| **Other** |	tests/context/docs-review
+classes-auto-loaded-bloat-renamed	context/docs-review/classes-and-homes.md	| **Auto-loaded bloat** |	| **Other** |	tests/context/docs-review
+classes-deliberate-twin-renamed	context/docs-review/classes-and-homes.md	| **Deliberate twin** |	| **Other** |	tests/context/docs-review
+classes-count-rule-lost	context/docs-review/classes-and-homes.md	A count compared with the code is a Wrong claim; a count compared with its own list is a Wrong pointer or contradiction.	Counts are Wrong claims.	tests/context/docs-review
+classes-severity-scale-lost	context/docs-review/classes-and-homes.md	Severity is `taxonomy://FINDING_SEVERITY`	Severity is high, medium or low	tests/context/docs-review
+classes-blocker-rule-lost	context/docs-review/classes-and-homes.md	| Blocker | A reader who follows the doc does the wrong thing	| Blocker | A doc is long	tests/context/docs-review
+classes-major-rule-lost	context/docs-review/classes-and-homes.md	| Major | Two docs disagree	| Major | A doc is untidy	tests/context/docs-review
+classes-minor-rule-lost	context/docs-review/classes-and-homes.md	| Minor | A duplicate that still agrees	| Minor | A doc is wrong	tests/context/docs-review
+classes-twin-decision-lost	context/docs-review/classes-and-homes.md	the decision "keep, and mark each as the other's twin"	the decision "merge them"	tests/context/docs-review
+homes-changelog-lost	context/docs-review/classes-and-homes.md	| What happened, when, with numbers | The changelog (or the project's history doc) |	| What happened, when, with numbers | The roadmap |	tests/context/docs-review
+homes-lessons-lost	context/docs-review/classes-and-homes.md	| A rule the event taught | The lessons file, filed under its mechanism |	| A rule the event taught | The changelog |	tests/context/docs-review
+homes-roadmap-lost	context/docs-review/classes-and-homes.md	| A live question, task or owed fix | The roadmap or open-concerns doc |	| A live question, task or owed fix | The changelog |	tests/context/docs-review
+homes-rulings-lost	context/docs-review/classes-and-homes.md	| A ruling that must not be re-litigated | The rulings register |	| A ruling that must not be re-litigated | The roadmap |	tests/context/docs-review
+homes-definition-lost	context/docs-review/classes-and-homes.md	| What a thing is | One or two sentences where it is defined |	| What a thing is | A new doc |	tests/context/docs-review
+homes-repetition-lost	context/docs-review/classes-and-homes.md	| Nothing (pure repetition) | Delete, leaving a pointer |	| Nothing (pure repetition) | Delete |	tests/context/docs-review
+homes-ask-first-lost	context/docs-review/classes-and-homes.md	ask before creating a new document. Prefer a new section or a new row	create a new document	tests/context/docs-review
+classes-scan-overlap-unmapped	context/docs-review/classes-and-homes.md	| `overlap:` |	| `xoverlap:` |	tests/context/docs-review
+classes-scan-status-unmapped	context/docs-review/classes-and-homes.md	| `status:` |	| `xstatus:` |	tests/context/docs-review
+classes-scan-count-unmapped	context/docs-review/classes-and-homes.md	| `count:` |	| `xcount:` |	tests/context/docs-review
+classes-scan-index-unmapped	context/docs-review/classes-and-homes.md	| `index:` |	| `xindex:` |	tests/context/docs-review
+classes-scan-snapshot-unmapped	context/docs-review/classes-and-homes.md	| `snapshot:` |	| `xsnapshot:` |	tests/context/docs-review
+classes-scan-unresolved-unmapped	context/docs-review/classes-and-homes.md	| `unresolved:` |	| `xunresolved:` |	tests/context/docs-review
+classes-scan-loaded-unmapped	context/docs-review/classes-and-homes.md	| `loaded:` |	| `xloaded:` |	tests/context/docs-review
+loop-batched	context/docs-review/decision-loop.md	Present **one** decision per turn. Never batch questions.	Present the decisions together.	tests/context/docs-review
+loop-size-tag-lost	context/docs-review/decision-loop.md	a **size tag**: ⚡ 2 min · ☕ 10 min · 🔨 needs a session	a **size tag**	tests/context/docs-review
+loop-analogy-lost	context/docs-review/decision-loop.md	a plain-language **analogy**, one line	a long explanation	tests/context/docs-review
+loop-options-order	context/docs-review/decision-loop.md	the **options**, with a recommendation first	the **options**	tests/context/docs-review
+loop-payoff-order-lost	context/docs-review/decision-loop.md	Order them by payoff, highest first: wrong claims of severity Blocker first	Order them as found: wrong claims of severity Blocker last	tests/context/docs-review
+loop-one-fact-many-decisions	context/docs-review/decision-loop.md	one fact in three places is one decision	one fact in three places is three decisions	tests/context/docs-review
+loop-skip-not-recorded	context/docs-review/decision-loop.md	record the decision in the report as `skipped`	forget it	tests/context/docs-review
+loop-skip-reraised	context/docs-review/decision-loop.md	Do not raise it again in this run.	Raise it again at the end.	tests/context/docs-review
+loop-edit-before-yes	context/docs-review/decision-loop.md	so nothing is edited before a yes	so edits start at once	tests/context/docs-review
+loop-protected-branch	context/docs-review/decision-loop.md	on `sparkle/docs-review-<date>`, never on a protected branch	on the default branch	tests/context/docs-review
+loop-route-lost	context/docs-review/decision-loop.md	the fact moves to its home first	the fact is deleted	tests/context/docs-review
+loop-pointer-lost	context/docs-review/decision-loop.md	what stays behind is a pointer and at most one line	what stays behind is nothing	tests/context/docs-review
+loop-commit-batched	context/docs-review/decision-loop.md	Commit with the Bash tool, one commit per decision, `docs: <what the decision did>`. Never skip commit hooks.	Commit everything at the end.	tests/context/docs-review
+loop-hook-block-lost	context/docs-review/decision-loop.md	A commit a hook blocked was not made	A hook block can be ignored	tests/context/docs-review
+loop-scan-rerun-lost	context/docs-review/decision-loop.md	Run the scan again, with the same arguments as the first run.	Do not run the scan again.	tests/context/docs-review
+loop-unresolved-allowed	context/docs-review/decision-loop.md	a fix must not add an `unresolved:` line or raise a class count	a fix may add unresolved lines	tests/context/docs-review
+loop-decision-record-lost	context/docs-review/decision-loop.md	Write the decision into the report's `## Decisions` as `### D<n>`	Write the decision into the PR body	tests/context/docs-review
+loop-drift-mark-changed	context/docs-review/decision-loop.md	dismissed: fixed by /sparkle:docs-review <YYYY-MM-DD>	fixed: <YYYY-MM-DD>	tests/context/docs-review
+loop-drift-text-rewritten	context/docs-review/decision-loop.md	leave the bullet's own text word for word	tidy the bullet's text	tests/context/docs-review
+loop-drift-mark-new-format	context/docs-review/decision-loop.md	It is the existing `dismissed:` mark, so `scripts/doc-drift-check.sh` still reads the entry as kept	It is a new mark	tests/context/docs-review
+loop-collapsed-routing-changed	context/docs-review/decision-loop.md	**Collapsed** (`pr_target` is `metadata_branch`): the edit is on `sparkle/docs-review-<date>`, in the same commit as the fix.	**Collapsed**: the edit is on the default branch.	tests/context/docs-review
+loop-split-routing-changed	context/docs-review/decision-loop.md	**Split**: the marks go on `sparkle/admin`	**Split**: the marks go on the docs-review branch	tests/context/docs-review
+loop-split-one-commit-lost	context/docs-review/decision-loop.md	write them once, in one commit, after the last decision	write them with each fix	tests/context/docs-review
+branch-routing-mark-changed	context/branch-routing.md	dismissed: fixed by /sparkle:docs-review <YYYY-MM-DD>	fixed: <YYYY-MM-DD>	tests/context/docs-review
+loop-build-handoff-lost	context/docs-review/decision-loop.md	Print it as a request for `/sparkle:build`, and record it in the report as `handed to build`	Apply it anyway	tests/context/docs-review
+loop-build-request-shape	context/docs-review/decision-loop.md	/sparkle:build "Docs: <what to change>, in <the docs>.	/sparkle:build "do it.	tests/context/docs-review
+loop-code-suspect-edited	context/docs-review/decision-loop.md	A `Code suspect:` finding is handled the same way: it is not a doc edit	A `Code suspect:` finding is fixed in the code	tests/context/docs-review
+loop-standing-rule-imposed	context/docs-review/decision-loop.md	propose a standing rule, and print it. Do not impose it.	add a standing rule.	tests/context/docs-review
+loop-rule-one-home-lost	context/docs-review/decision-loop.md	**One home per fact.**	**One place.**	tests/context/docs-review
+loop-rule-graduate-lost	context/docs-review/decision-loop.md	**Entries graduate.**	**Entries stay.**	tests/context/docs-review
+loop-rule-check-lost	context/docs-review/decision-loop.md	**A mechanical check**	**A reminder**	tests/context/docs-review
+loop-claude-md-without-yes	context/docs-review/decision-loop.md	Offer to add it to the project's `CLAUDE.md`, and add it only on a yes	Add it to the project's `CLAUDE.md`	tests/context/docs-review
+loop-no-decision-pr	context/docs-review/decision-loop.md	`No decision was applied, so no PR was opened.`	`Opening the PR.`	tests/context/docs-review
+loop-smaller-lost	context/docs-review/decision-loop.md	Close with what got smaller: bytes removed, docs removed, and the per-session cost saved	Close with a thank you	tests/context/docs-review
+loop-coverage-rerun-lost	context/docs-review/decision-loop.md	Rerun the coverage check; it must still print `coverage: PASS`.	Skip the coverage check.	tests/context/docs-review
+loop-pr-title-changed	context/docs-review/decision-loop.md	`docs: docs review <date> (<n> decision(s) applied)`	`docs: review`	tests/context/docs-review
+pr-conventions-title-changed	context/pr-conventions.md	`docs: docs review <date> (<n> decision(s) applied)`	`docs: review`	tests/context/docs-review
+loop-label-lost	context/docs-review/decision-loop.md	provision `sparkle:docs-review` first	skip the label	tests/context/docs-review
+loop-scan-lines-lost	context/docs-review/decision-loop.md	Verification carries the before and after `scan:` lines.	Verification is short.	tests/context/docs-review
+loop-read-not-measured-lost	context/docs-review/decision-loop.md	the claim checks are read, not measured	the claim checks are measured	tests/context/docs-review
+loop-body-guard-lost	context/docs-review/decision-loop.md	scripts/pr-body-guard.sh" <body file>	scripts/lint.sh" <body file>	tests/context/docs-review
+loop-body-file-lost	context/docs-review/decision-loop.md	Publish with `--body-file`	Publish with `--body`	tests/context/docs-review
+loop-body-exit2-lost	context/docs-review/decision-loop.md	exit 2 means the check could not run, so do not publish	exit 2 can be ignored	tests/context/docs-review
+loop-next-likely-changed	context/docs-review/decision-loop.md	Next likely: merge the docs-review PR	Next likely: /sparkle:close	tests/context/docs-review
+agent-name-changed	agents/docs-review-agent.md	name: docs-review-agent	name: docs-checker	tests/context/docs-review
+agent-description-changed	agents/docs-review-agent.md	claim by claim against the file that decides each claim	line by line	tests/context/docs-review
+agent-model-changed	agents/docs-review-agent.md	model: sonnet	model: opus	tests/context/docs-review
+agent-effort-changed	agents/docs-review-agent.md	effort: medium	effort: high	tests/context/docs-review
+agent-tools-gain-write	agents/docs-review-agent.md	tools: Read, Glob, Grep, Bash	tools: Read, Write, Glob, Grep, Bash	tests/context/docs-review
+agent-tools-gain-edit	agents/docs-review-agent.md	tools: Read, Glob, Grep, Bash	tools: Read, Edit, Glob, Grep, Bash	tests/context/docs-review
+agent-read-only-lost	agents/docs-review-agent.md	You are read-only.	You may fix small things.	tests/context/docs-review
+agent-bash-reading-lost	agents/docs-review-agent.md	`Bash` is for reading	`Bash` is for anything	tests/context/docs-review
+agent-redirect-allowed	agents/docs-review-agent.md	Do not redirect output into a file	Redirect output where you like	tests/context/docs-review
+agent-decides-homes	agents/docs-review-agent.md	You do not fix anything, classify anything, or decide where a fact should live	You fix and classify	tests/context/docs-review
+agent-root-lost	agents/docs-review-agent.md	Read the docs and the code from here and from nowhere else.	Read from anywhere.	tests/context/docs-review
+agent-wrong-line-changed	agents/docs-review-agent.md	WRONG: <doc>:<line> | was: <the claim> | should be: <what the file shows> | decided by: <file> — <symbol or line>	WRONG: <doc> | <the claim>	tests/context/docs-review
+agent-unchecked-line-changed	agents/docs-review-agent.md	UNCHECKED: <doc>:<line> | <the claim> | <why it could not be checked>	UNCHECKED: <doc> | <the claim>	tests/context/docs-review
+agent-suspect-line-changed	agents/docs-review-agent.md	CODE SUSPECT: <doc>:<line> | <what the doc says> | <file> — <why the code looks wrong>	SUSPECT: <doc> | <why>	tests/context/docs-review
+agent-checked-line-changed	agents/docs-review-agent.md	CHECKED: <doc> — <n> claim(s) read, <m> wrong, <u> unchecked	CHECKED: <doc>	tests/context/docs-review
+agent-checked-once-lost	agents/docs-review-agent.md	One `CHECKED:` line for every doc you were given, exactly once	One `CHECKED:` line for the group	tests/context/docs-review
+agent-no-checked-counts	agents/docs-review-agent.md	a doc with no `CHECKED:` line counts as not checked	a doc with no `CHECKED:` line counts as clean	tests/context/docs-review
+agent-clean-doc-padded	agents/docs-review-agent.md	A doc with nothing wrong has only its `CHECKED:` line.	A doc with nothing wrong gets a short note.	tests/context/docs-review
+agent-recall-evidence	agents/docs-review-agent.md	A claim whose deciding file you did not open this run is never a WRONG line.	A claim you remember to be wrong is a WRONG line.	tests/context/docs-review
+agent-evidence-or-silence-lost	agents/docs-review-agent.md	Every `WRONG:` line carries a `decided by:` file you opened in this run.	A `WRONG:` line may rest on memory.	tests/context/docs-review
+agent-search-before-missing-lost	agents/docs-review-agent.md	Before you report a file, section, flag or archive as missing, search the whole tree	Report a missing file at once	tests/context/docs-review
+agent-large-doc-skipped	agents/docs-review-agent.md	the sections you did not reach are reported as unchecked, never skipped silently	the sections you did not reach are skipped	tests/context/docs-review
+agent-history-wrong	agents/docs-review-agent.md	A history doc is not wrong because the code moved on.	A history doc is wrong when the code moved on.	tests/context/docs-review
+agent-retired-pointer-lost	agents/docs-review-agent.md	a pointer to a file that the changelog, or the doc itself, says was deleted, moved or renamed	a pointer	tests/context/docs-review
+agent-numbering-lost	agents/docs-review-agent.md	a list whose items are cited by number elsewhere and are now out of order	a list	tests/context/docs-review
+agent-carried-wrong-lost	agents/docs-review-agent.md	When it is still wrong, return it as a `WRONG:` line like any other.	When it is still wrong, ignore it.	tests/context/docs-review
+agent-carried-gone-lost	agents/docs-review-agent.md	When it no longer holds, return nothing for it	When it no longer holds, return an `UNCHECKED:` line	tests/context/docs-review
+agent-suspect-spare-lost	agents/docs-review-agent.md	Be sparing: name the reason or leave it out.	Report every doubt.	tests/context/docs-review
+agent-suspect-fix-offered	agents/docs-review-agent.md	you do not suggest a fix to the code	you suggest a fix to the code	tests/context/docs-review
+agent-stays-in-group-lost	agents/docs-review-agent.md	write findings only about the docs of DOCS	write findings about any doc	tests/context/docs-review
+agent-taste-judged	agents/docs-review-agent.md	Length, tone, structure and where a fact should live belong to the session's classes.	Judge length and tone too.	tests/context/docs-review
+agent-input-root-renamed	agents/docs-review-agent.md	- **ROOT**	- **DIR**	tests/context/docs-review
+agent-input-docs-renamed	agents/docs-review-agent.md	- **DOCS**	- **FILES**	tests/context/docs-review
+agent-input-rules-renamed	agents/docs-review-agent.md	- **PROJECT DOC RULES**	- **RULES**	tests/context/docs-review
+agent-input-carried-renamed	agents/docs-review-agent.md	- **CARRIED IN**	- **OPEN**	tests/context/docs-review
+agent-input-scan-renamed	agents/docs-review-agent.md	- **SCAN LINES**	- **SCAN**	tests/context/docs-review
+agent-shouting	agents/docs-review-agent.md	**Evidence or silence.**	**MUST be evidence.**	tests/context/docs-review

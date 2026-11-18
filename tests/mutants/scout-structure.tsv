@@ -1,0 +1,32 @@
+# id	file	old	new	filter	[only:<os>]  —  see tests/mutants.sh. Breaks of scripts/scout-structure.sh and of Scout's prompt text for its report.
+no-ledger-rows-no-longer-silent	scripts/scout-structure.sh	[ "${ROWS:-0}" -gt 0 ] || exit 0	:	tests/scripts/scout-structure
+ledger-read-from-the-working-tree	scripts/scout-structure.sh	bash "$SCRIPT_DIR/show-at.sh" -C "$ROOT" "$REF" "$LEDGER_PATH" > "$LEDGER_COPY"	cat "$ROOT/$LEDGER_PATH" > "$LEDGER_COPY"	tests/scripts/scout-structure
+line-limit-copied	scripts/scout-structure.sh	LINE_LIMIT=${line#SOURCE_LINE_LIMIT=}	LINE_LIMIT=500	tests/scripts/scout-structure
+import-limit-copied	scripts/scout-structure.sh	IMP_LIMIT=${line#IMPORT_LIMIT=}	IMP_LIMIT=15	tests/scripts/scout-structure
+streak-count-copied	scripts/scout-structure.sh	S_PATH+=("$name"); S_K+=("$k")	S_PATH+=("$name"); S_K+=(3)	tests/scripts/scout-structure
+at-the-line-limit-counts-as-over	scripts/scout-structure.sh	[ "$n" -gt "$LINE_LIMIT" ]	[ "$n" -ge "$LINE_LIMIT" ]	tests/scripts/scout-structure
+at-the-import-limit-counts-as-over	scripts/scout-structure.sh	[ "$m" -gt "$IMP_LIMIT" ]	[ "$m" -ge "$IMP_LIMIT" ]	tests/scripts/scout-structure
+streak-part-dropped	scripts/scout-structure.sh	READING="${READING:+$READING; }${S_K[i]} close-outs running"	:	tests/scripts/scout-structure
+a-grown-file-is-not-measured	scripts/scout-structure.sh	if [ "$SCAN_RC" -le 1 ]; then	if [ "$SCAN_RC" -eq 0 ]; then	tests/scripts/scout-structure
+item-status-not-read	scripts/scout-structure.sh	if (!proposed || tasks) exit	if (0) exit	tests/scripts/scout-structure
+scheduled-item-shown	scripts/scout-structure.sh	if (!proposed || tasks) exit	if (!proposed) exit	tests/scripts/scout-structure
+gap-files-shown	scripts/scout-structure.sh	.sparkle/roadmap/profile-gaps.md|.sparkle/roadmap/quality-gaps.md|.sparkle/roadmap/doc-drift.md) continue ;;	.sparkle/roadmap/none.md) continue ;;	tests/scripts/scout-structure
+observation-wins-over-crossing	scripts/scout-structure.sh	kind = crossing ? "crossing" : (observed ? "observation" : "")	kind = observed ? "observation" : (crossing ? "crossing" : "")	tests/scripts/scout-structure
+any-proposed-item-shown	scripts/scout-structure.sh	if (kind == "") exit	if (kind == "") kind = "observation"	tests/scripts/scout-structure
+part-of-a-longer-path-names-the-file	scripts/scout-structure.sh	if (before !~ /[A-Za-z0-9_.\/-]/ && after !~ /[A-Za-z0-9_\/-]/ && !(after == "." && next2 ~ /[A-Za-z0-9_]/)) return 1	return 1	tests/scripts/scout-structure
+a-pipe-path-is-printed	scripts/scout-structure.sh	case "$1" in ""|*'|'*|*[[:cntrl:]]*) return 1 ;; esac	case "$1" in "") return 1 ;; esac	tests/scripts/scout-structure
+crlf-item-not-stripped	scripts/scout-structure.sh	    { sub(/\r$/, "") }	<EMPTY>	tests/scripts/scout-structure	only:linux
+mode-b-prints-the-report-header	scripts/scout-structure.sh	if [ "${#FILES[@]}" -eq 0 ]; then	if true; then	tests/scripts/scout-structure
+a-file-given-twice-prints-twice	scripts/scout-structure.sh	for c in ${CAND[@]+"${CAND[@]}"}; do [ "$c" = "$1" ] && return 0; done	:	tests/scripts/scout-structure
+report-instructions-reworded	scripts/scout-structure.sh	  printf 'When a task in your split will change one of these files	  printf 'When a task of yours will change one of these files	tests/scripts/scout-structure
+report-prefix-the-agent-waits-for-renamed	scripts/scout-structure.sh	  printf 'STRUCTURE REPORT: files that close-outs	  printf 'Structure report: files that close-outs	tests/context/scout-structure
+prompt-order-loses-the-structure-report	context/scout.md	discovery projection, the scouting report, then the structure report, last and	discovery projection and the scouting report, last and	tests/context/scout-structure
+measure-step-no-longer-runs-mode-b	context/scout.md	bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-structure.sh --ref <metadata_branch> <file>...	bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-measure.sh <file>...	tests/context/scout-structure
+block-header-reworded	context/scout.md	STRUCTURE — files this plan changes that are already strained (a reading, not a gate)	STRUCTURE — strained files	tests/context/scout-structure
+no-call-row-left-out	context/scout.md	did not) reads `no call`.	did not) is left out.	tests/context/scout-structure
+block-becomes-a-gate	context/scout.md	it never fails the graph, adds no	it fails the graph when a file has no call, adds no	tests/context/scout-structure
+silent-graph-block-dropped	context/scout.md	then `Quality steps dropped: none.`, the STRUCTURE block	then `Quality steps dropped: none.`	tests/context/scout-structure
+headless-reply-drops-the-block	context/scout.md	then the STRUCTURE block when there is one, and a line that starts `DECISION_NEEDED: approve Scout graph` (add	and a line that starts `DECISION_NEEDED: approve Scout graph` (add	tests/context/scout-structure
+agent-ignores-the-report	agents/scout-agent.md	   - **When the prompt carries a STRUCTURE REPORT**, it names files earlier close-outs marked as	   - When the prompt has a report, it names files earlier close-outs marked as	tests/context/scout-structure
+agent-make-room-line-reshaped	agents/scout-agent.md	structure: <file> | <task-slug> | make room first: <task-slug-of-the-make-room-task>	structure: <file> | make room first	tests/context/scout-structure
+agent-call-lines-moved	agents/scout-agent.md	changes it, after the `split:` and `parallel:` lines:	changes it, before the task blocks:	tests/context/scout-structure

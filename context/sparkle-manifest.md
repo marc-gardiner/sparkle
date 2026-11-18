@@ -36,6 +36,7 @@ Exact names — all lower-case, kebab-case where multi-word, `.md` extension:
 | `design/` | `<slug>-<feature>.md` design docs, written by `/sparkle:spec`'s options stage |
 | `research/` | `/sparkle:spec` research-stage artifacts, all prefixed `<work-slug>-`: the `-options-analysis.md` verdict artifact plus its `-framing`, `-staging-*-evidence-brief`, `-DRP-*`, `-decisions-pending` and `-handoff` files, and `_interrupted/` (optional: research projects) |
 | `reflection/` | `<slug>-reflection.md`, and `<slug>-capture.md` written by `/sparkle:verify` |
+| `bug-hunt/` | `bug-hunt-<date>.md`: one hunt's remediation document and record, written by `/sparkle:bug-hunt` and committed on `sparkle/bug-hunt-<date>` (Work-Specific, `context/branch-routing.md` § Sparkle File Taxonomy); the next hunt reads the newest one for its `NOT SWEPT:` and `KNOWN NOT BUG:` lines (optional: written by the first hunt) |
 | `completed/` | `<slug>-*.md` completed-task close-out docs |
 | `agent-rules/` | user-authored rule files (`<topic>.md`) |
 | `agent-rules/_learned/` | auto-learned rule files |

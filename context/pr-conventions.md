@@ -155,7 +155,12 @@ The rolling PRs describe a changing set, so their titles are rewritten whenever 
 - `sparkle/learning`: from its rules, `chore: learned rules (<n>)` or a short phrase naming the newest rule, in the style above.
 - `sparkle/admin`: from what it carries. A PR that carries a feature's design or success criteria says so in the title (`chore: roadmap, design and success criteria for <feature>`), so a reviewer knows to read them before the tasks that build on them.
 
-The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its category. The title never carries it. Every command that opens a PR (`/sparkle:close`, `/sparkle:roadmap`, `/sparkle:ignite`, `/sparkle:doctor --normalize`) reads this section and writes no title of its own. A PR opened by hand follows the same rule.
+The two sweep PRs take their title from the run, in the style above and with the scope rule above:
+
+- `/sparkle:bug-hunt`: `test: bug hunt <date> (<v> verified, <r> code-read)`, the counts from the hunt record's `COUNTS` line.
+- `/sparkle:docs-review`: `docs: docs review <date> (<n> decision(s) applied)`.
+
+The `sparkle:*` label (2.5) is what marks a PR as Sparkle's and says its category. The title never carries it. Every command that opens a PR (`/sparkle:close`, `/sparkle:roadmap`, `/sparkle:ignite`, `/sparkle:doctor --normalize`, `/sparkle:bug-hunt`, `/sparkle:docs-review`) reads this section. Only the two sweep commands give the title a fixed form (the two above); the other four write no title of their own. A PR opened by hand follows the same rule.
 
 ## The rolling admin PR
 
@@ -188,6 +193,8 @@ Every sparkle PR carries exactly one `sparkle:*` category label so teams can rou
 | `sparkle:learning-consolidation` | `5319e7` (purple) | The rolling learning PR: proposed learned rules | the learning step (`/sparkle:close`, `/sparkle:reflect`) |
 | `sparkle:ignite` | `c5def5` (light blue) | Sparkle setup | `/sparkle:ignite` |
 | `sparkle:migration` | `d93f0b` (orange) | Structural migration | `/sparkle:doctor --normalize` |
+| `sparkle:bug-hunt` | `b60205` (dark red) | Whole-repo bug hunt | `/sparkle:bug-hunt` |
+| `sparkle:docs-review` | `fbca04` (yellow) | Docs review | `/sparkle:docs-review` |
 
 ### Label provisioning (idempotent)
 
@@ -208,6 +215,13 @@ ensure_label "sparkle:admin"                  1d76db "Sparkle: rolling admin ope
 ensure_label "sparkle:learning-consolidation" 5319e7 "Sparkle: learned-rule consolidation"
 ensure_label "sparkle:ignite"                   c5def5 "Sparkle: state initialization"
 ensure_label "sparkle:migration"              d93f0b "Sparkle: structural migration"
+```
+
+The two sweep labels are not in that batch. `/sparkle:bug-hunt` and `/sparkle:docs-review` provision their own label, one at a time, before they open their PR:
+
+```bash
+ensure_label "sparkle:bug-hunt"               b60205 "Sparkle: whole-repo bug hunt"
+ensure_label "sparkle:docs-review"            fbca04 "Sparkle: docs review"
 ```
 
 ## Architecture impact (altitude-scaled, C4)

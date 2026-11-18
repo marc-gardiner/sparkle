@@ -3,3 +3,5 @@ ignite-invocable	commands/ignite.md	disable-model-invocation: true	disable-model
 c4-invocable	commands/c4.md	disable-model-invocation: true	<EMPTY>	tests/context/model-invocation
 doctor-invocable	commands/doctor.md	disable-model-invocation: true	<EMPTY>	tests/context/model-invocation
 build-hidden	commands/build.md	description: Write the failing tests	disable-model-invocation: true	tests/context/model-invocation
+bug-hunt-invocable	commands/bug-hunt.md	disable-model-invocation: true	<EMPTY>	tests/context/model-invocation
+docs-review-invocable	commands/docs-review.md	disable-model-invocation: true	<EMPTY>	tests/context/model-invocation

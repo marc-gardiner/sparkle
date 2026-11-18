@@ -1,0 +1,60 @@
+# id	file	old	new	filter	[only:<os>]  -  see tests/mutants.sh. Breaks of bug-hunt-guard: each one switches off one rule of the hunt's check (the run record that proves a finding, the gate word, the order of the runs, what was not swept worked out, the counts, INFO out, a measured number on every decision, tests only), and the named test must go red.
+proof-hash-ignored	scripts/bug-hunt-guard.sh	$5 == h && ($4 == "pass"	($4 == "pass"	tests/scripts/bug-hunt-guard
+proof-slug-ignored	scripts/bug-hunt-guard.sh	$3 == s && $5 == h	$5 == h	tests/scripts/bug-hunt-guard
+proof-gate-word-substring	scripts/bug-hunt-guard.sh	if (w[i] == g "=1") on = 1	if (index(w[i], g "=1")) on = 1	tests/scripts/bug-hunt-guard
+proof-order-ignored	scripts/bug-hunt-guard.sh	else if ($4 == "pass" && !on && seenfail) ok = 1	else if ($4 == "pass" && !on) ok = 1	tests/scripts/bug-hunt-guard
+proof-pass-may-carry-gate	scripts/bug-hunt-guard.sh	else if ($4 == "pass" && !on && seenfail) ok = 1	else if ($4 == "pass" && seenfail) ok = 1	tests/scripts/bug-hunt-guard
+proof-fail-needs-no-gate	scripts/bug-hunt-guard.sh	if ($4 == "fail" && on) seenfail = 1	if ($4 == "fail") seenfail = 1	tests/scripts/bug-hunt-guard
+proof-log-missing-ok	scripts/bug-hunt-guard.sh	if [ -z "$common" ] || [ ! -f "$log" ]; then	if false; then	tests/scripts/bug-hunt-guard
+proof-nothing-to-prove-skipped	scripts/bug-hunt-guard.sh	if [ "$n" -eq 0 ]; then	if false; then	tests/scripts/bug-hunt-guard
+gate-name-unchecked	scripts/bug-hunt-guard.sh	GATE_RE='^[A-Z][A-Z0-9_]*_BUGHUNT$'	GATE_RE='^.*$'	tests/scripts/bug-hunt-guard
+verified-only-not-read	scripts/bug-hunt-guard.sh	[ "${st:1}" = verified ] || continue	true || continue	tests/scripts/bug-hunt-guard
+repro-file-change-unchecked	scripts/bug-hunt-guard.sh	elif ! in_set "$file" "$CHANGED"; then	elif false; then	tests/scripts/bug-hunt-guard
+repro-name-unchecked	scripts/bug-hunt-guard.sh	*"$name"*) ;;	*) ;;	tests/scripts/bug-hunt-guard
+repro-gate-word-unchecked	scripts/bug-hunt-guard.sh	*"$GATE"*) ;;	*) ;;	tests/scripts/bug-hunt-guard
+gate-on-not-checked	scripts/bug-hunt-guard.sh	gon_re='^[Ff][Aa][Ii][Ll][[:space:]]*\(.*[^[:space:]()].*\)[[:space:]]*$'	gon_re='^'	tests/scripts/bug-hunt-guard
+gate-on-empty-line-ok	scripts/bug-hunt-guard.sh	\(.*[^[:space:]()].*\)	\(.*[^[:space:]].*\)	tests/scripts/bug-hunt-guard
+gate-off-not-checked	scripts/bug-hunt-guard.sh	[ "$goff" = pass ] \	true \	tests/scripts/bug-hunt-guard
+code-read-repro-ok	scripts/bug-hunt-guard.sh	has "$repro" && fail code-read-apart	false && fail code-read-apart	tests/scripts/bug-hunt-guard
+code-read-gate-on-ok	scripts/bug-hunt-guard.sh	has "$gon" && fail code-read-apart	false && fail code-read-apart	tests/scripts/bug-hunt-guard
+code-read-gate-off-ok	scripts/bug-hunt-guard.sh	has "$goff" && fail code-read-apart	false && fail code-read-apart	tests/scripts/bug-hunt-guard
+status-unknown-ok	scripts/bug-hunt-guard.sh	*) fail code-read-apart "$id: Status is	*) : "$id: Status is	tests/scripts/bug-hunt-guard
+not-swept-subtraction-skipped	scripts/bug-hunt-guard.sh	set_minus "$expect" "$actual"; missing=$SET	missing=""	tests/scripts/bug-hunt-guard
+not-swept-extra-ok	scripts/bug-hunt-guard.sh	set_minus "$actual" "$expect"; extra=$SET	extra=""	tests/scripts/bug-hunt-guard
+not-swept-reason-optional	scripts/bug-hunt-guard.sh	if [ -z "$why" ]; then fail not-swept	if false; then fail not-swept	tests/scripts/bug-hunt-guard
+swept-never-chartered-ok	scripts/bug-hunt-guard.sh	set_minus "$swept" "$chartered"; bad=$SET	bad=""	tests/scripts/bug-hunt-guard
+finding-area-unswept-ok	scripts/bug-hunt-guard.sh	in_set "$area" "$swept" || fail not-swept	true || fail not-swept	tests/scripts/bug-hunt-guard
+empty-charter-ok	scripts/bug-hunt-guard.sh	[ -n "$chartered" ] || fail not-swept	true || fail not-swept	tests/scripts/bug-hunt-guard
+counts-verified-unchecked	scripts/bug-hunt-guard.sh	[ "$((10#$rv))" -eq "$v" ]	true	tests/scripts/bug-hunt-guard
+counts-code-read-unchecked	scripts/bug-hunt-guard.sh	[ "$((10#$rr))" -eq "$r" ]	true	tests/scripts/bug-hunt-guard
+counts-blocker-unchecked	scripts/bug-hunt-guard.sh	[ "$((10#$ra))" -eq "$a" ]	true	tests/scripts/bug-hunt-guard
+counts-major-unchecked	scripts/bug-hunt-guard.sh	[ "$((10#$rb))" -eq "$b" ]	true	tests/scripts/bug-hunt-guard
+counts-minor-unchecked	scripts/bug-hunt-guard.sh	[ "$((10#$rm))" -eq "$mi" ]	true	tests/scripts/bug-hunt-guard
+counts-decisions-unchecked	scripts/bug-hunt-guard.sh	[ "$((10#$rd))" -eq "$d" ]	true	tests/scripts/bug-hunt-guard
+counts-line-missing-ok	scripts/bug-hunt-guard.sh	fail counts "the record has no 'COUNTS:' line"	:	tests/scripts/bug-hunt-guard
+counts-format-unchecked	scripts/bug-hunt-guard.sh	fail counts "COUNTS is '$COUNTS'	: "COUNTS is '$COUNTS'	tests/scripts/bug-hunt-guard
+info-counted	scripts/bug-hunt-guard.sh	info) fail counts "$id: Severity is INFO	info) : "$id: Severity is INFO	tests/scripts/bug-hunt-guard
+severity-unknown-ok	scripts/bug-hunt-guard.sh	*) fail counts "$id: Severity is '${sev:1}'	*) : "$id: Severity is '${sev:1}'	tests/scripts/bug-hunt-guard
+duplicate-id-ok	scripts/bug-hunt-guard.sh	fail counts "$id: the id is used by two findings"	:	tests/scripts/bug-hunt-guard
+bad-id-ok	scripts/bug-hunt-guard.sh	fail counts "FINDING '${id:-<empty>}' is not BUG-<n>"	:	tests/scripts/bug-hunt-guard
+required-field-unchecked	scripts/bug-hunt-guard.sh	[ -z "$miss" ] || fail counts	true || fail counts	tests/scripts/bug-hunt-guard
+decisions-tally-all-blocks	scripts/bug-hunt-guard.sh	has "$dec" && d=$((d + 1))	true && d=$((d + 1))	tests/scripts/bug-hunt-guard
+verified-tally-dropped	scripts/bug-hunt-guard.sh	case "${st:1}" in verified) v=$((v + 1)) ;;	case "${st:1}" in verified) ;;	tests/scripts/bug-hunt-guard
+blocker-tally-dropped	scripts/bug-hunt-guard.sh	blocker) a=$((a + 1)) ;;	blocker) ;;	tests/scripts/bug-hunt-guard
+decision-no-measured-ok	scripts/bug-hunt-guard.sh	fail decision-measured "$id: the Decision line has no	: "$id: the Decision line has no	tests/scripts/bug-hunt-guard
+decision-number-unchecked	scripts/bug-hunt-guard.sh	elif [[ "$m" != *[0-9]* ]]; then	elif false; then	tests/scripts/bug-hunt-guard
+decision-first-pipe	scripts/bug-hunt-guard.sh	dec_re='^(.*)\|[[:space:]]*Measured:[[:space:]]*(.*)$'	dec_re='^([^|]*)\|[[:space:]]*Measured:[[:space:]]*(.*)$'	tests/scripts/bug-hunt-guard
+tests-only-nontest-ok	scripts/bug-hunt-guard.sh	is_test "$f" || bad="$bad $f"	true || bad="$bad $f"	tests/scripts/bug-hunt-guard
+tests-only-record-not-alone	scripts/bug-hunt-guard.sh	[ -n "$REC_REL" ] && [ "$f" = "$REC_REL" ] || bad="$bad $f"	true || bad="$bad $f"	tests/scripts/bug-hunt-guard
+tests-only-ancestor-unchecked	scripts/bug-hunt-guard.sh	if ! git -C "$ROOT" merge-base --is-ancestor "$PROOF_ID" HEAD 2>/dev/null; then	if false; then	tests/scripts/bug-hunt-guard
+tests-only-renames-followed	scripts/bug-hunt-guard.sh	diff --name-only --no-renames "$BASE_ID...$PROOF_ID"	diff --name-only "$BASE_ID...$PROOF_ID"	tests/scripts/bug-hunt-guard
+tests-only-base-two-dot	scripts/bug-hunt-guard.sh	--no-renames "$BASE_ID...$PROOF_ID"	--no-renames "$BASE_ID" "$PROOF_ID"	tests/scripts/bug-hunt-guard
+proof-sha-format-unchecked	scripts/bug-hunt-guard.sh	elif ! [[ "$PROOF" =~ $SHA_RE ]]; then	elif false; then	tests/scripts/bug-hunt-guard
+record-rel-prefix-dropped	scripts/bug-hunt-guard.sh	REC_REL="${rec_prefix}$(basename "$RECORD")"	REC_REL="$(basename "$RECORD")"	tests/scripts/bug-hunt-guard
+branch-pattern-loose	scripts/bug-hunt-guard.sh	HUNT_RE='^sparkle/bug-hunt-[0-9]{4}-[0-9]{2}-[0-9]{2}(-[0-9]+)?$'	HUNT_RE='^sparkle/'	tests/scripts/bug-hunt-guard
+base-optional	scripts/bug-hunt-guard.sh	[ -n "$BASE" ] || die "--base is required	true || die "--base is required	tests/scripts/bug-hunt-guard
+unknown-flag-ignored	scripts/bug-hunt-guard.sh	-*) die "unknown flag	-*) shift; continue; die "unknown flag	tests/scripts/bug-hunt-guard
+empty-record-ok	scripts/bug-hunt-guard.sh	[ -n "${TEXT//[[:space:]]/}" ] || die "record is empty	true || die "record is empty	tests/scripts/bug-hunt-guard
+missing-record-ok	scripts/bug-hunt-guard.sh	[ -f "$RECORD" ] || die "record not found	true || die "record not found	tests/scripts/bug-hunt-guard
+reader-continuation-lost	scripts/bug-hunt-guard.sh	if ($0 ~ /^  / && lastkind != "") {	if (0) {	tests/scripts/bug-hunt-guard
+reader-blank-keeps-block	scripts/bug-hunt-guard.sh	if ($0 ~ /^[ \t]*$/) { flush(); lastkind = ""; next }	if ($0 ~ /^[ \t]*$/) { lastkind = ""; next }	tests/scripts/bug-hunt-guard

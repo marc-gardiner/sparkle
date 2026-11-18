@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [24.8.0] - 2026-11-18
+
+Whole-repo sweeps. Sparkle can now hunt a whole repo for bugs and review its docs, two jobs that
+until now lived outside the plugin. `/sparkle:bug-hunt` proves each bug with a failing test, and a
+script refuses the hunt's record unless every "verified" bug has a recorded failing run with the
+gate on and a passing run with it off. `/sparkle:docs-review` measures the docs, checks their
+claims against the code, and fixes them one decision at a time. Both run in a repo with no
+`.sparkle/`, and a person starts each one: `/sparkle:go` never does. Scout now also reads the
+structure readings close keeps, so a file that keeps showing up strained is seen before a task is
+split, not after. There is no `/sparkle:futures`: what it would print, Sparkle already records.
+No tracked `.sparkle/` file changes format; `.sparkle/bug-hunt/` is a new folder.
+
+### Added
+
+- **`/sparkle:bug-hunt`**: one Opus `bug-hunt-agent` per measured area writes gated failing
+  tests; the session merges them onto `sparkle/bug-hunt-<date>`, runs them gate on and gate off,
+  and hands one remediation document to `/sparkle:build`. Flow, defect classes, repro gating,
+  tooling and the document template are in `context/bug-hunt/`. The hunt never fixes.
+- **`scripts/bug-hunt-guard.sh`** checks the hunt's record: `verified-proof`, `code-read-apart`,
+  `not-swept` (worked out, not typed), `counts` (no INFO), `decision-measured`, `tests-only` (the
+  hunt branch changes only tests and the document). No override flag; a missing record is exit 2.
+- **`/sparkle:docs-review`**: `scripts/docs-review-scan.sh` measures every doc (sizes, files
+  loaded every session, shared 14-word runs, status marks, stated counts, snapshots, broken
+  references); a read-only Sonnet `docs-review-agent` checks claims against the file that decides
+  each one; the session applies one decision per commit on `sparkle/docs-review-<date>`. It carries
+  in the mismatches close saved in `doc-drift.md` and marks fixed ones
+  `dismissed: fixed by /sparkle:docs-review <date>`. `--coverage <report>` works out the
+  not-checked list.
+- **Scout's structure report**: `scripts/scout-structure.sh` hands Scout's agent the files the
+  futures ledger and proposed roadmap items mark as strained; the agent cuts a make-room task ahead
+  of each one a task changes, or says in one line why not. Approval shows a STRUCTURE block. It is a
+  reading, never a gate, and a project with no ledger sees no change.
+- `context/sweep-findings.md`, the finding rules both commands share; two PR labels; the two
+  agents' registry rows; a Blocker line for sweeps in the taxonomy ("fix before the next release").
+- `scripts/mutation-sweep.sh --module <dir>` mutates a named module and needs no
+  `.sparkle/mutation.md`; `scripts/doc-accuracy.sh --all` checks every doc whole, with no base.
+- `docs/whole-repo-sweeps-design.md`, the dated design record with Marc's four rulings.
+
+### Changed
+
+- `hooks/test-run-record.sh` records test runs on `sparkle/bug-hunt-<date>` branches under the
+  slug `bug-hunt-<date>`, so the hunt's proof is a record, not the session's word.
+  `hooks/session-notice.sh` recommends Sonnet for both new commands.
+- `context/preflight.md` exempts both commands from discovery, the version check, slug
+  resolution, the branch sync and the phase gate, as `ignite` and `doctor` are.
+- `docs/not-doing.md` records why there is no futures command, agent, scanner port, waste
+  detector or health score. `ROADMAP.md` moves Phase 78 to finished; Ready when, item 3, now reads
+  "no Blocker"; six ideas wait on evidence in § Ideas not scheduled.
+
 ## [24.7.0] - 2026-11-17
 
 Names, not numbers. Everything a reader met as a bare number or letter-number code now goes by

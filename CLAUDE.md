@@ -21,18 +21,19 @@ session ([docs](https://code.claude.com/docs/en/plugins/cli-reference#flags-that
 ```
 sparkle/
 ├── .claude-plugin/plugin.json   # the manifest; `version` is what installed copies compare
-├── commands/        # the ten slash commands, one file each (table below)
-├── agents/          # the 17 subagents (capability-shapes.md and model-selection-strategy.md list them)
+├── commands/        # the twelve slash commands, one file each (table below)
+├── agents/          # the 19 subagents (capability-shapes.md and model-selection-strategy.md list them)
 ├── context/         # loaded on demand, never all at once
 │   ├── preflight.md            # the prologue every command runs, written once
 │   ├── scout.md                # Scout: trace, measure, gate, approve the task graph
 │   ├── branch-routing.md       # which branch and PR each write lands on (task, admin, learning)
 │   ├── learning.md             # the learning step close and reflect share
+│   ├── sweep-findings.md       # the finding rules bug-hunt and docs-review share
 │   ├── quality-registry.yaml   # the 53 quality dimensions
 │   ├── canonical-taxonomy.md   # the closed sets the linters enforce
 │   ├── pr-conventions.md       # PR bodies, titles, labels
 │   ├── capability-shapes.md, model-selection-strategy.md, model-map.md   # agents: shape, tier, effort
-│   └── build-steps/ close/ ignite/ spec/ verify/ c4-steps/ lenses/ phase-gates/ stages/ iron-law/
+│   └── build-steps/ close/ ignite/ spec/ verify/ c4-steps/ lenses/ phase-gates/ stages/ iron-law/ bug-hunt/ docs-review/
 ├── scripts/         # Tier 0 gates: exit codes, no override flags; shared helpers in scripts/lib/
 ├── hooks/           # hooks.json + the guards Claude Code runs on tool calls
 ├── templates/       # files ignite writes into a project; CLAUDE-template.md stays 25 lines or fewer
@@ -49,6 +50,9 @@ Scripts a contributor meets first:
 |---|---|
 | `commit-guard.sh` | The commit gate: `workers-dispatched` each kept quality step's agent ran, `lenses-delivered` the standards dispatch carried every lens, `report-agrees` its report agrees with itself, `rules-delivered` the TDD and standards dispatches carried every selected rule, `tests-proven` a failing test run before a passing one, the last on the committed code. `--pending` judges a commit not yet made |
 | `scout-graph-check.sh` / `scout-ready.sh` | Scout's graph gate (one named check per rule) / the plan view read from git |
+| `scout-structure.sh` | Scout's structure report: files the futures ledger and proposed roadmap items mark as strained, for the agent's prompt (mode A) and per task (mode B). A reading, never a gate; prints nothing with no ledger |
+| `bug-hunt-guard.sh` | The bug hunt's gate on its record: `verified-proof`, `code-read-apart`, `not-swept`, `counts`, `decision-measured`, `tests-only`. No override flag |
+| `docs-review-scan.sh` | The docs review's measuring half: doc sizes, files loaded every session, shared 14-word runs, status marks, stated counts, snapshots, broken references; `--coverage <report>` works out the not-checked list. A reading, never a gate |
 | `reference-guard.sh`, `command-table-check.sh`, `agent-registry-guard.sh`, `model-tier-lint.sh` | Paths and section citations resolve; command tables match frontmatter; agents match dispatch sites; tiers match the table |
 | `prompt-emphasis-lint.sh`, `history-ref-guard.sh` | No shouting, no roadmap-phase history, and no numbered step, section or c4/research phase in `commands/`, `agents/`, `context/`, `templates/` |
 | `docs-style-check.sh` | `README.md` and `docs/` against the writing guide; filler and command-example block |
@@ -67,7 +71,7 @@ they block `git commit` and `git push` with an install hint):
 | `task-commit-guard.sh` | runs `commit-guard.sh --pending` before a code commit on a task branch |
 | `powershell-git-guard.sh` | blocks a `git commit` or `git push` through the PowerShell tool: use Bash |
 | `dispatch-fill.sh` | before a standards dispatch: puts the lens and rules text in place of a one-line `=== FILL LENSES` / `=== FILL RULES` placeholder; denies a placeholder it cannot fill; a crash lets the call through and commit-guard's `lenses-delivered` refuses the commit |
-| `dispatch-record.sh`, `test-run-record.sh` | record each dispatch (at its `SubagentStop` for a background agent) and each test run; commit-guard's `workers-dispatched`, `lenses-delivered`, `rules-delivered` and `tests-proven` read them; never block |
+| `dispatch-record.sh`, `test-run-record.sh` | record each dispatch (at its `SubagentStop` for a background agent) and each test run (a `sparkle/bug-hunt-<date>` branch too); commit-guard's `workers-dispatched`, `lenses-delivered`, `rules-delivered` and `tests-proven` read them; never block |
 | `session-notice.sh` | on `UserPromptSubmit` and `PostModelSwitch`: one line when a Sparkle command starts in a session that already ran one, or on a model other than the recommended one; never blocks |
 | `auto-approve-plugin-reads.sh` | approves reads of the plugin's own files |
 
@@ -83,12 +87,14 @@ they block `git commit` and `git push` with an install hint):
 | `/sparkle:reflect` | Look back at finished work and record what the next task should do differently | All |
 | `/sparkle:close` | Close out the finished task, promote what it taught, and open the PR | All |
 | `/sparkle:c4` | Map the codebase as C4 architecture docs, built up from the code. Safe to re-run. | - |
+| `/sparkle:bug-hunt` | Hunt the whole repo for bugs and prove each with a failing test. Writes the fix plan, never the fix | - |
+| `/sparkle:docs-review` | Check the docs against the code and each other, then fix them one decision at a time | - |
 | `/sparkle:ignite` | Set up Sparkle in this project — its files, git config, optional CI | - |
 | `/sparkle:doctor` | Check git and config health, with a one-line fix for each problem found | - |
 
 Purpose is a copy of each command's `description:` frontmatter, which the slash menu shows. Change
 the frontmatter first, then this table and `README.md`'s; `scripts/command-table-check.sh` fails
-when they differ. `ignite`, `c4` and `doctor` carry `disable-model-invocation: true`: only a person
+when they differ. `ignite`, `c4`, `doctor`, `bug-hunt` and `docs-review` carry `disable-model-invocation: true`: only a person
 starts them, so their descriptions stay out of the skill listing the model sees
 ([docs](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill); probed on Claude Code
 2.1.322). The other seven stay invocable because `/sparkle:go` runs the next step's command itself
@@ -108,6 +114,11 @@ flight (in progress ones count; `scripts/scout-ready.sh` lists `together` only w
 `<type>/<slug>`, and lists the steps it keeps and drops, each drop with a reason. The steps are
 `spec`, `build`, `verify`, `close` and build's quality steps `tests-first`, `verifier`, `standards`,
 `adversarial`.
+
+Before it splits, Scout reads `scripts/scout-structure.sh`: the files close-outs already marked as
+strained. For each one a task changes, the agent cuts a make-room task ahead of it or says in one line
+why not, and the approval shows a STRUCTURE block. It is a reading: no graph field, no gate, and a
+project with no futures ledger sees nothing new.
 
 | The task | Typically | Workflow |
 |----------|-----------|----------|
@@ -129,9 +140,24 @@ record or the tests did not go red before green. A task that drops `spec` builds
 task PR, and proposes what the task taught on the rolling `sparkle/learning` PR; a learned
 rule takes effect when that PR merges.
 
+**Two commands sweep the whole repo, not one task.** Both run with no `.sparkle/`, a person starts each
+(`disable-model-invocation: true`), and each ends in one PR from its own branch
+(`sparkle/bug-hunt-<date>`, `sparkle/docs-review-<date>`; `sparkle` is not a task type, so no task gate
+fires on them). Both load `context/sweep-findings.md`.
+
+- **`/sparkle:bug-hunt`** splits the repo into areas that fit one session, dispatches one `bug-hunt-agent`
+  per area, and has the session run the merged tests twice: gate on (they must fail), gate off (the
+  suite must pass). `scripts/bug-hunt-guard.sh` reads that record and the branch: it changes tests and
+  the remediation document only. The hunt never fixes; fixing is `/sparkle:build "<the document>"`. The
+  document is committed under `.sparkle/bug-hunt/` where the project has `.sparkle/`.
+- **`/sparkle:docs-review`** runs `scripts/docs-review-scan.sh`, carries in the mismatches close saved in
+  `doc-drift.md`, has a read-only `docs-review-agent` check each claim against the file that decides it,
+  then asks one decision per turn and commits each on its own. The review report is a working file in the
+  git common dir, never committed.
+
 ## Agents
 
-17 agents, each with a `model` and `effort` in its frontmatter; every dispatch description starts
+19 agents, each with a `model` and `effort` in its frontmatter; every dispatch description starts
 with their letters (`SM · …`, `agent-registry-guard.sh`'s `dispatch-letters` check). Dispatches run in the background;
 `dispatch-record.sh` records each one when it finishes (`context/subagent-dispatch.md`). The tiers and reasons are in `context/model-selection-strategy.md`.
 
@@ -142,6 +168,7 @@ with their letters (`SM · …`, `agent-registry-guard.sh`'s `dispatch-letters` 
 | Research (`/sparkle:spec`) | `research-lane-agent` (one lane, or a deep probe at high effort), `research-synthesis-agent`, `research-challenge-agent`; the codebase lane is the built-in `Explore` |
 | Verify | `e2e-runner-agent` (also drafts `ux-patterns.md` on a first browser run), `e2e-synthesizer-agent` |
 | C4 | `c4-code-agent`, `c4-component-agent`, `c4-container-agent`, `c4-glossary-aggregator-agent`, `c4-backlink-agent`, `c4-verifier-agent` |
+| Sweeps | `bug-hunt-agent` (`/sparkle:bug-hunt`, one per area; writes test files and nothing else), `docs-review-agent` (`/sparkle:docs-review`, one per group of docs; read-only) |
 
 Design decisions, framing, reflection and the c4 context level are done by the command's own
 session, from lens files under `context/`, not by agents.
@@ -161,6 +188,7 @@ What `/sparkle:ignite` sets up in a project:
 ├── agent-rules/ (+ _learned/)      # your rules; learned ones arrive through the learning PR
 ├── agent-rules-index.md   # generated by scripts/rules-index.sh
 ├── c4/ design/ research/ reflection/ completed/
+├── bug-hunt/              # optional: one hunt's remediation document and record, written by the first hunt
 ├── futures-ledger.md      # one structural reading per closed task
 └── .local/                # gitignored cache, never a source of truth
 ```

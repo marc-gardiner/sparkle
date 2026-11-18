@@ -1,6 +1,6 @@
 # Sparkle user guide
 
-**Covers:** Sparkle 24.7.0 (Claude Code plugin)
+**Covers:** Sparkle 24.8.0 (Claude Code plugin)
 
 This guide shows you how to build software with Sparkle, step by step. You do not need to know Git. Each command has a worked example: what you type, what you see and what to do next.
 
@@ -79,6 +79,8 @@ You see the list as a table and approve it, or change it first. Each task lists 
 | **Keeps the specification** | Anything bigger, or anything that needs a decision | A specification first, then the build |
 
 You never guess the size. Scout measures it.
+
+Scout also reads which files `/sparkle:close` has marked as strained: a file that has grown past the size limit, or that the last few tasks all changed. If a task in the list changes one, Scout either puts a small clean-up task ahead of it or says in one line why not. The approval then shows a `STRUCTURE` table of those files. It is a reading, never a block: you can approve the list as it stands. A project with no finished tasks yet sees nothing new.
 
 ### Slugs
 
@@ -613,6 +615,113 @@ The run then writes `.sparkle/c4/`. When a rewrite would remove or change existi
 /sparkle:c4 --scope <folder>        # map one folder only
 ```
 
+### /sparkle:bug-hunt
+
+Hunts the whole repo for bugs, not one task's changes. Sparkle splits the repo into areas small enough for one session and sends one helper to each area. The helper reads for the check nobody wrote, and writes a test for each bug it can prove. You type it yourself, and it works in a project with no `.sparkle/` folder. It never fixes anything: it finds bugs, proves them and writes a fix plan.
+
+The example below pretends `hello-world` has grown a `billing/` and a `reports/` folder, because a hunt needs more code than the greeting program holds. First look at the plan:
+
+```
+/sparkle:bug-hunt 5 --plan
+```
+
+```
+BUG HUNT PLAN
+  ceiling: 5 (a ceiling on effort, not a target: the hunt reports what it finds)
+  scope: the whole repo
+  can a test run be recorded: yes (pytest)
+  last hunt: none
+
+  area       tokens   decision
+  billing    38,400   sweep first (creates and refunds charges)
+  reports    21,900   sweep
+  .           4,100   skip: dormant, covered by tests
+
+Nothing ran and nothing was written.
+```
+
+Then run it for real:
+
+```
+/sparkle:bug-hunt 5
+```
+
+```
+Hunting 2 areas, 3 helpers at a time...
+Proof run, gate on:  2 tests failed, as they must
+Proof run, gate off: 31 passed, repro tests skipped
+bug-hunt-guard: VERDICT: PASS (0 blocking)
+
+Found 2 verified and 1 code-read: 1 Blocker, 1 Major, 1 Minor
+  BUG-1  Blocker  billing/refund.py — a refund larger than the charge is accepted
+  BUG-2  Major    reports/totals.py — a report skips the last day of a month
+
+Decision for you: should a refund above the charge be an error or capped?
+  Measured: 14 refunds in the last 90 days were above their charge.
+
+Run the repro tests yourself: HELLO_WORLD_BUGHUNT=1 pytest
+Not swept: . (dormant)
+
+PR: https://github.com/acme/hello-world/pull/61 (the tests and the fix plan; no production code changed)
+Merge the hunt PR first: the fix task is cut from the PR target, and the document is on the hunt branch until then.
+
+Next likely: /sparkle:build "Fix the bugs in .sparkle/bug-hunt/bug-hunt-2026-11-17.md: put its decision items in one design task first, name each bug's test in repro:, and follow its fix order"
+```
+
+Your numbers will differ, and the output above is cut short. Three things in it matter:
+
+- **Verified** means a test failed on the real code with its gate on, in a run Sparkle recorded. The normal suite also passed with the gate off. **Code-read** means a helper read the code and judged it, with no proof. The two are never added together.
+- The repro tests are skipped unless you set the gate variable (`HELLO_WORLD_BUGHUNT=1`), so merging them never turns your build red.
+- `scripts/bug-hunt-guard.sh` checks the record. The hunt is not done until it exits 0.
+
+What to do next: merge the hunt PR, then run the `/sparkle:build` line on the last row. Scout puts each decision in one design task first and copies each bug's test into the fix task's `repro:` line. A fix task turns today's skipped test into tomorrow's regression test. Other forms:
+
+```
+/sparkle:bug-hunt                     # the whole repo, no ceiling
+/sparkle:bug-hunt 10 src/billing      # at most 10 findings, in one folder
+/sparkle:bug-hunt --no-mutation       # skip the mutation run that points the helpers at weak tests
+```
+
+### /sparkle:docs-review
+
+Checks your docs against the code and against each other, then fixes them one decision at a time. A helper that cannot edit anything reads each doc and opens the file that decides each claim ("the tests run with `npm test`": is that what `package.json` says?). A script also measures the docs: their sizes, the files loaded into every session, text copied between docs, and broken links. You type it yourself, and it works in a project with no `.sparkle/` folder.
+
+```
+/sparkle:docs-review docs/
+```
+
+```
+DOCS REVIEW 2026-11-17: 9 docs, 61 KB
+
+  class                          docs                       size    basis
+  Wrong claim                    docs/setup.md              6 KB    read
+  History in a forward doc       docs/roadmap.md            14 KB   measured
+  Duplicate                      README.md, docs/setup.md   2 KB    measured
+
+Loaded every session: CLAUDE.md (3 KB)
+Not checked: docs/changelog.md (history doc)
+
+Decision 1 of 3 (☕ 10 min): docs/setup.md says the tests run with `npm test`;
+package.json shows `pytest`. Like a street sign pointing at a road that moved.
+  a) Change the line to `pytest` (recommended)
+  b) Skip
+```
+
+Answer `a`. Sparkle edits the doc and commits that one change on its own branch. It then runs the measuring script again and checks the fix added no broken link. Then it asks decision 2. A decision too big for one turn, such as moving a whole section, is printed as a `/sparkle:build` request instead.
+
+```
+Done. Scan before: 5 finding(s). Scan after: 2 finding(s).
+PR: https://github.com/acme/hello-world/pull/62
+
+Next likely: merge the docs-review PR
+```
+
+What to do next: read the PR and merge it. Nothing in your docs changes until you say yes to a decision, and a removed fact always moves to its one home first. If `/sparkle:close` earlier saved doc mismatches in `.sparkle/roadmap/doc-drift.md`, the review starts from those and marks each one it fixes. To see only the measurements, with no helper, branch or edit:
+
+```
+/sparkle:docs-review --scan-only
+```
+
 ### /sparkle:doctor
 
 Checks your git and Sparkle setup and gives a one-line fix for each problem. You type it yourself.
@@ -675,7 +784,7 @@ This helps in two ways you notice:
 - **Quality.** A helper whose only job is to write tests is not distracted by implementation details. It works like a fresh pair of eyes in a code review.
 - **Cost.** Cheaper, faster models do mechanical jobs. Stronger models make the judgment calls.
 
-There are 17 helpers. The commands that look like one step often run several.
+There are 19 helpers. The commands that look like one step often run several.
 
 | Group | Helpers | What they do |
 |---|---|---|
@@ -684,6 +793,7 @@ There are 17 helpers. The commands that look like one step often run several.
 | Research | Lane agent, challenge agent, synthesis agent | Used by `/sparkle:spec` research modes. They gather evidence, challenge the best option and grade each one. |
 | Browser run | E2E runner, E2E synthesizer | Drive a browser in `/sparkle:verify`, then merge the findings into one report. |
 | Mapping | C4 code, component, container, backlink, glossary and verifier agents | Used by `/sparkle:c4`. They build the map from the code upward. |
+| Sweeps | Bug hunter, docs checker | The bug hunter reads one area of the repo for bugs and writes a failing test for each (`/sparkle:bug-hunt`). The docs checker reads one group of docs and compares each claim to the code, and changes nothing (`/sparkle:docs-review`). |
 
 Two jobs do not use a helper. `/sparkle:spec` works through a design question itself, in the lens for its kind: structure, user journey, screen design or algorithm. `/sparkle:reflect` writes the reflection itself. The research stage also uses Claude Code's built-in read-only Explore agent to look at your code.
 
@@ -767,8 +877,8 @@ Not if you list it. `.sparkle/profile.md` has a `Known Failures` section with on
 **A Sparkle command shows no description in Claude Code's skill list.**
 Nothing is wrong. Claude Code gives skill descriptions a budget of 1% of the model's context window. When your skills overflow it, Claude Code drops the descriptions of the ones you use least ([Claude Code docs](https://code.claude.com/docs/en/skills), "Skill descriptions are cut short"). The command still works when you type it. To keep more descriptions, raise the budget with the `skillListingBudgetFraction` setting or the `SLASH_COMMAND_TOOL_CHAR_BUDGET` environment variable.
 
-**Claude never starts `/sparkle:ignite`, `/sparkle:c4` or `/sparkle:doctor` for me.**
-That is on purpose. These three set `disable-model-invocation`, so only you can start them. The model does not see their descriptions. The other seven commands stay available, because `/sparkle:go` runs the next step's command for you.
+**Claude never starts `/sparkle:ignite`, `/sparkle:c4`, `/sparkle:doctor`, `/sparkle:bug-hunt` or `/sparkle:docs-review` for me.**
+That is on purpose. These five set `disable-model-invocation`, so only you can start them. The model does not see their descriptions. The other seven commands stay available, because `/sparkle:go` runs the next step's command for you.
 
 **My context status line is empty.**
 The status line reads the JSON that Claude Code sends it on stdin, with `jq`. An empty line means no JSON arrived or `jq` is not on the PATH of the shell Claude Code uses. Check with `jq --version` in that shell. The setup is in `tools/context-status-line/README.md`.
