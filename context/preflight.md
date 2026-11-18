@@ -91,11 +91,11 @@ A step whose condition holds is not run. Nothing records that it was skipped.
 | Step | Does not apply when |
 |---|---|
 | The context line | the header was already printed in this invocation; a command started by `/sparkle:go` counts as the same invocation |
-| Discovery | discovery already ran this session and its index is still in memory |
-| The version check | `ignite` (it writes the version stamp) and `doctor` (it reports a missing stamp itself) |
+| Discovery | discovery already ran this session and its index is still in memory; `bug-hunt` and `docs-review` (they name no work item, and each runs `git fetch origin --prune` itself) |
+| The version check | `ignite` (it writes the version stamp), `doctor` (it reports a missing stamp itself), `bug-hunt` and `docs-review` (they read the repo, not Sparkle's state, so they run with no `.sparkle/`) |
 | The clean-tree check | the invocation only reads — `doctor`, bare `go` |
-| Slug resolution | no slug argument and none inferable — `ignite`, `doctor`, `roadmap`, `c4` |
-| The branch sync | the work item branch is already current with its base |
+| Slug resolution | no slug argument and none inferable — `ignite`, `doctor`, `roadmap`, `c4`, `bug-hunt`, `docs-review` |
+| The branch sync | the work item branch is already current with its base; `bug-hunt` and `docs-review` (each cuts its own branch from the PR target) |
 | The checkout | as slug resolution |
-| The phase gate | the command has no Phase Gate section — `go`, `doctor`, `roadmap` |
+| The phase gate | the command has no Phase Gate section — `go`, `doctor`, `roadmap`, `bug-hunt`, `docs-review` |
 | The rules-index check | `.sparkle/agent-rules/*.md` is empty |

@@ -76,7 +76,7 @@ the rows carry different tiers.
 **This table is a recommendation, not a pin.** A `model:` field
 forces the model for the turn, so a person could not choose another. `hooks/session-notice.sh` instead prints one line when the
 session's model differs from the recommendation, and never blocks. The recommendation is the row
-for `spec` (Opus), `reflect`, `roadmap`, `ignite` and `c4` (Sonnet), and, for `build`, `verify` and `close`, the
+for `spec` (Opus), `reflect`, `roadmap`, `ignite`, `c4`, `bug-hunt` and `docs-review` (Sonnet), and, for `build`, `verify` and `close`, the
 task's `model` in Scout's graph (`scripts/task-model.sh`, `context/model-map.md`), so it follows how
 hard the work is; those three rows are the tier for a task with no graph entry, where the hook
 says nothing because it has no recommendation to compare. The hook learns the session's model from
@@ -93,6 +93,8 @@ the line themselves. The saving depends on the person acting on the line.
 | `/sparkle:close` | **Haiku** | Structured documentation following templates |
 | `/sparkle:verify` | **Sonnet** | Orchestration logic (delegates to the E2E runner and synthesizer) |
 | `/sparkle:roadmap` | **Sonnet** | Product planning and feature management |
+| `/sparkle:bug-hunt` | **Sonnet** | Charters the hunt, runs the aim scripts, merges the hunters' tests, runs them twice (gate on, gate off) and writes the document. The agents carry the heavy reading, at the tiers in their own row below |
+| `/sparkle:docs-review` | **Sonnet** | Runs the scan, classifies the findings and puts one decision per turn to the human, who answers each. The claim checks are the agents', at the tier in their own row below |
 | `/sparkle:c4` | **Sonnet** | Run in its own session, never inside ignite. Orchestration (delegates to c4-code, c4-component, c4-glossary-aggregator, c4-container, c4-backlink, c4-verifier); makes grouping judgments between code-level docs and component synthesis, and writes the context level itself |
 
 ## Subagent Model Selection
@@ -136,6 +138,15 @@ Dispatched by `/sparkle:spec`'s research stage (`context/spec/research.md`). Eac
 | **Research Challenge** (`research-challenge-agent`) | Tries to refute a high-stakes ADOPT, or audits the assumptions under the whole surface. Hostile, independent reasoning, so Opus, high; a weaker model fails to land a challenge in a way that looks like the claim survived |
 
 Framing is not an agent: the `/sparkle:spec` session frames the question itself, because its output is a routing choice the human approves at once.
+
+### Sweep Subagents
+
+Dispatched by `/sparkle:bug-hunt` (one per area) and `/sparkle:docs-review` (one per doc group). Each registered agent's tier and `effort` are in its own frontmatter; what follows is the reasoning.
+
+| Subagent | Model | Rationale |
+|-----------|-------|-----------|
+| **Bug Hunt** | **Opus** | Reasons about what a missing check lets through, then writes a test that must fail for the stated reason. Hard, independent reasoning, so the adversarial verifier's tier. Not Haiku: a missing check has no line to match on. It writes test files only, and `scripts/bug-hunt-guard.sh` checks that |
+| **Docs Review** | **Sonnet** | Opens the file that decides each claim and compares the two. Bounded by the claim, so it does not need Opus; it has no `Write` or `Edit`, and the decisions stay with the human |
 
 ### E2E Phase Subagents
 
@@ -268,6 +279,8 @@ reduction, fine for mechanical work, risky for hard reasoning):
 | build-tdd-agent | agentic coding default |
 | build-standards-agent | conformance judgment, bounded by criteria |
 | build-adversarial-verifier-agent | hostile reasoning about test-coverage gaps; procedurally independent |
+| bug-hunt-agent | reasoning about the check nobody wrote, then a failing test proving it; one area, one session |
+| docs-review-agent | claim-by-claim comparison of a doc against the file that decides it; read-only |
 | scout-agent | read-only trace of a request through the code, then a judgment on where to split it |
 | spec-writer-agent | planning / strategy |
 

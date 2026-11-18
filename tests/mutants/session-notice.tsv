@@ -16,3 +16,4 @@ hook-exits-non-zero-when-silent	hooks/session-notice.sh	[ "${#lines[@]}" -gt 0 ]
 prompt-hook-not-registered	hooks/hooks.json	"UserPromptSubmit": [	"UserPromptSubmitX": [	tests/hooks/session-notice
 model-switch-hook-not-registered	hooks/hooks.json	"PostModelSwitch": [	"PostModelSwitchX": [	tests/hooks/session-notice
 ignite-c4-not-recommended	hooks/session-notice.sh	  reflect|roadmap|ignite|c4) want=sonnet ;;	  reflect|roadmap) want=sonnet ;;	tests/hooks/session-notice
+sweeps-not-recommended	hooks/session-notice.sh	  reflect|roadmap|ignite|c4|bug-hunt|docs-review) want=sonnet ;;	  reflect|roadmap|ignite|c4) want=sonnet ;;	tests/hooks/session-notice

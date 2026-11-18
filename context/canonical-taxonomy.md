@@ -345,6 +345,10 @@ ALLOWED VALUES (exact strings, case-sensitive):
 findings fails the E2E gate and goes back to the build; a phase review with Blocker
 findings re-enters the fix loop.
 
+For a sweep (`/sparkle:bug-hunt`, `/sparkle:docs-review`) `Blocker` means "fix before the next release",
+not "fails a gate": a sweep has no gate to fail. A sweep has no INFO tier: an INFO-grade observation
+is not a finding, and is neither counted, nor a decision, nor in the fix order.
+
 Leave `taxonomy://AC_PRIORITY` (`MUST` / `SHOULD` / `COULD`) alone — that is MoSCoW, a
 requirement-priority scale, not this severity axis.
 
