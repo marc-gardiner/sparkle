@@ -40,19 +40,32 @@ bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-misses.sh --ref <metadata_branch>
 It prints earlier tasks that missed their budget or their estimate, as numbers with their own
 instructions, or nothing. On exit 2 carry on with no report: the report is context, not a gate.
 
+Then ask for the structure report:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-structure.sh --ref <metadata_branch>
+```
+
+It prints the files earlier close-outs marked as strained (a hotspot streak in the futures ledger,
+and the proposed roadmap items that name them), with their own instructions, or nothing. With no
+futures ledger it prints nothing. On exit 2 carry on with no report, as above.
+
 Dispatch the Scout agent, then wait for its completion notification (`context/subagent-dispatch.md`):
 
 ```
 - subagent_type: "sparkle:scout-agent"
 - description: "OM · Scout <feat-slug>"
 - prompt: the request (or approved feature spec / feature description), the feat-slug, the
-          discovery projection and, last and unchanged, whatever the script printed. Add
-          nothing else: the agent reads the code itself.
+          discovery projection, the scouting report, then the structure report, last and
+          unchanged, as the two scripts printed them. Add nothing else: the agent reads the
+          code itself.
 ```
 
 It returns a proposed split: per task a slug, its type (the kind of change: `feat`, `fix`, `docs` ...), a one-line goal, the success criteria it covers
 (when the file has a list), the files it touches, `blocked_by`, the open design questions it found, its estimate of the session's context use, and
-the steps it keeps and the steps it drops, each drop with a reason. It writes nothing.
+the steps it keeps and the steps it drops, each drop with a reason. When its prompt carried a
+structure report, it also returns its `structure:` call lines, one per strained file a task
+changes; keep them for the approval. It writes nothing.
 
 ### Measure (the script half)
 
@@ -69,6 +82,19 @@ folder path (src/auth for src/auth/login.ts); docs (markdown files) are not depe
 
 When it also prints a `large` line, one of the task's files is more than half its measured
 tokens. Keep that line for the approval table (`§ Approval`).
+
+Then, for the same files:
+
+```bash
+bash ${CLAUDE_PLUGIN_ROOT}/scripts/scout-structure.sh --ref <metadata_branch> <file>...
+```
+
+It prints `structure: <file> | <reading>` for each of the task's files that is over the line or
+import limit now or in a hotspot streak, and `item: <file> | <kind> | <roadmap file>` for each
+proposed roadmap item that names one; with no futures ledger it prints nothing. Keep the
+`structure:` lines for the STRUCTURE block (`§ Approval`); the block does not show the `item:`
+lines. This is a reading: no graph field records it and the gate does not read it. On exit 2
+carry on without it.
 
 ### Assign
 
@@ -195,14 +221,15 @@ is 1), then one `approval` line, `approval  silent` or `approval  required`, whi
 
 ### Approval (the one human gate)
 
-When Scout's trace printed a report, show it above the graph, unchanged: the human is approving
-estimates that were weighed against it.
+When Scout's trace printed a scouting report, show it above the graph, unchanged: the human is
+approving estimates that were weighed against it.
 
 The gate's last line before the verdict says whether there is anything for a human to approve. It is the script's answer, not a judgment:
 
 - **`approval  silent`** — the graph is one task, drops no quality step (dropping `build` drops them
   with it, so that does not count as silent) and keeps `verify`. Save it without asking. The human is still shown what
-  will run: the same table as below, then `Quality steps dropped: none.` and the line
+  will run: the same table as below, then `Quality steps dropped: none.`, the STRUCTURE block
+  when there is one, and the line
   `Saved without a question: one task, every quality step kept. Say so if you want a step changed.`
   The steps Scout dropped that are not quality steps (`spec`, each with its reason) are in
   the table; they are what lets a small fix start at `/sparkle:build`. The human may still edit; an edit
@@ -248,12 +275,32 @@ VERIFY DROPPED — approving this graph means /sparkle:close will not ask for a 
 | docs-only-fix | docs only, nothing to run        |
 ```
 
+When the measure step kept a `structure:` line for any task, show the files this plan changes that
+are already strained in their own marked block under those, one row per task and file, before
+the question. With none, print nothing:
+
+```
+STRUCTURE — files this plan changes that are already strained (a reading, not a gate)
+
+| task        | file                   | reading                                     | Scout's call                          |
+|-------------|------------------------|---------------------------------------------|---------------------------------------|
+| add-export  | src/reports/builder.ts | 640 lines (limit 500); 3 close-outs running | make room first: split-report-builder |
+| fix-totals  | src/reports/builder.ts | 640 lines (limit 500); 3 close-outs running | not split: adds one guard clause      |
+```
+
+Copy the reading from the script's `structure:` line; never type it. The call is the agent's
+`structure:` call line for that file and task, `make room first: <slug>` or
+`not split: <reason>`; a file the agent made no call on (the measure step found it, the report
+did not) reads `no call`. The block is a reading, not a gate: it never fails the graph, adds no
+graph field and asks no question of its own, so a graph the gate marks `approval  silent` is
+still saved without one.
+
 The human may edit any field, and dropping or restoring a step is an edit like any other. After
 an edit, re-run the measure step for any task whose `files` changed, then the graph-writing step. Do not continue until the human
 approves and the gate passes.
 
-With no one to ask (a headless `claude -p` run) and `approval  required`, end the reply with the table, the marked block,
-and a line that starts `DECISION_NEEDED: approve Scout graph` (add
+With no one to ask (a headless `claude -p` run) and `approval  required`, end the reply with the table, the marked blocks,
+then the STRUCTURE block when there is one, and a line that starts `DECISION_NEEDED: approve Scout graph` (add
 ` — includes dropped quality steps: <task>:<step>, ...` when there are any, and
 ` — drops verify: <task>` for each task that does, and ` — max_parallel: <n>` when it is above 1), and stop. The caller
 answers in the next turn — the benchmark harness does this from a declared resolution. Never

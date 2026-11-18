@@ -44,6 +44,11 @@ a script, writes it, gates it, and shows it to a human.
      `refactor` task first ("make room") and block the feature task on it in `blocked_by`. It is
      worth its own session start when the feature task would otherwise spend most of its context
      working around that shape.
+   - **When the prompt carries a STRUCTURE REPORT**, it names files earlier close-outs marked as
+     strained. For each of those files that a task of yours changes, either cut a make-room
+     `refactor` task ahead of it and list that task in the `blocked_by` of the task that changes
+     the file, or decide in one line why not (the change adds one guard clause, say). The report
+     says where the strain is; your split still comes from tracing the request.
    - An open design question becomes its own task, first, whose file is the design record it
      will produce (`.sparkle/design/<slug>-<type>.md`). Tasks that depend on the answer are
      blocked by it. When a request leaves several rulings open between its fixes, they go in
@@ -106,6 +111,17 @@ Return only this, one block per task, in the order they should run:
 `success_criteria:` list.
 
 Then one line: `split: <n> task(s)`.
+
+When the prompt carried a STRUCTURE REPORT, end with one line per strained file and task that
+changes it, after the `split:` and `parallel:` lines:
+
+```
+structure: <file> | <task-slug> | make room first: <task-slug-of-the-make-room-task>
+structure: <file> | <task-slug> | not split: <one-line reason>
+```
+
+The make-room task changes the file too; its own line is `not split: the make-room task`. Write
+these lines only for files the report names.
 
 ## Rules
 
